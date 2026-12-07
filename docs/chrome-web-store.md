@@ -7,7 +7,7 @@ Images (all in `store/`):
 | Store field | File | Size |
 |---|---|---|
 | Store icon | `store/icon-store-128.png` | 128×128 (96 px artwork + transparent margin) |
-| Screenshots (1 to 5) | `store/en/screenshot-1…5-1280x800.png` and `store/fr/…` | 1280×800 |
+| Screenshots (1 to 5) | `store/en/screenshot-1…5-1280x800.jpg` and `store/fr/…` (also in .png) | 1280×800, no transparency |
 | Small promo tile | `store/en/promo-small-440x280.png` and `store/fr/…` | 440×280 |
 | Marquee promo tile (optional) | `store/en/promo-marquee-1400x560.png` and `store/fr/…` | 1400×560 |
 
