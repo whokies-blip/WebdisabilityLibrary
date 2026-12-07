@@ -117,7 +117,9 @@ npm run test:extension    # loads it in Chromium with a fake camera and checks t
 
 **Install for testing:** go to `chrome://extensions`, turn on Developer mode, click **Load unpacked** and select `extension/build`. Alternatively, download the zip from https://headtrackdisability.vercel.app/demo/#chrome and unzip it first.
 
-**Publish on the Chrome Web Store:**
+**Publish on the Chrome Web Store:** every text to paste (FR/EN descriptions, permission justifications, privacy answers) is in [docs/chrome-web-store.md](docs/chrome-web-store.md), and the icon, screenshots and promo tiles are in `store/`. Privacy policy: https://headtrackdisability.vercel.app/demo/privacy.html
+
+Steps:
 1. Create a developer account at https://chrome.google.com/webstore/devconsole. There is a one-time fee of US$5.
 2. Click **New item** and upload `downloads/HeadTrackDisability-chrome-extension.zip`.
 3. Store listing: description, category **Accessibility**, the 128 px icon `extension/static/icons/icon128.png`, and at least one 1280×800 screenshot.

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "HeadTrackDisability – Souris tête & clic d'œil"
+  },
+  "extShortName": {
+    "message": "HeadTrack"
+  },
+  "extDescription": {
+    "message": "Contrôlez tout site avec la tête : le pointeur suit, fermez un œil 1 s pour cliquer. Pour qui ne peut pas utiliser de souris."
+  },
+  "cmdToggle": {
+    "message": "Démarrer / arrêter le contrôle par la tête"
+  }
+}

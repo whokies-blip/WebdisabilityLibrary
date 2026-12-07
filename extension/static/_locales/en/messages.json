@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "HeadTrackDisability – Head mouse & wink click"
+  },
+  "extShortName": {
+    "message": "HeadTrack"
+  },
+  "extDescription": {
+    "message": "Control any website with your head: move it to move the pointer, close one eye for 1 s to click. For people who can't use a mouse."
+  },
+  "cmdToggle": {
+    "message": "Start / stop head control"
+  }
+}
