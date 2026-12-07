@@ -3,7 +3,7 @@
   "name": "HeadTrackDisability",
   "short_name": "HeadTrack",
   "version": "1.0.0",
-  "description": "Control any website with your head: move your head to move the pointer, look 1 s or wink to click. Made for people who cannot use a mouse.",
+  "description": "Control any website with your head: move it to move the pointer, close one eye for 1 s to click. For people who can't use a mouse.",
   "author": "Georges Antypas",
   "homepage_url": "https://headtrackdisability.vercel.app",
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
