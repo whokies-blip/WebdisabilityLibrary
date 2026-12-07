@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form &amp; keyboard · GazeAccess</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span aria-hidden="true">👁</span> GazeAccess</a>
+  <nav aria-label="Demo pages">
+    <a href="index.html">Start &amp; calibrate</a>
+    <a href="playground.html">Playground</a>
+    <a href="targets.html">Accuracy game</a>
+    <a href="form.html">Form &amp; keyboard</a>
+    <a href="article.html">Reading &amp; scrolling</a>
+  </nav>
+</header>
+<main>
+  <h1>Form &amp; gaze keyboard</h1>
+  <p class="lead">Look at a text field: a large on-screen keyboard opens. Look at a drop-down list: its options become big buttons. Then send the form with your eyes.</p>
+  <form id="f" class="panel grid" style="grid-template-columns:1fr" autocomplete="off">
+    <label class="field">Your name <input type="text" name="name" required></label>
+    <label class="field">E-mail <input type="email" name="email"></label>
+    <label class="field">Favourite season
+      <select name="season"><option value="">– choose –</option><option>Spring</option><option>Summer</option><option>Autumn</option><option>Winter</option></select>
+    </label>
+    <fieldset class="grid" style="border:0;padding:0;margin:0">
+      <legend style="font-weight:600;margin-bottom:6px">Contact me by</legend>
+      <label class="check"><input type="radio" name="contact" value="mail" checked> E-mail</label>
+      <label class="check"><input type="radio" name="contact" value="phone"> Phone</label>
+    </fieldset>
+    <label class="field">Message <textarea name="message"></textarea></label>
+    <label class="check"><input type="checkbox" name="agree" required> I agree to be contacted</label>
+    <div class="row"><button class="btn primary big" type="submit" style="flex:1">Send ✉</button><button class="btn big" type="reset">Clear</button></div>
+  </form>
+  <div id="out" class="note" style="margin-top:20px" hidden></div>
+
+  <h2>Search box (Enter key)</h2>
+  <form id="s" class="row panel"><input type="search" name="q" placeholder="Search…" style="flex:1"><button class="btn" type="submit">Search</button></form>
+  <p id="sout"></p>
+</main>
+<script src="../dist/gazeaccess.js"></script>
+<script src="demo.js"></script>
+<script>
+  document.getElementById('f').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const out = document.getElementById('out');
+    out.hidden = false;
+    out.textContent = 'Sent! ' + JSON.stringify(d);
+    out.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  document.getElementById('s').addEventListener('submit', (e) => {
+    e.preventDefault();
+    document.getElementById('sout').textContent = 'You searched for: “' + new FormData(e.target).get('q') + '”';
+  });
+</script>
+</body>
+</html>

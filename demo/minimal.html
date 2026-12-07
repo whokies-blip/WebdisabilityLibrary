@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minimal integration · GazeAccess</title>
+  <style>
+    body { font: 20px/1.5 system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 110px 0 20px; }
+    button { font: inherit; padding: 18px 28px; border-radius: 12px; margin: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Minimal integration</h1>
+  <p>This page contains no special code: only the one-line script tag below. Press <b>Eye control</b> (bottom-left).</p>
+  <pre>&lt;script src="gazeaccess.min.js" data-autoinit&gt;&lt;/script&gt;</pre>
+  <button onclick="this.textContent = 'Clicked ✔'">Click me with your eyes</button>
+  <button onclick="document.getElementById('hi').textContent = 'Hello! 👋'">Say hello</button> <span id="hi"></span>
+  <p><a href="index.html">← Back to the demo</a></p>
+
+  <!-- That's the whole integration: -->
+  <script src="../dist/gazeaccess.min.js" data-autoinit></script>
+</body>
+</html>

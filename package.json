@@ -1,0 +1,26 @@
+{
+  "name": "gazeaccess",
+  "version": "0.1.0",
+  "description": "Drop-in JavaScript library that lets people control a website with their eyes (webcam eye tracking, dwell clicks, gaze keyboard, scrolling).",
+  "type": "module",
+  "main": "dist/gazeaccess.js",
+  "module": "src/index.js",
+  "exports": {
+    ".": {
+      "import": "./src/index.js",
+      "default": "./dist/gazeaccess.js"
+    }
+  },
+  "files": ["src", "dist", "README.md"],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node scripts/serve.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node test/e2e/demo.e2e.mjs"
+  },
+  "keywords": ["accessibility", "a11y", "eye-tracking", "gaze", "dwell-click", "assistive-technology"],
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

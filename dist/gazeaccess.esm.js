@@ -1,0 +1,2478 @@
+// src/core/emitter.js
+var Emitter = class {
+  constructor() {
+    this._handlers = /* @__PURE__ */ new Map();
+  }
+  on(type, fn) {
+    if (!this._handlers.has(type)) this._handlers.set(type, /* @__PURE__ */ new Set());
+    this._handlers.get(type).add(fn);
+    return () => this.off(type, fn);
+  }
+  once(type, fn) {
+    const off = this.on(type, (...args) => {
+      off();
+      fn(...args);
+    });
+    return off;
+  }
+  off(type, fn) {
+    this._handlers.get(type)?.delete(fn);
+  }
+  emit(type, payload) {
+    const set = this._handlers.get(type);
+    if (!set) return;
+    for (const fn of [...set]) {
+      try {
+        fn(payload);
+      } catch (err) {
+        console.error(`[GazeAccess] "${type}" handler failed`, err);
+      }
+    }
+  }
+};
+
+// src/core/filters.js
+var LowPass = class {
+  constructor() {
+    this.y = null;
+  }
+  filter(x, alpha) {
+    this.y = this.y === null ? x : alpha * x + (1 - alpha) * this.y;
+    return this.y;
+  }
+  reset() {
+    this.y = null;
+  }
+};
+var alphaFor = (cutoff, dt) => {
+  const tau = 1 / (2 * Math.PI * cutoff);
+  return 1 / (1 + tau / dt);
+};
+var OneEuroFilter = class {
+  /**
+   * @param {object} o
+   * @param {number} [o.minCutoff=1] Hz. Lower = smoother (more lag at rest).
+   * @param {number} [o.beta=0.007] Speed coefficient. Higher = less lag when moving.
+   * @param {number} [o.dCutoff=1] Hz. Cutoff for the derivative.
+   */
+  constructor({ minCutoff = 1, beta = 7e-3, dCutoff = 1 } = {}) {
+    this.minCutoff = minCutoff;
+    this.beta = beta;
+    this.dCutoff = dCutoff;
+    this.x = new LowPass();
+    this.dx = new LowPass();
+    this.lastTime = null;
+    this.lastValue = null;
+  }
+  filter(value, timestampMs) {
+    if (this.lastTime === null) {
+      this.lastTime = timestampMs;
+      this.lastValue = value;
+      this.dx.filter(0, 1);
+      return this.x.filter(value, 1);
+    }
+    const dt = Math.max((timestampMs - this.lastTime) / 1e3, 1e-3);
+    this.lastTime = timestampMs;
+    const dValue = (value - this.lastValue) / dt;
+    this.lastValue = value;
+    const edx = this.dx.filter(dValue, alphaFor(this.dCutoff, dt));
+    const cutoff = this.minCutoff + this.beta * Math.abs(edx);
+    return this.x.filter(value, alphaFor(cutoff, dt));
+  }
+  reset() {
+    this.x.reset();
+    this.dx.reset();
+    this.lastTime = null;
+    this.lastValue = null;
+  }
+};
+var PointFilter = class {
+  constructor(opts) {
+    this.fx = new OneEuroFilter(opts);
+    this.fy = new OneEuroFilter(opts);
+  }
+  set(opts) {
+    for (const f of [this.fx, this.fy]) Object.assign(f, opts);
+  }
+  filter(p, t) {
+    return { x: this.fx.filter(p.x, t), y: this.fy.filter(p.y, t) };
+  }
+  reset() {
+    this.fx.reset();
+    this.fy.reset();
+  }
+};
+function smoothingToParams(level) {
+  const s = Math.min(1, Math.max(0, level));
+  return {
+    minCutoff: 3 * Math.pow(0.04, s),
+    // 3 Hz .. 0.12 Hz
+    beta: 0.02 * Math.pow(0.1, s),
+    // 0.02 .. 0.002
+    dCutoff: 1
+  };
+}
+
+// src/core/regression.js
+function solveSPD(A, b) {
+  const n = A.length;
+  const L = Array.from({ length: n }, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let sum = A[i][j];
+      for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+      if (i === j) {
+        L[i][i] = Math.sqrt(Math.max(sum, 1e-12));
+      } else {
+        L[i][j] = sum / L[j][j];
+      }
+    }
+  }
+  const y = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = b[i];
+    for (let k = 0; k < i; k++) sum -= L[i][k] * y[k];
+    y[i] = sum / L[i][i];
+  }
+  const x = new Float64Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = y[i];
+    for (let k = i + 1; k < n; k++) sum -= L[k][i] * x[k];
+    x[i] = sum / L[i][i];
+  }
+  return x;
+}
+var RidgeRegression = class _RidgeRegression {
+  constructor(lambda = 1) {
+    this.lambda = lambda;
+    this.mean = null;
+    this.std = null;
+    this.weights = null;
+  }
+  /**
+   * @param {number[][]} X samples x features
+   * @param {number[][]} Y samples x outputs
+   * @param {number[]} [w] optional per-sample weights
+   */
+  fit(X, Y, w) {
+    const n = X.length;
+    if (!n) throw new Error("RidgeRegression.fit: no samples");
+    const d = X[0].length;
+    const outs = Y[0].length;
+    const mean = new Float64Array(d);
+    const std = new Float64Array(d);
+    for (const row of X) for (let j = 0; j < d; j++) mean[j] += row[j] / n;
+    for (const row of X) for (let j = 0; j < d; j++) std[j] += (row[j] - mean[j]) ** 2 / n;
+    for (let j = 0; j < d; j++) std[j] = Math.sqrt(std[j]) || 1;
+    this.mean = mean;
+    this.std = std;
+    const D = d + 1;
+    const A = Array.from({ length: D }, () => new Float64Array(D));
+    const B = Array.from({ length: outs }, () => new Float64Array(D));
+    const z = new Float64Array(D);
+    for (let i = 0; i < n; i++) {
+      const wi = w ? w[i] : 1;
+      for (let j = 0; j < d; j++) z[j] = (X[i][j] - mean[j]) / std[j];
+      z[d] = 1;
+      for (let a = 0; a < D; a++) {
+        const za = z[a] * wi;
+        for (let b = a; b < D; b++) A[a][b] += za * z[b];
+        for (let o = 0; o < outs; o++) B[o][a] += za * Y[i][o];
+      }
+    }
+    for (let a = 0; a < D; a++) for (let b = 0; b < a; b++) A[a][b] = A[b][a];
+    for (let j = 0; j < d; j++) A[j][j] += this.lambda;
+    A[d][d] += 1e-9;
+    this.weights = B.map((b) => solveSPD(A, b));
+    return this;
+  }
+  predict(x) {
+    if (!this.weights) throw new Error("RidgeRegression: not fitted");
+    const d = this.mean.length;
+    return this.weights.map((wt) => {
+      let s = wt[d];
+      for (let j = 0; j < d; j++) s += wt[j] * ((x[j] - this.mean[j]) / this.std[j]);
+      return s;
+    });
+  }
+  toJSON() {
+    return {
+      lambda: this.lambda,
+      mean: Array.from(this.mean),
+      std: Array.from(this.std),
+      weights: this.weights.map((w) => Array.from(w))
+    };
+  }
+  static fromJSON(o) {
+    const r = new _RidgeRegression(o.lambda);
+    r.mean = Float64Array.from(o.mean);
+    r.std = Float64Array.from(o.std);
+    r.weights = o.weights.map((w) => Float64Array.from(w));
+    return r;
+  }
+};
+
+// src/core/features.js
+var EYES = {
+  right: { outer: 33, inner: 133, upper: 159, lower: 145 },
+  left: { outer: 263, inner: 362, upper: 386, lower: 374 }
+};
+var IRIS_CENTERS = [468, 473];
+var NOSE_TIP = 1;
+var FOREHEAD = 10;
+var CHIN = 152;
+var RAW_KEYS = [
+  "rIx",
+  "rIy",
+  "lIx",
+  "lIy",
+  // iris position in each eye frame
+  "rLid",
+  "lLid",
+  // iris height between the lids (0 = top, 1 = bottom)
+  "rOpen",
+  "lOpen",
+  // eye openness (lid gap / eye width)
+  "bsH",
+  "bsV",
+  // blendshape gaze (horizontal / vertical)
+  "yaw",
+  "pitch",
+  "roll",
+  // head rotation (radians)
+  "faceX",
+  "faceY",
+  "faceScale",
+  // head position in the image
+  "noseX",
+  "noseY"
+  // nose tip relative to face centre (head pointer)
+];
+var RAW_INDEX = Object.fromEntries(RAW_KEYS.map((k, i) => [k, i]));
+var sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+var dot = (a, b) => a.x * b.x + a.y * b.y;
+var len = (a) => Math.hypot(a.x, a.y);
+function eyeFeatures(lm, eye, irisCandidates) {
+  const outer = lm[eye.outer];
+  const inner = lm[eye.inner];
+  const center = { x: (outer.x + inner.x) / 2, y: (outer.y + inner.y) / 2 };
+  const axis = sub(inner, outer);
+  const width = len(axis) || 1e-6;
+  const u = { x: axis.x / width, y: axis.y / width };
+  const v = { x: -u.y, y: u.x };
+  let iris = irisCandidates[0];
+  let best = Infinity;
+  for (const c of irisCandidates) {
+    const d = len(sub(c, center));
+    if (d < best) {
+      best = d;
+      iris = c;
+    }
+  }
+  const rel = sub(iris, center);
+  const upper = lm[eye.upper];
+  const lower = lm[eye.lower];
+  const lidGap = dot(sub(lower, upper), v);
+  const lidPos = lidGap !== 0 ? dot(sub(iris, upper), v) / lidGap : 0.5;
+  return {
+    ix: dot(rel, u) / width,
+    iy: dot(rel, v) / width,
+    lid: lidPos,
+    open: Math.abs(lidGap) / width
+  };
+}
+function headPoseFromMatrix(matrix) {
+  const m = matrix?.data;
+  if (!m || m.length < 16) return null;
+  const fx = m[8], fy = m[9], fz = m[10];
+  return {
+    yaw: Math.atan2(fx, fz),
+    pitch: Math.atan2(-fy, Math.hypot(fx, fz)),
+    roll: Math.atan2(m[1], m[0])
+  };
+}
+function blend(categories, name) {
+  if (!categories) return 0;
+  for (const c of categories) if (c.categoryName === name) return c.score;
+  return 0;
+}
+function extractFeatures(lm, blendshapes, matrix) {
+  const irises = IRIS_CENTERS.map((i) => lm[i]).filter(Boolean);
+  const r = eyeFeatures(lm, EYES.right, irises);
+  const l = eyeFeatures(lm, EYES.left, irises);
+  const rOuter = lm[EYES.right.outer];
+  const lOuter = lm[EYES.left.outer];
+  const faceCenter = { x: (rOuter.x + lOuter.x) / 2, y: (rOuter.y + lOuter.y) / 2 };
+  const interOcular = len(sub(lOuter, rOuter)) || 1e-6;
+  const nose = lm[NOSE_TIP];
+  const eyeAxis = { x: (lOuter.x - rOuter.x) / interOcular, y: (lOuter.y - rOuter.y) / interOcular };
+  const eyeNormal = { x: -eyeAxis.y, y: eyeAxis.x };
+  const noseRel = sub(nose, faceCenter);
+  let pose = headPoseFromMatrix(matrix);
+  if (!pose) {
+    const top = lm[FOREHEAD];
+    const bottom = lm[CHIN];
+    const faceH = len(sub(bottom, top)) || 1e-6;
+    pose = {
+      yaw: dot(noseRel, eyeAxis) / interOcular,
+      pitch: (dot(sub(nose, top), eyeNormal) / faceH - 0.5) * 2,
+      roll: Math.atan2(eyeAxis.y, eyeAxis.x)
+    };
+  }
+  const bsH = (blend(blendshapes, "eyeLookOutLeft") - blend(blendshapes, "eyeLookInLeft") + blend(blendshapes, "eyeLookInRight") - blend(blendshapes, "eyeLookOutRight")) / 2;
+  const bsV = (blend(blendshapes, "eyeLookUpLeft") + blend(blendshapes, "eyeLookUpRight") - blend(blendshapes, "eyeLookDownLeft") - blend(blendshapes, "eyeLookDownRight")) / 2;
+  const raw = new Float64Array(RAW_KEYS.length);
+  const set = (k, v) => raw[RAW_INDEX[k]] = Number.isFinite(v) ? v : 0;
+  set("rIx", r.ix);
+  set("rIy", r.iy);
+  set("lIx", l.ix);
+  set("lIy", l.iy);
+  set("rLid", r.lid);
+  set("lLid", l.lid);
+  set("rOpen", r.open);
+  set("lOpen", l.open);
+  set("bsH", bsH);
+  set("bsV", bsV);
+  set("yaw", pose.yaw);
+  set("pitch", pose.pitch);
+  set("roll", pose.roll);
+  set("faceX", faceCenter.x);
+  set("faceY", faceCenter.y);
+  set("faceScale", interOcular);
+  set("noseX", dot(noseRel, eyeAxis) / interOcular);
+  set("noseY", dot(noseRel, eyeNormal) / interOcular);
+  const hasBlend = Array.isArray(blendshapes) && blendshapes.length > 0;
+  const blink = hasBlend ? { left: blend(blendshapes, "eyeBlinkLeft"), right: blend(blendshapes, "eyeBlinkRight") } : (
+    // Openness ~0.25-0.35 when open, < 0.1 when closed.
+    { left: clamp01(1 - l.open / 0.25), right: clamp01(1 - r.open / 0.25) }
+  );
+  return { raw, blink };
+}
+var clamp01 = (v) => Math.min(1, Math.max(0, v));
+function buildVector(raw, mode = "eyes") {
+  const g = (k) => raw[RAW_INDEX[k]];
+  const yaw = g("yaw");
+  const pitch = g("pitch");
+  if (mode === "head") {
+    return [yaw, pitch, g("noseX"), g("noseY"), g("faceX"), g("faceY"), yaw * pitch, yaw * yaw, pitch * pitch];
+  }
+  const ix = (g("rIx") + g("lIx")) / 2;
+  const iy = (g("rIy") + g("lIy")) / 2;
+  const lid = (g("rLid") + g("lLid")) / 2;
+  const open = (g("rOpen") + g("lOpen")) / 2;
+  return [
+    g("rIx"),
+    g("lIx"),
+    g("rIy"),
+    g("lIy"),
+    lid,
+    open,
+    g("bsH"),
+    g("bsV"),
+    yaw,
+    pitch,
+    g("faceX"),
+    g("faceY"),
+    g("faceScale"),
+    ix * ix,
+    iy * iy,
+    ix * iy,
+    ix * yaw,
+    iy * pitch,
+    lid * lid
+  ];
+}
+
+// src/core/model.js
+var LAMBDAS = [0.01, 0.1, 0.5, 2, 8, 32];
+var GazeModel = class _GazeModel {
+  constructor({ mode = "eyes" } = {}) {
+    this.mode = mode;
+    this.samples = [];
+    this.reg = null;
+    this.lambda = null;
+    this.trainingError = null;
+  }
+  get isTrained() {
+    return !!this.reg;
+  }
+  clear() {
+    this.samples = [];
+    this.reg = null;
+  }
+  /**
+   * @param {ArrayLike<number>} raw raw feature vector
+   * @param {number} fx target x as fraction of viewport width
+   * @param {number} fy target y as fraction of viewport height
+   * @param {string|number} group samples sharing a group were taken at the same target
+   */
+  addSample(raw, fx, fy, group = 0) {
+    this.samples.push({ raw: Array.from(raw), fx, fy, group: String(group) });
+  }
+  /** Remove samples whose features deviate a lot from the rest of their group (blinks, glances away). */
+  static rejectOutliers(samples, mode, keep = 0.8) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const s of samples) {
+      if (!groups.has(s.group)) groups.set(s.group, []);
+      groups.get(s.group).push(s);
+    }
+    const out = [];
+    for (const list of groups.values()) {
+      if (list.length < 5) {
+        out.push(...list);
+        continue;
+      }
+      const vecs = list.map((s) => buildVector(s.raw, mode));
+      const d = vecs[0].length;
+      const med = [];
+      const mad = [];
+      for (let j = 0; j < d; j++) {
+        const col = vecs.map((v) => v[j]).sort((a, b) => a - b);
+        med[j] = col[col.length >> 1];
+        const dev = col.map((c) => Math.abs(c - med[j])).sort((a, b) => a - b);
+        mad[j] = dev[dev.length >> 1] || 1e-9;
+      }
+      const scored = list.map((s, i) => {
+        let score = 0;
+        for (let j = 0; j < d; j++) score += Math.min(((vecs[i][j] - med[j]) / mad[j]) ** 2, 100);
+        return { s, score };
+      });
+      scored.sort((a, b) => a.score - b.score);
+      out.push(...scored.slice(0, Math.max(3, Math.round(list.length * keep))).map((x) => x.s));
+    }
+    return out;
+  }
+  _xy(samples) {
+    return {
+      X: samples.map((s) => buildVector(s.raw, this.mode)),
+      Y: samples.map((s) => [s.fx, s.fy])
+    };
+  }
+  /**
+   * Fit the model. The ridge strength is chosen by leave-one-target-out
+   * cross-validation, which measures how well we predict a screen position
+   * we never trained on.
+   */
+  fit() {
+    const samples = _GazeModel.rejectOutliers(this.samples, this.mode);
+    if (samples.length < 6) throw new Error("Not enough calibration samples");
+    const groups = [...new Set(samples.map((s) => s.group))];
+    const aspect = 16 / 9;
+    const err = (p, s) => Math.hypot((p[0] - s.fx) * aspect, p[1] - s.fy) / Math.hypot(aspect, 1);
+    let bestLambda = LAMBDAS[2];
+    if (groups.length >= 4) {
+      let bestErr = Infinity;
+      for (const lambda of LAMBDAS) {
+        let total2 = 0;
+        let count = 0;
+        for (const g of groups) {
+          const train = samples.filter((s) => s.group !== g);
+          const test = samples.filter((s) => s.group === g);
+          if (train.length < 6) continue;
+          const { X: X2, Y: Y2 } = this._xy(train);
+          const reg = new RidgeRegression(lambda).fit(X2, Y2);
+          for (const s of test) {
+            total2 += err(reg.predict(buildVector(s.raw, this.mode)), s);
+            count++;
+          }
+        }
+        const e = total2 / Math.max(count, 1);
+        if (e < bestErr) {
+          bestErr = e;
+          bestLambda = lambda;
+        }
+      }
+    }
+    const { X, Y } = this._xy(samples);
+    this.reg = new RidgeRegression(bestLambda).fit(X, Y);
+    this.lambda = bestLambda;
+    let total = 0;
+    for (const s of samples) total += err(this.reg.predict(buildVector(s.raw, this.mode)), s);
+    this.trainingError = total / samples.length;
+    return this;
+  }
+  /** @returns {{fx:number, fy:number}|null} position as viewport fractions */
+  predict(raw) {
+    if (!this.reg) return null;
+    const [fx, fy] = this.reg.predict(buildVector(raw, this.mode));
+    return { fx, fy };
+  }
+  toJSON() {
+    return {
+      version: 1,
+      keys: RAW_KEYS,
+      mode: this.mode,
+      samples: this.samples.map((s) => ({ ...s, raw: s.raw.map((v) => +v.toFixed(5)) }))
+    };
+  }
+  static fromJSON(o) {
+    if (!o || o.version !== 1 || JSON.stringify(o.keys) !== JSON.stringify(RAW_KEYS)) return null;
+    const m = new _GazeModel({ mode: o.mode });
+    m.samples = o.samples;
+    try {
+      m.fit();
+    } catch {
+      return null;
+    }
+    return m;
+  }
+};
+
+// src/core/targets.js
+var INTERACTIVE_SELECTOR = [
+  "a[href]",
+  "button",
+  "input:not([type=hidden])",
+  "select",
+  "textarea",
+  "summary",
+  "label[for]",
+  "label:has(input, select, textarea)",
+  "[role=button]",
+  "[role=link]",
+  "[role=checkbox]",
+  "[role=radio]",
+  "[role=tab]",
+  "[role=menuitem]",
+  "[role=option]",
+  "[role=switch]",
+  "[role=slider]",
+  "[onclick]",
+  '[contenteditable=""]',
+  "[contenteditable=true]",
+  '[tabindex]:not([tabindex="-1"])',
+  "[data-gaze-target]"
+].join(",");
+var distToRect = (x, y, r) => {
+  const dx = Math.max(r.left - x, 0, x - r.right);
+  const dy = Math.max(r.top - y, 0, y - r.bottom);
+  return Math.hypot(dx, dy);
+};
+var TargetFinder = class {
+  /**
+   * @param {object} o
+   * @param {() => Element[]} o.uiTargets interactive elements of the library's own UI
+   * @param {() => boolean} o.uiExclusive when true, page elements are ignored (modal UI open)
+   * @param {Element} o.host the library's shadow host, to recognise occlusion by our own UI
+   */
+  constructor({ uiTargets, uiExclusive, host, snapRadius = 60 }) {
+    this.uiTargets = uiTargets;
+    this.uiExclusive = uiExclusive;
+    this.host = host;
+    this.snapRadius = snapRadius;
+    this._cache = null;
+    this._cacheTime = 0;
+    this._dirty = true;
+    const markDirty = () => this._dirty = true;
+    addEventListener("scroll", markDirty, { passive: true, capture: true });
+    addEventListener("resize", markDirty, { passive: true });
+    this._mo = new MutationObserver(markDirty);
+    this._mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "disabled"] });
+    this._cleanup = () => {
+      removeEventListener("scroll", markDirty, { capture: true });
+      removeEventListener("resize", markDirty);
+      this._mo.disconnect();
+    };
+  }
+  destroy() {
+    this._cleanup();
+  }
+  _pageCandidates() {
+    const now = performance.now();
+    if (this._cache && !this._dirty && now - this._cacheTime < 1e3) return this._cache;
+    if (this._cache && now - this._cacheTime < 120) return this._cache;
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const list = [];
+    for (const el of document.querySelectorAll(INTERACTIVE_SELECTOR)) {
+      if (el.closest("[data-gaze-ignore]") || el.disabled || el.getAttribute("aria-disabled") === "true") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
+      list.push({ el, r });
+    }
+    this._cache = list;
+    this._cacheTime = now;
+    this._dirty = false;
+    return list;
+  }
+  _visibleAt(el, r, x, y) {
+    const px = Math.min(Math.max(x, r.left + 1), r.right - 1);
+    const py = Math.min(Math.max(y, r.top + 1), r.bottom - 1);
+    const hit = document.elementFromPoint(px, py);
+    if (!hit || hit === this.host) return false;
+    return el === hit || el.contains(hit) || hit.contains(el) || hit.tagName === "LABEL" && hit.control === el;
+  }
+  /** @returns {{el: Element, ui: boolean}|null} */
+  find(x, y) {
+    let best = null;
+    let bestD = Infinity;
+    for (const el of this.uiTargets()) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const d = distToRect(x, y, r);
+      if (d < bestD) {
+        bestD = d;
+        best = el;
+      }
+    }
+    if (best && bestD <= Math.min(this.snapRadius, 24)) return { el: best, ui: true };
+    if (this.uiExclusive()) return best && bestD <= this.snapRadius ? { el: best, ui: true } : null;
+    const cands = this._pageCandidates();
+    const scored = [];
+    for (const c of cands) {
+      const r = c.el.getBoundingClientRect();
+      const d = distToRect(x, y, r);
+      if (d > this.snapRadius) continue;
+      scored.push({ el: c.el, r, d, area: r.width * r.height });
+    }
+    scored.sort((a, b) => a.d - b.d || a.area - b.area);
+    for (const s of scored.slice(0, 4)) {
+      if (this._visibleAt(s.el, s.r, x, y)) return { el: s.el, ui: false };
+    }
+    if (best && bestD <= this.snapRadius) return { el: best, ui: true };
+    return null;
+  }
+};
+function isEditable(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  if (el.tagName === "TEXTAREA") return !el.readOnly;
+  if (el.tagName !== "INPUT") return false;
+  const t = (el.type || "text").toLowerCase();
+  return !el.readOnly && ["text", "search", "email", "url", "tel", "password", "number"].includes(t);
+}
+
+// src/trackers/webcam.js
+var MP_VERSION = "0.10.21";
+var DEFAULT_ASSETS = {
+  visionBundleUrl: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`,
+  wasmBaseUrl: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`,
+  modelAssetUrl: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+};
+var WebcamTracker = class extends Emitter {
+  constructor(options = {}) {
+    super();
+    this.options = { ...DEFAULT_ASSETS, delegate: "GPU", maxFps: 30, width: 640, height: 480, ...options };
+    this.video = null;
+    this.stream = null;
+    this.landmarker = null;
+    this.running = false;
+    this._lastVideoTime = -1;
+    this._lastDetect = 0;
+  }
+  get kind() {
+    return "webcam";
+  }
+  async _createLandmarker() {
+    const o = this.options;
+    const vision = await import(
+      /* webpackIgnore: true */
+      /* @vite-ignore */
+      o.visionBundleUrl
+    );
+    const fileset = await vision.FilesetResolver.forVisionTasks(o.wasmBaseUrl);
+    const make = (delegate) => vision.FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: o.modelAssetUrl, delegate },
+      runningMode: "VIDEO",
+      numFaces: 1,
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: true
+    });
+    try {
+      return await make(o.delegate);
+    } catch (err) {
+      if (o.delegate === "CPU") throw err;
+      console.warn("[GazeAccess] GPU delegate unavailable, falling back to CPU", err);
+      return make("CPU");
+    }
+  }
+  async start() {
+    if (this.running) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const message = "Camera API unavailable. The page must be served over HTTPS (or localhost).";
+      this.emit("status", { state: "error", message });
+      throw new Error(message);
+    }
+    try {
+      this.emit("status", { state: "camera" });
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: this.options.width }, height: { ideal: this.options.height } },
+        audio: false
+      });
+      const video = document.createElement("video");
+      video.setAttribute("playsinline", "");
+      video.muted = true;
+      video.srcObject = this.stream;
+      await video.play();
+      this.video = video;
+      if (!this.landmarker) {
+        this.emit("status", { state: "loading" });
+        this.landmarker = await this._createLandmarker();
+      }
+      this.running = true;
+      this.emit("status", { state: "running" });
+      this._schedule();
+    } catch (err) {
+      this.stop();
+      const message = err?.name === "NotAllowedError" ? "Camera permission was denied." : err?.name === "NotFoundError" ? "No camera found." : `Could not start eye tracking: ${err?.message || err}`;
+      this.emit("status", { state: "error", message });
+      throw err;
+    }
+  }
+  _schedule() {
+    if (!this.running) return;
+    const v = this.video;
+    if (v && "requestVideoFrameCallback" in v) v.requestVideoFrameCallback(() => this._tick());
+    else requestAnimationFrame(() => this._tick());
+  }
+  _tick() {
+    if (!this.running) return;
+    const now = performance.now();
+    const v = this.video;
+    if (v.readyState >= 2 && v.currentTime !== this._lastVideoTime && now - this._lastDetect >= 1e3 / this.options.maxFps) {
+      this._lastVideoTime = v.currentTime;
+      this._lastDetect = now;
+      let result;
+      try {
+        result = this.landmarker.detectForVideo(v, now);
+      } catch (err) {
+        console.error("[GazeAccess] detection failed", err);
+      }
+      const lm = result?.faceLandmarks?.[0];
+      if (lm && lm.length >= 474) {
+        const { raw, blink } = extractFeatures(
+          lm,
+          result.faceBlendshapes?.[0]?.categories,
+          result.facialTransformationMatrixes?.[0]
+        );
+        this.emit("frame", { t: now, face: true, raw, blink, landmarks: lm });
+      } else {
+        this.emit("frame", { t: now, face: false });
+      }
+    }
+    this._schedule();
+  }
+  stop() {
+    this.running = false;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    if (this.video) this.video.srcObject = null;
+    this.video = null;
+    this.emit("status", { state: "stopped" });
+  }
+  destroy() {
+    this.stop();
+    this.landmarker?.close?.();
+    this.landmarker = null;
+  }
+};
+
+// src/trackers/mouse.js
+var MouseTracker = class extends Emitter {
+  constructor({ jitter = 0, fps = 30 } = {}) {
+    super();
+    this.jitter = jitter;
+    this.fps = fps;
+    this.x = innerWidth / 2;
+    this.y = innerHeight / 2;
+    this.eyesClosed = false;
+    this.running = false;
+    this.video = null;
+    this._onMove = (e) => {
+      this.x = e.clientX;
+      this.y = e.clientY;
+    };
+    this._onKey = (e) => {
+      if (e.key === "b" || e.key === "B") this.eyesClosed = e.type === "keydown";
+    };
+  }
+  get kind() {
+    return "mouse";
+  }
+  async start() {
+    if (this.running) return;
+    this.running = true;
+    addEventListener("pointermove", this._onMove, { passive: true });
+    addEventListener("keydown", this._onKey);
+    addEventListener("keyup", this._onKey);
+    this.emit("status", { state: "running" });
+    this._timer = setInterval(() => this._tick(), 1e3 / this.fps);
+  }
+  _gauss() {
+    return Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+  }
+  _tick() {
+    const x = this.x + this._gauss() * this.jitter;
+    const y = this.y + this._gauss() * this.jitter;
+    const raw = new Float64Array(RAW_KEYS.length);
+    raw[RAW_INDEX.faceX] = x / innerWidth;
+    raw[RAW_INDEX.faceY] = y / innerHeight;
+    raw[RAW_INDEX.noseX] = x / innerWidth;
+    raw[RAW_INDEX.noseY] = y / innerHeight;
+    raw[RAW_INDEX.rOpen] = raw[RAW_INDEX.lOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.faceScale] = 0.15;
+    const closed = this.eyesClosed ? 1 : 0;
+    this.emit("frame", {
+      t: performance.now(),
+      face: true,
+      raw,
+      blink: { left: closed, right: closed },
+      direct: { x, y }
+    });
+  }
+  stop() {
+    this.running = false;
+    clearInterval(this._timer);
+    removeEventListener("pointermove", this._onMove);
+    removeEventListener("keydown", this._onKey);
+    removeEventListener("keyup", this._onKey);
+    this.emit("status", { state: "stopped" });
+  }
+  destroy() {
+    this.stop();
+  }
+};
+
+// src/ui/styles.js
+var CSS = `
+:host { all: initial; }
+* { box-sizing: border-box; }
+.root {
+  --ga-accent: #ffd400; --ga-accent-ink: #111; --ga-bg: rgba(16,18,24,.94); --ga-fg: #fff;
+  --ga-ok: #2ecc71; --ga-warn: #ff9f1a; --ga-bad: #ff4d4d; --ga-btn: 72px;
+  position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;
+  font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ga-fg);
+}
+.cursor {
+  position: fixed; left: 0; top: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  border-radius: 50%; border: 3px solid var(--ga-accent); background: rgba(255,212,0,.18);
+  box-shadow: 0 0 0 2px rgba(0,0,0,.55); will-change: transform; display: none;
+}
+.cursor.on { display: block; }
+.cursor.paused { border-color: #9aa; background: rgba(150,170,170,.15); }
+.ring { position: fixed; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: none; will-change: transform; }
+.ring.on { display: block; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .track { stroke: rgba(0,0,0,.45); }
+.ring .bar { stroke: var(--ga-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.hl {
+  position: fixed; left: 0; top: 0; display: none; border: 4px solid var(--ga-accent); border-radius: 10px;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 0 18px rgba(255,212,0,.6); transition: all .08s linear;
+}
+.hl.on { display: block; }
+.hl.fire { background: rgba(255,212,0,.35); }
+.toast {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 12px 20px; border-radius: 12px;
+  background: var(--ga-bg); font-size: 20px; font-weight: 600; display: none; max-width: 90vw; text-align: center;
+  border: 2px solid var(--ga-accent);
+}
+.toast.on { display: block; }
+.toolbar {
+  position: fixed; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; background: var(--ga-bg); border-radius: 18px; pointer-events: auto; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+}
+.toolbar.right { right: 8px; } .toolbar.left { left: 8px; }
+.tb {
+  width: var(--ga-btn); height: var(--ga-btn); border-radius: 14px; border: 2px solid #3a3f4b; background: #252a35;
+  color: #fff; font: inherit; font-size: 12px; font-weight: 600; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0;
+}
+.tb .ic { font-size: 28px; line-height: 1; }
+.tb:hover, .tb.gaze { border-color: var(--ga-accent); }
+.tb.active { background: var(--ga-accent); color: var(--ga-accent-ink); }
+.launcher {
+  position: fixed; left: 16px; bottom: 16px; pointer-events: auto; padding: 12px 18px; border-radius: 999px;
+  border: 2px solid var(--ga-accent); background: var(--ga-bg); color: #fff; font: inherit; font-weight: 700;
+  font-size: 16px; cursor: pointer; display: flex; gap: 8px; align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.35);
+}
+.launcher:focus-visible, .tb:focus-visible, .btn:focus-visible, .key:focus-visible { outline: 4px solid #4da3ff; outline-offset: 2px; }
+
+/* Gaze keyboard */
+.kbd {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 44vh; min-height: 280px; background: var(--ga-bg);
+  pointer-events: auto; display: none; flex-direction: column; padding: 10px; gap: 8px; border-top: 3px solid var(--ga-accent);
+}
+.kbd.on { display: flex; }
+.kbd .preview {
+  background: #fff; color: #111; border-radius: 10px; padding: 8px 14px; font-size: 24px; min-height: 48px;
+  white-space: pre-wrap; overflow: hidden; text-overflow: ellipsis; word-break: break-all;
+}
+.kbd .preview .caret { display: inline-block; width: 3px; height: 1em; background: #111; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.kbd .rows { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.kbd .row { flex: 1; display: flex; gap: 6px; }
+.key {
+  flex: 1; border-radius: 10px; border: 2px solid #3a3f4b; background: #2b3140; color: #fff; font: inherit;
+  font-size: clamp(16px, 2.6vw, 30px); font-weight: 600; cursor: pointer; padding: 0; min-width: 0;
+}
+.key.wide { flex: 2.2; } .key.xwide { flex: 5; }
+.key.gaze, .key:hover { border-color: var(--ga-accent); }
+.key.fn { background: #3a4152; font-size: clamp(13px, 1.6vw, 20px); }
+.key.on { background: var(--ga-accent); color: var(--ga-accent-ink); }
+
+/* Option picker for <select> */
+.picker {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7); pointer-events: auto; display: none;
+  align-items: center; justify-content: center; padding: 24px;
+}
+.picker.on { display: flex; }
+.picker .panel { background: var(--ga-bg); border-radius: 18px; padding: 20px; max-width: 900px; width: 100%; max-height: 90vh; overflow: auto; }
+.picker h2 { margin: 0 0 14px; font-size: 24px; }
+.picker .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+.btn {
+  min-height: 72px; padding: 12px 18px; border-radius: 14px; border: 2px solid #3a3f4b; background: #2b3140;
+  color: #fff; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; text-align: center;
+}
+.btn.primary { background: var(--ga-accent); color: var(--ga-accent-ink); border-color: var(--ga-accent); }
+.btn.gaze, .btn:hover { border-color: var(--ga-accent); box-shadow: 0 0 0 3px rgba(255,212,0,.4); }
+.btn small { display: block; font-size: 14px; font-weight: 400; opacity: .85; margin-top: 4px; }
+
+/* Calibration */
+.cal { position: fixed; inset: 0; background: #0d0f14; pointer-events: auto; display: none; cursor: default; }
+.cal.on { display: block; }
+.cal.follow { cursor: none; }
+.cal .intro {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; text-align: center;
+}
+.cal h1 { font-size: clamp(24px, 3.4vw, 40px); margin: 0; }
+.cal p { margin: 0; max-width: 760px; font-size: 19px; opacity: .92; }
+.cal .preview { position: relative; width: 280px; aspect-ratio: 4/3; border-radius: 14px; overflow: hidden; background: #000; border: 3px solid #333; }
+.cal .preview.ok { border-color: var(--ga-ok); } .cal .preview.bad { border-color: var(--ga-bad); }
+.cal .preview video, .cal .preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cal .facestatus { font-weight: 700; }
+.cal .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: min(980px, 100%); }
+.cal .countdown { font-size: 18px; color: var(--ga-accent); min-height: 1.4em; }
+.cal .row2 { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.cal .hint {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 20px; opacity: .8;
+  text-align: center; max-width: 70vw; pointer-events: none;
+}
+.cal .hint.top { top: 24px; transform: translateX(-50%); }
+.dot { position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; transition: transform .55s cubic-bezier(.4,.1,.2,1); }
+.dot .outer { position: absolute; inset: 0; border-radius: 50%; background: var(--ga-accent); transition: transform .9s ease-in; }
+.dot.collect .outer { transform: scale(.38); }
+.dot .inner { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #000; }
+.dot.done .outer { background: var(--ga-ok); }
+.dot.clickable { cursor: pointer; }
+.follow-ring { position: absolute; left: 0; top: 0; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 6px solid var(--ga-accent); pointer-events: none; }
+.follow-ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--ga-accent); }
+.follow-ring.rec { border-color: var(--ga-bad); }
+.grid-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); pointer-events: none; }
+.grid-cells div { border: 1px dashed rgba(255,255,255,.07); }
+.grid-cells div.filled { background: rgba(46,204,113,.12); }
+.cal .bar-wrap { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; }
+.cal .result { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+.cal .result .q { font-size: 22px; font-weight: 700; }
+.cal .result .q.good { color: var(--ga-ok); } .cal .result .q.fair { color: var(--ga-warn); } .cal .result .q.poor { color: var(--ga-bad); }
+.err-dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ga-bad); }
+.err-line { position: absolute; height: 2px; background: rgba(255,77,77,.7); transform-origin: 0 50%; }
+.tgt-dot { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; border: 3px solid var(--ga-ok); }
+/* Feedback layers always above the library's own panels. */
+.hl { z-index: 20; } .cursor, .ring { z-index: 21; } .toast { z-index: 22; }
+/* While the keyboard is open it owns the bottom of the screen. */
+.root.kbd-open .toolbar, .root.kbd-open .launcher { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .hl, .dot, .dot .outer { transition: none; } .kbd .preview .caret { animation: none; } }
+`;
+
+// src/ui/i18n.js
+var STRINGS = {
+  en: {
+    launcher: "Eye control",
+    launcherStop: "Stop eye control",
+    pause: "Pause",
+    resume: "Resume",
+    scrollUp: "Up",
+    scrollDown: "Down",
+    back: "Back",
+    keyboard: "Keyboard",
+    calibrate: "Calibrate",
+    close: "Close",
+    faceLost: "Face not detected: look at the screen",
+    loading: "Loading eye tracker\u2026",
+    camera: "Waiting for camera permission\u2026",
+    paused: "Paused: look at \u201CResume\u201D to continue",
+    space: "space",
+    enter: "enter",
+    clear: "clear",
+    choose: "Choose an option",
+    calTitle: "Eye tracking calibration",
+    calIntro: "Sit comfortably, about an arm\u2019s length from the screen, with your face well lit. Keep your head still and follow the targets with your eyes.",
+    calModeAuto: "Self calibration",
+    calModeAutoDesc: "Look at each dot. It moves on by itself. No hands needed.",
+    calModeAssisted: "Helper clicks dots",
+    calModeAssistedDesc: "A helper clicks each dot (or presses Space) when the person is looking at it.",
+    calModeFollow: "Helper guides with the mouse",
+    calModeFollowDesc: "The person follows the mouse pointer with their eyes while the helper holds the mouse button and moves it around.",
+    calAutoStart: (s) => `Self calibration starts in ${s} s`,
+    calFaceOk: "Face detected",
+    calFaceMissing: "No face detected: adjust the camera or lighting",
+    calLookDot: "Look at the dot",
+    calHelperClick: "Helper: click the dot (or press Space) while the person looks at it",
+    calFollow: "Person: follow the ring with your eyes. Helper: hold the mouse button and move slowly over the whole screen. Press Enter when done.",
+    calFollowCoverage: (n, total) => `Coverage ${n}/${total} areas`,
+    calFinish: "Finish",
+    calValidate: "Checking accuracy: keep looking at the dots",
+    calResult: "Calibration done",
+    calAccuracy: (px, pct) => `Average error: ${px} px (${pct}% of the screen)`,
+    calQuality: { good: "Good accuracy", fair: "Fair accuracy: large buttons will work best", poor: "Low accuracy: try again, or use head pointer mode" },
+    calAccept: "Continue",
+    calRetry: "Calibrate again",
+    calHeadMode: "Use head pointer",
+    calEyeMode: "Use eye tracking",
+    calCancel: "Cancel",
+    calAutoAccept: (s) => `Continuing automatically in ${s} s`,
+    notCalibrated: "Calibration required"
+  },
+  fr: {
+    launcher: "Contr\xF4le par les yeux",
+    launcherStop: "Arr\xEAter le contr\xF4le",
+    pause: "Pause",
+    resume: "Reprendre",
+    scrollUp: "Haut",
+    scrollDown: "Bas",
+    back: "Retour",
+    keyboard: "Clavier",
+    calibrate: "Calibrer",
+    close: "Fermer",
+    faceLost: "Visage non d\xE9tect\xE9 : regardez l\u2019\xE9cran",
+    loading: "Chargement du suivi oculaire\u2026",
+    camera: "En attente de l\u2019autorisation cam\xE9ra\u2026",
+    paused: "En pause : regardez \xAB Reprendre \xBB pour continuer",
+    space: "espace",
+    enter: "entr\xE9e",
+    clear: "effacer",
+    choose: "Choisissez une option",
+    calTitle: "Calibration du suivi oculaire",
+    calIntro: "Installez-vous confortablement, \xE0 environ un bras de l\u2019\xE9cran, le visage bien \xE9clair\xE9. Gardez la t\xEAte immobile et suivez les cibles des yeux.",
+    calModeAuto: "Calibration autonome",
+    calModeAutoDesc: "Regardez chaque point. Il avance tout seul. Aucune main n\xE9cessaire.",
+    calModeAssisted: "L\u2019aidant clique les points",
+    calModeAssistedDesc: "Un aidant clique sur chaque point (ou appuie sur Espace) quand la personne le regarde.",
+    calModeFollow: "L\u2019aidant guide avec la souris",
+    calModeFollowDesc: "La personne suit le pointeur des yeux pendant que l\u2019aidant maintient le bouton de la souris et le d\xE9place.",
+    calAutoStart: (s) => `Calibration autonome dans ${s} s`,
+    calFaceOk: "Visage d\xE9tect\xE9",
+    calFaceMissing: "Aucun visage d\xE9tect\xE9 : ajustez la cam\xE9ra ou l\u2019\xE9clairage",
+    calLookDot: "Regardez le point",
+    calHelperClick: "Aidant : cliquez sur le point (ou Espace) quand la personne le regarde",
+    calFollow: "Personne : suivez l\u2019anneau des yeux. Aidant : maintenez le bouton de la souris et d\xE9placez-la lentement sur tout l\u2019\xE9cran. Entr\xE9e pour terminer.",
+    calFollowCoverage: (n, total) => `Couverture ${n}/${total} zones`,
+    calFinish: "Terminer",
+    calValidate: "V\xE9rification de la pr\xE9cision : continuez \xE0 regarder les points",
+    calResult: "Calibration termin\xE9e",
+    calAccuracy: (px, pct) => `Erreur moyenne : ${px} px (${pct} % de l\u2019\xE9cran)`,
+    calQuality: { good: "Bonne pr\xE9cision", fair: "Pr\xE9cision moyenne : les grands boutons fonctionneront mieux", poor: "Pr\xE9cision faible : recommencez, ou utilisez le pointeur t\xEAte" },
+    calAccept: "Continuer",
+    calRetry: "Recalibrer",
+    calHeadMode: "Pointeur t\xEAte",
+    calEyeMode: "Suivi des yeux",
+    calCancel: "Annuler",
+    calAutoAccept: (s) => `Suite automatique dans ${s} s`,
+    notCalibrated: "Calibration n\xE9cessaire"
+  }
+};
+function getStrings(lang, overrides = {}) {
+  const base = STRINGS[lang] || STRINGS[(lang || "").slice(0, 2)] || STRINGS.en;
+  return { ...STRINGS.en, ...base, ...overrides };
+}
+
+// src/ui/keyboard.js
+var LAYOUTS = {
+  qwerty: [
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+    ["a", "s", "d", "f", "g", "h", "j", "k", "l", "'"],
+    ["{shift}", "z", "x", "c", "v", "b", "n", "m", ",", "{bksp}"],
+    ["{clear}", "@", "-", "{space}", ".", "?", "{enter}", "{close}"]
+  ],
+  azerty: [
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
+    ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
+    ["{shift}", "w", "x", "c", "v", "b", "n", "\xE9", "\xE8", "{bksp}"],
+    ["{clear}", "@", "\xE0", "\xE7", "{space}", "'", ".", ",", "{enter}", "{close}"]
+  ]
+};
+var valueSetter = (el) => {
+  const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  return Object.getOwnPropertyDescriptor(proto, "value").set;
+};
+var GazeKeyboard = class {
+  constructor(container, strings, { layout = "qwerty", onClose } = {}) {
+    this.strings = strings;
+    this.onClose = onClose;
+    this.target = null;
+    this.shift = false;
+    this.el = document.createElement("div");
+    this.el.className = "kbd";
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-label", strings.keyboard);
+    this.el.addEventListener("mousedown", (e) => e.preventDefault());
+    this.preview = document.createElement("div");
+    this.preview.className = "preview";
+    this.rows = document.createElement("div");
+    this.rows.className = "rows";
+    this.el.append(this.preview, this.rows);
+    container.append(this.el);
+    this.setLayout(layout);
+  }
+  setLayout(name) {
+    this.layout = LAYOUTS[name] ? name : "qwerty";
+    this.rows.textContent = "";
+    for (const row of LAYOUTS[this.layout]) {
+      const r = document.createElement("div");
+      r.className = "row";
+      for (const k of row) r.append(this._key(k));
+      this.rows.append(r);
+    }
+    this._renderCase();
+  }
+  _key(k) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "key";
+    b.dataset.gaTarget = "";
+    b.dataset.key = k;
+    b.dataset.repeat = "";
+    const s = this.strings;
+    const labels = {
+      "{shift}": ["\u21E7", "fn wide"],
+      "{bksp}": ["\u232B", "fn wide"],
+      "{space}": [s.space, "fn xwide"],
+      "{enter}": [`\u23CE ${s.enter}`, "fn wide"],
+      "{close}": [`\u2715 ${s.close}`, "fn wide"],
+      "{clear}": [s.clear, "fn"]
+    };
+    if (labels[k]) {
+      b.textContent = labels[k][0];
+      b.className += " " + labels[k][1];
+      b.setAttribute("aria-label", k.slice(1, -1));
+    } else {
+      b.textContent = k;
+    }
+    b.addEventListener("click", () => this.press(k));
+    return b;
+  }
+  _renderCase() {
+    for (const b of this.rows.querySelectorAll(".key")) {
+      const k = b.dataset.key;
+      if (k === "{shift}") b.classList.toggle("on", this.shift);
+      else if (!k.startsWith("{")) b.textContent = this.shift ? k.toUpperCase() : k;
+    }
+  }
+  get isOpen() {
+    return this.el.classList.contains("on");
+  }
+  show(target) {
+    this.target = target || null;
+    this.shift = false;
+    this._renderCase();
+    this.el.classList.add("on");
+    this.el.parentElement?.classList.add("kbd-open");
+    if (target) {
+      target.focus({ preventScroll: true });
+      const r = target.getBoundingClientRect();
+      const free = innerHeight - this.el.getBoundingClientRect().height;
+      if (r.bottom > free - 16 || r.top < 0) scrollBy({ top: r.top - free * 0.4, behavior: "smooth" });
+    }
+    this._renderPreview();
+  }
+  hide() {
+    this.el.classList.remove("on");
+    this.el.parentElement?.classList.remove("kbd-open");
+    this.target = null;
+  }
+  _value() {
+    const t = this.target;
+    if (!t) return "";
+    return t.isContentEditable ? t.textContent : t.value;
+  }
+  _renderPreview() {
+    const t = this.target;
+    let v = this._value();
+    if (t?.type === "password") v = "\u2022".repeat(v.length);
+    this.preview.textContent = v;
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    this.preview.append(caret);
+  }
+  _write(next, inputType, data) {
+    const t = this.target;
+    if (t.isContentEditable) {
+      t.textContent = next;
+    } else {
+      valueSetter(t).call(t, next);
+    }
+    t.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType, data }));
+  }
+  press(k) {
+    const t = this.target;
+    if (k === "{close}") {
+      this.hide();
+      this.onClose?.();
+      return;
+    }
+    if (k === "{shift}") {
+      this.shift = !this.shift;
+      this._renderCase();
+      return;
+    }
+    if (!t) return;
+    const v = this._value();
+    if (k === "{bksp}") {
+      this._write(Array.from(v).slice(0, -1).join(""), "deleteContentBackward", null);
+    } else if (k === "{clear}") {
+      this._write("", "deleteContent", null);
+    } else if (k === "{enter}") {
+      if (t.tagName === "TEXTAREA" || t.isContentEditable) {
+        this._write(v + "\n", "insertLineBreak", null);
+      } else {
+        const opts = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+        const proceed = t.dispatchEvent(new KeyboardEvent("keydown", opts));
+        t.dispatchEvent(new KeyboardEvent("keyup", opts));
+        t.dispatchEvent(new Event("change", { bubbles: true }));
+        this.hide();
+        this.onClose?.();
+        if (proceed && t.form) t.form.requestSubmit ? t.form.requestSubmit() : t.form.submit();
+        return;
+      }
+    } else {
+      const ch = k === "{space}" ? " " : this.shift ? k.toUpperCase() : k;
+      this._write(v + ch, "insertText", ch);
+      if (this.shift) {
+        this.shift = false;
+        this._renderCase();
+      }
+    }
+    this._renderPreview();
+  }
+  destroy() {
+    this.el.remove();
+  }
+};
+
+// src/ui/picker.js
+var OptionPicker = class {
+  constructor(container, strings) {
+    this.strings = strings;
+    this.el = document.createElement("div");
+    this.el.className = "picker";
+    this.el.setAttribute("role", "dialog");
+    this.el.innerHTML = '<div class="panel"><h2></h2><div class="opts"></div></div>';
+    this.title = this.el.querySelector("h2");
+    this.opts = this.el.querySelector(".opts");
+    container.append(this.el);
+  }
+  get isOpen() {
+    return this.el.classList.contains("on");
+  }
+  show(select) {
+    this.select = select;
+    const label = select.labels?.[0]?.textContent?.trim() || select.getAttribute("aria-label");
+    this.title.textContent = label || this.strings.choose;
+    this.opts.textContent = "";
+    for (const opt of select.options) {
+      if (opt.disabled || opt.hidden) continue;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn" + (opt.selected ? " primary" : "");
+      b.dataset.gaTarget = "";
+      b.textContent = opt.textContent;
+      b.addEventListener("click", () => {
+        select.value = opt.value;
+        select.dispatchEvent(new Event("input", { bubbles: true }));
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        this.hide();
+      });
+      this.opts.append(b);
+    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn";
+    close.dataset.gaTarget = "";
+    close.textContent = "\u2715 " + this.strings.close;
+    close.addEventListener("click", () => this.hide());
+    this.opts.append(close);
+    this.el.classList.add("on");
+  }
+  hide() {
+    this.el.classList.remove("on");
+    this.select = null;
+  }
+};
+
+// src/ui/calibration.js
+var POINT_SETS = {
+  5: [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]],
+  9: [[0.5, 0.5], [0.1, 0.1], [0.5, 0.1], [0.9, 0.1], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9], [0.1, 0.9], [0.1, 0.5]],
+  13: [
+    [0.5, 0.5],
+    [0.1, 0.1],
+    [0.5, 0.1],
+    [0.9, 0.1],
+    [0.9, 0.5],
+    [0.9, 0.9],
+    [0.5, 0.9],
+    [0.1, 0.9],
+    [0.1, 0.5],
+    [0.3, 0.3],
+    [0.7, 0.3],
+    [0.7, 0.7],
+    [0.3, 0.7]
+  ]
+};
+var VALIDATION_POINTS = [[0.3, 0.3], [0.7, 0.3], [0.5, 0.5], [0.3, 0.7], [0.7, 0.7]];
+var FOLLOW_COLS = 4;
+var FOLLOW_ROWS = 3;
+var h = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+var CancelledError = class extends Error {
+  constructor() {
+    super("Calibration cancelled");
+    this.name = "CancelledError";
+  }
+};
+var Calibration = class {
+  /**
+   * @param {object} deps
+   * @param {ShadowRoot|Element} deps.container
+   * @param {object} deps.strings
+   * @param {object} deps.tracker emits "frame"
+   * @param {import('../core/model.js').GazeModel} deps.model
+   * @param {(raw) => {x:number,y:number}|null} deps.predict
+   */
+  constructor({ container, strings, tracker, model, predict }) {
+    this.strings = strings;
+    this.tracker = tracker;
+    this.model = model;
+    this.predict = predict;
+    this.el = h("div", "cal");
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-modal", "true");
+    this.el.setAttribute("aria-label", strings.calTitle);
+    container.append(this.el);
+    this.phase = "idle";
+    this._listeners = [];
+    this._lastFrame = null;
+    this._frameHandlers = /* @__PURE__ */ new Set();
+    this._offFrame = tracker.on("frame", (f) => {
+      this._lastFrame = f;
+      for (const fn of this._frameHandlers) fn(f);
+    });
+  }
+  get isOpen() {
+    return this.phase !== "idle";
+  }
+  /** Whether gaze-driven dwell should be active on calibration buttons. */
+  get gazeEnabled() {
+    return (this.phase === "result" || this.phase === "intro") && this.model.isTrained;
+  }
+  uiTargets() {
+    return this.gazeEnabled ? [...this.el.querySelectorAll("[data-ga-target]")] : [];
+  }
+  _listen(target, type, fn, opts) {
+    target.addEventListener(type, fn, opts);
+    this._listeners.push(() => target.removeEventListener(type, fn, opts));
+  }
+  _unlistenAll() {
+    this._listeners.forEach((off) => off());
+    this._listeners = [];
+  }
+  _onFrames(fn) {
+    this._frameHandlers.add(fn);
+    return () => this._frameHandlers.delete(fn);
+  }
+  _check() {
+    if (this._cancelled) throw new CancelledError();
+  }
+  /**
+   * @param {object} [o]
+   * @param {'auto'|'assisted'|'follow'} [o.mode] skip the intro screen
+   * @param {5|9|13} [o.points=9]
+   * @param {'eyes'|'head'} [o.inputMode]
+   * @returns {Promise<{errorPx:number, errorPct:number, quality:string, inputMode:string}>}
+   */
+  async run({ mode, points = 9, inputMode } = {}) {
+    if (this.isOpen) throw new Error("Calibration already running");
+    this._cancelled = false;
+    this.el.classList.add("on");
+    this._listen(window, "keydown", (e) => {
+      if (e.key === "Escape") this.cancel();
+    });
+    try {
+      if (inputMode) this.model.mode = inputMode;
+      for (; ; ) {
+        const chosen = mode || await this._intro();
+        const previous = this.model.toJSON();
+        this.model.clear();
+        try {
+          if (chosen === "follow") await this._follow();
+          else await this._points(POINT_SETS[points] || POINT_SETS[9], chosen === "assisted");
+          this.model.fit();
+        } catch (err) {
+          if (err instanceof CancelledError) {
+            const restored = previous.samples.length ? previous : null;
+            if (restored) {
+              this.model.samples = restored.samples;
+              try {
+                this.model.fit();
+              } catch {
+                this.model.clear();
+              }
+            }
+          }
+          throw err;
+        }
+        const stats = await this._validate();
+        const choice = await this._result(stats);
+        if (choice === "accept") return { ...stats, inputMode: this.model.mode };
+        if (choice === "head" || choice === "eyes") this.model.mode = choice;
+        mode = choice === "retry" ? mode : void 0;
+      }
+    } finally {
+      this._close();
+    }
+  }
+  cancel() {
+    this._cancelled = true;
+    this._wake?.();
+  }
+  _close() {
+    this._unlistenAll();
+    this._frameHandlers.clear();
+    this.el.textContent = "";
+    this.el.className = "cal";
+    this.phase = "idle";
+  }
+  _interruptibleSleep(ms) {
+    return new Promise((resolve) => {
+      const t = setTimeout(done, ms);
+      function done() {
+        clearTimeout(t);
+        resolve();
+      }
+      this._wake = done;
+    }).then(() => this._check());
+  }
+  // ---------------------------------------------------------------- intro
+  _intro() {
+    const s = this.strings;
+    this.phase = "intro";
+    this.el.textContent = "";
+    const box = h("div", "intro");
+    const preview = h("div", "preview");
+    const canvas = h("canvas");
+    const video = this.tracker.video;
+    if (video) {
+      video.style.cssText = "";
+      preview.append(video);
+      video.play?.().catch(() => {
+      });
+    }
+    preview.append(canvas);
+    const status = h("div", "facestatus", "\u2026");
+    const modes = h("div", "modes");
+    const countdown = h("div", "countdown");
+    box.append(h("h1", null, s.calTitle), h("p", null, s.calIntro), preview, status, modes, countdown);
+    const cancelBtn = h("button", "btn", s.calCancel);
+    cancelBtn.type = "button";
+    cancelBtn.dataset.gaTarget = "";
+    box.append(cancelBtn);
+    this.el.append(box);
+    const detach = () => {
+      if (!video) return;
+      video.remove();
+      video.play?.().catch(() => {
+      });
+    };
+    return new Promise((resolve, reject) => {
+      let remaining = 8e3;
+      let last = performance.now();
+      const finish = (m) => {
+        offFrames();
+        clearInterval(timer);
+        detach();
+        resolve(m);
+      };
+      for (const [m, title, desc] of [
+        ["auto", s.calModeAuto, s.calModeAutoDesc],
+        ["assisted", s.calModeAssisted, s.calModeAssistedDesc],
+        ["follow", s.calModeFollow, s.calModeFollowDesc]
+      ]) {
+        const b = h("button", "btn" + (m === "auto" ? " primary" : ""), title);
+        b.type = "button";
+        b.dataset.gaTarget = "";
+        b.append(h("small", null, desc));
+        b.addEventListener("click", () => finish(m));
+        modes.append(b);
+      }
+      cancelBtn.addEventListener("click", () => {
+        offFrames();
+        clearInterval(timer);
+        detach();
+        reject(new CancelledError());
+      });
+      const ctx = canvas.getContext("2d");
+      const offFrames = this._onFrames((f) => {
+        preview.classList.toggle("ok", !!f.face);
+        preview.classList.toggle("bad", !f.face);
+        status.textContent = f.face ? `\u2713 ${s.calFaceOk}` : s.calFaceMissing;
+        canvas.width = 320;
+        canvas.height = 240;
+        ctx.clearRect(0, 0, 320, 240);
+        if (f.landmarks) {
+          ctx.fillStyle = "#ffd400";
+          for (const i of [33, 133, 263, 362, 468, 473, 159, 145, 386, 374]) {
+            const p = f.landmarks[i];
+            if (!p) continue;
+            ctx.beginPath();
+            ctx.arc(p.x * 320, p.y * 240, i >= 468 ? 4 : 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      const timer = setInterval(() => {
+        if (this._cancelled) {
+          offFrames();
+          clearInterval(timer);
+          detach();
+          reject(new CancelledError());
+          return;
+        }
+        const now = performance.now();
+        if (this._lastFrame?.face) remaining -= now - last;
+        last = now;
+        countdown.textContent = s.calAutoStart(Math.max(0, Math.ceil(remaining / 1e3)));
+        if (remaining <= 0) finish("auto");
+      }, 200);
+    });
+  }
+  // ---------------------------------------------------------- dot calibration
+  _usable(f) {
+    return f && f.face && f.raw && Math.max(f.blink.left, f.blink.right) < 0.5;
+  }
+  async _collect(ms, fx, fy, group, { minSamples = 8, maxMs = 3500 } = {}) {
+    let n = 0;
+    const start = performance.now();
+    const off = this._onFrames((f) => {
+      if (!this._usable(f)) return;
+      this.model.addSample(f.raw, fx, fy, group);
+      n++;
+    });
+    try {
+      while (performance.now() - start < ms || n < minSamples && performance.now() - start < maxMs) {
+        await this._interruptibleSleep(50);
+      }
+    } finally {
+      off();
+    }
+    return n;
+  }
+  _dot() {
+    const dot2 = h("div", "dot");
+    dot2.append(h("div", "outer"), h("div", "inner"));
+    return dot2;
+  }
+  _place(dot2, fx, fy) {
+    dot2.style.transform = `translate(${fx * innerWidth}px, ${fy * innerHeight}px)`;
+  }
+  async _points(points, assisted) {
+    const s = this.strings;
+    this.phase = "points";
+    this.el.textContent = "";
+    const hint = h("div", "hint top", assisted ? s.calHelperClick : s.calLookDot);
+    const dot2 = this._dot();
+    this.el.append(hint, dot2);
+    this._place(dot2, 0.5, 0.5);
+    await this._interruptibleSleep(assisted ? 200 : 1200);
+    for (let i = 0; i < points.length; i++) {
+      const [fx, fy] = points[i];
+      dot2.className = "dot" + (assisted ? " clickable" : "");
+      this._place(dot2, fx, fy);
+      if (assisted) {
+        await this._waitForHelper(dot2);
+        dot2.classList.add("collect");
+        await this._collect(900, fx, fy, i);
+      } else {
+        await this._interruptibleSleep(i === 0 ? 300 : 900);
+        dot2.classList.add("collect");
+        await this._collect(1100, fx, fy, i);
+      }
+      dot2.classList.add("done");
+      await this._interruptibleSleep(150);
+    }
+  }
+  _waitForHelper(dot2) {
+    return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        dot2.removeEventListener("pointerdown", onClick);
+        removeEventListener("keydown", onKey);
+        clearInterval(poll);
+      };
+      const onClick = (e) => {
+        e.preventDefault();
+        cleanup();
+        resolve();
+      };
+      const onKey = (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          cleanup();
+          resolve();
+        }
+      };
+      const poll = setInterval(() => {
+        if (this._cancelled) {
+          cleanup();
+          reject(new CancelledError());
+        }
+      }, 100);
+      dot2.addEventListener("pointerdown", onClick);
+      addEventListener("keydown", onKey);
+    });
+  }
+  // ------------------------------------------------------------- follow mode
+  async _follow() {
+    const s = this.strings;
+    this.phase = "follow";
+    this.el.textContent = "";
+    this.el.classList.add("follow");
+    const grid = h("div", "grid-cells");
+    const cells = [];
+    for (let i = 0; i < FOLLOW_COLS * FOLLOW_ROWS; i++) {
+      const c = h("div");
+      cells.push(c);
+      grid.append(c);
+    }
+    const hint = h("div", "hint top", s.calFollow);
+    const ring = h("div", "follow-ring");
+    const bar = h("div", "bar-wrap");
+    const coverage = h("span", null, s.calFollowCoverage(0, cells.length));
+    const finishBtn = h("button", "btn primary", s.calFinish);
+    finishBtn.type = "button";
+    finishBtn.disabled = true;
+    bar.append(coverage, finishBtn);
+    this.el.append(grid, hint, ring, bar);
+    const counts = new Array(cells.length).fill(0);
+    const history2 = [];
+    let down = false;
+    let px = innerWidth / 2;
+    let py = innerHeight / 2;
+    ring.style.transform = `translate(${px}px, ${py}px)`;
+    const EYE_LAG_MS = 120;
+    const enough = () => counts.filter((c) => c >= 8).length >= Math.ceil(cells.length * 0.75);
+    this._listen(this.el, "pointermove", (e) => {
+      px = e.clientX;
+      py = e.clientY;
+      ring.style.transform = `translate(${px}px, ${py}px)`;
+      history2.push({ t: performance.now(), x: px, y: py });
+      if (history2.length > 120) history2.shift();
+    });
+    this._listen(this.el, "pointerdown", (e) => {
+      if (e.target === finishBtn) return;
+      down = true;
+      ring.classList.add("rec");
+    });
+    this._listen(window, "pointerup", () => {
+      down = false;
+      ring.classList.remove("rec");
+    });
+    const off = this._onFrames((f) => {
+      if (!down || !this._usable(f)) return;
+      const t = performance.now() - EYE_LAG_MS;
+      let p = history2[history2.length - 1] || { x: px, y: py };
+      for (let i = history2.length - 1; i >= 0; i--) {
+        if (history2[i].t <= t) {
+          p = history2[i];
+          break;
+        }
+      }
+      const fx = p.x / innerWidth;
+      const fy = p.y / innerHeight;
+      const col = Math.min(FOLLOW_COLS - 1, Math.max(0, Math.floor(fx * FOLLOW_COLS)));
+      const row = Math.min(FOLLOW_ROWS - 1, Math.max(0, Math.floor(fy * FOLLOW_ROWS)));
+      const cell = row * FOLLOW_COLS + col;
+      this.model.addSample(f.raw, fx, fy, cell);
+      counts[cell]++;
+      if (counts[cell] >= 8) cells[cell].classList.add("filled");
+      coverage.textContent = s.calFollowCoverage(counts.filter((c) => c >= 8).length, cells.length);
+      finishBtn.disabled = !enough();
+    });
+    try {
+      await new Promise((resolve, reject) => {
+        const poll = setInterval(() => {
+          if (this._cancelled) {
+            clearInterval(poll);
+            reject(new CancelledError());
+          }
+        }, 100);
+        const done = () => {
+          if (!enough()) return;
+          clearInterval(poll);
+          resolve();
+        };
+        finishBtn.addEventListener("click", done);
+        this._listen(window, "keydown", (e) => {
+          if (e.key === "Enter") done();
+        });
+      });
+    } finally {
+      off();
+      this.el.classList.remove("follow");
+    }
+  }
+  // --------------------------------------------------------------- validation
+  async _validate() {
+    const s = this.strings;
+    this.phase = "validate";
+    this.el.textContent = "";
+    const hint = h("div", "hint top", s.calValidate);
+    const dot2 = this._dot();
+    this.el.append(hint, dot2);
+    const results = [];
+    const extra = [];
+    for (let i = 0; i < VALIDATION_POINTS.length; i++) {
+      const [fx, fy] = VALIDATION_POINTS[i];
+      dot2.className = "dot";
+      this._place(dot2, fx, fy);
+      await this._interruptibleSleep(1e3);
+      dot2.classList.add("collect");
+      const preds = [];
+      const off = this._onFrames((f) => {
+        if (!this._usable(f)) return;
+        const p = this.predict(f.raw);
+        if (p) preds.push(p);
+        extra.push({ raw: f.raw, fx, fy, group: `v${i}` });
+      });
+      await this._interruptibleSleep(900);
+      off();
+      dot2.classList.add("done");
+      if (preds.length) {
+        const med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+        results.push({
+          tx: fx * innerWidth,
+          ty: fy * innerHeight,
+          px: med(preds.map((p) => p.x)),
+          py: med(preds.map((p) => p.y))
+        });
+      }
+    }
+    const errs = results.map((r) => Math.hypot(r.px - r.tx, r.py - r.ty));
+    const errorPx = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : Infinity;
+    const diag = Math.hypot(innerWidth, innerHeight);
+    const errorPct = errorPx / diag * 100;
+    const quality = errorPct < 6 ? "good" : errorPct < 11 ? "fair" : "poor";
+    for (const e of extra) this.model.addSample(e.raw, e.fx, e.fy, e.group);
+    try {
+      this.model.fit();
+    } catch {
+    }
+    return { errorPx: Math.round(errorPx), errorPct: +errorPct.toFixed(1), quality, points: results };
+  }
+  // ------------------------------------------------------------------ result
+  _result(stats) {
+    const s = this.strings;
+    this.phase = "result";
+    this.el.textContent = "";
+    const box = h("div", "result");
+    for (const r of stats.points) {
+      const t = h("div", "tgt-dot");
+      t.style.left = r.tx + "px";
+      t.style.top = r.ty + "px";
+      const e = h("div", "err-dot");
+      e.style.left = r.px + "px";
+      e.style.top = r.py + "px";
+      const line = h("div", "err-line");
+      const len2 = Math.hypot(r.px - r.tx, r.py - r.ty);
+      line.style.cssText = `left:${r.tx}px;top:${r.ty}px;width:${len2}px;transform:rotate(${Math.atan2(r.py - r.ty, r.px - r.tx)}rad)`;
+      this.el.append(line, t, e);
+    }
+    const countdown = h("div", "countdown");
+    box.append(
+      h("h1", null, s.calResult),
+      h("div", "q " + stats.quality, s.calQuality[stats.quality]),
+      h("p", null, Number.isFinite(stats.errorPx) ? s.calAccuracy(stats.errorPx, stats.errorPct) : "")
+    );
+    const row = h("div", "row2");
+    box.append(row, countdown);
+    this.el.append(box);
+    return new Promise((resolve, reject) => {
+      let remaining = stats.quality === "poor" ? 2e4 : 1e4;
+      const finish = (v) => {
+        clearInterval(timer);
+        resolve(v);
+      };
+      const add = (label, value, primary) => {
+        const b = h("button", "btn" + (primary ? " primary" : ""), label);
+        b.type = "button";
+        b.dataset.gaTarget = "";
+        b.addEventListener("click", () => finish(value));
+        row.append(b);
+      };
+      add(s.calAccept, "accept", stats.quality !== "poor");
+      add(s.calRetry, "retry", stats.quality === "poor");
+      if (this.model.mode === "eyes") add(s.calHeadMode, "head");
+      else add(s.calEyeMode, "eyes");
+      const timer = setInterval(() => {
+        if (this._cancelled) {
+          clearInterval(timer);
+          reject(new CancelledError());
+          return;
+        }
+        remaining -= 250;
+        countdown.textContent = s.calAutoAccept(Math.max(0, Math.ceil(remaining / 1e3)));
+        if (remaining <= 0) finish("accept");
+      }, 250);
+    });
+  }
+  destroy() {
+    this.cancel();
+    this._offFrame?.();
+    this.el.remove();
+  }
+};
+
+// src/gazeaccess.js
+var DEFAULTS = {
+  /** 'webcam' | 'mouse' (simulated gaze for testing) | a custom tracker object */
+  tracker: "webcam",
+  /** 'eyes' (eye tracking) | 'head' (head pointer: steadier, less precise) */
+  inputMode: "eyes",
+  /** Time (ms) the gaze must rest on a page element to click it. */
+  dwellTime: 1e3,
+  /** Dwell time for the toolbar / dialogs of the library. */
+  uiDwellTime: 800,
+  /** Dwell time for keys of the gaze keyboard. */
+  keyboardDwellTime: 900,
+  /** Pause after a click before anything else can be clicked (ms). */
+  cooldown: 500,
+  /** 0 = raw, 1 = very smooth cursor. */
+  smoothing: 0.6,
+  /** Max distance (px) between gaze and an element for it to be selected. */
+  snapRadius: 70,
+  /** Close both eyes for blinkMinMs..blinkMaxMs to click immediately. */
+  blinkClick: false,
+  blinkMinMs: 400,
+  blinkMaxMs: 1500,
+  /** Show the gaze cursor. */
+  showCursor: true,
+  /** Show the toolbar (pause, scroll, back, calibrate). */
+  toolbar: true,
+  toolbarPosition: "right",
+  /** Scroll when looking at the top / bottom edge of the screen. */
+  edgeScroll: false,
+  scrollSpeed: 900,
+  /** Open the gaze keyboard when a text field is selected. */
+  keyboard: true,
+  keyboardLayout: "qwerty",
+  /** Number of calibration points: 5, 9 or 13. */
+  calibrationPoints: 9,
+  /** Run calibration automatically on start when none is saved. */
+  autoCalibrate: true,
+  /** Floating button (for a helper using a mouse) to start / stop eye control. */
+  launcher: true,
+  /** Restart automatically after navigating to another page of the site. */
+  resumeAcrossPages: true,
+  /** Remember calibration & settings in localStorage. */
+  persist: true,
+  storageKey: "gazeaccess",
+  /** Keyboard shortcuts for helpers: Alt+Shift+G (start/stop), C (calibrate), P (pause). */
+  hotkeys: true,
+  lang: typeof navigator !== "undefined" ? navigator.language : "en",
+  strings: {},
+  /** Where to load MediaPipe from (self-host these for offline / strict CSP sites). */
+  mediapipe: {},
+  /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
+  mouseJitter: 0
+};
+var RING_C = 2 * Math.PI * 26;
+var SETTINGS_KEYS = [
+  "inputMode",
+  "dwellTime",
+  "uiDwellTime",
+  "keyboardDwellTime",
+  "smoothing",
+  "blinkClick",
+  "keyboardLayout",
+  "edgeScroll",
+  "snapRadius",
+  "showCursor",
+  "toolbarPosition"
+];
+var GazeAccess = class extends Emitter {
+  constructor(options = {}) {
+    super();
+    this.options = { ...DEFAULTS, ...options };
+    if (this.options.persist) Object.assign(this.options, this._load()?.settings || {});
+    this.strings = getStrings(this.options.lang, this.options.strings);
+    this.state = "idle";
+    this.model = new GazeModel({ mode: this.options.inputMode });
+    this.filter = new PointFilter(smoothingToParams(this.options.smoothing));
+    this.gaze = null;
+    this._dwell = null;
+    this._closedSince = null;
+    this._faceLostSince = null;
+    this._cooldownUntil = 0;
+    this._lastFrameT = 0;
+    this._built = false;
+    const saved = this.options.persist ? this._load() : null;
+    if (saved?.model) {
+      const m = GazeModel.fromJSON(saved.model);
+      if (m) this.model = m;
+    }
+    this._buildLauncherOnly();
+  }
+  // ================================================================ public API
+  get isRunning() {
+    return this.state === "running" || this.state === "paused";
+  }
+  get isCalibrated() {
+    return this.model.isTrained;
+  }
+  /** Start the camera and eye control. Calibrates first if needed. */
+  async start() {
+    if (this.state !== "idle") return;
+    this._build();
+    this._setState("starting");
+    this.tracker = this._makeTracker();
+    this._offStatus = this.tracker.on("status", (s) => this._onTrackerStatus(s));
+    this._offFrame = this.tracker.on("frame", (f) => this._onFrame(f));
+    try {
+      await this.tracker.start();
+    } catch (err) {
+      this._teardownTracker();
+      this._setState("idle");
+      this.emit("error", err);
+      throw err;
+    }
+    this._hideToast();
+    this.calibration = new Calibration({
+      container: this.root,
+      strings: this.strings,
+      tracker: this.tracker,
+      model: this.model,
+      predict: (raw) => this._predictPx(raw)
+    });
+    const needsCalibration = !this.model.isTrained && this.tracker.kind !== "mouse";
+    this._setState("running");
+    if (needsCalibration && this.options.autoCalibrate) {
+      try {
+        await this.calibrate();
+      } catch (err) {
+        if (err instanceof CancelledError && !this.model.isTrained) {
+          this.stop();
+          return;
+        }
+        if (!(err instanceof CancelledError)) throw err;
+      }
+    } else if (needsCalibration) {
+      this._toast(this.strings.notCalibrated);
+    }
+    this._session(true);
+  }
+  /** Stop eye control and release the camera. */
+  stop() {
+    if (this.state === "idle") return;
+    this.calibration?.destroy();
+    this.calibration = null;
+    this.keyboard?.hide();
+    this.picker?.hide();
+    this._teardownTracker();
+    this._resetDwell();
+    this._session(false);
+    this._setState("idle");
+  }
+  pause() {
+    if (this.state !== "running") return;
+    this._resetDwell();
+    this._setState("paused");
+    this._toast(this.strings.paused, 2500);
+  }
+  resume() {
+    if (this.state !== "paused") return;
+    this._setState("running");
+    this._hideToast();
+  }
+  togglePause() {
+    this.state === "paused" ? this.resume() : this.pause();
+  }
+  /**
+   * Run calibration.
+   * @param {{mode?: 'auto'|'assisted'|'follow', points?: 5|9|13, inputMode?: 'eyes'|'head'}} [opts]
+   */
+  async calibrate(opts = {}) {
+    if (!this.calibration) throw new Error("Call start() before calibrate()");
+    if (this.calibration.isOpen) return;
+    const prev = this.state === "paused" ? "paused" : "running";
+    this._resetDwell();
+    this.keyboard?.hide();
+    this.picker?.hide();
+    this._setState("calibrating");
+    try {
+      const stats = await this.calibration.run({ points: this.options.calibrationPoints, ...opts });
+      this.options.inputMode = this.model.mode;
+      this.filter.reset();
+      this._save();
+      this.emit("calibrated", stats);
+      this._setState("running");
+      return stats;
+    } catch (err) {
+      this._setState(this.tracker ? prev : "idle");
+      throw err;
+    }
+  }
+  /** Forget the saved calibration. */
+  resetCalibration() {
+    this.model.clear();
+    this._save();
+  }
+  /** Change options at runtime (persisted when relevant). */
+  setOptions(patch) {
+    Object.assign(this.options, patch);
+    if ("smoothing" in patch) this.filter.set(smoothingToParams(this.options.smoothing));
+    if ("snapRadius" in patch && this.finder) this.finder.snapRadius = this.options.snapRadius;
+    if ("keyboardLayout" in patch) this.keyboard?.setLayout(this.options.keyboardLayout);
+    if ("toolbarPosition" in patch && this.toolbarEl) this.toolbarEl.className = `toolbar ${this.options.toolbarPosition}`;
+    if ("toolbar" in patch || "showCursor" in patch) this._render();
+    if ("inputMode" in patch && patch.inputMode !== this.model.mode) {
+      this.model.mode = patch.inputMode;
+      if (this.model.samples.length) {
+        try {
+          this.model.fit();
+        } catch {
+          this.model.clear();
+        }
+      }
+    }
+    this._save();
+    this.emit("options", this.options);
+  }
+  destroy() {
+    this.stop();
+    removeEventListener("keydown", this._onHotkey);
+    this.finder?.destroy();
+    this.host?.remove();
+    this._built = false;
+  }
+  // =========================================================== construction
+  _makeTracker() {
+    const t = this.options.tracker;
+    if (t && typeof t === "object") return t;
+    if (t === "mouse") return new MouseTracker({ jitter: this.options.mouseJitter });
+    return new WebcamTracker(this.options.mediapipe);
+  }
+  _teardownTracker() {
+    this._offFrame?.();
+    this._offStatus?.();
+    this.tracker?.stop();
+    this.tracker = null;
+  }
+  _buildLauncherOnly() {
+    if (typeof document === "undefined") return;
+    const init2 = () => {
+      this._build();
+      if (this.options.hotkeys) {
+        this._onHotkey = (e) => {
+          if (!e.altKey || !e.shiftKey) return;
+          const k = e.key.toLowerCase();
+          if (k === "g") this.isRunning || this.state === "calibrating" ? this.stop() : this.start().catch(() => {
+          });
+          else if (k === "c" && this.calibration) this.calibrate().catch(() => {
+          });
+          else if (k === "p") this.togglePause();
+          else return;
+          e.preventDefault();
+        };
+        addEventListener("keydown", this._onHotkey);
+      }
+    };
+    if (document.body) init2();
+    else addEventListener("DOMContentLoaded", init2, { once: true });
+  }
+  _build() {
+    if (this._built) return;
+    this._built = true;
+    const s = this.strings;
+    this.host = document.createElement("div");
+    this.host.setAttribute("data-gaze-ignore", "");
+    this.host.setAttribute("data-gazeaccess", "");
+    this.host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;";
+    const shadow = this.host.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    this.root = document.createElement("div");
+    this.root.className = "root";
+    shadow.append(style, this.root);
+    document.body.append(this.host);
+    const el = (tag, cls, html) => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      if (html) e.innerHTML = html;
+      this.root.append(e);
+      return e;
+    };
+    this.hlEl = el("div", "hl");
+    this.cursorEl = el("div", "cursor");
+    this.ringEl = el(
+      "div",
+      "ring",
+      `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26"/><circle class="bar" cx="32" cy="32" r="26" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg>`
+    );
+    this.ringBar = this.ringEl.querySelector(".bar");
+    this.toastEl = el("div", "toast");
+    this.toastEl.setAttribute("role", "status");
+    this.toastEl.setAttribute("aria-live", "polite");
+    this.toolbarEl = el("div", `toolbar ${this.options.toolbarPosition}`);
+    this.toolbarEl.setAttribute("role", "toolbar");
+    this.toolbarEl.setAttribute("aria-label", "GazeAccess");
+    const tb = (id, icon, label, fn, hold) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tb";
+      b.dataset.gaTarget = "";
+      b.dataset.action = id;
+      b.innerHTML = `<span class="ic" aria-hidden="true">${icon}</span><span class="lb"></span>`;
+      b.querySelector(".lb").textContent = label;
+      b.setAttribute("aria-label", label);
+      if (hold) {
+        b._gaHold = hold;
+        b.addEventListener("click", () => hold(0.35));
+      } else {
+        b.addEventListener("click", fn);
+      }
+      this.toolbarEl.append(b);
+      return b;
+    };
+    this.pauseBtn = tb("pause", "\u23F8", s.pause, () => this.togglePause());
+    tb("up", "\u25B2", s.scrollUp, null, (dt) => this._scroll(-this.options.scrollSpeed * dt));
+    tb("down", "\u25BC", s.scrollDown, null, (dt) => this._scroll(this.options.scrollSpeed * dt));
+    tb("back", "\u21A9", s.back, () => history.back());
+    tb("calibrate", "\u25CE", s.calibrate, () => this.calibrate().catch(() => {
+    }));
+    this.keyboard = new GazeKeyboard(this.root, s, { layout: this.options.keyboardLayout });
+    this.picker = new OptionPicker(this.root, s);
+    if (this.options.launcher) {
+      this.launcherEl = el("button", "launcher");
+      this.launcherEl.type = "button";
+      this.launcherEl.addEventListener("click", () => {
+        if (this.state === "idle") this.start().catch(() => {
+        });
+        else this.stop();
+      });
+    }
+    this.finder = new TargetFinder({
+      host: this.host,
+      snapRadius: this.options.snapRadius,
+      uiTargets: () => this._uiTargets(),
+      uiExclusive: () => !!(this.calibration?.isOpen || this.picker.isOpen)
+    });
+    this._render();
+  }
+  _uiTargets() {
+    if (this.calibration?.isOpen) return this.calibration.uiTargets();
+    if (this.picker.isOpen) return [...this.picker.el.querySelectorAll("[data-ga-target]")];
+    const list = [];
+    if (this.keyboard.isOpen) list.push(...this.keyboard.el.querySelectorAll("[data-ga-target]"));
+    else if (this.options.toolbar) list.push(...this.toolbarEl.querySelectorAll("[data-ga-target]"));
+    return list;
+  }
+  // ================================================================== state
+  _setState(state) {
+    const prev = this.state;
+    this.state = state;
+    this._render();
+    if (prev !== state) this.emit("state", { state, previous: prev });
+  }
+  _render() {
+    if (!this._built) return;
+    const s = this.strings;
+    const active = this.state === "running" || this.state === "paused";
+    this.toolbarEl.style.display = active && this.options.toolbar ? "" : "none";
+    if (this.launcherEl) {
+      this.launcherEl.innerHTML = '<span aria-hidden="true">\u{1F441}</span><span></span>';
+      this.launcherEl.lastChild.textContent = this.state === "idle" ? s.launcher : s.launcherStop;
+      this.launcherEl.style.display = this.state === "calibrating" ? "none" : "";
+    }
+    const paused = this.state === "paused";
+    this.pauseBtn.classList.toggle("active", paused);
+    this.pauseBtn.querySelector(".ic").textContent = paused ? "\u25B6" : "\u23F8";
+    this.pauseBtn.querySelector(".lb").textContent = paused ? s.resume : s.pause;
+    this.pauseBtn.setAttribute("aria-label", paused ? s.resume : s.pause);
+    this.cursorEl.classList.toggle("paused", paused);
+    if (!active && !this.calibration?.gazeEnabled) {
+      this.cursorEl.classList.remove("on");
+      this._resetDwell();
+    }
+  }
+  _onTrackerStatus({ state, message }) {
+    if (state === "loading") this._toast(this.strings.loading);
+    else if (state === "camera") this._toast(this.strings.camera);
+    else if (state === "error") this._toast(message, 8e3);
+    this.emit("tracker", { state, message });
+  }
+  _toast(text, ms) {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = text;
+    this.toastEl.classList.add("on");
+    clearTimeout(this._toastTimer);
+    if (ms) this._toastTimer = setTimeout(() => this._hideToast(), ms);
+  }
+  _hideToast() {
+    this.toastEl?.classList.remove("on");
+  }
+  // ============================================================ gaze pipeline
+  _predictPx(raw) {
+    const p = this.model.predict(raw);
+    return p ? { x: p.fx * innerWidth, y: p.fy * innerHeight } : null;
+  }
+  _onFrame(f) {
+    const t = f.t;
+    const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1e3, 0.1) : 0;
+    this._lastFrameT = t;
+    const calibrating = this.state === "calibrating";
+    const gazeOn = this.state === "running" || this.state === "paused" || calibrating && this.calibration?.gazeEnabled;
+    if (!gazeOn) {
+      this.cursorEl.classList.remove("on");
+      return;
+    }
+    if (!f.face) {
+      this._faceLostSince ?? (this._faceLostSince = t);
+      if (t - this._faceLostSince > 700) {
+        this.cursorEl.classList.remove("on");
+        this._resetDwell();
+        if (!calibrating) this._toast(this.strings.faceLost);
+      }
+      return;
+    }
+    if (this._faceLostSince !== null) {
+      this._faceLostSince = null;
+      if (this.toastEl.textContent === this.strings.faceLost) this._hideToast();
+    }
+    const closed = Math.min(f.blink.left, f.blink.right) > 0.55;
+    if (closed) {
+      this._closedSince ?? (this._closedSince = t);
+      return;
+    }
+    if (this._closedSince !== null) {
+      const d = t - this._closedSince;
+      this._closedSince = null;
+      if (this.options.blinkClick && d >= this.options.blinkMinMs && d <= this.options.blinkMaxMs && this._dwell?.el) {
+        this._activate(this._dwell.el, this._dwell.ui, t);
+      }
+      this.filter.reset();
+    }
+    const rawPoint = f.direct || this._predictPx(f.raw);
+    if (!rawPoint) return;
+    const p = this.filter.filter(rawPoint, t);
+    p.x = Math.min(Math.max(p.x, 0), innerWidth - 1);
+    p.y = Math.min(Math.max(p.y, 0), innerHeight - 1);
+    this.gaze = p;
+    this.emit("gaze", { x: p.x, y: p.y, raw: rawPoint, t });
+    if (this.options.showCursor) {
+      this.cursorEl.classList.add("on");
+      this.cursorEl.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    } else {
+      this.cursorEl.classList.remove("on");
+    }
+    this._updateDwell(p, t, dt);
+    if (this.options.edgeScroll && this.state === "running" && !this._dwell?.ui && !this.keyboard.isOpen) {
+      const edge = innerHeight * 0.06;
+      if (p.y < edge) this._scroll(-this.options.scrollSpeed * 0.6 * dt);
+      else if (p.y > innerHeight - edge) this._scroll(this.options.scrollSpeed * 0.6 * dt);
+    }
+  }
+  _dwellTimeFor(el, ui) {
+    const custom = Number(el.dataset?.gazeDwell);
+    if (custom > 0) return custom;
+    if (ui) return el.classList.contains("key") ? this.options.keyboardDwellTime : this.options.uiDwellTime;
+    return this.options.dwellTime;
+  }
+  _updateDwell(p, t, dt) {
+    let hit = this.finder.find(p.x, p.y);
+    if (hit && this.state === "paused" && hit.el !== this.pauseBtn) hit = null;
+    if (hit && !hit.ui) this._lastPageEl = hit.el;
+    const d = this._dwell;
+    if (!hit || hit.el !== d?.el) {
+      if (d && t - (d.lostAt ?? (d.lostAt = t)) < 220) {
+        this._renderDwell(d, t);
+        return;
+      }
+      if (d?.el?.classList) d.el.classList.remove("gaze");
+      this._dwell = hit ? { el: hit.el, ui: hit.ui, start: Math.max(t, this._cooldownUntil), lostAt: null, fired: false } : null;
+      if (hit?.el?.classList && hit.ui) hit.el.classList.add("gaze");
+      this._renderDwell(this._dwell, t);
+      return;
+    }
+    d.lostAt = null;
+    if (d.el._gaHold) {
+      if (t - d.start > 300) d.el._gaHold(dt);
+    } else if (!d.fired && t >= d.start) {
+      const progress = (t - d.start) / this._dwellTimeFor(d.el, d.ui);
+      if (progress >= 1) this._activate(d.el, d.ui, t);
+    }
+    this._renderDwell(d, t);
+  }
+  _renderDwell(d, t) {
+    if (!d) {
+      this.hlEl.classList.remove("on", "fire");
+      this.ringEl.classList.remove("on");
+      return;
+    }
+    const r = d.el.getBoundingClientRect();
+    const pad = 4;
+    Object.assign(this.hlEl.style, {
+      transform: `translate(${r.left - pad}px, ${r.top - pad}px)`,
+      width: `${r.width + pad * 2}px`,
+      height: `${r.height + pad * 2}px`
+    });
+    this.hlEl.classList.add("on");
+    const total = this._dwellTimeFor(d.el, d.ui);
+    const progress = d.el._gaHold || d.fired ? 0 : Math.min(Math.max((t - d.start) / total, 0), 1);
+    if (progress > 0 && this.gaze) {
+      this.ringEl.classList.add("on");
+      this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;
+      this.ringBar.setAttribute("stroke-dashoffset", String(RING_C * (1 - progress)));
+    } else {
+      this.ringEl.classList.remove("on");
+    }
+  }
+  _resetDwell() {
+    if (this._dwell?.el?.classList) this._dwell.el.classList.remove("gaze");
+    this._dwell = null;
+    this._renderDwell(null);
+  }
+  _activate(el, ui, t) {
+    const d = this._dwell;
+    this._cooldownUntil = t + this.options.cooldown;
+    if (d && d.el === el) {
+      if (ui && el.dataset.repeat !== void 0) d.start = t + this.options.cooldown;
+      else d.fired = true;
+    }
+    this.hlEl.classList.add("fire");
+    setTimeout(() => this.hlEl.classList.remove("fire"), 250);
+    if (ui) {
+      el.click();
+      this.emit("click", { element: el, ui: true });
+      return;
+    }
+    this.emit("click", { element: el, ui: false });
+    if (el.tagName === "LABEL" && el.control && (el.control.tagName === "SELECT" || isEditable(el.control))) {
+      el = el.control;
+    }
+    if (el.tagName === "SELECT") {
+      el.focus({ preventScroll: true });
+      this.picker.show(el);
+      return;
+    }
+    if (isEditable(el)) {
+      if (this.options.keyboard) this.keyboard.show(el);
+      else el.focus();
+      return;
+    }
+    if (this.keyboard.isOpen && !this.keyboard.el.contains(el)) this.keyboard.hide();
+    this._synthClick(el);
+  }
+  _synthClick(el) {
+    const r = el.getBoundingClientRect();
+    const init2 = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      view: window,
+      clientX: r.left + r.width / 2,
+      clientY: r.top + r.height / 2,
+      button: 0,
+      pointerType: "mouse",
+      isPrimary: true
+    };
+    const P = window.PointerEvent || MouseEvent;
+    el.dispatchEvent(new P("pointerdown", init2));
+    el.dispatchEvent(new MouseEvent("mousedown", init2));
+    if (typeof el.focus === "function") el.focus({ preventScroll: true });
+    el.dispatchEvent(new P("pointerup", init2));
+    el.dispatchEvent(new MouseEvent("mouseup", init2));
+    el.click();
+  }
+  _scroll(dy) {
+    let node = this._lastPageEl;
+    while (node && node !== document.body && node !== document.documentElement) {
+      const cs = getComputedStyle(node);
+      if (/(auto|scroll)/.test(cs.overflowY) && node.scrollHeight > node.clientHeight + 1) {
+        const before = node.scrollTop;
+        node.scrollTop += dy;
+        if (node.scrollTop !== before) return;
+      }
+      node = node.parentElement;
+    }
+    scrollBy(0, dy);
+  }
+  // ============================================================ persistence
+  _load() {
+    try {
+      return JSON.parse(localStorage.getItem(this.options.storageKey) || "null");
+    } catch {
+      return null;
+    }
+  }
+  _save() {
+    if (!this.options.persist) return;
+    try {
+      const settings = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, this.options[k]]));
+      localStorage.setItem(
+        this.options.storageKey,
+        JSON.stringify({ settings, model: this.model.samples.length ? this.model.toJSON() : null, savedAt: Date.now() })
+      );
+    } catch (err) {
+      console.warn("[GazeAccess] could not save calibration", err);
+    }
+  }
+  _session(active) {
+    try {
+      const k = `${this.options.storageKey}:active`;
+      if (active) sessionStorage.setItem(k, "1");
+      else sessionStorage.removeItem(k);
+    } catch {
+    }
+  }
+  /** Was eye control active on the previous page of this tab? */
+  wasActive() {
+    try {
+      return sessionStorage.getItem(`${this.options.storageKey}:active`) === "1";
+    } catch {
+      return false;
+    }
+  }
+};
+
+// src/index.js
+function init(options) {
+  if (typeof window !== "undefined" && window.__gazeAccess) return window.__gazeAccess;
+  const instance = new GazeAccess(options);
+  if (typeof window !== "undefined") window.__gazeAccess = instance;
+  return instance;
+}
+export {
+  DEFAULTS,
+  DEFAULT_ASSETS,
+  GazeAccess,
+  GazeModel,
+  INTERACTIVE_SELECTOR,
+  MouseTracker,
+  OneEuroFilter,
+  PointFilter,
+  RAW_KEYS,
+  RidgeRegression,
+  TargetFinder,
+  WebcamTracker,
+  buildVector,
+  extractFeatures,
+  init,
+  isEditable,
+  smoothingToParams
+};

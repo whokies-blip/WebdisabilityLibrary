@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GazeAccess: control the web with your eyes</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span aria-hidden="true">👁</span> GazeAccess</a>
+  <nav aria-label="Demo pages">
+    <a href="index.html">Start &amp; calibrate</a>
+    <a href="playground.html">Playground</a>
+    <a href="targets.html">Accuracy game</a>
+    <a href="form.html">Form &amp; keyboard</a>
+    <a href="article.html">Reading &amp; scrolling</a>
+  </nav>
+</header>
+<main>
+  <h1>Control any website with your eyes</h1>
+  <p class="lead">GazeAccess is a JavaScript library a website adds with one line. It uses an ordinary webcam to follow the eyes (or the head), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
+
+  <div class="grid" style="margin-top:28px">
+    <section class="panel" aria-labelledby="h-run">
+      <h2 id="h-run" style="margin-top:0">1. Start</h2>
+      <dl class="status" aria-live="polite">
+        <dt>State</dt><dd id="st-state">–</dd>
+        <dt>Input</dt><dd id="st-tracker">–</dd>
+        <dt>Calibration</dt><dd id="st-cal">–</dd>
+        <dt>Gaze</dt><dd id="st-gaze">–</dd>
+      </dl>
+      <div class="row" style="margin-top:18px">
+        <button class="btn primary big" id="btn-start" style="flex:1">▶ Start eye control</button>
+      </div>
+      <p style="color:var(--muted);font-size:16px">Helper shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> start/stop, <kbd>C</kbd> calibrate, <kbd>P</kbd> pause.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-cal">
+      <h2 id="h-cal" style="margin-top:0">2. Calibrate</h2>
+      <p>Choose how calibration is done. A helper with a real mouse can make it faster and more accurate.</p>
+      <div class="grid" style="grid-template-columns:1fr">
+        <button class="btn" data-cal="auto">👁 Alone: look at the dots</button>
+        <button class="btn" data-cal="assisted">🖱 Helper clicks each dot</button>
+        <button class="btn" data-cal="follow">🖱 Helper guides with the mouse</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="field" style="flex:1">Points
+          <select id="opt-points"><option value="5">5 (quick)</option><option value="9" selected>9 (recommended)</option><option value="13">13 (precise)</option></select>
+        </label>
+        <button class="btn" id="btn-reset">Forget calibration</button>
+      </div>
+      <p id="cal-result" class="note" hidden></p>
+    </section>
+  </div>
+
+  <h2 id="settings">3. Settings</h2>
+  <section class="panel">
+    <div class="grid">
+      <label class="field">Input device
+        <select id="opt-tracker">
+          <option value="webcam">Webcam eye tracking</option>
+          <option value="mouse">Simulate with the mouse (testing)</option>
+        </select>
+        <small>Mouse simulation lets developers test without a camera (noise is added on purpose).</small>
+      </label>
+      <label class="field">Tracking mode
+        <select id="opt-mode">
+          <option value="eyes">Eyes</option>
+          <option value="head">Head pointer</option>
+        </select>
+        <small>Head pointer is steadier for people whose eyes are hard to track.</small>
+      </label>
+      <label class="field">Click delay (dwell): <span id="v-dwell"></span>
+        <input type="range" id="opt-dwell" min="400" max="3000" step="100">
+        <small>How long to look at something to click it.</small>
+      </label>
+      <label class="field">Smoothing: <span id="v-smooth"></span>
+        <input type="range" id="opt-smooth" min="0" max="1" step="0.05">
+        <small>More smoothing = steadier but slower cursor.</small>
+      </label>
+      <label class="field">Snap distance: <span id="v-snap"></span>
+        <input type="range" id="opt-snap" min="0" max="200" step="10">
+        <small>How far from a button the gaze can be and still select it.</small>
+      </label>
+      <label class="field">Keyboard layout
+        <select id="opt-layout"><option value="qwerty">QWERTY</option><option value="azerty">AZERTY</option></select>
+      </label>
+      <label class="field">Language
+        <select id="opt-lang"><option value="en">English</option><option value="fr">Français</option></select>
+        <small>Reloads the page.</small>
+      </label>
+      <div class="grid" style="grid-template-columns:1fr;gap:10px">
+        <label class="check"><input type="checkbox" id="opt-blink"> Click with a long blink</label>
+        <label class="check"><input type="checkbox" id="opt-edge"> Scroll at screen edges</label>
+        <label class="check"><input type="checkbox" id="opt-cursor"> Show gaze cursor</label>
+      </div>
+    </div>
+  </section>
+
+  <h2>How a person uses it</h2>
+  <ol class="steps">
+    <li>Someone (or the person, with a head switch / voice) presses <b>Eye control</b> at the bottom-left of any page.</li>
+    <li>Calibration starts automatically after a few seconds: look at each yellow dot until it turns green.</li>
+    <li>Look at a link or button: a yellow frame shows what is selected and a ring fills up. When it is full, it is clicked.</li>
+    <li>Look at a text field to get a large on-screen keyboard. Look at a list to get big option buttons.</li>
+    <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
+  </ol>
+
+  <h2>Add it to a website</h2>
+  <pre><code>&lt;script src="https://your-cdn/gazeaccess.min.js" data-autoinit&gt;&lt;/script&gt;</code></pre>
+  <p>That's all: an <b>Eye control</b> button appears. See <a href="minimal.html">the minimal example</a> and the README for options and the JavaScript API.</p>
+</main>
+<footer>GazeAccess demo. All processing happens in your browser; nothing is uploaded.</footer>
+
+<script src="../dist/gazeaccess.js"></script>
+<script src="demo.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmtMs = (v) => (v / 1000).toFixed(1) + ' s';
+
+  function refresh() {
+    const s = ga.state;
+    $('st-state').innerHTML = '<span class="pill ' + (s === 'running' ? 'ok' : '') + '">' + s + '</span>';
+    $('st-tracker').textContent = (ga.options.tracker === 'mouse' ? 'Mouse simulation' : 'Webcam') + ' / ' + ga.model.mode;
+    $('st-cal').innerHTML = ga.isCalibrated
+      ? '<span class="pill ok">yes</span> ' + ga.model.samples.length + ' samples'
+      : '<span class="pill bad">no</span>';
+    $('btn-start').textContent = ga.state === 'idle' ? '▶ Start eye control' : '■ Stop eye control';
+    document.querySelectorAll('[data-cal]').forEach((b) => (b.disabled = ga.state === 'idle' || ga.state === 'starting'));
+  }
+  ga.on('state', refresh);
+  ga.on('calibrated', (r) => {
+    $('cal-result').hidden = false;
+    $('cal-result').textContent = 'Last calibration: average error ' + r.errorPx + ' px (' + r.errorPct + '% of screen), quality: ' + r.quality + '.';
+    refresh();
+  });
+  ga.on('error', (e) => alert(e.message || e));
+  let last = 0;
+  ga.on('gaze', (g) => {
+    if (g.t - last < 200) return;
+    last = g.t;
+    $('st-gaze').textContent = Math.round(g.x) + ', ' + Math.round(g.y);
+  });
+
+  $('btn-start').addEventListener('click', () => (ga.state === 'idle' ? ga.start().catch(() => {}) : ga.stop()));
+  document.querySelectorAll('[data-cal]').forEach((b) =>
+    b.addEventListener('click', () => ga.calibrate({ mode: b.dataset.cal, points: +$('opt-points').value }).catch(() => {})),
+  );
+  $('btn-reset').addEventListener('click', () => { ga.resetCalibration(); refresh(); });
+
+  // Settings
+  const o = ga.options;
+  $('opt-tracker').value = demoPrefs.tracker || 'webcam';
+  $('opt-mode').value = o.inputMode;
+  $('opt-dwell').value = o.dwellTime;
+  $('opt-smooth').value = o.smoothing;
+  $('opt-snap').value = o.snapRadius;
+  $('opt-layout').value = o.keyboardLayout;
+  $('opt-lang').value = (demoPrefs.lang || navigator.language).startsWith('fr') ? 'fr' : 'en';
+  $('opt-blink').checked = o.blinkClick;
+  $('opt-edge').checked = o.edgeScroll;
+  $('opt-cursor').checked = o.showCursor;
+  const labels = () => {
+    $('v-dwell').textContent = fmtMs(ga.options.dwellTime);
+    $('v-smooth').textContent = Math.round(ga.options.smoothing * 100) + '%';
+    $('v-snap').textContent = ga.options.snapRadius + ' px';
+  };
+  labels();
+  $('opt-tracker').addEventListener('change', async (e) => {
+    saveDemoPrefs({ tracker: e.target.value });
+    const wasRunning = ga.state !== 'idle';
+    ga.stop();
+    ga.options.tracker = e.target.value;
+    refresh();
+    if (wasRunning) ga.start().catch(() => {});
+  });
+  $('opt-mode').addEventListener('change', (e) => { ga.setOptions({ inputMode: e.target.value }); refresh(); });
+  $('opt-dwell').addEventListener('input', (e) => { ga.setOptions({ dwellTime: +e.target.value }); labels(); });
+  $('opt-smooth').addEventListener('input', (e) => { ga.setOptions({ smoothing: +e.target.value }); labels(); });
+  $('opt-snap').addEventListener('input', (e) => { ga.setOptions({ snapRadius: +e.target.value }); labels(); });
+  $('opt-layout').addEventListener('change', (e) => ga.setOptions({ keyboardLayout: e.target.value }));
+  $('opt-lang').addEventListener('change', (e) => { saveDemoPrefs({ lang: e.target.value }); location.reload(); });
+  $('opt-blink').addEventListener('change', (e) => ga.setOptions({ blinkClick: e.target.checked }));
+  $('opt-edge').addEventListener('change', (e) => ga.setOptions({ edgeScroll: e.target.checked }));
+  $('opt-cursor').addEventListener('change', (e) => ga.setOptions({ showCursor: e.target.checked }));
+  refresh();
+</script>
+</body>
+</html>
