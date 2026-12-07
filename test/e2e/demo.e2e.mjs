@@ -73,6 +73,22 @@ await page.mouse.move(600, 700, { steps: 3 });
 await gazeAt(page.locator('#minus'), 1700);
 assert.equal(await page.textContent('#count'), '0');
 
+step('right-eye wink (1 s) right-clicks: custom context menu opens');
+await page.locator('#ctx').scrollIntoViewIfNeeded();
+const cb = await page.locator('#ctx').boundingBox();
+await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 3 });
+await page.evaluate(() => (ga.options.dwellTime = 1e9));
+await wait(300);
+await page.keyboard.down('r');
+await wait(1300);
+await page.keyboard.up('r');
+assert.ok(await page.locator('#ctxmenu').isVisible(), 'context menu opened');
+await page.evaluate(() => (ga.options.dwellTime = 1000));
+await gazeAt(page.locator('#ctxmenu [data-act=Rename]'), 1700);
+assert.equal(await page.textContent('#ctx'), 'Last action: Rename');
+await page.evaluate(() => scrollTo(0, 0));
+await wait(300);
+
 step('checkbox via label');
 await gazeAt(page.locator('label.check').first(), 1700);
 assert.equal(await page.isChecked('#t1'), true);

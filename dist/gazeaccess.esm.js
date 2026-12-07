@@ -796,6 +796,7 @@ var MouseTracker = class extends Emitter {
     this.y = innerHeight / 2;
     this.eyesClosed = false;
     this.leftClosed = false;
+    this.rightClosed = false;
     this.running = false;
     this.video = null;
     this._onMove = (e) => {
@@ -805,6 +806,7 @@ var MouseTracker = class extends Emitter {
     this._onKey = (e) => {
       if (e.key === "b" || e.key === "B") this.eyesClosed = e.type === "keydown";
       if (e.key === "w" || e.key === "W") this.leftClosed = e.type === "keydown";
+      if (e.key === "r" || e.key === "R") this.rightClosed = e.type === "keydown";
     };
   }
   get kind() {
@@ -830,7 +832,7 @@ var MouseTracker = class extends Emitter {
     raw[RAW_INDEX.faceY] = y / innerHeight;
     raw[RAW_INDEX.noseX] = x / innerWidth;
     raw[RAW_INDEX.noseY] = y / innerHeight;
-    raw[RAW_INDEX.rOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.rOpen] = this.eyesClosed || this.rightClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.faceScale] = 0.15;
     const closed = this.eyesClosed ? 1 : 0;
@@ -838,7 +840,7 @@ var MouseTracker = class extends Emitter {
       t: performance.now(),
       face: true,
       raw,
-      blink: { left: this.leftClosed ? 1 : closed, right: closed },
+      blink: { left: this.leftClosed ? 1 : closed, right: this.rightClosed ? 1 : closed },
       direct: { x, y }
     });
   }
@@ -877,6 +879,7 @@ var CSS = `
 .ring circle { fill: none; stroke-width: 7; }
 .ring .track { stroke: rgba(0,0,0,.45); }
 .ring.wink .bar { stroke: #4da3ff; }
+.ring.wink-right .bar { stroke: #c77dff; }
 .ring .bar { stroke: var(--ga-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .hl {
   position: fixed; left: 0; top: 0; display: none; border: 4px solid var(--ga-accent); border-radius: 10px;
@@ -1894,11 +1897,13 @@ var DEFAULTS = {
   /** Max distance (px) between gaze and an element for it to be selected. */
   snapRadius: 70,
   /**
-   * Wink click: keep ONE eye closed (the other open) for winkMs to left-click where the pointer is.
-   * 'left' | 'right' (the person's own eye) | 'none'.
+   * Wink clicks: keep the LEFT eye closed for winkMs = left click, the RIGHT eye = right click
+   * (the other eye stays open). The person's own left / right.
    */
-  winkClick: "left",
+  winkClicks: true,
   winkMs: 1e3,
+  /** Swap the eyes if the camera reports them the wrong way round. */
+  winkSwapEyes: false,
   /** Close both eyes for blinkMinMs..blinkMaxMs to click immediately. */
   blinkClick: false,
   blinkMinMs: 400,
@@ -1950,8 +1955,9 @@ var SETTINGS_KEYS = [
   "headSensitivity",
   "headInvertX",
   "headInvertY",
-  "winkClick",
-  "winkMs"
+  "winkClicks",
+  "winkMs",
+  "winkSwapEyes"
 ];
 var GazeAccess = class extends Emitter {
   constructor(options = {}) {
@@ -2397,13 +2403,14 @@ var GazeAccess = class extends Emitter {
     }
   }
   /**
-   * Detects a deliberate wink of the chosen eye. Openness is measured from the eyelid
-   * landmarks and compared with each eye's own "open" level (learned continuously), so it
-   * works for small or droopy eyes. Returns true while a wink is in progress.
+   * Winks: LEFT eye closed for winkMs = left click, RIGHT eye closed = right click.
+   * Openness is measured from the eyelid landmarks and compared with each eye's own "open"
+   * level (learned continuously), so it works for small or droopy eyes. A normal blink closes
+   * both eyes and is ignored. Returns true while a wink is in progress (pointer frozen).
    */
   _winkStep(f, t) {
     const o = this.options;
-    if (!o.winkClick || o.winkClick === "none") return false;
+    if (!o.winkClicks) return false;
     let L;
     let R;
     if (f.raw && f.raw[RAW_INDEX.lOpen] > 0) {
@@ -2416,32 +2423,33 @@ var GazeAccess = class extends Emitter {
     const b = this._eyeBase || (this._eyeBase = { l: L, r: R });
     const relL = L / (b.l || 1e-6);
     const relR = R / (b.r || 1e-6);
-    const [wink, other] = o.winkClick === "right" ? [relR, relL] : [relL, relR];
-    const winking = wink < 0.55 && other > 0.7;
-    if (!winking) {
+    let eye = relL < 0.55 && relR > 0.7 ? "left" : relR < 0.55 && relL > 0.7 ? "right" : null;
+    if (eye && o.winkSwapEyes) eye = eye === "left" ? "right" : "left";
+    if (eye !== this._winkEye) {
+      if (this._winkEye && !this._winkFired) this._resetDwell();
+      this._winkEye = eye;
+      this._winkSince = eye ? t : null;
+      this._winkFired = false;
+      this.ringEl.classList.remove("on", "wink", "wink-right");
+    }
+    if (!eye) {
       if (relL > 0.6 && relR > 0.6) {
         b.l += (L - b.l) * (L > b.l ? 0.1 : 0.01);
         b.r += (R - b.r) * (R > b.r ? 0.1 : 0.01);
       }
-      if (this._winkSince != null) {
-        if (!this._winkFired) this._resetDwell();
-        this._winkSince = null;
-        this._winkFired = false;
-        this.ringEl.classList.remove("on", "wink");
-      }
       return false;
     }
-    this._winkSince ?? (this._winkSince = t);
     const progress = Math.min((t - this._winkSince) / o.winkMs, 1);
     if (this.gaze && !this._winkFired) {
-      this.ringEl.classList.add("on", "wink");
+      this.ringEl.classList.add("on", eye === "left" ? "wink" : "wink-right");
       this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;
       this.ringBar.setAttribute("stroke-dashoffset", String(RING_C * (1 - progress)));
     }
     if (progress >= 1 && !this._winkFired) {
       this._winkFired = true;
-      this.ringEl.classList.remove("on", "wink");
-      this._winkClick(t);
+      this.ringEl.classList.remove("on", "wink", "wink-right");
+      if (eye === "left") this._winkClick(t);
+      else this._rightClick();
     }
     return true;
   }
@@ -2457,7 +2465,42 @@ var GazeAccess = class extends Emitter {
       const el = document.elementFromPoint(x, y);
       if (el && el !== this.host) this._synthClick(el);
     }
-    this.emit("wink", { x, y, element: hit?.el || null });
+    this.emit("wink", { x, y, eye: "left", element: hit?.el || null });
+  }
+  /**
+   * Right click at the pointer: sends the same events as a real right button
+   * (pointerdown/mousedown/up with button 2, then "contextmenu"), so sites with their own
+   * right-click menu react. Browsers do not let a page open their built-in context menu.
+   */
+  _rightClick() {
+    if (!this.gaze || this.state !== "running") return;
+    const { x, y } = this.gaze;
+    const el = document.elementFromPoint(x, y);
+    if (!el || el === this.host) return;
+    this.hlEl.classList.add("fire");
+    setTimeout(() => this.hlEl.classList.remove("fire"), 250);
+    const init2 = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      view: window,
+      clientX: x,
+      clientY: y,
+      screenX: x,
+      screenY: y,
+      button: 2,
+      buttons: 2,
+      pointerType: "mouse",
+      isPrimary: true
+    };
+    const P = window.PointerEvent || MouseEvent;
+    el.dispatchEvent(new P("pointerdown", init2));
+    el.dispatchEvent(new MouseEvent("mousedown", init2));
+    el.dispatchEvent(new P("pointerup", { ...init2, buttons: 0 }));
+    el.dispatchEvent(new MouseEvent("mouseup", { ...init2, buttons: 0 }));
+    el.dispatchEvent(new MouseEvent("contextmenu", { ...init2, buttons: 0 }));
+    this.emit("rightclick", { x, y, element: el });
+    this.emit("wink", { x, y, eye: "right", element: el });
   }
   _dwellTimeFor(el, ui) {
     const custom = Number(el.dataset?.gazeDwell);
