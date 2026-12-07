@@ -214,11 +214,11 @@ await wait(2000);
 assert.equal(await shadow('.center-mark.on').count(), 0);
 const g0 = await page.evaluate(() => ga.gaze);
 assert.ok(Math.abs(g0.x - 640) < 40 && Math.abs(g0.y - 400) < 40, `centred ${JSON.stringify(g0)}`);
-await page.evaluate(() => (__nose.x = 0.53)); // person moves to their left
+await page.evaluate(() => (__nose.x = 0.55)); // person moves to their left
 await wait(1500);
 const g1 = await page.evaluate(() => ga.gaze);
 assert.ok(g1.x < 300, `pointer went left ${g1.x}`);
-await page.evaluate(() => { __nose.x = 0.5; __nose.y = 0.475; }); // head up
+await page.evaluate(() => { __nose.x = 0.5; __nose.y = 0.47; }); // head up
 await wait(1500);
 const g2 = await page.evaluate(() => ga.gaze);
 assert.ok(g2.y < 250 && Math.abs(g2.x - 640) < 60, `pointer went up ${JSON.stringify(g2)}`);

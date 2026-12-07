@@ -157,11 +157,11 @@ test('head mouse: moving the head left moves the pointer left, up moves it up', 
   const mid = headToScreen(raw(0.5, 0.5), center);
   assert.ok(Math.abs(mid.fx - 0.5) < 0.02 && Math.abs(mid.fy - 0.5) < 0.02);
   // Person moves to THEIR left = towards the right of the (non-mirrored) camera image.
-  assert.ok(headToScreen(raw(0.53, 0.5), center).fx < 0.3, 'pointer goes left');
-  assert.ok(headToScreen(raw(0.47, 0.5), center).fx > 0.7, 'pointer goes right');
-  assert.ok(headToScreen(raw(0.5, 0.47), center).fy < 0.3, 'pointer goes up');
-  assert.ok(headToScreen(raw(0.5, 0.53), center).fy > 0.7, 'pointer goes down');
-  assert.ok(headToScreen(raw(0.53, 0.5), center, { invertX: true }).fx > 0.7, 'invert option');
+  assert.ok(headToScreen(raw(0.54, 0.5), center).fx < 0.3, 'pointer goes left');
+  assert.ok(headToScreen(raw(0.46, 0.5), center).fx > 0.7, 'pointer goes right');
+  assert.ok(headToScreen(raw(0.5, 0.46), center).fy < 0.3, 'pointer goes up');
+  assert.ok(headToScreen(raw(0.5, 0.54), center).fy > 0.7, 'pointer goes down');
+  assert.ok(headToScreen(raw(0.54, 0.5), center, { invertX: true }).fx > 0.7, 'invert option');
   const slow = headToScreen(raw(0.51, 0.5), center, { sensitivity: 0.5 });
   const fast = headToScreen(raw(0.51, 0.5), center, { sensitivity: 2 });
   assert.ok(0.5 - fast.fx > 0.5 - slow.fx, 'sensitivity scales the movement');

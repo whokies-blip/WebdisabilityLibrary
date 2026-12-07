@@ -202,5 +202,5 @@ export function headToScreen(raw, center, { sensitivity = 1, invertX = false, in
   const dy = (raw[RAW_INDEX.noseTipY] - center.y) / center.scale;
   const sx = invertX ? -1 : 1;
   const sy = invertY ? -1 : 1;
-  return { fx: 0.5 - sx * sensitivity * 1.6 * dx, fy: 0.5 + sy * sensitivity * 2.2 * dy };
+  return { fx: 0.5 - sx * sensitivity * 0.9 * dx, fy: 0.5 + sy * sensitivity * 1.2 * dy };
 }
