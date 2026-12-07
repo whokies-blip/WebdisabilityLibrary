@@ -18,8 +18,8 @@
   </nav>
 </header>
 <main>
-  <h1>Control any website with your eyes</h1>
-  <p class="lead">GazeAccess is a JavaScript library a website adds with one line. It uses an ordinary webcam to follow the eyes (or the head), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
+  <h1>Control any website with your head or your eyes</h1>
+  <p class="lead">GazeAccess is a JavaScript library a website adds with one line. It uses an ordinary webcam to follow the head (or the eyes), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
 
   <div class="grid" style="margin-top:28px">
     <section class="panel" aria-labelledby="h-run">
@@ -31,14 +31,17 @@
         <dt>Gaze</dt><dd id="st-gaze">–</dd>
       </dl>
       <div class="row" style="margin-top:18px">
-        <button class="btn primary big" id="btn-start" style="flex:1">▶ Start eye control</button>
+        <button class="btn primary big" id="btn-start" style="flex:1">▶ Start</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btn-center" style="flex:1">✛ Re-centre the head</button>
       </div>
       <p style="color:var(--muted);font-size:16px">Helper shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> start/stop, <kbd>C</kbd> calibrate, <kbd>P</kbd> pause.</p>
     </section>
 
     <section class="panel" aria-labelledby="h-cal">
-      <h2 id="h-cal" style="margin-top:0">2. Calibrate</h2>
-      <p>Choose how calibration is done. A helper with a real mouse can make it faster and more accurate.</p>
+      <h2 id="h-cal" style="margin-top:0">2. Calibrate (eye mode)</h2>
+      <p><b>Head mode needs no calibration</b>: at start, look at the centre of the screen for one second. For eye tracking, choose how calibration is done. A helper with a real mouse can make it faster and more accurate.</p>
       <div class="grid" style="grid-template-columns:1fr">
         <button class="btn" data-cal="auto">👁 Alone: look at the dots</button>
         <button class="btn" data-cal="assisted">🖱 Helper clicks each dot</button>
@@ -66,10 +69,14 @@
       </label>
       <label class="field">Tracking mode
         <select id="opt-mode">
-          <option value="eyes">Eyes</option>
-          <option value="head">Head pointer</option>
+          <option value="head">Head movement (no calibration)</option>
+          <option value="eyes">Eyes (needs calibration)</option>
         </select>
-        <small>Head pointer is steadier for people whose eyes are hard to track.</small>
+        <small>Head: move or turn your head left / right / up / down to move the pointer. Eyes: for people who cannot move their head.</small>
+      </label>
+      <label class="field">Head sensitivity: <span id="v-sens"></span>
+        <input type="range" id="opt-sens" min="0.3" max="3" step="0.1">
+        <small>Higher = smaller head movements reach the screen edges.</small>
       </label>
       <label class="field">Click delay (dwell): <span id="v-dwell"></span>
         <input type="range" id="opt-dwell" min="400" max="3000" step="100">
@@ -94,6 +101,8 @@
         <label class="check"><input type="checkbox" id="opt-blink"> Click with a long blink</label>
         <label class="check"><input type="checkbox" id="opt-edge"> Scroll at screen edges</label>
         <label class="check"><input type="checkbox" id="opt-cursor"> Show gaze cursor</label>
+        <label class="check"><input type="checkbox" id="opt-invx"> Invert left / right (head)</label>
+        <label class="check"><input type="checkbox" id="opt-invy"> Invert up / down (head)</label>
       </div>
     </div>
   </section>
@@ -101,7 +110,7 @@
   <h2>How a person uses it</h2>
   <ol class="steps">
     <li>Someone (or the person, with a head switch / voice) presses <b>Eye control</b> at the bottom-left of any page.</li>
-    <li>Calibration starts automatically after a few seconds: look at each yellow dot until it turns green.</li>
+    <li><b>Head mode</b> (default): look at the centre of the screen for a second, then move your head: left moves the pointer left, up moves it up. <b>Eye mode</b>: calibration starts automatically, look at each yellow dot until it turns green.</li>
     <li>Look at a link or button: a yellow frame shows what is selected and a ring fills up. When it is full, it is clicked.</li>
     <li>Look at a text field to get a large on-screen keyboard. Look at a list to get big option buttons.</li>
     <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
@@ -122,11 +131,13 @@
   function refresh() {
     const s = ga.state;
     $('st-state').innerHTML = '<span class="pill ' + (s === 'running' ? 'ok' : '') + '">' + s + '</span>';
-    $('st-tracker').textContent = (ga.options.tracker === 'mouse' ? 'Mouse simulation' : 'Webcam') + ' / ' + ga.model.mode;
+    $('st-tracker').textContent = (ga.options.tracker === 'mouse' ? 'Mouse simulation' : 'Webcam') + ' / ' + (ga.options.inputMode === 'head' ? 'head movement' : 'eyes');
+    $('opt-mode').value = ga.options.inputMode;
+    $('btn-center').disabled = !(ga.isRunning && ga.options.inputMode === 'head');
     $('st-cal').innerHTML = ga.isCalibrated
       ? '<span class="pill ok">yes</span> ' + ga.model.samples.length + ' samples'
       : '<span class="pill bad">no</span>';
-    $('btn-start').textContent = ga.state === 'idle' ? '▶ Start eye control' : '■ Stop eye control';
+    $('btn-start').textContent = ga.state === 'idle' ? '▶ Start' : '■ Stop';
     document.querySelectorAll('[data-cal]').forEach((b) => (b.disabled = ga.state === 'idle' || ga.state === 'starting'));
   }
   ga.on('state', refresh);
@@ -147,6 +158,8 @@
   document.querySelectorAll('[data-cal]').forEach((b) =>
     b.addEventListener('click', () => ga.calibrate({ mode: b.dataset.cal, points: +$('opt-points').value }).catch(() => {})),
   );
+  $('btn-center').addEventListener('click', () => ga.recenter());
+  ga.on('options', refresh);
   $('btn-reset').addEventListener('click', () => { ga.resetCalibration(); refresh(); });
 
   // Settings
@@ -161,10 +174,14 @@
   $('opt-blink').checked = o.blinkClick;
   $('opt-edge').checked = o.edgeScroll;
   $('opt-cursor').checked = o.showCursor;
+  $('opt-sens').value = o.headSensitivity;
+  $('opt-invx').checked = o.headInvertX;
+  $('opt-invy').checked = o.headInvertY;
   const labels = () => {
     $('v-dwell').textContent = fmtMs(ga.options.dwellTime);
     $('v-smooth').textContent = Math.round(ga.options.smoothing * 100) + '%';
     $('v-snap').textContent = ga.options.snapRadius + ' px';
+    $('v-sens').textContent = '×' + (+ga.options.headSensitivity).toFixed(1);
   };
   labels();
   $('opt-tracker').addEventListener('change', async (e) => {
@@ -183,6 +200,9 @@
   $('opt-lang').addEventListener('change', (e) => { saveDemoPrefs({ lang: e.target.value }); location.reload(); });
   $('opt-blink').addEventListener('change', (e) => ga.setOptions({ blinkClick: e.target.checked }));
   $('opt-edge').addEventListener('change', (e) => ga.setOptions({ edgeScroll: e.target.checked }));
+  $('opt-sens').addEventListener('input', (e) => { ga.setOptions({ headSensitivity: +e.target.value }); labels(); });
+  $('opt-invx').addEventListener('change', (e) => ga.setOptions({ headInvertX: e.target.checked }));
+  $('opt-invy').addEventListener('change', (e) => ga.setOptions({ headInvertY: e.target.checked }));
   $('opt-cursor').addEventListener('change', (e) => ga.setOptions({ showCursor: e.target.checked }));
   refresh();
 </script>

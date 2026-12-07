@@ -2,8 +2,9 @@
 
 **GazeAccess** is a JavaScript library that helps people with disabilities use the web with their **eyes** (or their **head**), using only an ordinary webcam. Any website can turn it on with one line. Everything runs in the browser: video never leaves the device.
 
-- 👁 **Eye tracking or head pointer** from a webcam, using MediaPipe Face Landmarker for iris and face landmarks.
-- 🎯 **Calibration** in three ways:
+- 🙂 **Head mouse (default)**: move or turn your head left, right, up or down and the pointer moves the same way. No calibration: look at the centre of the screen for one second at start (✛ **Center** in the toolbar re-centres).
+- 👁 **Eye tracking** for people who cannot move their head, using MediaPipe Face Landmarker for iris and face landmarks.
+- 🎯 **Eye calibration** in three ways:
   - **Self:** the person looks at dots that move on by themselves. No hands needed, and it starts by itself.
   - **Helper clicks:** a helper clicks each dot with a real mouse, or presses Space, when the person is looking at it.
   - **Helper guides:** the person follows the mouse pointer with their eyes while the helper holds the button and moves it over the screen.
@@ -22,7 +23,7 @@
 <script src="dist/gazeaccess.min.js" data-autoinit></script>
 ```
 
-An **Eye control** button appears at the bottom-left. A helper, or a switch, presses it once. Calibration then starts automatically.
+A **Head & eye control** button appears at the bottom-left. A helper, or a switch, presses it once. In head mode (the default), the person looks at the centre of the screen for a second, then moves the head to move the pointer. In eye mode, calibration starts automatically.
 
 Script tag attributes:
 
@@ -39,9 +40,10 @@ Script tag attributes:
 ```js
 import { init } from 'gazeaccess'; // or window.GazeAccess.init with the <script> build
 
-const ga = init({ dwellTime: 1000, inputMode: 'eyes', lang: 'fr' });
+const ga = init({ dwellTime: 1000, inputMode: 'head', headSensitivity: 1.2, lang: 'fr' });
 await ga.start();                         // camera + calibration if needed
 await ga.calibrate({ mode: 'assisted' }); // 'auto' | 'assisted' | 'follow', points: 5 | 9 | 13
+ga.recenter();                            // head mode: measure the neutral head position again
 ga.pause(); ga.resume(); ga.stop();
 ga.setOptions({ smoothing: 0.8, inputMode: 'head' });
 
@@ -56,7 +58,9 @@ ga.on('state', ({ state }) => {});        // idle | starting | running | paused 
 | Option | Default | Description |
 |---|---|---|
 | `tracker` | `'webcam'` | `'webcam'`, `'mouse'`, or a custom tracker object (emits `frame` events) |
-| `inputMode` | `'eyes'` | `'eyes'` or `'head'` (head pointer: steadier) |
+| `inputMode` | `'head'` | `'head'` (head mouse, no calibration) or `'eyes'` (eye tracking, calibrated) |
+| `headSensitivity` | `1` | Head mode: higher = smaller head movements reach the screen edges |
+| `headInvertX` / `headInvertY` | `false` | Head mode: flip a direction (e.g. mirrored camera) |
 | `dwellTime` | `1000` | ms of looking needed to click a page element |
 | `uiDwellTime` / `keyboardDwellTime` | `800` / `900` | Same, for the toolbar / keyboard |
 | `cooldown` | `500` | ms after a click before the next one |
@@ -85,7 +89,8 @@ GazeAccess works with standard HTML: links, buttons, inputs, `[role=button]`, et
 1. **Landmarks:** MediaPipe Face Landmarker gives 478 face points, including the iris centres, plus blendshapes and the head pose.
 2. **Features:** these become the iris position inside each eye, the iris position between the lids, eye openness, blendshape gaze, head rotation and face position (`src/core/features.js`).
 3. **Calibration:** pairs of (features, known screen point) train a **ridge regression**. Its strength is picked by leave-one-target-out cross-validation, after outlier samples are removed (`src/core/model.js`).
-4. **Gaze:** prediction, then a **One Euro filter**, then target snapping, then dwell / blink activation (`src/gazeaccess.js`).
+4. **Head mode** skips 2–3: the nose tip position relative to the neutral position, divided by face size (so the distance to the camera doesn't matter), maps directly to the screen (`headToScreen`).
+5. **Pointer:** prediction, then a **One Euro filter**, then target snapping, then dwell / blink activation (`src/gazeaccess.js`).
 
 Accuracy with a webcam is about **1.5–3 cm on screen** in eye mode, and better in head mode. Good front lighting and a camera at eye level help a lot.
 

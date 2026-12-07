@@ -108,7 +108,7 @@ export class Calibration {
       if (e.key === 'Escape') this.cancel();
     });
     try {
-      if (inputMode) this.model.mode = inputMode;
+      this.model.mode = 'eyes'; // dot calibration is for eye tracking; head mode needs none
       for (;;) {
         const chosen = mode || (await this._intro());
         const previous = this.model.toJSON();
@@ -134,9 +134,8 @@ export class Calibration {
         }
         const stats = await this._validate();
         const choice = await this._result(stats);
-        if (choice === 'accept') return { ...stats, inputMode: this.model.mode };
-        if (choice === 'head' || choice === 'eyes') this.model.mode = choice;
-        mode = choice === 'retry' ? mode : undefined;
+        if (choice === 'accept') return { ...stats, inputMode: 'eyes' };
+        if (choice === 'head') return { ...stats, inputMode: 'head' };
       }
     } finally {
       this._close();
@@ -544,8 +543,7 @@ export class Calibration {
       };
       add(s.calAccept, 'accept', stats.quality !== 'poor');
       add(s.calRetry, 'retry', stats.quality === 'poor');
-      if (this.model.mode === 'eyes') add(s.calHeadMode, 'head');
-      else add(s.calEyeMode, 'eyes');
+      add(s.calHeadMode, 'head');
       const timer = setInterval(() => {
         if (this._cancelled) {
           clearInterval(timer);

@@ -22,7 +22,8 @@ export const RAW_KEYS = [
   'bsH', 'bsV', // blendshape gaze (horizontal / vertical)
   'yaw', 'pitch', 'roll', // head rotation (radians)
   'faceX', 'faceY', 'faceScale', // head position in the image
-  'noseX', 'noseY', // nose tip relative to face centre (head pointer)
+  'noseX', 'noseY', // nose tip relative to face centre
+  'noseTipX', 'noseTipY', // nose tip in the image (head mouse)
 ];
 export const RAW_INDEX = Object.fromEntries(RAW_KEYS.map((k, i) => [k, i]));
 
@@ -139,6 +140,8 @@ export function extractFeatures(lm, blendshapes, matrix) {
   set('faceScale', interOcular);
   set('noseX', dot(noseRel, eyeAxis) / interOcular);
   set('noseY', dot(noseRel, eyeNormal) / interOcular);
+  set('noseTipX', nose.x);
+  set('noseTipY', nose.y);
 
   const hasBlend = Array.isArray(blendshapes) && blendshapes.length > 0;
   const blink = hasBlend
@@ -173,4 +176,31 @@ export function buildVector(raw, mode = 'eyes') {
     yaw, pitch, g('faceX'), g('faceY'), g('faceScale'),
     ix * ix, iy * iy, ix * iy, ix * yaw, iy * pitch, lid * lid,
   ];
+}
+
+/** Neutral head position, measured while the person faces the centre of the screen. */
+export function headCenterFrom(raws) {
+  const med = (k) => {
+    const v = raws.map((r) => r[RAW_INDEX[k]]).sort((a, b) => a - b);
+    return v[v.length >> 1];
+  };
+  return { x: med('noseTipX'), y: med('noseTipY'), scale: med('faceScale') || 0.15 };
+}
+
+/**
+ * Head mouse: moving (or turning) the head left moves the pointer left, up moves it up.
+ * Uses the nose tip position in the camera image, relative to the neutral position and
+ * normalised by face size, so it works whatever the distance to the camera. No calibration.
+ *
+ * The camera image is not mirrored: when the person moves to THEIR left, the nose moves to
+ * the right of the image, hence the minus sign on x.
+ *
+ * @returns {{fx:number, fy:number}} position as fractions of the viewport
+ */
+export function headToScreen(raw, center, { sensitivity = 1, invertX = false, invertY = false } = {}) {
+  const dx = (raw[RAW_INDEX.noseTipX] - center.x) / center.scale;
+  const dy = (raw[RAW_INDEX.noseTipY] - center.y) / center.scale;
+  const sx = invertX ? -1 : 1;
+  const sy = invertY ? -1 : 1;
+  return { fx: 0.5 - sx * sensitivity * 1.6 * dx, fy: 0.5 + sy * sensitivity * 2.2 * dy };
 }

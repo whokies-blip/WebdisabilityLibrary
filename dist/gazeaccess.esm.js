@@ -245,8 +245,11 @@ var RAW_KEYS = [
   "faceScale",
   // head position in the image
   "noseX",
-  "noseY"
-  // nose tip relative to face centre (head pointer)
+  "noseY",
+  // nose tip relative to face centre
+  "noseTipX",
+  "noseTipY"
+  // nose tip in the image (head mouse)
 ];
 var RAW_INDEX = Object.fromEntries(RAW_KEYS.map((k, i) => [k, i]));
 var sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
@@ -341,6 +344,8 @@ function extractFeatures(lm, blendshapes, matrix) {
   set("faceScale", interOcular);
   set("noseX", dot(noseRel, eyeAxis) / interOcular);
   set("noseY", dot(noseRel, eyeNormal) / interOcular);
+  set("noseTipX", nose.x);
+  set("noseTipY", nose.y);
   const hasBlend = Array.isArray(blendshapes) && blendshapes.length > 0;
   const blink = hasBlend ? { left: blend(blendshapes, "eyeBlinkLeft"), right: blend(blendshapes, "eyeBlinkRight") } : (
     // Openness ~0.25-0.35 when open, < 0.1 when closed.
@@ -381,6 +386,20 @@ function buildVector(raw, mode = "eyes") {
     iy * pitch,
     lid * lid
   ];
+}
+function headCenterFrom(raws) {
+  const med = (k) => {
+    const v = raws.map((r) => r[RAW_INDEX[k]]).sort((a, b) => a - b);
+    return v[v.length >> 1];
+  };
+  return { x: med("noseTipX"), y: med("noseTipY"), scale: med("faceScale") || 0.15 };
+}
+function headToScreen(raw, center, { sensitivity = 1, invertX = false, invertY = false } = {}) {
+  const dx = (raw[RAW_INDEX.noseTipX] - center.x) / center.scale;
+  const dy = (raw[RAW_INDEX.noseTipY] - center.y) / center.scale;
+  const sx = invertX ? -1 : 1;
+  const sy = invertY ? -1 : 1;
+  return { fx: 0.5 - sx * sensitivity * 1.6 * dx, fy: 0.5 + sy * sensitivity * 2.2 * dy };
 }
 
 // src/core/model.js
@@ -969,6 +988,10 @@ var CSS = `
 .err-dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ga-bad); }
 .err-line { position: absolute; height: 2px; background: rgba(255,77,77,.7); transform-origin: 0 50%; }
 .tgt-dot { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; border: 3px solid var(--ga-ok); }
+.center-mark { position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  border: 8px solid var(--ga-accent); box-shadow: 0 0 0 4px rgba(0,0,0,.6); display: none; z-index: 19; }
+.center-mark::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--ga-accent); }
+.center-mark.on { display: block; }
 /* Feedback layers always above the library's own panels. */
 .hl { z-index: 20; } .cursor, .ring { z-index: 21; } .toast { z-index: 22; }
 /* While the keyboard is open it owns the bottom of the screen. */
@@ -979,8 +1002,8 @@ var CSS = `
 // src/ui/i18n.js
 var STRINGS = {
   en: {
-    launcher: "Eye control",
-    launcherStop: "Stop eye control",
+    launcher: "Head & eye control",
+    launcherStop: "Stop head & eye control",
     pause: "Pause",
     resume: "Resume",
     scrollUp: "Up",
@@ -988,6 +1011,8 @@ var STRINGS = {
     back: "Back",
     keyboard: "Keyboard",
     calibrate: "Calibrate",
+    center: "Center",
+    centering: "Look at the centre of the screen and keep your head still\u2026",
     close: "Close",
     faceLost: "Face not detected: look at the screen",
     loading: "Loading eye tracker\u2026",
@@ -1019,14 +1044,14 @@ var STRINGS = {
     calQuality: { good: "Good accuracy", fair: "Fair accuracy: large buttons will work best", poor: "Low accuracy: try again, or use head pointer mode" },
     calAccept: "Continue",
     calRetry: "Calibrate again",
-    calHeadMode: "Use head pointer",
+    calHeadMode: "Use head movement instead",
     calEyeMode: "Use eye tracking",
     calCancel: "Cancel",
     calAutoAccept: (s) => `Continuing automatically in ${s} s`,
     notCalibrated: "Calibration required"
   },
   fr: {
-    launcher: "Contr\xF4le par les yeux",
+    launcher: "Contr\xF4le t\xEAte & yeux",
     launcherStop: "Arr\xEAter le contr\xF4le",
     pause: "Pause",
     resume: "Reprendre",
@@ -1035,6 +1060,8 @@ var STRINGS = {
     back: "Retour",
     keyboard: "Clavier",
     calibrate: "Calibrer",
+    center: "Centrer",
+    centering: "Regardez le centre de l\u2019\xE9cran sans bouger la t\xEAte\u2026",
     close: "Fermer",
     faceLost: "Visage non d\xE9tect\xE9 : regardez l\u2019\xE9cran",
     loading: "Chargement du suivi oculaire\u2026",
@@ -1066,7 +1093,7 @@ var STRINGS = {
     calQuality: { good: "Bonne pr\xE9cision", fair: "Pr\xE9cision moyenne : les grands boutons fonctionneront mieux", poor: "Pr\xE9cision faible : recommencez, ou utilisez le pointeur t\xEAte" },
     calAccept: "Continuer",
     calRetry: "Recalibrer",
-    calHeadMode: "Pointeur t\xEAte",
+    calHeadMode: "Utiliser les mouvements de t\xEAte",
     calEyeMode: "Suivi des yeux",
     calCancel: "Annuler",
     calAutoAccept: (s) => `Suite automatique dans ${s} s`,
@@ -1406,7 +1433,7 @@ var Calibration = class {
       if (e.key === "Escape") this.cancel();
     });
     try {
-      if (inputMode) this.model.mode = inputMode;
+      this.model.mode = "eyes";
       for (; ; ) {
         const chosen = mode || await this._intro();
         const previous = this.model.toJSON();
@@ -1431,9 +1458,8 @@ var Calibration = class {
         }
         const stats = await this._validate();
         const choice = await this._result(stats);
-        if (choice === "accept") return { ...stats, inputMode: this.model.mode };
-        if (choice === "head" || choice === "eyes") this.model.mode = choice;
-        mode = choice === "retry" ? mode : void 0;
+        if (choice === "accept") return { ...stats, inputMode: "eyes" };
+        if (choice === "head") return { ...stats, inputMode: "head" };
       }
     } finally {
       this._close();
@@ -1817,8 +1843,7 @@ var Calibration = class {
       };
       add(s.calAccept, "accept", stats.quality !== "poor");
       add(s.calRetry, "retry", stats.quality === "poor");
-      if (this.model.mode === "eyes") add(s.calHeadMode, "head");
-      else add(s.calEyeMode, "eyes");
+      add(s.calHeadMode, "head");
       const timer = setInterval(() => {
         if (this._cancelled) {
           clearInterval(timer);
@@ -1842,8 +1867,16 @@ var Calibration = class {
 var DEFAULTS = {
   /** 'webcam' | 'mouse' (simulated gaze for testing) | a custom tracker object */
   tracker: "webcam",
-  /** 'eyes' (eye tracking) | 'head' (head pointer: steadier, less precise) */
-  inputMode: "eyes",
+  /**
+   * 'head': move the head to move the pointer (no calibration, very steady);
+   * 'eyes': eye tracking (needs calibration, for people who cannot move their head).
+   */
+  inputMode: "head",
+  /** Head mode: how far the pointer moves for a given head movement. */
+  headSensitivity: 1,
+  /** Head mode: flip directions (e.g. for a mirrored camera). */
+  headInvertX: false,
+  headInvertY: false,
   /** Time (ms) the gaze must rest on a page element to click it. */
   dwellTime: 1e3,
   /** Dwell time for the toolbar / dialogs of the library. */
@@ -1903,7 +1936,10 @@ var SETTINGS_KEYS = [
   "edgeScroll",
   "snapRadius",
   "showCursor",
-  "toolbarPosition"
+  "toolbarPosition",
+  "headSensitivity",
+  "headInvertX",
+  "headInvertY"
 ];
 var GazeAccess = class extends Emitter {
   constructor(options = {}) {
@@ -1912,7 +1948,7 @@ var GazeAccess = class extends Emitter {
     if (this.options.persist) Object.assign(this.options, this._load()?.settings || {});
     this.strings = getStrings(this.options.lang, this.options.strings);
     this.state = "idle";
-    this.model = new GazeModel({ mode: this.options.inputMode });
+    this.model = new GazeModel({ mode: "eyes" });
     this.filter = new PointFilter(smoothingToParams(this.options.smoothing));
     this.gaze = null;
     this._dwell = null;
@@ -1959,8 +1995,9 @@ var GazeAccess = class extends Emitter {
       model: this.model,
       predict: (raw) => this._predictPx(raw)
     });
-    const needsCalibration = !this.model.isTrained && this.tracker.kind !== "mouse";
+    const needsCalibration = !this.model.isTrained && this.tracker.kind !== "mouse" && this.options.inputMode !== "head";
     this._setState("running");
+    if (this.options.inputMode === "head") this.recenter();
     if (needsCalibration && this.options.autoCalibrate) {
       try {
         await this.calibrate();
@@ -1985,6 +2022,9 @@ var GazeAccess = class extends Emitter {
     this.picker?.hide();
     this._teardownTracker();
     this._resetDwell();
+    this._centering = null;
+    this._headCenter = null;
+    this.centerEl?.classList.remove("on");
     this._session(false);
     this._setState("idle");
   }
@@ -2016,16 +2056,30 @@ var GazeAccess = class extends Emitter {
     this._setState("calibrating");
     try {
       const stats = await this.calibration.run({ points: this.options.calibrationPoints, ...opts });
-      this.options.inputMode = this.model.mode;
+      this.options.inputMode = stats.inputMode;
       this.filter.reset();
       this._save();
       this.emit("calibrated", stats);
       this._setState("running");
+      if (stats.inputMode === "head") this.recenter();
+      this.emit("options", this.options);
       return stats;
     } catch (err) {
       this._setState(this.tracker ? prev : "idle");
       throw err;
     }
+  }
+  /**
+   * Head mode: measure the neutral head position. The person looks at the centre of the
+   * screen for about a second. Called automatically on start; use it again if the person
+   * has moved in their chair.
+   */
+  recenter() {
+    if (!this.isRunning || this.tracker?.kind === "mouse") return;
+    this._resetDwell();
+    this._centering = { raws: [], until: performance.now() + 1500 };
+    this.centerEl?.classList.add("on");
+    this._toast(this.strings.centering);
   }
   /** Forget the saved calibration. */
   resetCalibration() {
@@ -2040,17 +2094,15 @@ var GazeAccess = class extends Emitter {
     if ("keyboardLayout" in patch) this.keyboard?.setLayout(this.options.keyboardLayout);
     if ("toolbarPosition" in patch && this.toolbarEl) this.toolbarEl.className = `toolbar ${this.options.toolbarPosition}`;
     if ("toolbar" in patch || "showCursor" in patch) this._render();
-    if ("inputMode" in patch && patch.inputMode !== this.model.mode) {
-      this.model.mode = patch.inputMode;
-      if (this.model.samples.length) {
-        try {
-          this.model.fit();
-        } catch {
-          this.model.clear();
-        }
+    this._save();
+    if ("inputMode" in patch) {
+      this._render();
+      if (this.isRunning) {
+        if (patch.inputMode === "head") this.recenter();
+        else if (!this.model.isTrained && this.tracker?.kind !== "mouse") this.calibrate().catch(() => {
+        });
       }
     }
-    this._save();
     this.emit("options", this.options);
   }
   destroy() {
@@ -2083,9 +2135,10 @@ var GazeAccess = class extends Emitter {
           const k = e.key.toLowerCase();
           if (k === "g") this.isRunning || this.state === "calibrating" ? this.stop() : this.start().catch(() => {
           });
-          else if (k === "c" && this.calibration) this.calibrate().catch(() => {
-          });
-          else if (k === "p") this.togglePause();
+          else if (k === "c" && this.calibration) {
+            this.options.inputMode === "head" ? this.recenter() : this.calibrate().catch(() => {
+            });
+          } else if (k === "p") this.togglePause();
           else return;
           e.preventDefault();
         };
@@ -2125,6 +2178,7 @@ var GazeAccess = class extends Emitter {
       `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26"/><circle class="bar" cx="32" cy="32" r="26" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg>`
     );
     this.ringBar = this.ringEl.querySelector(".bar");
+    this.centerEl = el("div", "center-mark");
     this.toastEl = el("div", "toast");
     this.toastEl.setAttribute("role", "status");
     this.toastEl.setAttribute("aria-live", "polite");
@@ -2153,8 +2207,13 @@ var GazeAccess = class extends Emitter {
     tb("up", "\u25B2", s.scrollUp, null, (dt) => this._scroll(-this.options.scrollSpeed * dt));
     tb("down", "\u25BC", s.scrollDown, null, (dt) => this._scroll(this.options.scrollSpeed * dt));
     tb("back", "\u21A9", s.back, () => history.back());
-    tb("calibrate", "\u25CE", s.calibrate, () => this.calibrate().catch(() => {
-    }));
+    this.calBtn = tb(
+      "calibrate",
+      "\u25CE",
+      s.calibrate,
+      () => this.options.inputMode === "head" ? this.recenter() : this.calibrate().catch(() => {
+      })
+    );
     this.keyboard = new GazeKeyboard(this.root, s, { layout: this.options.keyboardLayout });
     this.picker = new OptionPicker(this.root, s);
     if (this.options.launcher) {
@@ -2205,6 +2264,10 @@ var GazeAccess = class extends Emitter {
     this.pauseBtn.querySelector(".lb").textContent = paused ? s.resume : s.pause;
     this.pauseBtn.setAttribute("aria-label", paused ? s.resume : s.pause);
     this.cursorEl.classList.toggle("paused", paused);
+    const head = this.options.inputMode === "head";
+    this.calBtn.querySelector(".ic").textContent = head ? "\u271B" : "\u25CE";
+    this.calBtn.querySelector(".lb").textContent = head ? s.center : s.calibrate;
+    this.calBtn.setAttribute("aria-label", head ? s.center : s.calibrate);
     if (!active && !this.calibration?.gazeEnabled) {
       this.cursorEl.classList.remove("on");
       this._resetDwell();
@@ -2267,7 +2330,31 @@ var GazeAccess = class extends Emitter {
       }
       this.filter.reset();
     }
-    const rawPoint = f.direct || this._predictPx(f.raw);
+    let rawPoint = f.direct;
+    if (!rawPoint && this.options.inputMode === "head" && !calibrating) {
+      if (this._centering) {
+        this._centering.raws.push(f.raw);
+        if (t < this._centering.until || this._centering.raws.length < 10) return;
+        this._headCenter = headCenterFrom(this._centering.raws.slice(-20));
+        this._centering = null;
+        this.centerEl.classList.remove("on");
+        this._hideToast();
+        this.filter.reset();
+        this.emit("recentered", this._headCenter);
+      }
+      if (!this._headCenter) {
+        this.recenter();
+        return;
+      }
+      const o = this.options;
+      const h2 = headToScreen(f.raw, this._headCenter, {
+        sensitivity: o.headSensitivity,
+        invertX: o.headInvertX,
+        invertY: o.headInvertY
+      });
+      rawPoint = { x: h2.fx * innerWidth, y: h2.fy * innerHeight };
+    }
+    rawPoint || (rawPoint = this._predictPx(f.raw));
     if (!rawPoint) return;
     const p = this.filter.filter(rawPoint, t);
     p.x = Math.min(Math.max(p.x, 0), innerWidth - 1);

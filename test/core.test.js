@@ -143,3 +143,26 @@ test('extractFeatures: iris moving toward the inner corner changes ix', () => {
   assert.ok(moved[RAW_INDEX.lIx] < -0.1, 'left eye axis points the other way');
   assert.ok(Math.abs(centre[RAW_INDEX.rLid] - 0.5) < 1e-9);
 });
+
+test('head mouse: moving the head left moves the pointer left, up moves it up', async () => {
+  const { headToScreen, headCenterFrom } = await import('../src/core/features.js');
+  const raw = (x, y) => {
+    const r = new Float64Array(RAW_KEYS.length);
+    r[RAW_INDEX.noseTipX] = x;
+    r[RAW_INDEX.noseTipY] = y;
+    r[RAW_INDEX.faceScale] = 0.15;
+    return r;
+  };
+  const center = headCenterFrom([raw(0.5, 0.5), raw(0.501, 0.499), raw(0.499, 0.5)]);
+  const mid = headToScreen(raw(0.5, 0.5), center);
+  assert.ok(Math.abs(mid.fx - 0.5) < 0.02 && Math.abs(mid.fy - 0.5) < 0.02);
+  // Person moves to THEIR left = towards the right of the (non-mirrored) camera image.
+  assert.ok(headToScreen(raw(0.53, 0.5), center).fx < 0.3, 'pointer goes left');
+  assert.ok(headToScreen(raw(0.47, 0.5), center).fx > 0.7, 'pointer goes right');
+  assert.ok(headToScreen(raw(0.5, 0.47), center).fy < 0.3, 'pointer goes up');
+  assert.ok(headToScreen(raw(0.5, 0.53), center).fy > 0.7, 'pointer goes down');
+  assert.ok(headToScreen(raw(0.53, 0.5), center, { invertX: true }).fx > 0.7, 'invert option');
+  const slow = headToScreen(raw(0.51, 0.5), center, { sensitivity: 0.5 });
+  const fast = headToScreen(raw(0.51, 0.5), center, { sensitivity: 2 });
+  assert.ok(0.5 - fast.fx > 0.5 - slow.fx, 'sensitivity scales the movement');
+});

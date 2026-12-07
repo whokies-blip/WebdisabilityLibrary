@@ -2,6 +2,7 @@ import { Emitter } from './core/emitter.js';
 import { PointFilter, smoothingToParams } from './core/filters.js';
 import { GazeModel } from './core/model.js';
 import { TargetFinder, isEditable } from './core/targets.js';
+import { headCenterFrom, headToScreen } from './core/features.js';
 import { WebcamTracker } from './trackers/webcam.js';
 import { MouseTracker } from './trackers/mouse.js';
 import { CSS } from './ui/styles.js';
@@ -13,8 +14,16 @@ import { Calibration, CancelledError } from './ui/calibration.js';
 export const DEFAULTS = {
   /** 'webcam' | 'mouse' (simulated gaze for testing) | a custom tracker object */
   tracker: 'webcam',
-  /** 'eyes' (eye tracking) | 'head' (head pointer: steadier, less precise) */
-  inputMode: 'eyes',
+  /**
+   * 'head': move the head to move the pointer (no calibration, very steady);
+   * 'eyes': eye tracking (needs calibration, for people who cannot move their head).
+   */
+  inputMode: 'head',
+  /** Head mode: how far the pointer moves for a given head movement. */
+  headSensitivity: 1,
+  /** Head mode: flip directions (e.g. for a mirrored camera). */
+  headInvertX: false,
+  headInvertY: false,
   /** Time (ms) the gaze must rest on a page element to click it. */
   dwellTime: 1000,
   /** Dwell time for the toolbar / dialogs of the library. */
@@ -67,6 +76,7 @@ const RING_C = 2 * Math.PI * 26;
 const SETTINGS_KEYS = [
   'inputMode', 'dwellTime', 'uiDwellTime', 'keyboardDwellTime', 'smoothing', 'blinkClick',
   'keyboardLayout', 'edgeScroll', 'snapRadius', 'showCursor', 'toolbarPosition',
+  'headSensitivity', 'headInvertX', 'headInvertY',
 ];
 
 export class GazeAccess extends Emitter {
@@ -77,7 +87,7 @@ export class GazeAccess extends Emitter {
     if (this.options.persist) Object.assign(this.options, this._load()?.settings || {});
     this.strings = getStrings(this.options.lang, this.options.strings);
     this.state = 'idle';
-    this.model = new GazeModel({ mode: this.options.inputMode });
+    this.model = new GazeModel({ mode: 'eyes' });
     this.filter = new PointFilter(smoothingToParams(this.options.smoothing));
     this.gaze = null;
     this._dwell = null;
@@ -127,8 +137,9 @@ export class GazeAccess extends Emitter {
       model: this.model,
       predict: (raw) => this._predictPx(raw),
     });
-    const needsCalibration = !this.model.isTrained && this.tracker.kind !== 'mouse';
+    const needsCalibration = !this.model.isTrained && this.tracker.kind !== 'mouse' && this.options.inputMode !== 'head';
     this._setState('running');
+    if (this.options.inputMode === 'head') this.recenter();
     if (needsCalibration && this.options.autoCalibrate) {
       try {
         await this.calibrate();
@@ -154,6 +165,9 @@ export class GazeAccess extends Emitter {
     this.picker?.hide();
     this._teardownTracker();
     this._resetDwell();
+    this._centering = null;
+    this._headCenter = null;
+    this.centerEl?.classList.remove('on');
     this._session(false);
     this._setState('idle');
   }
@@ -189,16 +203,31 @@ export class GazeAccess extends Emitter {
     this._setState('calibrating');
     try {
       const stats = await this.calibration.run({ points: this.options.calibrationPoints, ...opts });
-      this.options.inputMode = this.model.mode;
+      this.options.inputMode = stats.inputMode;
       this.filter.reset();
       this._save();
       this.emit('calibrated', stats);
       this._setState('running');
+      if (stats.inputMode === 'head') this.recenter();
+      this.emit('options', this.options);
       return stats;
     } catch (err) {
       this._setState(this.tracker ? prev : 'idle');
       throw err;
     }
+  }
+
+  /**
+   * Head mode: measure the neutral head position. The person looks at the centre of the
+   * screen for about a second. Called automatically on start; use it again if the person
+   * has moved in their chair.
+   */
+  recenter() {
+    if (!this.isRunning || this.tracker?.kind === 'mouse') return; // simulated gaze needs no centre
+    this._resetDwell();
+    this._centering = { raws: [], until: performance.now() + 1500 };
+    this.centerEl?.classList.add('on');
+    this._toast(this.strings.centering);
   }
 
   /** Forget the saved calibration. */
@@ -215,18 +244,14 @@ export class GazeAccess extends Emitter {
     if ('keyboardLayout' in patch) this.keyboard?.setLayout(this.options.keyboardLayout);
     if ('toolbarPosition' in patch && this.toolbarEl) this.toolbarEl.className = `toolbar ${this.options.toolbarPosition}`;
     if ('toolbar' in patch || 'showCursor' in patch) this._render();
-    if ('inputMode' in patch && patch.inputMode !== this.model.mode) {
-      // A head-pointer and an eye model need different calibrations: refit from the same samples.
-      this.model.mode = patch.inputMode;
-      if (this.model.samples.length) {
-        try {
-          this.model.fit();
-        } catch {
-          this.model.clear();
-        }
+    this._save();
+    if ('inputMode' in patch) {
+      this._render();
+      if (this.isRunning) {
+        if (patch.inputMode === 'head') this.recenter();
+        else if (!this.model.isTrained && this.tracker?.kind !== 'mouse') this.calibrate().catch(() => {});
       }
     }
-    this._save();
     this.emit('options', this.options);
   }
 
@@ -262,7 +287,9 @@ export class GazeAccess extends Emitter {
           if (!e.altKey || !e.shiftKey) return;
           const k = e.key.toLowerCase();
           if (k === 'g') this.isRunning || this.state === 'calibrating' ? this.stop() : this.start().catch(() => {});
-          else if (k === 'c' && this.calibration) this.calibrate().catch(() => {});
+          else if (k === 'c' && this.calibration) {
+            this.options.inputMode === 'head' ? this.recenter() : this.calibrate().catch(() => {});
+          }
           else if (k === 'p') this.togglePause();
           else return;
           e.preventDefault();
@@ -305,6 +332,7 @@ export class GazeAccess extends Emitter {
       `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26"/><circle class="bar" cx="32" cy="32" r="26" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg>`,
     );
     this.ringBar = this.ringEl.querySelector('.bar');
+    this.centerEl = el('div', 'center-mark');
     this.toastEl = el('div', 'toast');
     this.toastEl.setAttribute('role', 'status');
     this.toastEl.setAttribute('aria-live', 'polite');
@@ -335,7 +363,9 @@ export class GazeAccess extends Emitter {
     tb('up', '▲', s.scrollUp, null, (dt) => this._scroll(-this.options.scrollSpeed * dt));
     tb('down', '▼', s.scrollDown, null, (dt) => this._scroll(this.options.scrollSpeed * dt));
     tb('back', '↩', s.back, () => history.back());
-    tb('calibrate', '◎', s.calibrate, () => this.calibrate().catch(() => {}));
+    this.calBtn = tb('calibrate', '◎', s.calibrate, () =>
+      this.options.inputMode === 'head' ? this.recenter() : this.calibrate().catch(() => {}),
+    );
 
     this.keyboard = new GazeKeyboard(this.root, s, { layout: this.options.keyboardLayout });
     this.picker = new OptionPicker(this.root, s);
@@ -391,6 +421,10 @@ export class GazeAccess extends Emitter {
     this.pauseBtn.querySelector('.lb').textContent = paused ? s.resume : s.pause;
     this.pauseBtn.setAttribute('aria-label', paused ? s.resume : s.pause);
     this.cursorEl.classList.toggle('paused', paused);
+    const head = this.options.inputMode === 'head';
+    this.calBtn.querySelector('.ic').textContent = head ? '✛' : '◎';
+    this.calBtn.querySelector('.lb').textContent = head ? s.center : s.calibrate;
+    this.calBtn.setAttribute('aria-label', head ? s.center : s.calibrate);
     if (!active && !this.calibration?.gazeEnabled) {
       this.cursorEl.classList.remove('on');
       this._resetDwell();
@@ -463,7 +497,32 @@ export class GazeAccess extends Emitter {
       this.filter.reset(); // re-converge quickly after the eyes open
     }
 
-    const rawPoint = f.direct || this._predictPx(f.raw);
+    let rawPoint = f.direct;
+    if (!rawPoint && this.options.inputMode === 'head' && !calibrating) {
+      if (this._centering) {
+        // Measuring the neutral position: no pointer movement meanwhile.
+        this._centering.raws.push(f.raw);
+        if (t < this._centering.until || this._centering.raws.length < 10) return;
+        this._headCenter = headCenterFrom(this._centering.raws.slice(-20));
+        this._centering = null;
+        this.centerEl.classList.remove('on');
+        this._hideToast();
+        this.filter.reset();
+        this.emit('recentered', this._headCenter);
+      }
+      if (!this._headCenter) {
+        this.recenter();
+        return;
+      }
+      const o = this.options;
+      const h = headToScreen(f.raw, this._headCenter, {
+        sensitivity: o.headSensitivity,
+        invertX: o.headInvertX,
+        invertY: o.headInvertY,
+      });
+      rawPoint = { x: h.fx * innerWidth, y: h.fy * innerHeight };
+    }
+    rawPoint ||= this._predictPx(f.raw);
     if (!rawPoint) return;
     const p = this.filter.filter(rawPoint, t);
     p.x = Math.min(Math.max(p.x, 0), innerWidth - 1);

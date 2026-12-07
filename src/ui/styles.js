@@ -133,6 +133,10 @@ export const CSS = `
 .err-dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ga-bad); }
 .err-line { position: absolute; height: 2px; background: rgba(255,77,77,.7); transform-origin: 0 50%; }
 .tgt-dot { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; border: 3px solid var(--ga-ok); }
+.center-mark { position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  border: 8px solid var(--ga-accent); box-shadow: 0 0 0 4px rgba(0,0,0,.6); display: none; z-index: 19; }
+.center-mark::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--ga-accent); }
+.center-mark.on { display: block; }
 /* Feedback layers always above the library's own panels. */
 .hl { z-index: 20; } .cursor, .ring { z-index: 21; } .toast { z-index: 22; }
 /* While the keyboard is open it owns the bottom of the screen. */
