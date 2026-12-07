@@ -33,7 +33,7 @@ Other methods: pause(), resume(), stop(), recenter(), setOptions({…}).
 🏷 3. Make your page friendlier, with HTML only
 • data-gaze-target → makes a custom element clickable
 • data-gaze-ignore → excludes an area
-• data-gaze-dwell="1500" → asks for a longer hold on a sensitive button (delete, pay)
+• data-gaze-dwell="1500" → a longer pointing time on a sensitive button (delete, pay), for users who click by pointing (dwellClick: true)
 • Large buttons (60–80 px) with space between them help a lot
 
 It works with plain HTML, React, Vue or Angular: clicks are real DOM events, and typed text goes through the native value setter plus input events, so framework state updates.
@@ -89,7 +89,7 @@ Autres méthodes : pause(), resume(), stop(), recenter(), setOptions({…}).
 🏷 3. Rendre la page plus confortable, en HTML seulement
 • data-gaze-target → rend cliquable un élément personnalisé
 • data-gaze-ignore → exclut une zone
-• data-gaze-dwell="1500" → demande un maintien plus long sur un bouton sensible (supprimer, payer)
+• data-gaze-dwell="1500" → un temps de pointage plus long sur un bouton sensible (supprimer, payer), pour ceux qui cliquent en pointant (dwellClick: true)
 • Des boutons larges (60–80 px) et espacés aident beaucoup
 
 Ça marche avec du HTML simple, React, Vue ou Angular : les clics sont de vrais événements DOM, et le texte tapé passe par le setter natif de value plus des événements input, donc l'état des frameworks se met à jour.
