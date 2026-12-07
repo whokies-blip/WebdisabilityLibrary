@@ -70,9 +70,12 @@ export class WebcamTracker extends Emitter {
       const video = document.createElement('video');
       video.setAttribute('playsinline', '');
       video.muted = true;
+      video.autoplay = true;
       video.srcObject = this.stream;
-      await video.play();
       this.video = video;
+      // iOS Safari only decodes frames of a <video> that is in the document.
+      this.parkVideo();
+      await video.play();
 
       if (!this.landmarker) {
         this.emit('status', { state: 'loading' });
@@ -92,6 +95,16 @@ export class WebcamTracker extends Emitter {
       this.emit('status', { state: 'error', message });
       throw err;
     }
+  }
+
+  /** Keeps the camera <video> in the page, invisible (needed by iOS Safari to get frames). */
+  parkVideo() {
+    const v = this.video;
+    if (!v) return;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    v.setAttribute('aria-hidden', 'true');
+    if (v.parentNode !== document.body) document.body.append(v);
+    v.play?.().catch(() => {});
   }
 
   _schedule() {
@@ -115,8 +128,19 @@ export class WebcamTracker extends Emitter {
       let result;
       try {
         result = this.landmarker.detectForVideo(v, now);
+        this._errors = 0;
       } catch (err) {
         console.error('[GazeAccess] detection failed', err);
+        // Some phones create the GPU detector but then fail on every frame: switch to the CPU.
+        if (++this._errors >= 5 && this.options.delegate !== 'CPU' && !this._switching) {
+          this._switching = true;
+          this.options.delegate = 'CPU';
+          this.landmarker?.close?.();
+          this._createLandmarker()
+            .then((l) => { this.landmarker = l; this._errors = 0; })
+            .catch((e) => this.emit('status', { state: 'error', message: `Could not start eye tracking: ${e?.message || e}` }))
+            .finally(() => { this._switching = false; });
+        }
       }
       const lm = result?.faceLandmarks?.[0];
       if (lm && lm.length >= 474) {
@@ -137,7 +161,10 @@ export class WebcamTracker extends Emitter {
     this.running = false;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
-    if (this.video) this.video.srcObject = null;
+    if (this.video) {
+      this.video.srcObject = null;
+      this.video.remove();
+    }
     this.video = null;
     this.emit('status', { state: 'stopped' });
   }

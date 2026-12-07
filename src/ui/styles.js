@@ -152,5 +152,17 @@ export const CSS = `
 .hl { z-index: 20; } .cursor, .ring { z-index: 21; } .toast { z-index: 22; }
 /* While the keyboard is open it owns the bottom of the screen. */
 .root.kbd-open .toolbar, .root.kbd-open .launcher { display: none !important; }
+/* Phones: a smaller toolbar and launcher so the page stays usable. */
+@media (max-width: 600px) {
+  .root { --ga-btn: 56px; }
+  .toolbar { gap: 6px; padding: 6px; border-radius: 14px; }
+  .tb { font-size: 10px; border-radius: 10px; }
+  .tb .ic { font-size: 20px; }
+  .launcher { font-size: 14px; padding: 10px 14px; left: 10px; bottom: 10px; }
+  .toast { font-size: 16px; }
+  .kbd { height: 50vh; padding: 6px; gap: 5px; }
+  .kbd .rows, .kbd .row { gap: 4px; }
+  .key.site { font-size: 11px; } .key.site .ic { font-size: 18px; }
+}
 @media (prefers-reduced-motion: reduce) { .hl, .dot, .dot .outer { transition: none; } .kbd .preview .caret { animation: none; } }
 `;

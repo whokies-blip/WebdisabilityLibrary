@@ -786,9 +786,11 @@ var WebcamTracker = class extends Emitter {
       const video = document.createElement("video");
       video.setAttribute("playsinline", "");
       video.muted = true;
+      video.autoplay = true;
       video.srcObject = this.stream;
-      await video.play();
       this.video = video;
+      this.parkVideo();
+      await video.play();
       if (!this.landmarker) {
         this.emit("status", { state: "loading" });
         this.landmarker = await this._createLandmarker();
@@ -802,6 +804,16 @@ var WebcamTracker = class extends Emitter {
       this.emit("status", { state: "error", message });
       throw err;
     }
+  }
+  /** Keeps the camera <video> in the page, invisible (needed by iOS Safari to get frames). */
+  parkVideo() {
+    const v = this.video;
+    if (!v) return;
+    v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
+    v.setAttribute("aria-hidden", "true");
+    if (v.parentNode !== document.body) document.body.append(v);
+    v.play?.().catch(() => {
+    });
   }
   _schedule() {
     if (!this.running) return;
@@ -821,8 +833,20 @@ var WebcamTracker = class extends Emitter {
       let result;
       try {
         result = this.landmarker.detectForVideo(v, now);
+        this._errors = 0;
       } catch (err) {
         console.error("[GazeAccess] detection failed", err);
+        if (++this._errors >= 5 && this.options.delegate !== "CPU" && !this._switching) {
+          this._switching = true;
+          this.options.delegate = "CPU";
+          this.landmarker?.close?.();
+          this._createLandmarker().then((l) => {
+            this.landmarker = l;
+            this._errors = 0;
+          }).catch((e) => this.emit("status", { state: "error", message: `Could not start eye tracking: ${e?.message || e}` })).finally(() => {
+            this._switching = false;
+          });
+        }
       }
       const lm = result?.faceLandmarks?.[0];
       if (lm && lm.length >= 474) {
@@ -842,7 +866,10 @@ var WebcamTracker = class extends Emitter {
     this.running = false;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
-    if (this.video) this.video.srcObject = null;
+    if (this.video) {
+      this.video.srcObject = null;
+      this.video.remove();
+    }
     this.video = null;
     this.emit("status", { state: "stopped" });
   }
@@ -1079,6 +1106,18 @@ var CSS = `
 .hl { z-index: 20; } .cursor, .ring { z-index: 21; } .toast { z-index: 22; }
 /* While the keyboard is open it owns the bottom of the screen. */
 .root.kbd-open .toolbar, .root.kbd-open .launcher { display: none !important; }
+/* Phones: a smaller toolbar and launcher so the page stays usable. */
+@media (max-width: 600px) {
+  .root { --ga-btn: 56px; }
+  .toolbar { gap: 6px; padding: 6px; border-radius: 14px; }
+  .tb { font-size: 10px; border-radius: 10px; }
+  .tb .ic { font-size: 20px; }
+  .launcher { font-size: 14px; padding: 10px 14px; left: 10px; bottom: 10px; }
+  .toast { font-size: 16px; }
+  .kbd { height: 50vh; padding: 6px; gap: 5px; }
+  .kbd .rows, .kbd .row { gap: 4px; }
+  .key.site { font-size: 11px; } .key.site .ic { font-size: 18px; }
+}
 @media (prefers-reduced-motion: reduce) { .hl, .dot, .dot .outer { transition: none; } .kbd .preview .caret { animation: none; } }
 `;
 
@@ -1621,9 +1660,12 @@ var Calibration = class {
     this.el.append(box);
     const detach = () => {
       if (!video) return;
-      video.remove();
-      video.play?.().catch(() => {
-      });
+      if (this.tracker.parkVideo) this.tracker.parkVideo();
+      else {
+        video.remove();
+        video.play?.().catch(() => {
+        });
+      }
     };
     return new Promise((resolve, reject) => {
       let remaining = 8e3;

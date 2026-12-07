@@ -72,3 +72,10 @@ footer, .site-footer { padding: 30px 120px 90px 28px; color: var(--muted); text-
 .site-footer p { margin: 6px 0; }
 .site-footer a { font-weight: 700; }
 @media (max-width: 720px) { main { padding: 20px 100px 80px 16px; } header.site { padding-right: 100px; } }
+@media (max-width: 600px) {
+  main { padding: 16px 78px 80px 12px; }
+  header.site { position: static; padding: 8px 12px; gap: 6px; }
+  header.site .brand { font-size: 18px; }
+  header.site nav { flex-wrap: nowrap; overflow-x: auto; gap: 4px; width: 100%; }
+  header.site nav a { white-space: nowrap; padding: 6px 10px; font-size: 14px; }
+}

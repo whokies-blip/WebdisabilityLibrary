@@ -148,7 +148,9 @@ npm test           # unit tests (regression, filter, features, model)
 npm start          # demo at http://localhost:8080/demo/
 ```
 
-Camera access needs **https or localhost**. The demo site (`demo/`) has:
+Camera access needs **https or localhost**.
+
+**Phones and tablets:** the library works in Chrome on Android and Safari on iOS 15.4 and later. Put the phone on a stand: if it moves in your hand, the pointer moves too. Browser extensions do not exist on mobile Chrome or Safari, so on a phone only websites that include the script work. The demo site (`demo/`) has:
 
 - **Start & calibrate:** start eye control, pick a calibration method, change settings.
 - **Playground:** buttons, toggles, tabs, small links and an event log.

@@ -195,8 +195,11 @@ export class Calibration {
     // Removing a <video> from the document pauses it: restart it so tracking continues.
     const detach = () => {
       if (!video) return;
-      video.remove();
-      video.play?.().catch(() => {});
+      if (this.tracker.parkVideo) this.tracker.parkVideo();
+      else {
+        video.remove();
+        video.play?.().catch(() => {});
+      }
     };
     return new Promise((resolve, reject) => {
       let remaining = 8000;
