@@ -2,7 +2,7 @@ import { Emitter } from './core/emitter.js';
 import { PointFilter, smoothingToParams } from './core/filters.js';
 import { GazeModel } from './core/model.js';
 import { TargetFinder, isEditable } from './core/targets.js';
-import { headCenterFrom, headToScreen } from './core/features.js';
+import { headCenterFrom, headToScreen, RAW_INDEX } from './core/features.js';
 import { WebcamTracker } from './trackers/webcam.js';
 import { MouseTracker } from './trackers/mouse.js';
 import { CSS } from './ui/styles.js';
@@ -36,6 +36,12 @@ export const DEFAULTS = {
   smoothing: 0.6,
   /** Max distance (px) between gaze and an element for it to be selected. */
   snapRadius: 70,
+  /**
+   * Wink click: keep ONE eye closed (the other open) for winkMs to left-click where the pointer is.
+   * 'left' | 'right' (the person's own eye) | 'none'.
+   */
+  winkClick: 'left',
+  winkMs: 1000,
   /** Close both eyes for blinkMinMs..blinkMaxMs to click immediately. */
   blinkClick: false,
   blinkMinMs: 400,
@@ -76,7 +82,7 @@ const RING_C = 2 * Math.PI * 26;
 const SETTINGS_KEYS = [
   'inputMode', 'dwellTime', 'uiDwellTime', 'keyboardDwellTime', 'smoothing', 'blinkClick',
   'keyboardLayout', 'edgeScroll', 'snapRadius', 'showCursor', 'toolbarPosition',
-  'headSensitivity', 'headInvertX', 'headInvertY',
+  'headSensitivity', 'headInvertX', 'headInvertY', 'winkClick', 'winkMs',
 ];
 
 export class GazeAccess extends Emitter {
@@ -379,6 +385,17 @@ export class GazeAccess extends Emitter {
       });
     }
 
+    // A click on a text field (by a helper's mouse, a switch, a touch…) also opens the keyboard.
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!this.isRunning || !this.options.keyboard || !e.isTrusted) return;
+        const el = e.target;
+        if (isEditable(el) && !(this.keyboard.isOpen && this.keyboard.target === el)) this.keyboard.show(el);
+      },
+      true,
+    );
+
     this.finder = new TargetFinder({
       host: this.host,
       snapRadius: this.options.snapRadius,
@@ -482,6 +499,9 @@ export class GazeAccess extends Emitter {
       if (this.toastEl.textContent === this.strings.faceLost) this._hideToast();
     }
 
+    // Wink (one eye closed): click where the pointer is. The pointer is frozen meanwhile.
+    if (this._winkStep(f, t)) return;
+
     // Blinks: the gaze is meaningless while the eyes are closed, so freeze.
     const closed = Math.min(f.blink.left, f.blink.right) > 0.55;
     if (closed) {
@@ -544,6 +564,72 @@ export class GazeAccess extends Emitter {
       if (p.y < edge) this._scroll(-this.options.scrollSpeed * 0.6 * dt);
       else if (p.y > innerHeight - edge) this._scroll(this.options.scrollSpeed * 0.6 * dt);
     }
+  }
+
+  /**
+   * Detects a deliberate wink of the chosen eye. Openness is measured from the eyelid
+   * landmarks and compared with each eye's own "open" level (learned continuously), so it
+   * works for small or droopy eyes. Returns true while a wink is in progress.
+   */
+  _winkStep(f, t) {
+    const o = this.options;
+    if (!o.winkClick || o.winkClick === 'none') return false;
+    let L;
+    let R;
+    if (f.raw && f.raw[RAW_INDEX.lOpen] > 0) {
+      L = f.raw[RAW_INDEX.lOpen];
+      R = f.raw[RAW_INDEX.rOpen];
+    } else {
+      L = 1 - f.blink.left;
+      R = 1 - f.blink.right;
+    }
+    const b = (this._eyeBase ||= { l: L, r: R });
+    const relL = L / (b.l || 1e-6);
+    const relR = R / (b.r || 1e-6);
+    const [wink, other] = o.winkClick === 'right' ? [relR, relL] : [relL, relR];
+    const winking = wink < 0.55 && other > 0.7;
+    if (!winking) {
+      // Learn the normal open level: quickly upwards, slowly downwards.
+      if (relL > 0.6 && relR > 0.6) {
+        b.l += (L - b.l) * (L > b.l ? 0.1 : 0.01);
+        b.r += (R - b.r) * (R > b.r ? 0.1 : 0.01);
+      }
+      if (this._winkSince != null) {
+        if (!this._winkFired) this._resetDwell(); // aborted wink: start dwelling again from zero
+        this._winkSince = null;
+        this._winkFired = false;
+        this.ringEl.classList.remove('on', 'wink');
+      }
+      return false;
+    }
+    this._winkSince ??= t;
+    const progress = Math.min((t - this._winkSince) / o.winkMs, 1);
+    if (this.gaze && !this._winkFired) {
+      this.ringEl.classList.add('on', 'wink');
+      this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;
+      this.ringBar.setAttribute('stroke-dashoffset', String(RING_C * (1 - progress)));
+    }
+    if (progress >= 1 && !this._winkFired) {
+      this._winkFired = true;
+      this.ringEl.classList.remove('on', 'wink');
+      this._winkClick(t);
+    }
+    return true;
+  }
+
+  /** Left click at the pointer: on the selected element (snapping), else on whatever is there. */
+  _winkClick(t) {
+    if (!this.gaze) return;
+    const { x, y } = this.gaze;
+    let hit = this._dwell?.el ? { el: this._dwell.el, ui: this._dwell.ui } : this.finder.find(x, y);
+    if (hit && this.state === 'paused' && hit.el !== this.pauseBtn) hit = null;
+    if (hit) {
+      this._activate(hit.el, hit.ui, t);
+    } else if (this.state === 'running') {
+      const el = document.elementFromPoint(x, y);
+      if (el && el !== this.host) this._synthClick(el);
+    }
+    this.emit('wink', { x, y, element: hit?.el || null });
   }
 
   _dwellTimeFor(el, ui) {

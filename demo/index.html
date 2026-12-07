@@ -98,7 +98,13 @@
         <small>Reloads the page.</small>
       </label>
       <div class="grid" style="grid-template-columns:1fr;gap:10px">
-        <label class="check"><input type="checkbox" id="opt-blink"> Click with a long blink</label>
+        <label class="field">Wink click (eye closed 1 s = left click)
+          <select id="opt-wink"><option value="left">Left eye</option><option value="right">Right eye</option><option value="none">Off</option></select>
+        </label>
+        <label class="field">Wink duration: <span id="v-wink"></span>
+          <input type="range" id="opt-winkms" min="400" max="2500" step="100">
+        </label>
+        <label class="check"><input type="checkbox" id="opt-blink"> Click with a long blink (both eyes)</label>
         <label class="check"><input type="checkbox" id="opt-edge"> Scroll at screen edges</label>
         <label class="check"><input type="checkbox" id="opt-cursor"> Show gaze cursor</label>
         <label class="check"><input type="checkbox" id="opt-invx"> Invert left / right (head)</label>
@@ -111,7 +117,7 @@
   <ol class="steps">
     <li>Someone (or the person, with a head switch / voice) presses <b>Eye control</b> at the bottom-left of any page.</li>
     <li><b>Head mode</b> (default): look at the centre of the screen for a second, then move your head: left moves the pointer left, up moves it up. <b>Eye mode</b>: calibration starts automatically, look at each yellow dot until it turns green.</li>
-    <li>Look at a link or button: a yellow frame shows what is selected and a ring fills up. When it is full, it is clicked.</li>
+    <li>Point at a link or button: a yellow frame shows what is selected and a ring fills up. When it is full, it is clicked. Faster: <b>close your left eye for 1 second</b> (blue ring) to left-click.</li>
     <li>Look at a text field to get a large on-screen keyboard. Look at a list to get big option buttons.</li>
     <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
   </ol>
@@ -175,12 +181,15 @@
   $('opt-edge').checked = o.edgeScroll;
   $('opt-cursor').checked = o.showCursor;
   $('opt-sens').value = o.headSensitivity;
+  $('opt-wink').value = o.winkClick;
+  $('opt-winkms').value = o.winkMs;
   $('opt-invx').checked = o.headInvertX;
   $('opt-invy').checked = o.headInvertY;
   const labels = () => {
     $('v-dwell').textContent = fmtMs(ga.options.dwellTime);
     $('v-smooth').textContent = Math.round(ga.options.smoothing * 100) + '%';
     $('v-snap').textContent = ga.options.snapRadius + ' px';
+    $('v-wink').textContent = fmtMs(ga.options.winkMs);
     $('v-sens').textContent = '×' + (+ga.options.headSensitivity).toFixed(1);
   };
   labels();
@@ -201,6 +210,8 @@
   $('opt-blink').addEventListener('change', (e) => ga.setOptions({ blinkClick: e.target.checked }));
   $('opt-edge').addEventListener('change', (e) => ga.setOptions({ edgeScroll: e.target.checked }));
   $('opt-sens').addEventListener('input', (e) => { ga.setOptions({ headSensitivity: +e.target.value }); labels(); });
+  $('opt-wink').addEventListener('change', (e) => ga.setOptions({ winkClick: e.target.value }));
+  $('opt-winkms').addEventListener('input', (e) => { ga.setOptions({ winkMs: +e.target.value }); labels(); });
   $('opt-invx').addEventListener('change', (e) => ga.setOptions({ headInvertX: e.target.checked }));
   $('opt-invy').addEventListener('change', (e) => ga.setOptions({ headInvertY: e.target.checked }));
   $('opt-cursor').addEventListener('change', (e) => ga.setOptions({ showCursor: e.target.checked }));

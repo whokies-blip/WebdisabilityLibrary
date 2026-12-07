@@ -5,7 +5,7 @@ import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
  * Simulated gaze driven by the mouse. Lets developers (and automated tests)
  * try every feature without a camera. `jitter` adds noise similar to a
  * webcam eye tracker so dwell / snapping behaviour can be tuned realistically.
- * Hold the "B" key to simulate closed eyes (blink click).
+ * Hold "B" to simulate both eyes closed (blink), "W" to simulate a left-eye wink.
  */
 export class MouseTracker extends Emitter {
   constructor({ jitter = 0, fps = 30 } = {}) {
@@ -15,6 +15,7 @@ export class MouseTracker extends Emitter {
     this.x = innerWidth / 2;
     this.y = innerHeight / 2;
     this.eyesClosed = false;
+    this.leftClosed = false;
     this.running = false;
     this.video = null;
     this._onMove = (e) => {
@@ -23,6 +24,7 @@ export class MouseTracker extends Emitter {
     };
     this._onKey = (e) => {
       if (e.key === 'b' || e.key === 'B') this.eyesClosed = e.type === 'keydown';
+      if (e.key === 'w' || e.key === 'W') this.leftClosed = e.type === 'keydown';
     };
   }
 
@@ -53,14 +55,15 @@ export class MouseTracker extends Emitter {
     raw[RAW_INDEX.faceY] = y / innerHeight;
     raw[RAW_INDEX.noseX] = x / innerWidth;
     raw[RAW_INDEX.noseY] = y / innerHeight;
-    raw[RAW_INDEX.rOpen] = raw[RAW_INDEX.lOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.rOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.faceScale] = 0.15;
     const closed = this.eyesClosed ? 1 : 0;
     this.emit('frame', {
       t: performance.now(),
       face: true,
       raw,
-      blink: { left: closed, right: closed },
+      blink: { left: this.leftClosed ? 1 : closed, right: closed },
       direct: { x, y },
     });
   }

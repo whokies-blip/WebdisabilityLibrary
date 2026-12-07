@@ -51,6 +51,28 @@ await page.mouse.move(box.x + box.width + 25, box.y + box.height / 2, { steps: 3
 await wait(1700);
 assert.equal(await page.textContent('#count'), '0');
 
+step('left-eye wink (1 s) clicks where the pointer is');
+await page.locator('#plus').scrollIntoViewIfNeeded();
+const pb = await page.locator('#plus').boundingBox();
+await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2, { steps: 3 });
+await page.evaluate(() => (ga.options.dwellTime = 1e9)); // only the wink can click
+await wait(300);
+await page.keyboard.down('w');
+await wait(500);
+assert.equal(await page.textContent('#count'), '0', 'no click before 1 s');
+await wait(800);
+await page.keyboard.up('w');
+assert.equal(await page.textContent('#count'), '1', 'wink clicked');
+await page.keyboard.down('w'); // a short wink does nothing
+await wait(400);
+await page.keyboard.up('w');
+await wait(300);
+assert.equal(await page.textContent('#count'), '1');
+await page.evaluate(() => (ga.options.dwellTime = 1000));
+await page.mouse.move(600, 700, { steps: 3 });
+await gazeAt(page.locator('#minus'), 1700);
+assert.equal(await page.textContent('#count'), '0');
+
 step('checkbox via label');
 await gazeAt(page.locator('label.check').first(), 1700);
 assert.equal(await page.isChecked('#t1'), true);
@@ -86,6 +108,15 @@ await gazeAt(shadow('.key[data-key="{bksp}"]'), 1300);
 assert.equal(await page.inputValue('input[name=name]'), 'h');
 await gazeAt(shadow('.key[data-key="{close}"]'), 1300);
 assert.equal(await shadow('.kbd.on').count(), 0);
+
+step('a real mouse click on a text field opens the keyboard');
+await page.locator('input[name=email]').scrollIntoViewIfNeeded();
+await page.evaluate(() => (ga.options.dwellTime = 1e9));
+await page.locator('input[name=email]').click();
+await wait(200);
+assert.ok(await shadow('.kbd.on').isVisible());
+await page.evaluate(() => (ga.options.dwellTime = 1000));
+await gazeAt(shadow('.key[data-key="{close}"]'), 1300);
 
 step('select opens the large option picker');
 await page.locator('select[name=season]').scrollIntoViewIfNeeded();

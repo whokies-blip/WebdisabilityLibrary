@@ -9,7 +9,9 @@
   - **Helper clicks:** a helper clicks each dot with a real mouse, or presses Space, when the person is looking at it.
   - **Helper guides:** the person follows the mouse pointer with their eyes while the helper holds the button and moves it over the screen.
   - After any of these, a validation pass measures accuracy and shows the error on screen.
-- 🖱 **Dwell click**: look at a link or button and a ring fills; when it's full, it clicks. You can also **blink to click**.
+- 🖱 **Dwell click**: point at a link or button and a ring fills; when it's full, it clicks.
+- 😉 **Wink click**: close the **left eye for 1 second** (the right one stays open) to left-click where the pointer is. A blue ring shows progress. The eye and duration can be changed, and a long blink of both eyes can also click.
+- ⌨️ Any click on a text field (dwell, wink, or a helper's real mouse) opens the on-screen keyboard.
 - 🧲 **Snapping** to the nearest clickable element, **One Euro smoothing**, and tolerance for tracker noise.
 - ⌨️ **Gaze keyboard** (QWERTY / AZERTY) that opens for text fields. **Large option picker** for `<select>`.
 - 🧰 **Toolbar**: pause (to read without clicking), scroll up/down (while looked at), back, recalibrate.
@@ -66,6 +68,8 @@ ga.on('state', ({ state }) => {});        // idle | starting | running | paused 
 | `cooldown` | `500` | ms after a click before the next one |
 | `smoothing` | `0.6` | 0 (raw) … 1 (very smooth) |
 | `snapRadius` | `70` | px: how far the gaze can be from an element and still select it |
+| `winkClick` | `'left'` | Eye to wink to left-click: `'left'`, `'right'` (the person's own eye) or `'none'` |
+| `winkMs` | `1000` | How long the wink must last (ms) |
 | `blinkClick` | `false` | Close both eyes 0.4–1.5 s to click |
 | `edgeScroll` | `false` | Scroll when looking at the top or bottom edge |
 | `keyboard`, `keyboardLayout` | `true`, `'qwerty'` | Gaze keyboard (`'qwerty'` / `'azerty'`) |

@@ -18,6 +18,7 @@ export const CSS = `
 .ring.on { display: block; }
 .ring circle { fill: none; stroke-width: 7; }
 .ring .track { stroke: rgba(0,0,0,.45); }
+.ring.wink .bar { stroke: #4da3ff; }
 .ring .bar { stroke: var(--ga-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .hl {
   position: fixed; left: 0; top: 0; display: none; border: 4px solid var(--ga-accent); border-radius: 10px;

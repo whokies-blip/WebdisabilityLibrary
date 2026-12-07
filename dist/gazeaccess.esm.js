@@ -795,6 +795,7 @@ var MouseTracker = class extends Emitter {
     this.x = innerWidth / 2;
     this.y = innerHeight / 2;
     this.eyesClosed = false;
+    this.leftClosed = false;
     this.running = false;
     this.video = null;
     this._onMove = (e) => {
@@ -803,6 +804,7 @@ var MouseTracker = class extends Emitter {
     };
     this._onKey = (e) => {
       if (e.key === "b" || e.key === "B") this.eyesClosed = e.type === "keydown";
+      if (e.key === "w" || e.key === "W") this.leftClosed = e.type === "keydown";
     };
   }
   get kind() {
@@ -828,14 +830,15 @@ var MouseTracker = class extends Emitter {
     raw[RAW_INDEX.faceY] = y / innerHeight;
     raw[RAW_INDEX.noseX] = x / innerWidth;
     raw[RAW_INDEX.noseY] = y / innerHeight;
-    raw[RAW_INDEX.rOpen] = raw[RAW_INDEX.lOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.rOpen] = this.eyesClosed ? 0.02 : 0.3;
+    raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.faceScale] = 0.15;
     const closed = this.eyesClosed ? 1 : 0;
     this.emit("frame", {
       t: performance.now(),
       face: true,
       raw,
-      blink: { left: closed, right: closed },
+      blink: { left: this.leftClosed ? 1 : closed, right: closed },
       direct: { x, y }
     });
   }
@@ -873,6 +876,7 @@ var CSS = `
 .ring.on { display: block; }
 .ring circle { fill: none; stroke-width: 7; }
 .ring .track { stroke: rgba(0,0,0,.45); }
+.ring.wink .bar { stroke: #4da3ff; }
 .ring .bar { stroke: var(--ga-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .hl {
   position: fixed; left: 0; top: 0; display: none; border: 4px solid var(--ga-accent); border-radius: 10px;
@@ -1889,6 +1893,12 @@ var DEFAULTS = {
   smoothing: 0.6,
   /** Max distance (px) between gaze and an element for it to be selected. */
   snapRadius: 70,
+  /**
+   * Wink click: keep ONE eye closed (the other open) for winkMs to left-click where the pointer is.
+   * 'left' | 'right' (the person's own eye) | 'none'.
+   */
+  winkClick: "left",
+  winkMs: 1e3,
   /** Close both eyes for blinkMinMs..blinkMaxMs to click immediately. */
   blinkClick: false,
   blinkMinMs: 400,
@@ -1939,7 +1949,9 @@ var SETTINGS_KEYS = [
   "toolbarPosition",
   "headSensitivity",
   "headInvertX",
-  "headInvertY"
+  "headInvertY",
+  "winkClick",
+  "winkMs"
 ];
 var GazeAccess = class extends Emitter {
   constructor(options = {}) {
@@ -2225,6 +2237,15 @@ var GazeAccess = class extends Emitter {
         else this.stop();
       });
     }
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!this.isRunning || !this.options.keyboard || !e.isTrusted) return;
+        const el2 = e.target;
+        if (isEditable(el2) && !(this.keyboard.isOpen && this.keyboard.target === el2)) this.keyboard.show(el2);
+      },
+      true
+    );
     this.finder = new TargetFinder({
       host: this.host,
       snapRadius: this.options.snapRadius,
@@ -2317,6 +2338,7 @@ var GazeAccess = class extends Emitter {
       this._faceLostSince = null;
       if (this.toastEl.textContent === this.strings.faceLost) this._hideToast();
     }
+    if (this._winkStep(f, t)) return;
     const closed = Math.min(f.blink.left, f.blink.right) > 0.55;
     if (closed) {
       this._closedSince ?? (this._closedSince = t);
@@ -2373,6 +2395,69 @@ var GazeAccess = class extends Emitter {
       if (p.y < edge) this._scroll(-this.options.scrollSpeed * 0.6 * dt);
       else if (p.y > innerHeight - edge) this._scroll(this.options.scrollSpeed * 0.6 * dt);
     }
+  }
+  /**
+   * Detects a deliberate wink of the chosen eye. Openness is measured from the eyelid
+   * landmarks and compared with each eye's own "open" level (learned continuously), so it
+   * works for small or droopy eyes. Returns true while a wink is in progress.
+   */
+  _winkStep(f, t) {
+    const o = this.options;
+    if (!o.winkClick || o.winkClick === "none") return false;
+    let L;
+    let R;
+    if (f.raw && f.raw[RAW_INDEX.lOpen] > 0) {
+      L = f.raw[RAW_INDEX.lOpen];
+      R = f.raw[RAW_INDEX.rOpen];
+    } else {
+      L = 1 - f.blink.left;
+      R = 1 - f.blink.right;
+    }
+    const b = this._eyeBase || (this._eyeBase = { l: L, r: R });
+    const relL = L / (b.l || 1e-6);
+    const relR = R / (b.r || 1e-6);
+    const [wink, other] = o.winkClick === "right" ? [relR, relL] : [relL, relR];
+    const winking = wink < 0.55 && other > 0.7;
+    if (!winking) {
+      if (relL > 0.6 && relR > 0.6) {
+        b.l += (L - b.l) * (L > b.l ? 0.1 : 0.01);
+        b.r += (R - b.r) * (R > b.r ? 0.1 : 0.01);
+      }
+      if (this._winkSince != null) {
+        if (!this._winkFired) this._resetDwell();
+        this._winkSince = null;
+        this._winkFired = false;
+        this.ringEl.classList.remove("on", "wink");
+      }
+      return false;
+    }
+    this._winkSince ?? (this._winkSince = t);
+    const progress = Math.min((t - this._winkSince) / o.winkMs, 1);
+    if (this.gaze && !this._winkFired) {
+      this.ringEl.classList.add("on", "wink");
+      this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;
+      this.ringBar.setAttribute("stroke-dashoffset", String(RING_C * (1 - progress)));
+    }
+    if (progress >= 1 && !this._winkFired) {
+      this._winkFired = true;
+      this.ringEl.classList.remove("on", "wink");
+      this._winkClick(t);
+    }
+    return true;
+  }
+  /** Left click at the pointer: on the selected element (snapping), else on whatever is there. */
+  _winkClick(t) {
+    if (!this.gaze) return;
+    const { x, y } = this.gaze;
+    let hit = this._dwell?.el ? { el: this._dwell.el, ui: this._dwell.ui } : this.finder.find(x, y);
+    if (hit && this.state === "paused" && hit.el !== this.pauseBtn) hit = null;
+    if (hit) {
+      this._activate(hit.el, hit.ui, t);
+    } else if (this.state === "running") {
+      const el = document.elementFromPoint(x, y);
+      if (el && el !== this.host) this._synthClick(el);
+    }
+    this.emit("wink", { x, y, element: hit?.el || null });
   }
   _dwellTimeFor(el, ui) {
     const custom = Number(el.dataset?.gazeDwell);
