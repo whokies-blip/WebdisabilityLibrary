@@ -1,7 +1,7 @@
 {
   "name": "gazeaccess",
   "version": "0.1.0",
-  "description": "Drop-in JavaScript library that lets people control a website with their eyes (webcam eye tracking, dwell clicks, gaze keyboard, scrolling).",
+  "description": "HeadTrackDisability: drop-in JavaScript library that lets people control a website with head movements or their eyes (webcam tracking, dwell and wink clicks, on-screen keyboard, scrolling).",
   "type": "module",
   "main": "dist/gazeaccess.js",
   "module": "src/index.js",
@@ -11,16 +11,35 @@
       "default": "./dist/gazeaccess.js"
     }
   },
-  "files": ["src", "dist", "README.md"],
+  "files": [
+    "src",
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "build": "node scripts/build.js",
     "start": "node scripts/serve.js",
     "test": "node --test test/*.test.js",
-    "test:e2e": "node test/e2e/demo.e2e.mjs"
+    "test:e2e": "node test/e2e/demo.e2e.mjs",
+    "build:extension": "node scripts/build-extension.js",
+    "test:extension": "node test/e2e/extension.e2e.mjs"
   },
-  "keywords": ["accessibility", "a11y", "eye-tracking", "gaze", "dwell-click", "assistive-technology"],
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "eye-tracking",
+    "gaze",
+    "dwell-click",
+    "assistive-technology"
+  ],
   "license": "MIT",
   "devDependencies": {
+    "@mediapipe/tasks-vision": "^0.10.21",
     "esbuild": "^0.28.2"
-  }
+  },
+  "author": {
+    "name": "Georges Antypas",
+    "url": "https://www.linkedin.com/in/georges-antypas-b1129418/"
+  },
+  "homepage": "https://headtrackdisability.vercel.app"
 }

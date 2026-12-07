@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reading &amp; scrolling · GazeAccess</title>
+  <title>Reading &amp; scrolling · HeadTrackDisability</title>
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <header class="site">
-  <a class="brand" href="index.html"><span aria-hidden="true">👁</span> GazeAccess</a>
+  <a class="brand" href="index.html"><span aria-hidden="true">🙂</span> HeadTrackDisability</a>
   <nav aria-label="Demo pages">
     <a href="index.html">Start</a>
     <a href="playground.html">Playground</a>
@@ -23,7 +23,7 @@
   <p class="lead">A long text to practise scrolling with the toolbar (▲ / ▼), pausing while reading, and following links.</p>
   <p>Eye tracking with an ordinary webcam has become possible thanks to face landmark models that run in real time in the browser. They locate hundreds of points on the face, including the centre of each iris.</p>
   <p>The position of the iris inside the eye opening, together with the orientation of the head, tells us roughly where a person is looking. Calibration learns how these measurements relate to positions on this particular screen, for this particular person.</p>
-  <p>Because a webcam is far less precise than dedicated infrared eye trackers, interfaces should use large targets with generous spacing. GazeAccess helps by snapping to the nearest button and by smoothing the cursor.</p>
+  <p>Because a webcam is far less precise than dedicated infrared eye trackers, interfaces should use large targets with generous spacing. HeadTrackDisability helps by snapping to the nearest button and by smoothing the cursor.</p>
   <p>Dwell clicking means looking at something for a moment to activate it. It avoids the need for any physical movement. A visible ring shows progress, so the person can look away to cancel.</p>
   <p>To read without clicking anything by accident, use the Pause button in the toolbar. While paused, only the Resume button responds to the eyes.</p>
   <p>Scrolling is done by looking at the Up and Down buttons of the toolbar: the page moves for as long as you look at them. You can also enable scrolling when looking at the top or bottom edge of the screen.</p>
@@ -31,7 +31,7 @@
   <p>If the eyes are hard to track (glasses with reflections, involuntary eye movements, drooping eyelids), the head pointer mode follows the movement of the head instead. It is steadier, and many people find it less tiring.</p>
   <p>Eye tracking with an ordinary webcam has become possible thanks to face landmark models that run in real time in the browser. They locate hundreds of points on the face, including the centre of each iris.</p>
   <p>The position of the iris inside the eye opening, together with the orientation of the head, tells us roughly where a person is looking. Calibration learns how these measurements relate to positions on this particular screen, for this particular person.</p>
-  <p>Because a webcam is far less precise than dedicated infrared eye trackers, interfaces should use large targets with generous spacing. GazeAccess helps by snapping to the nearest button and by smoothing the cursor.</p>
+  <p>Because a webcam is far less precise than dedicated infrared eye trackers, interfaces should use large targets with generous spacing. HeadTrackDisability helps by snapping to the nearest button and by smoothing the cursor.</p>
   <p>Dwell clicking means looking at something for a moment to activate it. It avoids the need for any physical movement. A visible ring shows progress, so the person can look away to cancel.</p>
   <p>To read without clicking anything by accident, use the Pause button in the toolbar. While paused, only the Resume button responds to the eyes.</p>
   <p>Scrolling is done by looking at the Up and Down buttons of the toolbar: the page moves for as long as you look at them. You can also enable scrolling when looking at the top or bottom edge of the screen.</p>
@@ -84,6 +84,10 @@
   <h2>End of the article</h2>
   <p><a class="btn primary" href="playground.html">Go to the playground →</a> <a class="btn" href="#">↑ Back to top</a></p>
 </main>
+<footer class="site-footer">
+  <p><b>HeadTrackDisability</b> · Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">LinkedIn</a></p>
+  <p>All processing happens in your browser: the camera image is never uploaded.</p>
+</footer>
 <script src="../dist/gazeaccess.js"></script>
 <script src="demo.js"></script>
 </body>

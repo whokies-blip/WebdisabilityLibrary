@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GazeAccess: control the web with your eyes</title>
+  <title>HeadTrackDisability: control the web with your head or your eyes</title>
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <header class="site">
-  <a class="brand" href="index.html"><span aria-hidden="true">👁</span> GazeAccess</a>
+  <a class="brand" href="index.html"><span aria-hidden="true">🙂</span> HeadTrackDisability</a>
   <nav aria-label="Demo pages">
     <a href="index.html">Start</a>
     <a href="playground.html">Playground</a>
@@ -19,7 +19,7 @@
 </header>
 <main>
   <h1>Control any website with your head or your eyes</h1>
-  <p class="lead">GazeAccess is a JavaScript library a website adds with one line. It uses an ordinary webcam to follow the head (or the eyes), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
+  <p class="lead">HeadTrackDisability is a free JavaScript library that any website can add with one line. It uses an ordinary webcam to follow the head (or the eyes), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
 
   <div style="margin-top:28px;max-width:640px">
     <section class="panel" aria-labelledby="h-run">
@@ -120,12 +120,27 @@
     <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
   </ol>
 
+  <h2 id="chrome">Chrome extension: use it on every website</h2>
+  <section class="panel">
+    <p>No website change needed: the extension adds head control to <b>all</b> the sites you visit.</p>
+    <p><a class="btn primary" href="../downloads/HeadTrackDisability-chrome-extension.zip" download>⬇ Download the Chrome extension (.zip)</a></p>
+    <ol>
+      <li>Unzip the file into a folder.</li>
+      <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+      <li>Allow the camera on the welcome page, then click the extension icon → <b>Start head control</b> (or <b>Alt+Shift+H</b>).</li>
+    </ol>
+  </section>
+
   <h2>Add it to a website</h2>
-  <pre><code>&lt;script src="https://your-cdn/gazeaccess.min.js" data-autoinit&gt;&lt;/script&gt;</code></pre>
+  <pre><code>&lt;script src="https://headtrackdisability.vercel.app/dist/gazeaccess.min.js" data-autoinit&gt;&lt;/script&gt;</code></pre>
   <p>That's all: an <b>Eye control</b> button appears. See <a href="minimal.html">the minimal example</a> and the README for options and the JavaScript API.</p>
 </main>
-<footer>GazeAccess demo. All processing happens in your browser; nothing is uploaded.</footer>
 
+<footer class="site-footer">
+  <p><b>HeadTrackDisability</b> · Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">LinkedIn</a></p>
+  <p>All processing happens in your browser: the camera image is never uploaded.</p>
+</footer>
 <script src="../dist/gazeaccess.js"></script>
 <script src="demo.js"></script>
 <script>

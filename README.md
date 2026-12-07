@@ -1,6 +1,8 @@
-# WebdisabilityLibrary · GazeAccess
+# HeadTrackDisability
 
-**GazeAccess** is a JavaScript library that helps people with disabilities use the web with their **eyes** (or their **head**), using only an ordinary webcam. Any website can turn it on with one line. Everything runs in the browser: video never leaves the device.
+**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · Live demo: https://headtrackdisability.vercel.app
+
+**HeadTrackDisability** (JavaScript API name: `GazeAccess`) is a JavaScript library that helps people with disabilities use the web with their **eyes** (or their **head**), using only an ordinary webcam. Any website can turn it on with one line. Everything runs in the browser: video never leaves the device.
 
 - 🙂 **Head mouse (default)**: move or turn your head left, right, up or down and the pointer moves the same way. No calibration: look at the centre of the screen for one second at start (✛ **Center** in the toolbar re-centres).
 - 👁 **Eye tracking** for people who cannot move their head, using MediaPipe Face Landmarker for iris and face landmarks.
@@ -22,7 +24,7 @@
 ## Quick start (one line)
 
 ```html
-<script src="dist/gazeaccess.min.js" data-autoinit></script>
+<script src="https://headtrackdisability.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
 ```
 
 A **Head & eye control** button appears at the bottom-left. A helper, or a switch, presses it once. In head mode (the default), the person looks at the centre of the screen for a second, then moves the head to move the pointer. In eye mode, calibration starts automatically.
@@ -99,6 +101,30 @@ GazeAccess works with standard HTML: links, buttons, inputs, `[role=button]`, et
 
 Accuracy with a webcam is about **1.5–3 cm on screen** in eye mode, and better in head mode. Good front lighting and a camera at eye level help a lot.
 
+## Chrome extension
+
+`extension/` contains a Chrome extension (Manifest V3) that brings head control to **every** website, with no change to the sites. The camera runs once in an offscreen document of the extension, and MediaPipe and the face model are bundled inside it, because the Chrome Web Store forbids remotely hosted code. Settings are in the extension popup, and the shortcut **Alt+Shift+H** starts or stops head control.
+
+```bash
+npm run build:extension   # → extension/build/ (Load unpacked) + downloads/HeadTrackDisability-chrome-extension.zip
+```
+
+```bash
+npm run test:extension    # loads it in Chromium with a fake camera and checks the pipeline
+```
+
+**Install for testing:** go to `chrome://extensions`, turn on Developer mode, click **Load unpacked** and select `extension/build`. Alternatively, download the zip from https://headtrackdisability.vercel.app/demo/#chrome and unzip it first.
+
+**Publish on the Chrome Web Store:**
+1. Create a developer account at https://chrome.google.com/webstore/devconsole. There is a one-time fee of US$5.
+2. Click **New item** and upload `downloads/HeadTrackDisability-chrome-extension.zip`.
+3. Store listing: description, category **Accessibility**, the 128 px icon `extension/static/icons/icon128.png`, and at least one 1280×800 screenshot.
+4. Privacy tab:
+   - Single purpose: "control web pages with head movements for people who cannot use a mouse".
+   - Justify the permissions: `storage` holds settings; `offscreen` runs the webcam; host permission on all sites is needed to show the pointer and click on any page.
+   - Data: the camera image is processed locally and never collected or transmitted.
+5. Submit for review. Review usually takes a few days.
+
 ## Development
 
 ```bash
@@ -146,6 +172,10 @@ demo/                  test website
 test/                  unit + end-to-end tests
 ```
 
+## Author
+
+Created by **Georges Antypas**: [LinkedIn](https://www.linkedin.com/in/georges-antypas-b1129418/)
+
 ## License
 
-MIT
+MIT © Georges Antypas. See [LICENSE](LICENSE).

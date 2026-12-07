@@ -24,6 +24,8 @@ export const DEFAULTS = {
   /** Head mode: flip directions (e.g. for a mirrored camera). */
   headInvertX: false,
   headInvertY: false,
+  /** Head mode: a neutral position saved earlier ("recentered" event), to skip centring at start. */
+  headCenter: null,
   /** Time (ms) the gaze must rest on a page element to click it. */
   dwellTime: 1000,
   /** Dwell time for the toolbar / dialogs of the library. */
@@ -147,7 +149,10 @@ export class GazeAccess extends Emitter {
     });
     const needsCalibration = !this.model.isTrained && this.tracker.kind !== 'mouse' && this.options.inputMode !== 'head';
     this._setState('running');
-    if (this.options.inputMode === 'head') this.recenter();
+    if (this.options.inputMode === 'head') {
+      if (this.options.headCenter) this._headCenter = this.options.headCenter;
+      else this.recenter();
+    }
     if (needsCalibration && this.options.autoCalibrate) {
       try {
         await this.calibrate();

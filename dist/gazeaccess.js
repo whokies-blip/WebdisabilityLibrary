@@ -1,3 +1,4 @@
+/*! HeadTrackDisability (GazeAccess) | (c) Georges Antypas | MIT License | https://www.linkedin.com/in/georges-antypas-b1129418/ */
 var GazeAccess = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -788,7 +789,9 @@ var GazeAccess = (() => {
     _schedule() {
       if (!this.running) return;
       const v = this.video;
-      if (v && "requestVideoFrameCallback" in v) v.requestVideoFrameCallback(() => this._tick());
+      if (this.options.timerLoop || document.visibilityState === "hidden") {
+        setTimeout(() => this._tick(), 1e3 / this.options.maxFps / 2);
+      } else if (v && "requestVideoFrameCallback" in v) v.requestVideoFrameCallback(() => this._tick());
       else requestAnimationFrame(() => this._tick());
     }
     _tick() {
@@ -1931,6 +1934,8 @@ var GazeAccess = (() => {
     /** Head mode: flip directions (e.g. for a mirrored camera). */
     headInvertX: false,
     headInvertY: false,
+    /** Head mode: a neutral position saved earlier ("recentered" event), to skip centring at start. */
+    headCenter: null,
     /** Time (ms) the gaze must rest on a page element to click it. */
     dwellTime: 1e3,
     /** Dwell time for the toolbar / dialogs of the library. */
@@ -2062,7 +2067,10 @@ var GazeAccess = (() => {
       });
       const needsCalibration = !this.model.isTrained && this.tracker.kind !== "mouse" && this.options.inputMode !== "head";
       this._setState("running");
-      if (this.options.inputMode === "head") this.recenter();
+      if (this.options.inputMode === "head") {
+        if (this.options.headCenter) this._headCenter = this.options.headCenter;
+        else this.recenter();
+      }
       if (needsCalibration && this.options.autoCalibrate) {
         try {
           await this.calibrate();

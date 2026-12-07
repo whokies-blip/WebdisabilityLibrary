@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "HeadTrackDisability",
+  "short_name": "HeadTrack",
+  "version": "1.0.0",
+  "description": "Control any website with your head: move your head to move the pointer, look 1 s or wink to click. Made for people who cannot use a mouse.",
+  "author": "Georges Antypas",
+  "homepage_url": "https://headtrackdisability.vercel.app",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "HeadTrackDisability", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "offscreen"],
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "options_page": "setup.html",
+  "commands": {
+    "toggle-head-control": {
+      "suggested_key": { "default": "Alt+Shift+H" },
+      "description": "Start / stop head control"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

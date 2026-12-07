@@ -97,7 +97,11 @@ export class WebcamTracker extends Emitter {
   _schedule() {
     if (!this.running) return;
     const v = this.video;
-    if (v && 'requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => this._tick());
+    // Pages that are never rendered (e.g. a Chrome extension's offscreen document) get no
+    // video-frame / animation callbacks: fall back to a timer there.
+    if (this.options.timerLoop || document.visibilityState === 'hidden') {
+      setTimeout(() => this._tick(), 1000 / this.options.maxFps / 2);
+    } else if (v && 'requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => this._tick());
     else requestAnimationFrame(() => this._tick());
   }
 

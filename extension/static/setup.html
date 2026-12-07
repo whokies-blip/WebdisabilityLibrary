@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>HeadTrackDisability · Setup</title><link rel="stylesheet" href="ui.css">
+<style>main { max-width: 720px; margin: 0 auto; padding: 28px 20px; font-size: 17px; } h1 { margin: 0 0 6px; } .toggle { max-width: 420px; } video { width: 320px; border-radius: 12px; transform: scaleX(-1); background: #000; } li { margin: 6px 0; }</style></head>
+<body>
+<header><img src="icons/icon48.png" alt=""><b>HeadTrackDisability</b></header>
+<main>
+  <h1>Welcome 👋</h1>
+  <p id="needed" hidden><b>The camera must be allowed before head control can start.</b></p>
+  <p>HeadTrackDisability lets you use any website with head movements. It needs your webcam. The image is processed <b>only on this computer</b>: nothing is sent anywhere.</p>
+  <p><button id="allow" class="toggle">📷 Allow the camera</button></p>
+  <p class="status" id="status"></p>
+  <video id="v" autoplay muted playsinline hidden></video>
+  <h2>How to use it</h2>
+  <ol>
+    <li>Click the extension icon (pin it in the puzzle-piece menu) and press <b>Start head control</b>, or press <b>Alt+Shift+H</b>.</li>
+    <li>Look at the yellow target in the centre of the screen for a second.</li>
+    <li>Move your head: the pointer follows. Look at a button for 1 second to click it.</li>
+    <li>Close your <b>left eye</b> for 1 second for a <b>left click</b>, your <b>right eye</b> for a <b>right click</b>.</li>
+    <li>Look at a text field to open the on-screen keyboard. Use the toolbar on the right to scroll, go back or pause.</li>
+  </ol>
+  <p class="muted">Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://headtrackdisability.vercel.app" target="_blank" rel="noopener">headtrackdisability.vercel.app</a></p>
+</main>
+<script src="setup.js"></script>
+</body>
+</html>
