@@ -74,15 +74,6 @@
     .api td code { color: #c4b5fd; }
     .api td + td { color: var(--muted); }
 
-    /* Licensing */
-    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
-    .plan { display: flex; flex-direction: column; }
-    .plan.hl { border-color: var(--accent); }
-    .plan h3 { font-size: 18px; margin: 0; }
-    .plan .price { font-size: 30px; font-weight: 700; margin: 10px 0 4px; letter-spacing: -.02em; }
-    .plan ul { list-style: none; padding: 0; margin: 14px 0 22px; color: var(--muted); font-size: 15px; display: grid; gap: 8px; }
-    .plan li::before { content: '✓'; color: var(--accent); margin-right: 8px; font-weight: 700; }
-    .plan .btn { margin-top: auto; }
 
     .final { margin: 100px 0 0; text-align: center; padding: 70px 24px; border-top: 1px solid var(--line); background: radial-gradient(ellipse at 50% 0%, rgba(109,139,255,.14), transparent 60%); }
     .final .cta { justify-content: center; }
@@ -95,7 +86,7 @@
       .flow { grid-template-columns: 1fr; }
       .arrow { width: 2px; height: 26px; justify-self: center; background: linear-gradient(var(--line), var(--accent)); }
       .arrow::after { right: -4px; top: auto; bottom: -1px; border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
-      .cols, .plans, .api { grid-template-columns: 1fr; }
+      .cols, .api { grid-template-columns: 1fr; }
       .metrics { grid-template-columns: 1fr 1fr; }
       .metrics div:nth-child(2) { border-right: 0; }
       .metrics div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
@@ -113,7 +104,7 @@
       <h1><span lang="fr">Contrôlez le web avec la tête. <span class="g">En une ligne de code.</span></span><span lang="en">Control the web with your head. <span class="g">In one line of code.</span></span></h1>
       <p class="sub"><span lang="fr">HeadTrack.js transforme n'importe quelle webcam en manette : la tête déplace le pointeur, un clin d'œil clique. Une bibliothèque JavaScript, sans installation, qui tourne entièrement dans le navigateur.</span><span lang="en">HeadTrack.js turns any webcam into a controller: the head moves the pointer, a wink clicks. A JavaScript library, nothing to install, running entirely in the browser.</span></p>
       <div class="cta">
-        <a class="btn primary" href="#start"><span lang="fr">Commencer gratuitement</span><span lang="en">Start for free</span> →</a>
+        <a class="btn primary" href="#start"><span lang="fr">Commencer, c'est gratuit</span><span lang="en">Get started, it's free</span> →</a>
         <a class="btn" href="#demos"><span lang="fr">Voir les 10 démos</span><span lang="en">See the 10 demos</span></a>
       </div>
       <div class="trust">
@@ -268,27 +259,10 @@ ht.<span class="tok-f">on</span>(<span class="tok-s">"face"</span>, ({ head, fac
   </div>
 </section>
 
-<section id="licences">
-  <div class="wrap">
-    <div class="eyebrow"><span lang="fr">Licences</span><span lang="en">Licensing</span></div>
-    <h2 class="h2"><span lang="fr">Gratuit pour démarrer. Accompagné pour passer en production.</span><span lang="en">Free to start. Supported in production.</span></h2>
-    <div class="plans">
-      <div class="card plan"><h3><span lang="fr">Communauté</span><span lang="en">Community</span></h3><div class="price">0 €</div><span class="muted" style="font-size:15px"><span lang="fr">Open source, licence MIT</span><span lang="en">Open source, MIT licence</span></span>
-        <ul><li><span lang="fr">Toute la bibliothèque</span><span lang="en">The whole library</span></li><li><span lang="fr">Usage commercial autorisé</span><span lang="en">Commercial use allowed</span></li><li><span lang="fr">Support via GitHub</span><span lang="en">Support on GitHub</span></li></ul>
-        <a class="btn" href="https://github.com/whokies-blip/WebdisabilityLibrary" target="_blank" rel="noopener"><span lang="fr">Voir sur GitHub</span><span lang="en">View on GitHub</span></a></div>
-      <div class="card plan hl"><h3>Pro</h3><div class="price"><span lang="fr">Sur devis</span><span lang="en">Custom quote</span></div><span class="muted" style="font-size:15px"><span lang="fr">Pour les éditeurs et les agences</span><span lang="en">For software vendors and agencies</span></span>
-        <ul><li><span lang="fr">Aide à l'intégration</span><span lang="en">Integration help</span></li><li><span lang="fr">Gestes et interface sur mesure</span><span lang="en">Custom gestures and UI</span></li><li><span lang="fr">Support prioritaire</span><span lang="en">Priority support</span></li></ul>
-        <a class="btn blue" href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener"><span lang="fr">Nous contacter</span><span lang="en">Contact us</span></a></div>
-      <div class="card plan"><h3><span lang="fr">Entreprise</span><span lang="en">Enterprise</span></h3><div class="price"><span lang="fr">Sur devis</span><span lang="en">Custom quote</span></div><span class="muted" style="font-size:15px"><span lang="fr">Bornes, santé, finance</span><span lang="en">Kiosks, healthcare, finance</span></span>
-        <ul><li><span lang="fr">Hébergement du modèle chez vous</span><span lang="en">Self-hosted model</span></li><li><span lang="fr">Marque blanche</span><span lang="en">White label</span></li><li><span lang="fr">Engagement de service</span><span lang="en">Service-level agreement</span></li></ul>
-        <a class="btn" href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener"><span lang="fr">Parler à l'équipe</span><span lang="en">Talk to us</span></a></div>
-    </div>
-  </div>
-</section>
 
 <div class="final">
   <h2 class="h2" style="margin:0 auto 12px"><span lang="fr">Ajoutez le contrôle par la tête à votre produit aujourd'hui</span><span lang="en">Add head control to your product today</span></h2>
-  <p class="lead" style="margin:0 auto"><span lang="fr">Copiez une ligne, ouvrez votre page, bougez la tête.</span><span lang="en">Copy one line, open your page, move your head.</span></p>
+  <p class="lead" style="margin:0 auto"><span lang="fr">100 % gratuit et open source (licence MIT), usage commercial compris. Copiez une ligne, ouvrez votre page, bougez la tête.</span><span lang="en">100% free and open source (MIT licence), commercial use included. Copy one line, open your page, move your head.</span></p>
   <div class="cta"><a class="btn primary" href="#start"><span lang="fr">Voir le code</span><span lang="en">See the code</span></a><a class="btn" href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener"><span lang="fr">Contacter Georges Antypas</span><span lang="en">Contact Georges Antypas</span></a></div>
 </div>
 

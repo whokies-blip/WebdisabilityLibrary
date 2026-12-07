@@ -20,7 +20,7 @@
   const home = location.pathname.endsWith('/showcase/') || location.pathname.endsWith('/showcase/index.html');
   bar.innerHTML = `
     <a class="brand" href="index.html"><img src="logo.svg" alt=""><span>HeadTrack<b>.js</b></span></a>
-    ${page.options === false ? `<nav class="nav"><a href="#demos">${t('Démos', 'Demos')}</a><a href="#how">${t('Fonctionnement', 'How it works')}</a><a href="#dev">${t('Documentation', 'Docs')}</a><a href="#licences">${t('Licences', 'Licensing')}</a></nav>` : ''}
+    ${page.options === false ? `<nav class="nav"><a href="#demos">${t('Démos', 'Demos')}</a><a href="#how">${t('Fonctionnement', 'How it works')}</a><a href="#dev">${t('Documentation', 'Docs')}</a></nav>` : ''}
     ${page.title ? `<span class="title">/ ${t(page.title.fr, page.title.en)}</span>` : ''}
     <span class="sp"></span>
     ${page.options === false ? '' : '<span class="pill" id="sc-state">…</span>'}
