@@ -7,7 +7,7 @@ Video to attach (upload it to LinkedIn directly, not as a YouTube link):
 What changes from the first post:
 - The first 2 lines, the only ones visible before "…see more", ask a question instead of presenting a product.
 - It's short and has no list of features.
-- There are no links in the post: LinkedIn shows those posts to fewer people. The links go in the first comment.
+- The test link and the extension link with its install steps are in the post, as asked. LinkedIn shows posts with links to fewer people, so the first comment repeats the links for those who miss them.
 - It ends with a question, to get comments, which are what makes LinkedIn show a post to more people.
 - It has 3 to 4 hashtags, not 8.
 
@@ -29,6 +29,19 @@ Alors j'ai construit un outil, avec une seule contrainte : une simple webcam.
 Dans la vidéo : une recherche sur Wikipédia, de bout en bout, sans les mains.
 
 C'est gratuit, open source, et ça tourne entièrement dans le navigateur. L'image de la caméra ne quitte jamais l'ordinateur.
+
+▶️ Tester tout de suite, sans rien installer :
+https://headtrackdisability.vercel.app
+
+🧩 L'installer sur Chrome, pour l'utiliser sur tous les sites :
+1. Téléchargez l'extension : https://headtrackdisability.vercel.app/downloads/HeadTrackDisability-chrome-extension.zip
+2. Décompressez le fichier zip.
+3. Dans Chrome, tapez chrome://extensions dans la barre d'adresse.
+4. Activez le « Mode développeur » en haut à droite.
+5. Cliquez sur « Charger l'extension non empaquetée » et choisissez le dossier décompressé.
+6. Cliquez sur « Allow the camera » dans la page qui s'ouvre.
+7. Cliquez sur l'icône 🧩 puis sur HeadTrackDisability → « Start head control ». Regardez le centre de l'écran une seconde : c'est parti !
+(Raccourci : Alt+Maj+H pour démarrer ou arrêter.)
 
 Il me manque une chose : des personnes concernées pour le tester.
 👉 Vous connaissez quelqu'un, un ergothérapeute ou une association à qui ça pourrait servir ? Identifiez-les en commentaire 🙏
@@ -59,6 +72,19 @@ So I built a tool with a single constraint: an ordinary webcam.
 In the video: a Wikipedia search, from start to finish, hands-free.
 
 It's free, open source, and runs entirely in the browser. The camera image never leaves the computer.
+
+▶️ Try it now, nothing to install:
+https://headtrackdisability.vercel.app
+
+🧩 Install it in Chrome, to use it on every website:
+1. Download the extension: https://headtrackdisability.vercel.app/downloads/HeadTrackDisability-chrome-extension.zip
+2. Unzip the file.
+3. In Chrome, type chrome://extensions in the address bar.
+4. Turn on "Developer mode" at the top right.
+5. Click "Load unpacked" and choose the unzipped folder.
+6. Click "Allow the camera" on the page that opens.
+7. Click the 🧩 icon, then HeadTrackDisability → "Start head control". Look at the centre of the screen for a second: you're ready!
+(Shortcut: Alt+Shift+H to start or stop.)
 
 One thing is missing: people who need it, to test it.
 👉 Do you know someone, an occupational therapist or an association it could help? Tag them in the comments 🙏
