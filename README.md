@@ -1,8 +1,51 @@
-# HeadTrackDisability
+# HeadTrack.js (HeadTrackDisability)
 
-**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · Live demo: https://headtrackdisability.vercel.app · **HeadTrack.js, the developer site with 15 live product demos: https://headtrackjs.vercel.app**
+**Control the web with your head and eyes, in one line of JavaScript.** A webcam is all it takes: the head moves the pointer, a wink clicks, and your code gets live face data. Everything runs in the browser; no image ever leaves the device.
 
-**HeadTrackDisability** (JavaScript API name: `GazeAccess`) is a JavaScript library that helps people with disabilities use the web with their **eyes** (or their **head**), using only an ordinary webcam. Any website can turn it on with one line. Everything runs in the browser: video never leaves the device.
+**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · MIT licence · 24 KB gzipped · zero dependencies
+
+| | |
+|---|---|
+| 🧪 **Developer site, 15 live demos with their code** | https://headtrackjs.vercel.app |
+| ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
+| 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
+| 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
+
+[![HeadTrack.js: the developer site](docs/media/headtrack-js-home.png)](https://headtrackjs.vercel.app)
+
+```html
+<script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
+```
+
+The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
+
+## What you can build: 15 live demos
+
+Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
+
+| Demo | What it does | Built on |
+|---|---|---|
+| [Headset-free VR](https://headtrackjs.vercel.app/showcase/vr.html) | The 3D scene follows your eyes: the screen becomes a window (off-axis projection, three.js) | `face` → `faceX`, `faceY`, `faceScale` |
+| [Attention heatmap](https://headtrackjs.vercel.app/showcase/heatmap.html) | Where visitors really look on a page: heatmap, time per zone, time to first look, JSON export | `gaze` |
+| [Shoulder-surfing shield](https://headtrackjs.vercel.app/showcase/confidentialite.html) | Blurs the screen when a second face appears, hides it when you leave your seat | `face` → `faceCount` (`maxFaces: 2`) |
+| [Eye health and posture](https://headtrackjs.vercel.app/showcase/sante.html) | Blink rate, distance to the screen, slouching, 20-20-20 breaks | `face` → `blink`, `faceScale`, `pitch` |
+| [Drowsiness alert](https://headtrackjs.vercel.app/showcase/vigilance.html) | Alarm when the eyes stay closed more than 1.5 s | `face` → `blink` |
+| [Attention-aware video](https://headtrackjs.vercel.app/showcase/video.html) | Pauses when you look away, resumes when you come back | `face` → `yaw`, `faceCount` |
+| [Lean-to-zoom](https://headtrackjs.vercel.app/showcase/zoom.html) | Text grows when you lean in to read | `face` → `faceScale` |
+| [3D shop window](https://headtrackjs.vercel.app/showcase/parallaxe.html) | Parallax product display that moves with the head | `gaze` |
+| [Remote-free slides](https://headtrackjs.vercel.app/showcase/slides.html) | Wink to change slides | `wink` |
+| [Wink page-turner](https://headtrackjs.vercel.app/showcase/partition.html) | Sheet music for musicians with busy hands | `wink` |
+| [Hands-free recipe](https://headtrackjs.vercel.app/showcase/cuisine.html) | Turn your head right or left to change step, with floury hands | `gaze` + `wink` |
+| [Hands-free reading](https://headtrackjs.vercel.app/showcase/lecture.html) | Scrolls as your eyes reach the bottom | `edgeScroll` |
+| [Touchless kiosk](https://headtrackjs.vercel.app/showcase/borne.html) | Order at a public terminal without touching it | `dwellClick` |
+| [Head-controlled game](https://headtrackjs.vercel.app/showcase/jeu.html) | Branded mini game played with the head | `gaze` + `wink` |
+| [Wink check](https://headtrackjs.vercel.app/showcase/captcha.html) | A "liveness" check: wink the requested eye | `wink` |
+
+[![Attention heatmap demo](docs/media/headtrack-js-heatmap.png)](https://headtrackjs.vercel.app/showcase/heatmap.html)
+
+Build something with it? Share it with **#BuiltWithHeadTrack**.
+
+## Accessibility features
 
 - 🙂 **Head mouse (default)**: move or turn your head left, right, up or down and the pointer moves the same way. No calibration: look at the centre of the screen for one second at start (✛ **Center** in the toolbar re-centres).
 - 👁 **Eye tracking** for people who cannot move their head, using MediaPipe Face Landmarker for iris and face landmarks.
@@ -64,7 +107,7 @@ ga.on('face', ({ face, faceCount, head, blink }) => {
 });
 ```
 
-Examples built on these events (page-turner, posture coach, privacy screen, kiosk, games…) are in [`showcase/`](showcase/).
+The [15 demos above](#what-you-can-build-15-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -185,7 +228,9 @@ src/
   ui/                  calibration, keyboard, option picker, styles, translations
 dist/                  built files (committed, ready to use)
 demo/                  test website
-showcase/              10 product ideas with live demos (for entrepreneurs and developers)
+showcase/              HeadTrack.js developer site: 15 product demos (one HTML file each)
+scripts/               video recording (Playwright) and build helpers
+docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests
 ```
 
