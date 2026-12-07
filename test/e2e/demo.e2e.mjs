@@ -139,6 +139,26 @@ assert.equal(await page.inputValue('input[name=name]'), 'h');
 await gazeAt(shadow('.key[data-key="{close}"]'), 1300);
 assert.equal(await shadow('.kbd.on').count(), 0);
 
+step('keyboard follows a field that the site replaces on focus (Wikipedia, Vue, React)');
+const swapped = await page.evaluate(() => {
+  const a = document.createElement('input');
+  a.id = 'swap-old';
+  a.addEventListener('focus', () => {
+    const b = document.createElement('input');
+    b.id = 'swap-new';
+    a.replaceWith(b);
+    b.focus();
+  }, { once: true });
+  document.body.prepend(a);
+  ga._activate(a, false, performance.now());
+  for (const k of 'ok') ga.keyboard.press(k);
+  const v = document.getElementById('swap-new').value;
+  ga.keyboard.press('{close}');
+  document.getElementById('swap-new').remove();
+  return v;
+});
+assert.equal(swapped, 'ok');
+
 step('toolbar address button: type an address and go there');
 await gazeAt(shadow('[data-action=url]'), 1300);
 assert.ok(await shadow('.kbd.on').isVisible(), 'keyboard opened for the address');

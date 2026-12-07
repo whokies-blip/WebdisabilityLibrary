@@ -1,3 +1,5 @@
+import { isEditable } from '../core/targets.js';
+
 const LAYOUTS = {
   qwerty: [
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -127,14 +129,28 @@ export class GazeKeyboard {
     this.target = null;
   }
 
-  _value() {
+  /**
+   * Many sites (Wikipedia, React / Vue apps) replace a text field with a new one when it gets
+   * focus. If the field we write into has left the page, follow the field that now has focus.
+   */
+  _liveTarget() {
     const t = this.target;
+    if (t && !t.isConnected) {
+      let a = document.activeElement;
+      while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+      if (a && a !== t && isEditable(a)) this.target = a;
+    }
+    return this.target;
+  }
+
+  _value() {
+    const t = this._liveTarget();
     if (!t) return '';
     return t.isContentEditable ? t.textContent : t.value;
   }
 
   _renderPreview() {
-    const t = this.target;
+    const t = this._liveTarget();
     let v = this._value();
     if (t?.type === 'password') v = '•'.repeat(v.length);
     this.preview.textContent = v;
@@ -156,7 +172,7 @@ export class GazeKeyboard {
   }
 
   press(k) {
-    const t = this.target;
+    const t = this._liveTarget();
     if (k === '{close}') {
       this.hide();
       this.onClose?.();
