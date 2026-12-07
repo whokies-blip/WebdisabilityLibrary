@@ -13,7 +13,7 @@ const T = {
     sub: 'Free JavaScript library + Chrome extension · ordinary webcam',
     code: 'Add 1 line to any website',
     move: '🙂 Move your head → the pointer follows',
-    dwell: '⏱ Look at a button for 1 second = click',
+    dwell: '🎯 Point at a button: a yellow frame shows what will be clicked',
     left: '😉 Close your LEFT eye for 1 s = left click',
     right: '😉 Close your RIGHT eye for 1 s = right click',
     kbd: '⌨️ Text field → large on-screen keyboard',
@@ -26,7 +26,7 @@ const T = {
     sub: 'Bibliothèque JavaScript gratuite + extension Chrome · simple webcam',
     code: '1 seule ligne à ajouter sur un site',
     move: '🙂 Bougez la tête → le pointeur suit',
-    dwell: '⏱ Regardez un bouton 1 seconde = clic',
+    dwell: '🎯 Pointez un bouton : un cadre jaune montre ce qui sera cliqué',
     left: '😉 Fermez l’œil GAUCHE 1 s = clic gauche',
     right: '😉 Fermez l’œil DROIT 1 s = clic droit',
     kbd: '⌨️ Champ texte → grand clavier à l’écran',
@@ -57,6 +57,9 @@ async function moveTo(x, y, ms = 700) {
   mx = x; my = y;
 }
 const centerOf = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+// Simulated wink: closes one eye of the mouse-driven tracker (no key press, so nothing is typed).
+const eye = (which, closed) =>
+  page.evaluate(([w, c]) => (ga.tracker[w === 'left' ? 'leftClosed' : 'rightClosed'] = c), [which, closed]);
 const shadow = (sel) => page.locator(`[data-gazeaccess] >> css=${sel}`);
 
 async function caption(text, where = 'bottom') {
@@ -112,39 +115,41 @@ for (const [x, y] of [[300, 250], [950, 220], [1000, 560], [260, 560], [640, 380
 await caption(T.dwell);
 await page.locator('#plus').scrollIntoViewIfNeeded();
 let [x, y] = await centerOf(page.locator('#plus'));
-await moveTo(x, y, 800); await wait(1700);
-await moveTo(x, y + 120, 300); await wait(250); await moveTo(x, y, 300); await wait(1700);
+await moveTo(x, y, 800); await wait(1400);
+const [mxm, mym] = await centerOf(page.locator('#minus'));
+await moveTo(mxm, mym, 600); await wait(1000);
+await moveTo(x, y, 600); await wait(600);
 
 await caption(T.left);
-await page.evaluate(() => (ga.options.dwellTime = 1e9));
-await moveTo(x - 30, y + 10, 300); await wait(300);
-await page.keyboard.down('w'); await wait(1300); await page.keyboard.up('w'); await wait(900);
+await eye('left', true); await wait(1300); await eye('left', false); await wait(700);
+await eye('left', true); await wait(1300); await eye('left', false); await wait(900);
 
 await caption(T.right, 'top');
 await page.locator('#ctx').scrollIntoViewIfNeeded();
 [x, y] = await centerOf(page.locator('#ctx'));
 await moveTo(x, y, 900); await wait(300);
-await page.keyboard.down('r'); await wait(1300); await page.keyboard.up('r'); await wait(700);
+await eye('right', true); await wait(1300); await eye('right', false); await wait(700);
 [x, y] = await centerOf(page.locator('#ctxmenu [data-act=Rename]'));
-await moveTo(x, y, 700);
-await page.keyboard.down('w'); await wait(1250); await page.keyboard.up('w'); await wait(1200);
+await moveTo(x, y, 700); await wait(600);
+await eye('left', true); await wait(1250); await eye('left', false); await wait(1200);
 
 await page.goto(BASE + 'form.html');
-await page.evaluate(() => { ga.options.keyboardDwellTime = 650; });
 await caption(T.kbd, 'top');
 mx = W / 2; my = H / 2;
 [x, y] = await centerOf(page.locator('input[name=name]'));
-await moveTo(x, y, 700); await wait(1800);
+await moveTo(x, y, 700); await wait(800);
+const wink = async () => { await eye('left', true); await wait(1150); await eye('left', false); await wait(250); };
+await wink();
+await wait(500);
 for (const k of ['h', 'e', 'l', 'l', 'o']) {
   [x, y] = await centerOf(shadow(`.key[data-key="${k}"]`));
-  await moveTo(x, y + 4, 380); await wait(1000);
-  // Rest on the text preview (not a key) so the next key, even the same letter, is a new dwell.
-  const [px, py] = await centerOf(shadow('.kbd .preview'));
-  await moveTo(x, py, 150);
+  await moveTo(x, y + 4, 350);
+  await wait(550); // let the pointer settle on the key (yellow frame) before closing the eye
+  await wink();
 }
-await wait(600);
+await wait(500);
 [x, y] = await centerOf(shadow('.key[data-key="{close}"]'));
-await moveTo(x, y, 500); await wait(1300);
+await moveTo(x, y, 500); await wait(600); await wink(); await wait(500);
 
 await page.goto(BASE + 'article.html');
 await caption(T.scroll, 'top');

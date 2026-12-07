@@ -29,6 +29,20 @@ const step = (name) => console.log('•', name);
 
 await page.goto(BASE);
 await page.evaluate(() => localStorage.setItem('gazeaccess-demo', JSON.stringify({ tracker: 'mouse', mouseJitter: 0 })));
+// Default: clicks only by closing an eye.
+await page.goto(BASE + 'playground.html');
+await page.evaluate(() => ga.start());
+await page.waitForFunction(() => window.ga.state === 'running');
+step('default: pointing alone never clicks, closing the left eye does');
+await gazeAt(page.locator('#plus'), 2200);
+assert.equal(await page.textContent('#count'), '0', 'no click by pointing');
+await page.keyboard.down('w');
+await wait(1300);
+await page.keyboard.up('w');
+assert.equal(await page.textContent('#count'), '1', 'wink clicked');
+await page.evaluate(() => ga.stop());
+// The remaining steps also exercise the optional click-by-pointing mode.
+await page.evaluate(() => localStorage.setItem('gazeaccess', JSON.stringify({ settings: { dwellClick: true } })));
 
 step('playground: start with the launcher');
 await page.goto(BASE + 'playground.html');

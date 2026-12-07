@@ -1936,7 +1936,12 @@ var GazeAccess = (() => {
     headInvertY: false,
     /** Head mode: a neutral position saved earlier ("recentered" event), to skip centring at start. */
     headCenter: null,
-    /** Time (ms) the gaze must rest on a page element to click it. */
+    /**
+     * Click by pointing at something for dwellTime ms. Off by default: clicks are made by
+     * closing one eye (wink). Turn on for people who cannot close one eye on its own.
+     */
+    dwellClick: false,
+    /** Time (ms) the gaze must rest on a page element to click it (when dwellClick is on). */
     dwellTime: 1e3,
     /** Dwell time for the toolbar / dialogs of the library. */
     uiDwellTime: 800,
@@ -1994,6 +1999,7 @@ var GazeAccess = (() => {
   var RING_C = 2 * Math.PI * 26;
   var SETTINGS_KEYS = [
     "inputMode",
+    "dwellClick",
     "dwellTime",
     "uiDwellTime",
     "keyboardDwellTime",
@@ -2584,7 +2590,7 @@ var GazeAccess = (() => {
       d.lostAt = null;
       if (d.el._gaHold) {
         if (t - d.start > 300) d.el._gaHold(dt);
-      } else if (!d.fired && t >= d.start) {
+      } else if (this.options.dwellClick && !d.fired && t >= d.start) {
         const progress = (t - d.start) / this._dwellTimeFor(d.el, d.ui);
         if (progress >= 1) this._activate(d.el, d.ui, t);
       }
@@ -2605,7 +2611,7 @@ var GazeAccess = (() => {
       });
       this.hlEl.classList.add("on");
       const total = this._dwellTimeFor(d.el, d.ui);
-      const progress = d.el._gaHold || d.fired ? 0 : Math.min(Math.max((t - d.start) / total, 0), 1);
+      const progress = d.el._gaHold || d.fired || !this.options.dwellClick ? 0 : Math.min(Math.max((t - d.start) / total, 0), 1);
       if (progress > 0 && this.gaze) {
         this.ringEl.classList.add("on");
         this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;

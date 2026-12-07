@@ -54,9 +54,9 @@
         <input type="range" id="opt-sens" min="0.3" max="3" step="0.1">
         <small>Higher = smaller head movements reach the screen edges.</small>
       </label>
-      <label class="field">Click delay (dwell): <span id="v-dwell"></span>
+      <label class="field">Click by pointing (dwell): <span id="v-dwell"></span>
         <input type="range" id="opt-dwell" min="400" max="3000" step="100">
-        <small>How long to look at something to click it.</small>
+        <small>Only used if “Click by pointing” is ticked below. By default, clicks are made by closing one eye.</small>
       </label>
       <label class="field">Smoothing: <span id="v-smooth"></span>
         <input type="range" id="opt-smooth" min="0" max="1" step="0.05">
@@ -75,6 +75,7 @@
       </label>
       <div class="grid" style="grid-template-columns:1fr;gap:10px">
         <label class="check"><input type="checkbox" id="opt-wink"> Wink clicks: left eye = left click, right eye = right click</label>
+        <label class="check"><input type="checkbox" id="opt-dwellclick"> Also click by pointing (for people who cannot close one eye)</label>
         <label class="check"><input type="checkbox" id="opt-swap"> Swap eyes (if left and right are reversed)</label>
         <label class="field">Wink duration: <span id="v-wink"></span>
           <input type="range" id="opt-winkms" min="400" max="2500" step="100">
@@ -115,7 +116,7 @@
   <ol class="steps">
     <li>Someone (or the person, with a head switch / voice) presses <b>Eye control</b> at the bottom-left of any page.</li>
     <li>Look at the centre of the screen for a second, then move your head: left moves the pointer left, up moves it up.</li>
-    <li>Point at a link or button: a yellow frame shows what is selected and a ring fills up. When it is full, it is clicked. Faster: <b>close your left eye for 1 second</b> (blue ring) to left-click, <b>your right eye</b> (purple ring) to right-click.</li>
+    <li>Point at a link or button: a yellow frame shows what is selected. To click, <b>close your left eye for 1 second</b> (blue ring) for a left click, or <b>your right eye</b> (purple ring) for a right click. Pointing alone never clicks (unless “click by pointing” is turned on).</li>
     <li>Look at a text field to get a large on-screen keyboard. Look at a list to get big option buttons.</li>
     <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
   </ol>
@@ -193,6 +194,7 @@
   $('opt-cursor').checked = o.showCursor;
   $('opt-sens').value = o.headSensitivity;
   $('opt-wink').checked = o.winkClicks;
+  $('opt-dwellclick').checked = o.dwellClick;
   $('opt-swap').checked = o.winkSwapEyes;
   $('opt-winkms').value = o.winkMs;
   $('opt-invx').checked = o.headInvertX;
@@ -227,6 +229,7 @@
   $('opt-edge').addEventListener('change', (e) => ga.setOptions({ edgeScroll: e.target.checked }));
   $('opt-sens').addEventListener('input', (e) => { ga.setOptions({ headSensitivity: +e.target.value }); labels(); });
   $('opt-wink').addEventListener('change', (e) => ga.setOptions({ winkClicks: e.target.checked }));
+  $('opt-dwellclick').addEventListener('change', (e) => ga.setOptions({ dwellClick: e.target.checked }));
   $('opt-swap').addEventListener('change', (e) => ga.setOptions({ winkSwapEyes: e.target.checked }));
   $('opt-winkms').addEventListener('input', (e) => { ga.setOptions({ winkMs: +e.target.value }); labels(); });
   $('opt-invx').addEventListener('change', (e) => ga.setOptions({ headInvertX: e.target.checked }));

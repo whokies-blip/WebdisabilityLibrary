@@ -7,11 +7,12 @@
 <main>
   <button id="toggle" class="toggle">▶ Start head control</button>
   <button id="center" class="btn">✛ Re-centre (look at the screen centre)</button>
-  <p class="muted" id="help">Move your head to move the pointer. Look 1 s at a button to click. Close your <b>left eye 1 s = left click</b>, <b>right eye = right click</b>. Shortcut: <b>Alt+Shift+H</b>.</p>
+  <p class="muted" id="help">Move your head to move the pointer. Close your <b>left eye 1 s = left click</b>, <b>right eye 1 s = right click</b>. Pointing alone does not click. Shortcut: <b>Alt+Shift+H</b>.</p>
   <fieldset>
     <legend>Settings</legend>
     <label class="f">Pointer speed: <span id="v-sens"></span><input id="sens" type="range" min="0.3" max="3" step="0.1"></label>
-    <label class="f">Click delay (look): <span id="v-dwell"></span><input id="dwell" type="range" min="500" max="3000" step="100"></label>
+    <label class="c"><input type="checkbox" id="dwellclick"> Also click by pointing</label>
+    <label class="f">Pointing delay: <span id="v-dwell"></span><input id="dwell" type="range" min="500" max="3000" step="100"></label>
     <label class="f">Wink duration: <span id="v-wink"></span><input id="winkms" type="range" min="400" max="2500" step="100"></label>
     <label class="c"><input type="checkbox" id="wink"> Wink clicks (left = left, right = right)</label>
     <label class="c"><input type="checkbox" id="swap"> Swap eyes</label>

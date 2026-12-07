@@ -11,9 +11,10 @@
   - **Helper clicks:** a helper clicks each dot with a real mouse, or presses Space, when the person is looking at it.
   - **Helper guides:** the person follows the mouse pointer with their eyes while the helper holds the button and moves it over the screen.
   - After any of these, a validation pass measures accuracy and shows the error on screen.
-- 🖱 **Dwell click**: point at a link or button and a ring fills; when it's full, it clicks.
-- 😉 **Wink clicks**: close the **left eye for 1 second** = **left click**, the **right eye** = **right click** (the other eye stays open). Blue / purple rings show progress; normal blinks are ignored. The right click sends real right-button and `contextmenu` events, so sites with their own right-click menu react (browsers don't let a page open their built-in menu).
-- ⌨️ Any click on a text field (dwell, wink, or a helper's real mouse) opens the on-screen keyboard.
+- 🎯 Pointing at a link or button frames it in yellow; **pointing alone never clicks** by default.
+- 😉 **Wink clicks** (the default way to click): close the **left eye for 1 second** = **left click**, the **right eye** = **right click** (the other eye stays open). Blue / purple rings show progress; normal blinks are ignored. The right click sends real right-button and `contextmenu` events, so sites with their own right-click menu react (browsers don't let a page open their built-in menu).
+- 🖱 Optional **dwell click** (`dwellClick: true`): point at something for 1 s to click, for people who cannot close one eye on its own.
+- ⌨️ Any click on a text field (wink, dwell, or a helper's real mouse) opens the on-screen keyboard.
 - 🧲 **Snapping** to the nearest clickable element, **One Euro smoothing**, and tolerance for tracker noise.
 - ⌨️ **Gaze keyboard** (QWERTY / AZERTY) that opens for text fields. **Large option picker** for `<select>`.
 - 🧰 **Toolbar**: pause (to read without clicking), scroll up/down (while looked at), back, recalibrate.
@@ -65,7 +66,8 @@ ga.on('state', ({ state }) => {});        // idle | starting | running | paused 
 | `inputMode` | `'head'` | `'head'` (head mouse, no calibration) or `'eyes'` (eye tracking, calibrated) |
 | `headSensitivity` | `1` | Head mode: higher = smaller head movements reach the screen edges |
 | `headInvertX` / `headInvertY` | `false` | Head mode: flip a direction (e.g. mirrored camera) |
-| `dwellTime` | `1000` | ms of looking needed to click a page element |
+| `dwellClick` | `false` | Also click by pointing for `dwellTime` ms (off: clicks only by winking) |
+| `dwellTime` | `1000` | ms of pointing needed to click a page element (when `dwellClick` is on) |
 | `uiDwellTime` / `keyboardDwellTime` | `800` / `900` | Same, for the toolbar / keyboard |
 | `cooldown` | `500` | ms after a click before the next one |
 | `smoothing` | `0.6` | 0 (raw) … 1 (very smooth) |

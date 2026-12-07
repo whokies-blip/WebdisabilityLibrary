@@ -17,7 +17,7 @@ Des millions de personnes ne peuvent pas se servir d'une souris : paralysie, SLA
 J'ai créé **HeadTrackDisability**, une bibliothèque JavaScript gratuite et une extension Chrome qui transforment une simple webcam en souris :
 
 👉 On bouge la tête : le pointeur suit
-⏱ On regarde un bouton 1 seconde : clic
+🎯 Un cadre jaune montre ce qui sera cliqué
 😉 On ferme l'œil gauche 1 seconde : clic gauche
 😉 On ferme l'œil droit 1 seconde : clic droit
 ⌨️ Un grand clavier à l'écran s'ouvre sur les champs texte
@@ -50,7 +50,7 @@ Millions of people cannot use a mouse: paralysis, ALS, muscular dystrophy, strok
 I built **HeadTrackDisability**, a free JavaScript library and Chrome extension that turns an ordinary webcam into a mouse:
 
 👉 Move your head: the pointer follows
-⏱ Look at a button for 1 second: click
+🎯 A yellow frame shows what will be clicked
 😉 Close your left eye for 1 second: left click
 😉 Close your right eye for 1 second: right click
 ⌨️ A large on-screen keyboard opens on text fields
@@ -78,4 +78,4 @@ This is a first version. I'm looking for feedback, especially from people who ne
 
 🔗 Démo / Demo: https://headtrackdisability.vercel.app
 🧩 Extension Chrome / Chrome extension: https://headtrackdisability.vercel.app/demo/#chrome
-⚙️ Options (vitesse, délai du clic, clins d'œil, clavier AZERTY/QWERTY…) : https://headtrackdisability.vercel.app/demo/#settings
+⚙️ Options (vitesse du pointeur, durée du clin d'œil, clic en pointant, clavier AZERTY/QWERTY…) : https://headtrackdisability.vercel.app/demo/#settings

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { headSensitivity: 1, dwellTime: 1000, winkMs: 1000, winkClicks: true, winkSwapEyes: false, headInvertX: false, headInvertY: false, keyboardLayout: 'qwerty' };
+const DEFAULTS = { dwellClick: false, headSensitivity: 1, dwellTime: 1000, winkMs: 1000, winkClicks: true, winkSwapEyes: false, headInvertX: false, headInvertY: false, keyboardLayout: 'qwerty' };
 
 async function load() {
   const { enabled = false, settings = {} } = await chrome.storage.local.get(['enabled', 'settings']);
@@ -9,6 +9,7 @@ async function load() {
   $('dwell').value = s.dwellTime;
   $('winkms').value = s.winkMs;
   $('wink').checked = s.winkClicks;
+  $('dwellclick').checked = s.dwellClick;
   $('swap').checked = s.winkSwapEyes;
   $('invx').checked = s.headInvertX;
   $('invy').checked = s.headInvertY;
@@ -35,6 +36,7 @@ async function save() {
     dwellTime: +$('dwell').value,
     winkMs: +$('winkms').value,
     winkClicks: $('wink').checked,
+    dwellClick: $('dwellclick').checked,
     winkSwapEyes: $('swap').checked,
     headInvertX: $('invx').checked,
     headInvertY: $('invy').checked,
@@ -55,5 +57,5 @@ $('center').addEventListener('click', () => {
 });
 $('setup').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') }));
 for (const id of ['sens', 'dwell', 'winkms']) $(id).addEventListener('input', save);
-for (const id of ['wink', 'swap', 'invx', 'invy', 'layout']) $(id).addEventListener('change', save);
+for (const id of ['wink', 'dwellclick', 'swap', 'invx', 'invy', 'layout']) $(id).addEventListener('change', save);
 load();
