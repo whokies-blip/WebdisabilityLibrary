@@ -3,139 +3,149 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HeadTrackDisability: control the web with your head or your eyes</title>
+  <title>HeadTrackDisability: use the web with your head</title>
   <link rel="stylesheet" href="demo.css">
+  <script>
+    // Page language: saved choice, else the browser's.
+    (function () {
+      var p = {};
+      try { p = JSON.parse(localStorage.getItem('gazeaccess-demo') || '{}'); } catch (e) {}
+      var l = (p.lang || navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en';
+      document.documentElement.dataset.lang = l;
+      document.documentElement.lang = l;
+    })();
+  </script>
 </head>
 <body>
 <header class="site">
   <a class="brand" href="index.html"><span aria-hidden="true">🙂</span> HeadTrackDisability</a>
   <nav aria-label="Demo pages">
-    <a href="index.html">Start</a>
-    <a href="playground.html">Playground</a>
-    <a href="targets.html">Accuracy game</a>
-    <a href="form.html">Form &amp; keyboard</a>
-    <a href="article.html">Reading &amp; scrolling</a>
+    <a href="index.html"><span lang="fr">Accueil</span><span lang="en">Home</span></a>
+    <a href="playground.html"><span lang="fr">Boutons</span><span lang="en">Buttons</span></a>
+    <a href="form.html"><span lang="fr">Écrire</span><span lang="en">Typing</span></a>
+    <a href="article.html"><span lang="fr">Lire</span><span lang="en">Reading</span></a>
+    <a href="targets.html"><span lang="fr">Jeu</span><span lang="en">Game</span></a>
   </nav>
 </header>
 <main>
-  <h1>Control any website with your head or your eyes</h1>
-  <p class="lead">HeadTrackDisability is a free JavaScript library that any website can add with one line. It uses an ordinary webcam to follow the head (or the eyes), so people who cannot use a mouse can point, click, type and scroll. Video never leaves the device.</p>
+  <h1><span lang="fr">Utilisez le web avec votre tête</span><span lang="en">Use the web with your head</span></h1>
+  <p class="lead"><span lang="fr">Une simple webcam suffit. Tout se passe sur votre ordinateur : l'image n'est jamais envoyée.</span><span lang="en">An ordinary webcam is enough. Everything happens on your computer: the image is never sent anywhere.</span></p>
 
-  <div style="margin-top:28px;max-width:640px">
-    <section class="panel" aria-labelledby="h-run">
-      <h2 id="h-run" style="margin-top:0">1. Start</h2>
-      <dl class="status" aria-live="polite">
-        <dt>State</dt><dd id="st-state">–</dd>
-        <dt>Input</dt><dd id="st-tracker">–</dd>
-        <dt>Gaze</dt><dd id="st-gaze">–</dd>
-      </dl>
-      <div class="row" style="margin-top:18px">
-        <button class="btn primary big" id="btn-start" style="flex:1">▶ Start</button>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="btn-center" style="flex:1">✛ Re-centre the head</button>
-      </div>
-      <p style="color:var(--muted);font-size:16px">Helper shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> start/stop, <kbd>C</kbd> re-centre, <kbd>P</kbd> pause.</p>
-    </section>
-
-  </div>
-
-  <h2 id="settings">2. Settings</h2>
-  <section class="panel">
-    <div class="grid">
-      <label class="field">Input device
-        <select id="opt-tracker">
-          <option value="webcam">Webcam eye tracking</option>
-          <option value="mouse">Simulate with the mouse (testing)</option>
-        </select>
-        <small>Mouse simulation lets developers test without a camera (noise is added on purpose).</small>
-      </label>
-      <label class="field">Head sensitivity: <span id="v-sens"></span>
-        <input type="range" id="opt-sens" min="0.3" max="3" step="0.1">
-        <small>Higher = smaller head movements reach the screen edges.</small>
-      </label>
-      <label class="field">Click by pointing (dwell): <span id="v-dwell"></span>
-        <input type="range" id="opt-dwell" min="400" max="3000" step="100">
-        <small>Only used if “Click by pointing” is ticked below. By default, clicks are made by closing one eye.</small>
-      </label>
-      <label class="field">Smoothing: <span id="v-smooth"></span>
-        <input type="range" id="opt-smooth" min="0" max="1" step="0.05">
-        <small>More smoothing = steadier but slower cursor.</small>
-      </label>
-      <label class="field">Snap distance: <span id="v-snap"></span>
-        <input type="range" id="opt-snap" min="0" max="200" step="10">
-        <small>How far from a button the gaze can be and still select it.</small>
-      </label>
-      <label class="field">Keyboard layout
-        <select id="opt-layout"><option value="qwerty">QWERTY</option><option value="azerty">AZERTY</option></select>
-      </label>
-      <label class="field">Language
-        <select id="opt-lang"><option value="en">English</option><option value="fr">Français</option></select>
-        <small>Reloads the page.</small>
-      </label>
-      <div class="grid" style="grid-template-columns:1fr;gap:10px">
-        <label class="check"><input type="checkbox" id="opt-wink"> Wink clicks: left eye = left click, right eye = right click</label>
-        <label class="check"><input type="checkbox" id="opt-dwellclick"> Also click by pointing (for people who cannot close one eye)</label>
-        <label class="check"><input type="checkbox" id="opt-swap"> Swap eyes (if left and right are reversed)</label>
-        <label class="field">Wink duration: <span id="v-wink"></span>
-          <input type="range" id="opt-winkms" min="400" max="2500" step="100">
-        </label>
-        <label class="check"><input type="checkbox" id="opt-blink"> Click with a long blink (both eyes)</label>
-        <label class="check"><input type="checkbox" id="opt-edge"> Scroll at screen edges</label>
-        <label class="check"><input type="checkbox" id="opt-cursor"> Show gaze cursor</label>
-        <label class="check"><input type="checkbox" id="opt-invx"> Invert left / right (head)</label>
-        <label class="check"><input type="checkbox" id="opt-invy"> Invert up / down (head)</label>
-      </div>
+  <section class="panel live" id="live" aria-live="polite">
+    <div id="live-on" hidden>
+      <p class="live-title">✅ <span lang="fr">Le contrôle par la tête est activé</span><span lang="en">Head control is on</span></p>
+      <p><span lang="fr">Regardez le centre de l'écran une seconde, puis bougez la tête.</span><span lang="en">Look at the centre of the screen for a second, then move your head.</span></p>
+    </div>
+    <div id="live-wait" hidden>
+      <p class="live-title">📷 <span lang="fr">Autorisez la caméra…</span><span lang="en">Allow the camera…</span></p>
+      <p><span lang="fr">Cliquez sur « Autoriser » dans la fenêtre du navigateur.</span><span lang="en">Click “Allow” in the browser window.</span></p>
+    </div>
+    <div id="live-off" hidden>
+      <p class="live-title">⏸ <span lang="fr">Le contrôle par la tête est arrêté</span><span lang="en">Head control is off</span></p>
+      <p id="live-err" class="note" hidden></p>
+    </div>
+    <div class="row">
+      <button class="btn primary big" id="btn-start" style="flex:2"></button>
+      <button class="btn big" id="btn-center" style="flex:1">✛ <span lang="fr">Recentrer</span><span lang="en">Re-centre</span></button>
     </div>
   </section>
 
-  <details class="panel" style="margin-top:24px" id="eyes-advanced">
-    <summary style="font-weight:700;font-size:20px;min-height:48px;cursor:pointer">Advanced: eye tracking (for people who cannot move their head)</summary>
-    <p>Head movement is used by default and needs no calibration. Eye tracking needs a calibration first.</p>
-    <div class="grid">
-      <label class="field">Tracking mode
-        <select id="opt-mode">
-          <option value="head">Head movement (no calibration)</option>
-          <option value="eyes">Eyes (needs calibration)</option>
-        </select>
-      </label>
-      <label class="field">Calibration points
-        <select id="opt-points"><option value="5">5 (quick)</option><option value="9" selected>9 (recommended)</option><option value="13">13 (precise)</option></select>
-      </label>
-    </div>
-    <div class="grid" style="margin-top:14px">
-      <button class="btn" data-cal="auto">👁 Calibrate alone: look at the dots</button>
-      <button class="btn" data-cal="assisted">🖱 Helper clicks each dot</button>
-      <button class="btn" data-cal="follow">🖱 Helper guides with the mouse</button>
-      <button class="btn" id="btn-reset">Forget eye calibration</button>
-    </div>
-    <p id="cal-result" class="note" hidden></p>
-  </details>
+  <h2><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h2>
+  <div class="howto">
+    <div class="panel"><div class="big-ic">🙂</div><b><span lang="fr">Bougez la tête</span><span lang="en">Move your head</span></b><p><span lang="fr">Le pointeur suit. Un cadre jaune montre ce qui sera cliqué.</span><span lang="en">The pointer follows. A yellow frame shows what will be clicked.</span></p></div>
+    <div class="panel"><div class="big-ic">😉</div><b><span lang="fr">Œil gauche fermé 1 s</span><span lang="en">Left eye closed 1 s</span></b><p><span lang="fr">= clic gauche</span><span lang="en">= left click</span></p></div>
+    <div class="panel"><div class="big-ic">😉</div><b><span lang="fr">Œil droit fermé 1 s</span><span lang="en">Right eye closed 1 s</span></b><p><span lang="fr">= clic droit</span><span lang="en">= right click</span></p></div>
+    <div class="panel"><div class="big-ic">⌨️</div><b><span lang="fr">Champ texte</span><span lang="en">Text field</span></b><p><span lang="fr">Un grand clavier s'ouvre.</span><span lang="en">A large keyboard opens.</span></p></div>
+  </div>
 
-  <h2>How a person uses it</h2>
-  <ol class="steps">
-    <li>Someone (or the person, with a head switch / voice) presses <b>Eye control</b> at the bottom-left of any page.</li>
-    <li>Look at the centre of the screen for a second, then move your head: left moves the pointer left, up moves it up.</li>
-    <li>Point at a link or button: a yellow frame shows what is selected. To click, <b>close your left eye for 1 second</b> (blue ring) for a left click, or <b>your right eye</b> (purple ring) for a right click. Pointing alone never clicks (unless “click by pointing” is turned on).</li>
-    <li>Look at a text field to get a large on-screen keyboard. Look at a list to get big option buttons.</li>
-    <li>The toolbar on the right scrolls, goes back, pauses (to read without clicking) and recalibrates.</li>
-  </ol>
+  <h2><span lang="fr">Essayez</span><span lang="en">Try it</span></h2>
+  <div class="tiles">
+    <a class="btn big" href="playground.html">🎛 <span lang="fr">Boutons</span><span lang="en">Buttons</span></a>
+    <a class="btn big" href="form.html">⌨️ <span lang="fr">Écrire</span><span lang="en">Typing</span></a>
+    <a class="btn big" href="article.html">📖 <span lang="fr">Lire et défiler</span><span lang="en">Read &amp; scroll</span></a>
+    <a class="btn big" href="targets.html">🎯 <span lang="fr">Jeu de précision</span><span lang="en">Accuracy game</span></a>
+  </div>
 
-  <h2 id="chrome">Chrome extension: use it on every website</h2>
+  <h2 id="chrome"><span lang="fr">Sur tous les sites : l'extension Chrome</span><span lang="en">On every website: the Chrome extension</span></h2>
   <section class="panel">
-    <p>No website change needed: the extension adds head control to <b>all</b> the sites you visit.</p>
-    <p><a class="btn primary" href="../downloads/HeadTrackDisability-chrome-extension.zip" download>⬇ Download the Chrome extension (.zip)</a></p>
-    <ol>
-      <li>Unzip the file into a folder.</li>
+    <p><a class="btn primary" href="../downloads/HeadTrackDisability-chrome-extension.zip" download>⬇ <span lang="fr">Télécharger l'extension (.zip)</span><span lang="en">Download the extension (.zip)</span></a></p>
+    <ol lang="fr">
+      <li>Décompressez le fichier.</li>
+      <li>Ouvrez <code>chrome://extensions</code> et activez le <b>Mode développeur</b> (en haut à droite).</li>
+      <li>Cliquez sur <b>Charger l'extension non empaquetée</b> et choisissez le dossier.</li>
+      <li>Autorisez la caméra, puis cliquez sur l'icône de l'extension → <b>Start head control</b> (ou <b>Alt+Maj+H</b>).</li>
+    </ol>
+    <ol lang="en">
+      <li>Unzip the file.</li>
       <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
-      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
-      <li>Allow the camera on the welcome page, then click the extension icon → <b>Start head control</b> (or <b>Alt+Shift+H</b>).</li>
+      <li>Click <b>Load unpacked</b> and choose the folder.</li>
+      <li>Allow the camera, then click the extension icon → <b>Start head control</b> (or <b>Alt+Shift+H</b>).</li>
     </ol>
   </section>
 
-  <h2>Add it to a website</h2>
+  <h2><span lang="fr">Pour les développeurs : 1 ligne</span><span lang="en">For developers: 1 line</span></h2>
   <pre><code>&lt;script src="https://headtrackdisability.vercel.app/dist/gazeaccess.min.js" data-autoinit&gt;&lt;/script&gt;</code></pre>
-  <p>That's all: an <b>Eye control</b> button appears. See <a href="minimal.html">the minimal example</a> and the README for options and the JavaScript API.</p>
+
+  <details class="panel" id="settings" style="margin-top:28px">
+    <summary class="sum">⚙️ <span lang="fr">Réglages</span><span lang="en">Settings</span></summary>
+    <div class="grid" style="margin-top:16px">
+      <label class="field"><span lang="fr">Vitesse du pointeur</span><span lang="en">Pointer speed</span> : <span id="v-sens"></span>
+        <input type="range" id="opt-sens" min="0.3" max="3" step="0.1">
+      </label>
+      <label class="field"><span lang="fr">Durée du clin d'œil</span><span lang="en">Wink duration</span> : <span id="v-wink"></span>
+        <input type="range" id="opt-winkms" min="400" max="2500" step="100">
+      </label>
+      <label class="field"><span lang="fr">Clavier</span><span lang="en">Keyboard</span>
+        <select id="opt-layout"><option value="qwerty">QWERTY</option><option value="azerty">AZERTY</option></select>
+      </label>
+      <label class="field"><span lang="fr">Langue</span><span lang="en">Language</span>
+        <select id="opt-lang"><option value="en">English</option><option value="fr">Français</option></select>
+      </label>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="opt-wink"> <span lang="fr">Clics par clin d'œil (gauche = gauche, droit = droit)</span><span lang="en">Wink clicks (left = left, right = right)</span></label>
+      <label class="check"><input type="checkbox" id="opt-dwellclick"> <span lang="fr">Cliquer aussi en pointant</span><span lang="en">Also click by pointing</span> (<span id="v-dwell"></span>)</label>
+      <label class="check"><input type="checkbox" id="opt-swap"> <span lang="fr">Inverser les yeux</span><span lang="en">Swap eyes</span></label>
+      <label class="check"><input type="checkbox" id="opt-invx"> <span lang="fr">Inverser gauche / droite</span><span lang="en">Invert left / right</span></label>
+      <label class="check"><input type="checkbox" id="opt-invy"> <span lang="fr">Inverser haut / bas</span><span lang="en">Invert up / down</span></label>
+      <label class="check"><input type="checkbox" id="opt-mouse"> <span lang="fr">Mode test sans caméra (la souris simule la tête)</span><span lang="en">Test mode without a camera (the mouse simulates the head)</span></label>
+    </div>
+
+    <details style="margin-top:18px" id="eyes-advanced">
+      <summary class="sum small"><span lang="fr">Avancé</span><span lang="en">Advanced</span></summary>
+      <div class="grid" style="margin-top:12px">
+        <label class="field"><span lang="fr">Délai du clic en pointant</span><span lang="en">Pointing click delay</span>
+          <input type="range" id="opt-dwell" min="400" max="3000" step="100">
+        </label>
+        <label class="field"><span lang="fr">Lissage</span><span lang="en">Smoothing</span> : <span id="v-smooth"></span>
+          <input type="range" id="opt-smooth" min="0" max="1" step="0.05">
+        </label>
+        <label class="field"><span lang="fr">Aimantation</span><span lang="en">Snap distance</span> : <span id="v-snap"></span>
+          <input type="range" id="opt-snap" min="0" max="200" step="10">
+        </label>
+        <label class="field"><span lang="fr">Suivi</span><span lang="en">Tracking</span>
+          <select id="opt-mode">
+            <option value="head">🙂 Tête / Head</option>
+            <option value="eyes">👁 Yeux, avec calibration / Eyes, with calibration</option>
+          </select>
+        </label>
+      </div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="opt-blink"> <span lang="fr">Clic par long clignement des deux yeux</span><span lang="en">Click with a long blink of both eyes</span></label>
+        <label class="check"><input type="checkbox" id="opt-edge"> <span lang="fr">Défiler aux bords de l'écran</span><span lang="en">Scroll at screen edges</span></label>
+        <label class="check"><input type="checkbox" id="opt-cursor"> <span lang="fr">Afficher le pointeur</span><span lang="en">Show the pointer</span></label>
+      </div>
+      <p><span lang="fr">Calibration des yeux (pour qui ne peut pas bouger la tête) :</span><span lang="en">Eye calibration (for people who cannot move their head):</span></p>
+      <div class="row">
+        <select id="opt-points"><option value="5">5</option><option value="9" selected>9</option><option value="13">13</option></select>
+        <button class="btn" data-cal="auto">👁 <span lang="fr">Seul</span><span lang="en">Alone</span></button>
+        <button class="btn" data-cal="assisted">🖱 <span lang="fr">Un aidant clique</span><span lang="en">Helper clicks</span></button>
+        <button class="btn" data-cal="follow">🖱 <span lang="fr">Un aidant guide</span><span lang="en">Helper guides</span></button>
+        <button class="btn" id="btn-reset"><span lang="fr">Oublier</span><span lang="en">Forget</span></button>
+      </div>
+      <p id="cal-result" class="note" hidden></p>
+    </details>
+  </details>
 </main>
 
 <footer class="site-footer">
@@ -147,48 +157,52 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const fmtMs = (v) => (v / 1000).toFixed(1) + ' s';
+  const fr = document.documentElement.dataset.lang === 'fr';
+  let lastError = '';
 
   function refresh() {
     const s = ga.state;
-    $('st-state').innerHTML = '<span class="pill ' + (s === 'running' ? 'ok' : '') + '">' + s + '</span>';
-    $('st-tracker').textContent = (ga.options.tracker === 'mouse' ? 'Mouse simulation' : 'Webcam') + ' / ' + (ga.options.inputMode === 'head' ? 'head movement' : 'eyes');
-    $('opt-mode').value = ga.options.inputMode;
+    const on = s === 'running' || s === 'paused' || s === 'calibrating';
+    $('live-on').hidden = !on;
+    $('live-wait').hidden = s !== 'starting';
+    $('live-off').hidden = s !== 'idle';
+    $('live-err').hidden = !lastError || s !== 'idle';
+    $('live-err').textContent = lastError;
+    $('btn-start').textContent = s === 'idle' ? (fr ? '▶ Activer le contrôle par la tête' : '▶ Turn on head control') : (fr ? '■ Arrêter' : '■ Stop');
     $('btn-center').disabled = !(ga.isRunning && ga.options.inputMode === 'head');
-    $('btn-start').textContent = ga.state === 'idle' ? '▶ Start' : '■ Stop';
-    document.querySelectorAll('[data-cal]').forEach((b) => (b.disabled = ga.state === 'idle' || ga.state === 'starting'));
+    $('opt-mode').value = ga.options.inputMode;
+    document.querySelectorAll('[data-cal]').forEach((b) => (b.disabled = !on));
   }
   ga.on('state', refresh);
+  ga.on('options', refresh);
+  ga.on('error', (e) => { lastError = e.message || String(e); refresh(); });
   ga.on('calibrated', (r) => {
     $('cal-result').hidden = false;
-    $('cal-result').textContent = 'Last calibration: average error ' + r.errorPx + ' px (' + r.errorPct + '% of screen), quality: ' + r.quality + '.';
+    $('cal-result').textContent = (fr ? 'Erreur moyenne : ' : 'Average error: ') + r.errorPx + ' px (' + r.errorPct + '%), ' + r.quality + '.';
+    saveDemoPrefs({ eyeMode: r.inputMode === 'eyes' });
     refresh();
   });
-  ga.on('error', (e) => alert(e.message || e));
-  let last = 0;
-  ga.on('gaze', (g) => {
-    if (g.t - last < 200) return;
-    last = g.t;
-    $('st-gaze').textContent = Math.round(g.x) + ', ' + Math.round(g.y);
-  });
 
-  $('btn-start').addEventListener('click', () => (ga.state === 'idle' ? ga.start().catch(() => {}) : ga.stop()));
+  $('btn-start').addEventListener('click', () => {
+    lastError = '';
+    if (ga.state === 'idle') ga.start().catch(() => {});
+    else ga.stop();
+  });
   document.querySelectorAll('[data-cal]').forEach((b) =>
     b.addEventListener('click', () => ga.calibrate({ mode: b.dataset.cal, points: +$('opt-points').value }).catch(() => {})),
   );
   $('btn-center').addEventListener('click', () => ga.recenter());
-  ga.on('options', refresh);
   $('btn-reset').addEventListener('click', () => { ga.resetCalibration(); refresh(); });
-  ga.on('calibrated', (r) => saveDemoPrefs({ eyeMode: r.inputMode === 'eyes' }));
+  if (location.hash === '#settings') $('settings').open = true;
 
   // Settings
   const o = ga.options;
-  $('opt-tracker').value = demoPrefs.tracker || 'webcam';
-  $('opt-mode').value = o.inputMode;
+  $('opt-mouse').checked = demoPrefs.tracker === 'mouse';
   $('opt-dwell').value = o.dwellTime;
   $('opt-smooth').value = o.smoothing;
   $('opt-snap').value = o.snapRadius;
   $('opt-layout').value = o.keyboardLayout;
-  $('opt-lang').value = (demoPrefs.lang || navigator.language).startsWith('fr') ? 'fr' : 'en';
+  $('opt-lang').value = fr ? 'fr' : 'en';
   $('opt-blink').checked = o.blinkClick;
   $('opt-edge').checked = o.edgeScroll;
   $('opt-cursor').checked = o.showCursor;
@@ -207,13 +221,14 @@
     $('v-sens').textContent = '×' + (+ga.options.headSensitivity).toFixed(1);
   };
   labels();
-  $('opt-tracker').addEventListener('change', async (e) => {
-    saveDemoPrefs({ tracker: e.target.value });
+  $('opt-mouse').addEventListener('change', (e) => {
+    const tracker = e.target.checked ? 'mouse' : 'webcam';
+    saveDemoPrefs({ tracker });
     const wasRunning = ga.state !== 'idle';
     ga.stop();
-    ga.options.tracker = e.target.value;
-    refresh();
+    ga.options.tracker = tracker;
     if (wasRunning) ga.start().catch(() => {});
+    refresh();
   });
   $('opt-mode').addEventListener('change', (e) => {
     saveDemoPrefs({ eyeMode: e.target.value === 'eyes' });

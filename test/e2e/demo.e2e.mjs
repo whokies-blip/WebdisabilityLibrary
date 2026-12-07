@@ -28,7 +28,7 @@ const shadow = (sel) => page.locator(`[data-gazeaccess] >> css=${sel}`);
 const step = (name) => console.log('•', name);
 
 await page.goto(BASE);
-await page.evaluate(() => localStorage.setItem('gazeaccess-demo', JSON.stringify({ tracker: 'mouse', mouseJitter: 0 })));
+await page.evaluate(() => localStorage.setItem('gazeaccess-demo', JSON.stringify({ tracker: 'mouse', mouseJitter: 0, autostart: false })));
 // Default: clicks only by closing an eye.
 await page.goto(BASE + 'playground.html');
 await page.evaluate(() => ga.start());

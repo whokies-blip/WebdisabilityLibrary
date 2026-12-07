@@ -79,3 +79,18 @@ footer, .site-footer { padding: 30px 120px 90px 28px; color: var(--muted); text-
   header.site nav { flex-wrap: nowrap; overflow-x: auto; gap: 4px; width: 100%; }
   header.site nav a { white-space: nowrap; padding: 6px 10px; font-size: 14px; }
 }
+
+/* Bilingual pages: only the current language is shown. */
+html[data-lang="fr"] [lang="en"], html[data-lang="en"] [lang="fr"] { display: none !important; }
+.live { margin-top: 24px; border-width: 3px; }
+.live .live-title { font-size: 26px; font-weight: 800; margin: 0 0 6px; }
+.live .row { margin-top: 16px; }
+.howto { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.howto .panel { text-align: center; padding: 18px; }
+.howto .panel p { margin: 6px 0 0; color: var(--muted); }
+.big-ic { font-size: 46px; line-height: 1.2; }
+.tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.tiles .btn { text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.sum { font-weight: 800; font-size: 22px; min-height: 48px; cursor: pointer; }
+.sum.small { font-size: 18px; }
+.checks { display: grid; gap: 10px; margin-top: 16px; }
