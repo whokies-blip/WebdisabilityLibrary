@@ -17,7 +17,7 @@
 - ⌨️ Any click on a text field (wink, dwell, or a helper's real mouse) opens the on-screen keyboard.
 - 🧲 **Snapping** to the nearest clickable element, **One Euro smoothing**, and tolerance for tracker noise.
 - ⌨️ **Gaze keyboard** (QWERTY / AZERTY) that opens for text fields. **Large option picker** for `<select>`.
-- 🧰 **Toolbar**: pause (to read without clicking), scroll up/down (while looked at), back, recalibrate.
+- 🧰 **Toolbar**: pause (to read without clicking), scroll up/down (while looked at), back, 🌐 **address** (type a web address or a search on the on-screen keyboard, with www. / .com / .fr keys) plus 10 big buttons for the best-known sites (Google, YouTube, Facebook, Wikipédia, Gmail, Amazon, Instagram, WhatsApp, Netflix, LinkedIn; option `quickSites`), re-centre.
 - 💾 Calibration and settings are saved, and eye control **continues across pages** of the site.
 - 🌍 English and French interface; strings can be overridden.
 - 🧪 **Mouse simulation mode**, for testing without a camera.
@@ -77,6 +77,7 @@ ga.on('state', ({ state }) => {});        // idle | starting | running | paused 
 | `winkMs` | `1000` | How long the wink must last (ms) |
 | `blinkClick` | `false` | Close both eyes 0.4–1.5 s to click |
 | `edgeScroll` | `false` | Scroll when looking at the top or bottom edge |
+| `quickSites` | 10 popular sites | `[{ name, url, icon }]` shown as big buttons on the address keyboard (toolbar 🌐) |
 | `keyboard`, `keyboardLayout` | `true`, `'qwerty'` | Gaze keyboard (`'qwerty'` / `'azerty'`) |
 | `toolbar`, `toolbarPosition` | `true`, `'right'` | Toolbar |
 | `calibrationPoints` | `9` | 5, 9 or 13 |

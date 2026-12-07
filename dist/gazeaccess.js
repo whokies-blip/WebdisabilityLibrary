@@ -1036,6 +1036,15 @@ var GazeAccess = (() => {
   background: #fff; color: #111; border-radius: 10px; padding: 8px 14px; font-size: 24px; min-height: 48px;
   white-space: pre-wrap; overflow: hidden; text-overflow: ellipsis; word-break: break-all;
 }
+.kbd .preview.hint { color: #777; }
+.kbd.url { height: 52vh; min-height: 330px; }
+.kbd .url-row { flex: 0 0 13%; }
+.kbd .sites-row { display: none; flex: 0 0 15%; }
+.kbd.addr { height: 64vh; min-height: 400px; }
+.kbd.addr .sites-row { display: flex; }
+.key.site { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; font-size: 17px; background: #1f3bb3; border-color: #4d6bff; }
+.key.site .ic { font-size: 24px; line-height: 1; }
+.url-input { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .kbd .preview .caret { display: inline-block; width: 3px; height: 1em; background: #111; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .kbd .rows { flex: 1; display: flex; flex-direction: column; gap: 6px; }
@@ -1129,6 +1138,8 @@ var GazeAccess = (() => {
       scrollUp: "Up",
       scrollDown: "Down",
       back: "Back",
+      address: "Address",
+      addressHint: "Type a web address or a search, then enter",
       keyboard: "Keyboard",
       calibrate: "Calibrate",
       center: "Center",
@@ -1178,6 +1189,8 @@ var GazeAccess = (() => {
       scrollUp: "Haut",
       scrollDown: "Bas",
       back: "Retour",
+      address: "Adresse",
+      addressHint: "Tapez une adresse web ou une recherche, puis entr\xE9e",
       keyboard: "Clavier",
       calibrate: "Calibrer",
       center: "Centrer",
@@ -1242,6 +1255,7 @@ var GazeAccess = (() => {
       ["{clear}", "@", "\xE0", "\xE7", "{space}", "'", ".", ",", "{enter}", "{close}"]
     ]
   };
+  var URL_KEYS = ["https://", "www.", ".com", ".fr", ".org", "/", ":", "_"];
   var valueSetter = (el) => {
     const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     return Object.getOwnPropertyDescriptor(proto, "value").set;
@@ -1261,7 +1275,10 @@ var GazeAccess = (() => {
       this.preview.className = "preview";
       this.rows = document.createElement("div");
       this.rows.className = "rows";
-      this.el.append(this.preview, this.rows);
+      this.urlRow = document.createElement("div");
+      this.urlRow.className = "row url-row";
+      for (const k of URL_KEYS) this.urlRow.append(this._key(k));
+      this.el.append(this.preview, this.urlRow, this.rows);
       container.append(this.el);
       this.setLayout(layout);
     }
@@ -1303,10 +1320,10 @@ var GazeAccess = (() => {
       return b;
     }
     _renderCase() {
-      for (const b of this.rows.querySelectorAll(".key")) {
+      for (const b of this.el.querySelectorAll(".key[data-key]")) {
         const k = b.dataset.key;
         if (k === "{shift}") b.classList.toggle("on", this.shift);
-        else if (!k.startsWith("{")) b.textContent = this.shift ? k.toUpperCase() : k;
+        else if (!k.startsWith("{") && k.length === 1) b.textContent = this.shift ? k.toUpperCase() : k;
       }
     }
     get isOpen() {
@@ -1316,6 +1333,8 @@ var GazeAccess = (() => {
       this.target = target || null;
       this.shift = false;
       this._renderCase();
+      this.urlRow.style.display = target?.type === "url" ? "" : "none";
+      this.el.classList.toggle("url", target?.type === "url");
       this.el.classList.add("on");
       this.el.parentElement?.classList.add("kbd-open");
       if (target) {
@@ -1327,7 +1346,7 @@ var GazeAccess = (() => {
       this._renderPreview();
     }
     hide() {
-      this.el.classList.remove("on");
+      this.el.classList.remove("on", "addr");
       this.el.parentElement?.classList.remove("kbd-open");
       this.target = null;
     }
@@ -1341,6 +1360,8 @@ var GazeAccess = (() => {
       let v = this._value();
       if (t?.type === "password") v = "\u2022".repeat(v.length);
       this.preview.textContent = v;
+      this.preview.classList.toggle("hint", !v && !!t?.placeholder);
+      if (!v && t?.placeholder) this.preview.textContent = t.placeholder;
       const caret = document.createElement("span");
       caret.className = "caret";
       this.preview.append(caret);
@@ -1386,7 +1407,7 @@ var GazeAccess = (() => {
           return;
         }
       } else {
-        const ch = k === "{space}" ? " " : this.shift ? k.toUpperCase() : k;
+        const ch = k === "{space}" ? " " : this.shift && k.length === 1 ? k.toUpperCase() : k;
         this._write(v + ch, "insertText", ch);
         if (this.shift) {
           this.shift = false;
@@ -2039,6 +2060,19 @@ var GazeAccess = (() => {
     /** Open the gaze keyboard when a text field is selected. */
     keyboard: true,
     keyboardLayout: "qwerty",
+    /** Big buttons shown above the address keyboard (toolbar 🌐): one wink opens the site. */
+    quickSites: [
+      { name: "Google", url: "https://www.google.com/", icon: "\u{1F50D}" },
+      { name: "YouTube", url: "https://www.youtube.com/", icon: "\u25B6\uFE0F" },
+      { name: "Facebook", url: "https://www.facebook.com/", icon: "\u{1F465}" },
+      { name: "Wikip\xE9dia", url: "https://www.wikipedia.org/", icon: "\u{1F4D6}" },
+      { name: "Gmail", url: "https://mail.google.com/", icon: "\u2709\uFE0F" },
+      { name: "Amazon", url: "https://www.amazon.com/", icon: "\u{1F6D2}" },
+      { name: "Instagram", url: "https://www.instagram.com/", icon: "\u{1F4F7}" },
+      { name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "\u{1F4AC}" },
+      { name: "Netflix", url: "https://www.netflix.com/", icon: "\u{1F3AC}" },
+      { name: "LinkedIn", url: "https://www.linkedin.com/", icon: "\u{1F4BC}" }
+    ],
     /** Number of calibration points: 5, 9 or 13. */
     calibrationPoints: 9,
     /** Run calibration automatically on start when none is saved. */
@@ -2349,6 +2383,7 @@ var GazeAccess = (() => {
       tb("up", "\u25B2", s.scrollUp, null, (dt) => this._scroll(-this.options.scrollSpeed * dt));
       tb("down", "\u25BC", s.scrollDown, null, (dt) => this._scroll(this.options.scrollSpeed * dt));
       tb("back", "\u21A9", s.back, () => history.back());
+      tb("url", "\u{1F310}", s.address, () => this.openAddressBar());
       this.calBtn = tb(
         "calibrate",
         "\u25CE",
@@ -2586,6 +2621,45 @@ var GazeAccess = (() => {
       if (this.options.showCursor) this.cursorEl.style.transform = `translate(${before.x}px, ${before.y}px)`;
       this._updateDwell(this.gaze, t, 0);
     }
+    /**
+     * Opens the on-screen keyboard to type a web address (or a search) and go there.
+     * "google.fr" becomes https://google.fr; words without a dot become a Google search.
+     */
+    openAddressBar() {
+      if (!this._urlInput) {
+        const i = this._urlInput = document.createElement("input");
+        i.type = "url";
+        i.className = "url-input";
+        i.placeholder = this.strings.addressHint;
+        i.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          const url = toUrl(i.value);
+          if (url) location.href = url;
+        });
+        this.root.append(i);
+      }
+      if (!this._sitesRow) {
+        const row = this._sitesRow = document.createElement("div");
+        row.className = "row sites-row";
+        for (const site of this.options.quickSites || []) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "key site";
+          b.dataset.gaTarget = "";
+          b.dataset.site = site.name;
+          b.innerHTML = '<span class="ic" aria-hidden="true"></span><span class="nm"></span>';
+          b.querySelector(".ic").textContent = site.icon || "\u{1F310}";
+          b.querySelector(".nm").textContent = site.name;
+          b.addEventListener("click", () => location.href = site.url);
+          row.append(b);
+        }
+        this.keyboard.el.insertBefore(row, this.keyboard.urlRow);
+      }
+      this._urlInput.value = "";
+      this.keyboard.show(this._urlInput);
+      this.keyboard.el.classList.toggle("addr", this._sitesRow.childElementCount > 0);
+      this._resetDwell();
+    }
     /** Left click at the pointer: on the selected element (snapping), else on whatever is there. */
     _winkClick(t) {
       if (!this.gaze) return;
@@ -2799,6 +2873,14 @@ var GazeAccess = (() => {
       }
     }
   };
+  function toUrl(text) {
+    const v = (text || "").trim();
+    if (!v) return null;
+    if (/^https?:\/\/\S+$/i.test(v)) return v;
+    if (!/\s/.test(v) && /^[^/]+\.[a-z]{2,}(?::\d+)?(\/.*)?$/i.test(v)) return "https://" + v;
+    if (/^localhost(:\d+)?(\/.*)?$/i.test(v)) return "http://" + v;
+    return "https://www.google.com/search?q=" + encodeURIComponent(v);
+  }
 
   // src/index.js
   function init(options) {

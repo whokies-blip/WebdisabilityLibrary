@@ -49,6 +49,7 @@ HOW IT WORKS
 ⌨️ A large on-screen keyboard opens on text fields (QWERTY or AZERTY): point at a key, close one eye, the letter is typed.
 📋 Drop-down lists open as large, easy-to-select buttons.
 ↕ A toolbar on every page: scroll up and down, go back, pause, re-centre.
+🌐 "Address" button: open Google, YouTube, Facebook, Wikipedia, Gmail, Amazon, Instagram, WhatsApp, Netflix or LinkedIn with one wink, or type any address or search.
 
 SETTINGS
 • Pointer speed
@@ -90,6 +91,7 @@ COMMENT ÇA MARCHE
 ⌨️ Un grand clavier à l'écran s'ouvre sur les champs texte (AZERTY ou QWERTY) : pointez une touche, fermez un œil, la lettre est tapée.
 📋 Les listes déroulantes s'ouvrent en grands boutons faciles à choisir.
 ↕ Une barre d'outils sur chaque page : défiler vers le haut et le bas, revenir en arrière, pause, recentrer.
+🌐 Bouton « Adresse » : ouvrez Google, YouTube, Facebook, Wikipédia, Gmail, Amazon, Instagram, WhatsApp, Netflix ou LinkedIn d'un clin d'œil, ou tapez n'importe quelle adresse ou recherche.
 
 RÉGLAGES
 • Vitesse du pointeur

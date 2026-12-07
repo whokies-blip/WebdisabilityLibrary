@@ -166,3 +166,13 @@ test('head mouse: moving the head left moves the pointer left, up moves it up', 
   const fast = headToScreen(raw(0.51, 0.5), center, { sensitivity: 2 });
   assert.ok(0.5 - fast.fx > 0.5 - slow.fx, 'sensitivity scales the movement');
 });
+
+test('address bar: typed text becomes a URL or a search', async () => {
+  const { toUrl } = await import('../src/gazeaccess.js');
+  assert.equal(toUrl('google.fr'), 'https://google.fr');
+  assert.equal(toUrl('www.lemonde.fr/politique'), 'https://www.lemonde.fr/politique');
+  assert.equal(toUrl('https://example.com/a?b=1'), 'https://example.com/a?b=1');
+  assert.equal(toUrl('meteo paris'), 'https://www.google.com/search?q=meteo%20paris');
+  assert.equal(toUrl('javascript://x%0aalert(1)'), 'https://www.google.com/search?q=javascript%3A%2F%2Fx%250aalert(1)');
+  assert.equal(toUrl('  '), null);
+});

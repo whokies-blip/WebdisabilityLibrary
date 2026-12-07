@@ -67,6 +67,19 @@ export const DEFAULTS = {
   /** Open the gaze keyboard when a text field is selected. */
   keyboard: true,
   keyboardLayout: 'qwerty',
+  /** Big buttons shown above the address keyboard (toolbar 🌐): one wink opens the site. */
+  quickSites: [
+    { name: 'Google', url: 'https://www.google.com/', icon: '🔍' },
+    { name: 'YouTube', url: 'https://www.youtube.com/', icon: '▶️' },
+    { name: 'Facebook', url: 'https://www.facebook.com/', icon: '👥' },
+    { name: 'Wikipédia', url: 'https://www.wikipedia.org/', icon: '📖' },
+    { name: 'Gmail', url: 'https://mail.google.com/', icon: '✉️' },
+    { name: 'Amazon', url: 'https://www.amazon.com/', icon: '🛒' },
+    { name: 'Instagram', url: 'https://www.instagram.com/', icon: '📷' },
+    { name: 'WhatsApp', url: 'https://web.whatsapp.com/', icon: '💬' },
+    { name: 'Netflix', url: 'https://www.netflix.com/', icon: '🎬' },
+    { name: 'LinkedIn', url: 'https://www.linkedin.com/', icon: '💼' },
+  ],
   /** Number of calibration points: 5, 9 or 13. */
   calibrationPoints: 9,
   /** Run calibration automatically on start when none is saved. */
@@ -382,6 +395,7 @@ export class GazeAccess extends Emitter {
     tb('up', '▲', s.scrollUp, null, (dt) => this._scroll(-this.options.scrollSpeed * dt));
     tb('down', '▼', s.scrollDown, null, (dt) => this._scroll(this.options.scrollSpeed * dt));
     tb('back', '↩', s.back, () => history.back());
+    tb('url', '🌐', s.address, () => this.openAddressBar());
     this.calBtn = tb('calibrate', '◎', s.calibrate, () =>
       this.options.inputMode === 'head' ? this.recenter() : this.calibrate().catch(() => {}),
     );
@@ -641,6 +655,46 @@ export class GazeAccess extends Emitter {
     this._updateDwell(this.gaze, t, 0);
   }
 
+  /**
+   * Opens the on-screen keyboard to type a web address (or a search) and go there.
+   * "google.fr" becomes https://google.fr; words without a dot become a Google search.
+   */
+  openAddressBar() {
+    if (!this._urlInput) {
+      const i = (this._urlInput = document.createElement('input'));
+      i.type = 'url';
+      i.className = 'url-input';
+      i.placeholder = this.strings.addressHint;
+      i.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const url = toUrl(i.value);
+        if (url) location.href = url;
+      });
+      this.root.append(i);
+    }
+    if (!this._sitesRow) {
+      const row = (this._sitesRow = document.createElement('div'));
+      row.className = 'row sites-row';
+      for (const site of this.options.quickSites || []) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'key site';
+        b.dataset.gaTarget = '';
+        b.dataset.site = site.name;
+        b.innerHTML = '<span class="ic" aria-hidden="true"></span><span class="nm"></span>';
+        b.querySelector('.ic').textContent = site.icon || '🌐';
+        b.querySelector('.nm').textContent = site.name;
+        b.addEventListener('click', () => (location.href = site.url));
+        row.append(b);
+      }
+      this.keyboard.el.insertBefore(row, this.keyboard.urlRow);
+    }
+    this._urlInput.value = '';
+    this.keyboard.show(this._urlInput);
+    this.keyboard.el.classList.toggle('addr', this._sitesRow.childElementCount > 0);
+    this._resetDwell();
+  }
+
   /** Left click at the pointer: on the selected element (snapping), else on whatever is there. */
   _winkClick(t) {
     if (!this.gaze) return;
@@ -861,4 +915,14 @@ export class GazeAccess extends Emitter {
       return false;
     }
   }
+}
+
+/** Text typed in the address bar → URL to open (null if empty). */
+export function toUrl(text) {
+  const v = (text || '').trim();
+  if (!v) return null;
+  if (/^https?:\/\/\S+$/i.test(v)) return v;
+  if (!/\s/.test(v) && /^[^/]+\.[a-z]{2,}(?::\d+)?(\/.*)?$/i.test(v)) return 'https://' + v;
+  if (/^localhost(:\d+)?(\/.*)?$/i.test(v)) return 'http://' + v;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(v);
 }

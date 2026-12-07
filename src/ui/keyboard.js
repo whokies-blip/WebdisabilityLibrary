@@ -15,6 +15,8 @@ const LAYOUTS = {
   ],
 };
 
+const URL_KEYS = ['https://', 'www.', '.com', '.fr', '.org', '/', ':', '_'];
+
 const valueSetter = (el) => {
   const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   return Object.getOwnPropertyDescriptor(proto, 'value').set;
@@ -41,7 +43,11 @@ export class GazeKeyboard {
     this.preview.className = 'preview';
     this.rows = document.createElement('div');
     this.rows.className = 'rows';
-    this.el.append(this.preview, this.rows);
+    // Extra keys for web addresses, shown for URL fields (and the toolbar's address bar).
+    this.urlRow = document.createElement('div');
+    this.urlRow.className = 'row url-row';
+    for (const k of URL_KEYS) this.urlRow.append(this._key(k));
+    this.el.append(this.preview, this.urlRow, this.rows);
     container.append(this.el);
     this.setLayout(layout);
   }
@@ -86,10 +92,10 @@ export class GazeKeyboard {
   }
 
   _renderCase() {
-    for (const b of this.rows.querySelectorAll('.key')) {
+    for (const b of this.el.querySelectorAll('.key[data-key]')) {
       const k = b.dataset.key;
       if (k === '{shift}') b.classList.toggle('on', this.shift);
-      else if (!k.startsWith('{')) b.textContent = this.shift ? k.toUpperCase() : k;
+      else if (!k.startsWith('{') && k.length === 1) b.textContent = this.shift ? k.toUpperCase() : k;
     }
   }
 
@@ -101,6 +107,8 @@ export class GazeKeyboard {
     this.target = target || null;
     this.shift = false;
     this._renderCase();
+    this.urlRow.style.display = target?.type === 'url' ? '' : 'none';
+    this.el.classList.toggle('url', target?.type === 'url');
     this.el.classList.add('on');
     this.el.parentElement?.classList.add('kbd-open');
     if (target) {
@@ -114,7 +122,7 @@ export class GazeKeyboard {
   }
 
   hide() {
-    this.el.classList.remove('on');
+    this.el.classList.remove('on', 'addr');
     this.el.parentElement?.classList.remove('kbd-open');
     this.target = null;
   }
@@ -130,6 +138,8 @@ export class GazeKeyboard {
     let v = this._value();
     if (t?.type === 'password') v = '•'.repeat(v.length);
     this.preview.textContent = v;
+    this.preview.classList.toggle('hint', !v && !!t?.placeholder);
+    if (!v && t?.placeholder) this.preview.textContent = t.placeholder;
     const caret = document.createElement('span');
     caret.className = 'caret';
     this.preview.append(caret);
@@ -177,7 +187,7 @@ export class GazeKeyboard {
         return;
       }
     } else {
-      const ch = k === '{space}' ? ' ' : this.shift ? k.toUpperCase() : k;
+      const ch = k === '{space}' ? ' ' : this.shift && k.length === 1 ? k.toUpperCase() : k;
       this._write(v + ch, 'insertText', ch);
       if (this.shift) {
         this.shift = false;

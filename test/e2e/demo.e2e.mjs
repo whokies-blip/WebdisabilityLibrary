@@ -139,6 +139,27 @@ assert.equal(await page.inputValue('input[name=name]'), 'h');
 await gazeAt(shadow('.key[data-key="{close}"]'), 1300);
 assert.equal(await shadow('.kbd.on').count(), 0);
 
+step('toolbar address button: type an address and go there');
+await gazeAt(shadow('[data-action=url]'), 1300);
+assert.ok(await shadow('.kbd.on').isVisible(), 'keyboard opened for the address');
+assert.ok(await shadow('.kbd .url-row').isVisible(), 'web address keys shown');
+assert.match(await shadow('.kbd .preview').textContent(), /address|adresse/i);
+assert.equal(await shadow('.kbd .sites-row .site').count(), 10, '10 quick sites');
+assert.ok(await shadow('.kbd .site[data-site=YouTube]').isVisible());
+await page.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>yt</title>' }));
+await gazeAt(shadow('.kbd .site[data-site=YouTube]'), 1300);
+await page.waitForURL(/youtube\.com/);
+await page.goto(BASE + 'form.html');
+await page.waitForFunction(() => window.ga.state === 'running');
+await gazeAt(shadow('[data-action=url]'), 1300);
+await gazeAt(shadow('.key[data-key="www."]'), 1300);
+assert.equal(await page.evaluate(() => ga._urlInput.value), 'www.');
+await page.evaluate((u) => (ga._urlInput.value = u), BASE + 'targets.html');
+await gazeAt(shadow('.key[data-key="{enter}"]'), 1300);
+await page.waitForURL(/targets\.html/);
+await page.goto(BASE + 'form.html');
+await page.waitForFunction(() => window.ga.state === 'running');
+
 step('a real mouse click on a text field opens the keyboard');
 await page.locator('input[name=email]').scrollIntoViewIfNeeded();
 await page.evaluate(() => (ga.options.dwellTime = 1e9));

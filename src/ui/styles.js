@@ -63,6 +63,15 @@ export const CSS = `
   background: #fff; color: #111; border-radius: 10px; padding: 8px 14px; font-size: 24px; min-height: 48px;
   white-space: pre-wrap; overflow: hidden; text-overflow: ellipsis; word-break: break-all;
 }
+.kbd .preview.hint { color: #777; }
+.kbd.url { height: 52vh; min-height: 330px; }
+.kbd .url-row { flex: 0 0 13%; }
+.kbd .sites-row { display: none; flex: 0 0 15%; }
+.kbd.addr { height: 64vh; min-height: 400px; }
+.kbd.addr .sites-row { display: flex; }
+.key.site { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; font-size: 17px; background: #1f3bb3; border-color: #4d6bff; }
+.key.site .ic { font-size: 24px; line-height: 1; }
+.url-input { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .kbd .preview .caret { display: inline-block; width: 3px; height: 1em; background: #111; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .kbd .rows { flex: 1; display: flex; flex-direction: column; gap: 6px; }
