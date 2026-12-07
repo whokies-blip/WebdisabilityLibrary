@@ -5,7 +5,8 @@ import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
  * Simulated gaze driven by the mouse. Lets developers (and automated tests)
  * try every feature without a camera. `jitter` adds noise similar to a
  * webcam eye tracker so dwell / snapping behaviour can be tuned realistically.
- * Hold "B" to simulate both eyes closed (blink), "W" a left-eye wink, "R" a right-eye wink.
+ * Hold "B" to simulate both eyes closed (blink), "W" a left-eye wink, "R" a right-eye wink,
+ * "0" no face in front of the camera, "2" a second face, "+" / "-" moving closer / farther.
  */
 export class MouseTracker extends Emitter {
   constructor({ jitter = 0, fps = 30 } = {}) {
@@ -27,6 +28,10 @@ export class MouseTracker extends Emitter {
       if (e.key === 'b' || e.key === 'B') this.eyesClosed = e.type === 'keydown';
       if (e.key === 'w' || e.key === 'W') this.leftClosed = e.type === 'keydown';
       if (e.key === 'r' || e.key === 'R') this.rightClosed = e.type === 'keydown';
+      if (e.key === '0') this.noFace = e.type === 'keydown';
+      if (e.key === '2') this.twoFaces = e.type === 'keydown';
+      if (e.key === '+' || e.key === '=') this.closer = e.type === 'keydown';
+      if (e.key === '-') this.farther = e.type === 'keydown';
     };
   }
 
@@ -49,6 +54,10 @@ export class MouseTracker extends Emitter {
   }
 
   _tick() {
+    if (this.noFace) {
+      this.emit('frame', { t: performance.now(), face: false, faceCount: 0 });
+      return;
+    }
     const x = this.x + this._gauss() * this.jitter;
     const y = this.y + this._gauss() * this.jitter;
     const raw = new Float64Array(RAW_KEYS.length);
@@ -59,7 +68,7 @@ export class MouseTracker extends Emitter {
     raw[RAW_INDEX.noseY] = y / innerHeight;
     raw[RAW_INDEX.rOpen] = this.eyesClosed || this.rightClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
-    raw[RAW_INDEX.faceScale] = 0.15;
+    raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
     const closed = this.eyesClosed ? 1 : 0;
     this.emit('frame', {
       t: performance.now(),
@@ -67,6 +76,7 @@ export class MouseTracker extends Emitter {
       raw,
       blink: { left: this.leftClosed ? 1 : closed, right: this.rightClosed ? 1 : closed },
       direct: { x, y },
+      faceCount: this.twoFaces ? 2 : 1,
     });
   }
 

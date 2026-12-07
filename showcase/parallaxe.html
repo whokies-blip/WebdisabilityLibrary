@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D shop window · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .window { position: relative; height: min(70vh, 560px); border-radius: 22px; overflow: hidden; background: #0f1426; border: 1px solid var(--line); perspective: 900px; }
+    .layer { position: absolute; inset: -60px; display: flex; align-items: center; justify-content: center; will-change: transform; transition: transform .08s linear; }
+    .bg { background: radial-gradient(circle at 50% 40%, #3b2f7a 0, #121736 55%, #070912 100%); }
+    .bg::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#ffffff22 1.5px, transparent 1.5px); background-size: 34px 34px; }
+    .shelf { align-items: flex-end; padding-bottom: 22%; }
+    .shelf i { display: block; width: 62%; height: 26px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,212,0,.45), transparent 70%); }
+    .prod { font-size: min(30vw, 260px); filter: drop-shadow(0 30px 30px rgba(0,0,0,.6)); }
+    .tag { align-items: flex-start; justify-content: flex-end; padding: 110px 120px 0 0; }
+    .tag div { background: var(--accent); color: #111; font-weight: 800; padding: 10px 16px; border-radius: 12px; transform: rotate(6deg); font-size: 22px; box-shadow: 0 10px 20px rgba(0,0,0,.4); }
+    .deco { font-size: 50px; justify-content: space-between; align-items: flex-start; padding: 100px 110px; }
+    .glass { background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.08) 45%, transparent 55%); }
+    .label { position: absolute; left: 24px; bottom: 20px; z-index: 5; }
+    .label h2 { margin: 0; font-size: 28px; }
+    .label p { margin: 0; color: #c9d0e8; }
+    .picker { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .picker .btn { min-height: 64px; font-size: 32px; padding: 6px 18px; }
+    .picker .btn.on { border-color: var(--accent); }
+    @media (max-width: 640px) { .tag { padding: 80px 30px 0 0; } .deco { padding: 80px 40px; font-size: 34px; } }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Vitrine 3D', en: '3D shop window' },
+    options: { toolbar: false, keyboard: false },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🪟 <span lang="fr">Un écran qui devient une vraie vitrine</span><span lang="en">A screen that becomes a real shop window</span></h1>
+    <p><span lang="fr">Bougez la tête : le produit, l'étiquette et le décor se déplacent à des profondeurs différentes, comme derrière une vitre. Aucun casque, aucune appli, juste la webcam.</span><span lang="en">Move your head: the product, the tag and the scenery move at different depths, like behind glass. No headset, no app, just the webcam.</span></p>
+    <div class="gestures">
+      <span>↔️ <span lang="fr">Tête à gauche et à droite</span><span lang="en">Head left and right</span></span>
+      <span>↕️ <span lang="fr">Tête en haut et en bas</span><span lang="en">Head up and down</span></span>
+      <span>😉 <span lang="fr">Clin d'œil gauche sur un produit pour le changer</span><span lang="en">Left wink on a product to switch</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="window" id="win">
+      <div class="layer bg" data-depth="0.15"></div>
+      <div class="layer deco" data-depth="0.35"><span>✨</span><span>✨</span></div>
+      <div class="layer shelf" data-depth="0.6"><i></i></div>
+      <div class="layer" data-depth="0.9"><span class="prod" id="prod">👟</span></div>
+      <div class="layer tag" data-depth="1.4"><div id="price">129 €</div></div>
+      <div class="layer glass" data-depth="-0.4"></div>
+      <div class="label"><h2 id="pname"></h2><p><span lang="fr">Nouvelle collection</span><span lang="en">New collection</span></p></div>
+    </div>
+    <div class="picker" id="picker"></div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce (mode, luxe, high-tech), immobilier et visites, sites de marque, écrans en vitrine de magasin.</span><span lang="en">E-commerce (fashion, luxury, tech), real estate tours, brand sites, screens in store windows.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">App Shopify / WooCommerce « fiche produit 3D », facturée au mois ; ou prestation d'agence.</span><span lang="en">A “3D product page” Shopify / WooCommerce app billed monthly; or agency projects.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Plus de temps passé sur la fiche produit, sans modèle 3D à produire : quelques calques PNG suffisent.</span><span lang="en">More time spent on the product page, with no 3D model to produce: a few PNG layers are enough.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false });
+await ga.start();
+
+const layers = document.querySelectorAll("[data-depth]");
+ga.on("gaze", ({ x, y }) => {
+  const dx = x / innerWidth - 0.5, dy = y / innerHeight - 0.5;  // -0.5 … 0.5
+  for (const el of layers) {
+    const d = el.dataset.depth;
+    el.style.transform = `translate(${-dx * 80 * d}px, ${-dy * 60 * d}px)`;
+  }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const products = [
+    { em: '👟', price: '129 €', fr: 'Basket Runner', en: 'Runner sneaker' },
+    { em: '⌚', price: '349 €', fr: 'Montre Horizon', en: 'Horizon watch' },
+    { em: '🎧', price: '199 €', fr: 'Casque Studio', en: 'Studio headphones' },
+    { em: '👜', price: '590 €', fr: 'Sac Riviera', en: 'Riviera bag' },
+  ];
+  const picker = document.getElementById('picker');
+  products.forEach((p, k) => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = p.em;
+    b.onclick = () => show(k);
+    picker.append(b);
+  });
+  function show(k) {
+    const p = products[k];
+    document.getElementById('prod').textContent = p.em;
+    document.getElementById('price').textContent = p.price;
+    document.getElementById('pname').textContent = p[SC.lang];
+    [...picker.children].forEach((b, j) => b.classList.toggle('on', j === k));
+  }
+  show(0);
+  const layers = [...document.querySelectorAll('[data-depth]')];
+  let cur = { x: 0, y: 0 };
+  ga?.on('gaze', ({ x, y }) => { cur = { x: x / innerWidth - 0.5, y: y / innerHeight - 0.5 }; });
+  // Without a tracker running, the mouse moves the scene too (also handy on desktop).
+  addEventListener('pointermove', (e) => { if (ga?.state !== 'running') cur = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; });
+  (function loop() {
+    for (const el of layers) {
+      const d = +el.dataset.depth;
+      el.style.transform = `translate(${-cur.x * 90 * d}px, ${-cur.y * 70 * d}px)`;
+    }
+    requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ export const DEFAULT_ASSETS = {
 export class WebcamTracker extends Emitter {
   constructor(options = {}) {
     super();
-    this.options = { ...DEFAULT_ASSETS, delegate: 'GPU', maxFps: 30, width: 640, height: 480, ...options };
+    this.options = { ...DEFAULT_ASSETS, delegate: 'GPU', numFaces: 1, maxFps: 30, width: 640, height: 480, ...options };
     this.video = null;
     this.stream = null;
     this.landmarker = null;
@@ -41,7 +41,7 @@ export class WebcamTracker extends Emitter {
       vision.FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: o.modelAssetUrl, delegate },
         runningMode: 'VIDEO',
-        numFaces: 1,
+        numFaces: o.numFaces,
         outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: true,
       });
@@ -149,9 +149,9 @@ export class WebcamTracker extends Emitter {
           result.faceBlendshapes?.[0]?.categories,
           result.facialTransformationMatrixes?.[0],
         );
-        this.emit('frame', { t: now, face: true, raw, blink, landmarks: lm });
+        this.emit('frame', { t: now, face: true, raw, blink, landmarks: lm, faceCount: result.faceLandmarks.length });
       } else {
-        this.emit('frame', { t: now, face: false });
+        this.emit('frame', { t: now, face: false, faceCount: 0 });
       }
     }
     this._schedule();

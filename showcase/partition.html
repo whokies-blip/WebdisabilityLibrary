@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wink page-turner · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .score { background: #fbf8ef; color: #1b1b1b; border-radius: 12px; padding: 28px 34px; min-height: 460px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .score h2 { font-family: Georgia, serif; text-align: center; font-size: 28px; margin: 0; }
+    .score .comp { text-align: right; font-style: italic; font-family: Georgia, serif; margin: 0 0 10px; color: #444; }
+    .score svg { width: 100%; height: auto; display: block; }
+    .score .pg { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-family: Georgia, serif; color: #555; }
+    .turn { animation: turn .45s ease-out; transform-origin: left center; }
+    .turn.back { transform-origin: right center; }
+    @keyframes turn { from { transform: perspective(1200px) rotateY(-28deg); opacity: .2; } to { transform: none; opacity: 1; } }
+    .eyes { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+    .eyes span { padding: 8px 14px; border-radius: 10px; background: #1d2440; border: 1px solid var(--line); font-size: 15px; }
+    .eyes span.hit { background: var(--accent); color: #111; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Tourne-page', en: 'Page-turner' },
+    options: { toolbar: false, showCursor: false, keyboard: false },
+    mouseKeys: { fr: 'maintenez 1 s', en: 'hold for 1 s' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎼 <span lang="fr">Les mains sur l'instrument, la partition tourne toute seule</span><span lang="en">Hands on the instrument, the score turns itself</span></h1>
+    <p><span lang="fr">Pianistes, guitaristes, violonistes : plus besoin de lâcher l'instrument ni d'acheter une pédale Bluetooth. Un clin d'œil d'une seconde suffit.</span><span lang="en">Pianists, guitarists, violinists: no need to let go of the instrument or to buy a Bluetooth pedal. A one-second wink is enough.</span></p>
+    <div class="gestures">
+      <span>😉 <span lang="fr">Œil droit fermé 1 s : page suivante</span><span lang="en">Right eye closed 1 s: next page</span></span>
+      <span>😉 <span lang="fr">Œil gauche fermé 1 s : page précédente</span><span lang="en">Left eye closed 1 s: previous page</span></span>
+      <span>⌨️ <span lang="fr">Ou les flèches du clavier</span><span lang="en">Or the arrow keys</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="score" id="score"></div>
+    <div class="eyes"><span id="hit-l">← <span lang="fr">œil gauche</span><span lang="en">left eye</span></span><span id="hit-r"><span lang="fr">œil droit</span><span lang="en">right eye</span> →</span></div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Sites de partitions et de tablatures, apps d'apprentissage de la musique, écoles et conservatoires.</span><span lang="en">Sheet-music and tab sites, music-learning apps, schools and conservatories.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Fonction premium d'une app existante, ou extension Chrome payante qui marche sur tous les lecteurs PDF du web.</span><span lang="en">A premium feature of an existing app, or a paid Chrome extension that works on every web PDF viewer.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pourquoi ça vend</span><span lang="en">Why it sells</span></h3><p><span lang="fr">Une pédale tourne-page coûte 60 à 100 €. Ici : zéro matériel, la webcam de la tablette suffit.</span><span lang="en">A page-turner pedal costs €60–100. Here: zero hardware, the tablet's webcam is enough.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, keyboard: false });
+await ga.start();
+
+ga.on("wink", ({ eye }) => {
+  if (eye === "right") nextPage();
+  else previousPage();
+});
+
+// A right wink sends a right click: keep the browser menu away.
+addEventListener("contextmenu", (e) => e.preventDefault());
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const PAGES = 4;
+  let page = 0;
+  // Draws one page of a made-up score: 4 staves of random-but-stable notes.
+  function staffSvg(seed) {
+    let s = seed;
+    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const W = 1000, rowH = 110;
+    let out = `<svg viewBox="0 0 ${W} ${rowH * 4 + 10}" xmlns="http://www.w3.org/2000/svg" stroke="#1b1b1b">`;
+    for (let r = 0; r < 4; r++) {
+      const y0 = r * rowH + 24;
+      for (let l = 0; l < 5; l++) out += `<line x1="20" x2="${W - 20}" y1="${y0 + l * 10}" y2="${y0 + l * 10}" stroke-width="1"/>`;
+      out += `<text x="24" y="${y0 + 38}" font-size="56" fill="#1b1b1b" stroke="none" font-family="serif">𝄞</text>`;
+      for (let b = 1; b < 4; b++) out += `<line x1="${80 + b * 225}" x2="${80 + b * 225}" y1="${y0}" y2="${y0 + 40}" stroke-width="1.5"/>`;
+      out += `<line x1="${W - 20}" x2="${W - 20}" y1="${y0}" y2="${y0 + 40}" stroke-width="3"/>`;
+      for (let n = 0; n < 16; n++) {
+        const x = 110 + n * 54 + (n >> 2) * 9;
+        const step = Math.floor(rnd() * 9);
+        const y = y0 + 40 - step * 5;
+        const filled = rnd() > 0.25;
+        out += `<ellipse cx="${x}" cy="${y}" rx="7" ry="5" transform="rotate(-20 ${x} ${y})" fill="${filled ? '#1b1b1b' : 'none'}" stroke-width="1.6"/>`;
+        out += step < 4 ? `<line x1="${x + 6}" x2="${x + 6}" y1="${y}" y2="${y - 32}" stroke-width="1.5"/>` : `<line x1="${x - 6}" x2="${x - 6}" y1="${y}" y2="${y + 32}" stroke-width="1.5"/>`;
+      }
+    }
+    return out + '</svg>';
+  }
+  const score = document.getElementById('score');
+  function render(dir) {
+    score.innerHTML = `<h2>${t('Prélude en ut majeur', 'Prelude in C major')}</h2><p class="comp">${t('Exercice', 'Exercise')} n° ${page + 1}</p>${staffSvg(page * 7 + 3)}<div class="pg">— ${page + 1} / ${PAGES} —</div>`;
+    score.className = 'score';
+    void score.offsetWidth;
+    if (dir) score.className = 'score turn' + (dir < 0 ? ' back' : '');
+  }
+  const flash = (id) => { const el = document.getElementById(id); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 600); };
+  const go = (d) => { const n = Math.min(Math.max(page + d, 0), PAGES - 1); if (n !== page) { page = n; render(d); } };
+  render(0);
+  ga?.on('wink', ({ eye }) => { if (eye === 'right') { flash('hit-r'); go(1); } else { flash('hit-l'); go(-1); } });
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hands-free reading · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .strip { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .panel { border-radius: 14px; min-height: 360px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between; color: #111; border: 4px solid #111; }
+    .panel .em { font-size: 120px; text-align: center; line-height: 1.1; }
+    .bubble { background: #fff; border: 3px solid #111; border-radius: 22px; padding: 12px 16px; font-weight: 700; font-size: 20px; align-self: flex-start; max-width: 85%; }
+    .bubble.r { align-self: flex-end; }
+    .zone { position: fixed; left: 0; right: 0; height: 7vh; z-index: 5; pointer-events: none; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #111; font-size: 14px; }
+    .zone.top { top: 0; background: linear-gradient(rgba(255,212,0,.35), transparent); }
+    .zone.bottom { bottom: 0; background: linear-gradient(transparent, rgba(255,212,0,.35)); }
+    .end { text-align: center; padding: 30px; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Lecture mains libres', en: 'Hands-free reading' },
+    options: { toolbar: false, keyboard: false, edgeScroll: true, scrollSpeed: 700 },
+  };
+</script>
+<div class="zone top">▲</div>
+<div class="zone bottom">▼</div>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>📖 <span lang="fr">Ça défile tout seul, quand vos yeux arrivent en bas</span><span lang="en">It scrolls by itself when your eyes reach the bottom</span></h1>
+    <p><span lang="fr">Au lit, en mangeant, sur un tapis de course : pointez le bas de l'écran avec la tête, la page descend. Le haut, elle remonte. Parfait pour les BD verticales (webtoons), les longs articles et les recettes.</span><span lang="en">In bed, while eating, on a treadmill: point at the bottom of the screen with your head and the page goes down. The top, it goes up. Perfect for vertical comics (webtoons), long reads and recipes.</span></p>
+    <div class="gestures">
+      <span>⬇️ <span lang="fr">Tête vers le bas de l'écran : défile</span><span lang="en">Head to the bottom of the screen: scrolls</span></span>
+      <span>⬆️ <span lang="fr">Tête vers le haut : remonte</span><span lang="en">Head to the top: scrolls back</span></span>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Éditeurs de webtoons et de BD numériques, médias en ligne, liseuses, sites de paroles et de prompteur.</span><span lang="en">Webtoon and digital comic publishers, online media, e-readers, lyrics and teleprompter sites.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Option « lecture mains libres » dans un abonnement premium, ou widget vendu aux éditeurs.</span><span lang="en">A “hands-free reading” option in a premium subscription, or a widget sold to publishers.</span></p></div>
+    <div class="card"><h3><span lang="fr">Mesure en prime</span><span lang="en">Bonus metric</span></h3><p><span lang="fr">Savoir, de façon anonyme et locale, jusqu'où les lecteurs lisent vraiment.</span><span lang="en">Know, anonymously and locally, how far readers really read.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+
+  <div class="strip" id="strip"></div>
+  <div class="end"><a class="btn primary" href="index.html">← <span lang="fr">Toutes les démos</span><span lang="en">All demos</span></a></div>
+</main>
+
+<script type="text/plain" id="snippet">
+// Scrolls when the pointer reaches the top or bottom edge of the window.
+GazeAccess.init({ edgeScroll: true, scrollSpeed: 700, toolbar: false }).start();
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const panels = [
+    ['#ffe08a', '🌅', ['Lundi, 7 h. Léa se réveille.', 'Monday, 7 am. Léa wakes up.'], ['Encore une journée à cliquer…', 'Another day of clicking…']],
+    ['#ffb3a7', '😣', ['Aïe, mon poignet !', 'Ouch, my wrist!'], ['Trop de souris hier soir.', 'Too much mouse last night.']],
+    ['#b5e3ff', '💡', ['Et si je lisais… sans les mains ?', 'What if I read… hands-free?'], ['Une webcam et c\'est parti.', 'A webcam and off we go.']],
+    ['#c9f2c0', '😎', ['La page descend toute seule !', 'The page scrolls by itself!'], ['Et je garde mon café en main ☕', 'And I keep my coffee in hand ☕']],
+    ['#e3c9ff', '🚀', ['Lecteurs plus longtemps sur le site…', 'Readers stay longer on the site…'], ['…et l\'éditeur est ravi.', '…and the publisher is delighted.']],
+    ['#ffd400', '🙌', ['FIN', 'THE END'], ['Merci d\'avoir lu sans les mains !', 'Thanks for reading hands-free!']],
+  ];
+  const k = SC.lang === 'fr' ? 0 : 1;
+  const strip = document.getElementById('strip');
+  for (const [bg, em, a, b] of panels) {
+    const p = document.createElement('div');
+    p.className = 'panel';
+    p.style.background = bg;
+    p.innerHTML = '<div class="bubble"></div><div class="em"></div><div class="bubble r"></div>';
+    p.children[0].textContent = a[k];
+    p.children[1].textContent = em;
+    p.children[2].textContent = b[k];
+    strip.append(p);
+  }
+</script>
+</body>
+</html>

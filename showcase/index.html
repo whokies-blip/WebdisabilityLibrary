@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeadTrackDisability · Head &amp; eye control for the web: 10 product ideas</title>
+  <meta name="description" content="A free JavaScript library that turns any webcam into a head and wink controller, in the browser. 10 live demos for entrepreneurs and developers.">
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .hero { padding: 70px 0 40px; background: radial-gradient(circle at 20% 0%, #233a99 0, transparent 55%), radial-gradient(circle at 90% 20%, #4b2a8a 0, transparent 45%); }
+    .hero h1 { font-size: clamp(36px, 5.5vw, 64px); font-weight: 800; max-width: 900px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p.sub { font-size: 22px; color: #c9d0e8; max-width: 760px; }
+    .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 26px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 40px 0 10px; }
+    .stats div { background: rgba(22,28,49,.75); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .stats b { display: block; font-size: 28px; color: var(--accent); }
+    .stats span { color: var(--muted); font-size: 15px; }
+    section { padding: 50px 0 10px; }
+    section > .wrap > h2 { font-size: 36px; }
+    section > .wrap > p.lead { color: var(--muted); font-size: 20px; max-width: 800px; margin-top: 0; }
+    .demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 26px; }
+    .demo { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); transition: transform .15s, border-color .15s; }
+    .demo:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .demo .em { font-size: 44px; line-height: 1; }
+    .demo h3 { font-size: 23px; margin: 6px 0 0; }
+    .demo p { margin: 0; color: #c9d0e8; font-size: 16px; }
+    .demo .meta { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+    .demo .meta b { color: var(--ink); }
+    .demo .go { color: var(--accent); font-weight: 700; margin-top: 6px; }
+    .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 20px; }
+    .why .card b { display: block; font-size: 20px; margin: 6px 0; }
+    .why .card p { margin: 0; color: var(--muted); font-size: 16px; }
+    .why .em { font-size: 32px; }
+    .models { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 20px; }
+    .models .card h3 { color: var(--accent); font-size: 19px; }
+    .models .card p { margin: 0; color: var(--muted); font-size: 16px; }
+    .dev { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-top: 20px; }
+    .dev h3 { font-size: 19px; }
+    .contact { text-align: center; padding: 60px 0 80px; }
+    .contact h2 { font-size: 38px; }
+    footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 15px; text-align: center; }
+  </style>
+</head>
+<body>
+<script>window.SHOWCASE = { options: false };</script>
+
+<div class="hero">
+  <div class="wrap">
+    <h1><span lang="fr">Une webcam. Une ligne de JavaScript. <em>La tête et les yeux deviennent une manette.</em></span><span lang="en">One webcam. One line of JavaScript. <em>The head and the eyes become a controller.</em></span></h1>
+    <p class="sub"><span lang="fr">HeadTrackDisability suit la tête, les clins d'œil et le regard, directement dans le navigateur. Sans application à installer, sans serveur, sans envoyer une seule image. Voici 10 produits que vous pourriez lancer avec.</span><span lang="en">HeadTrackDisability follows the head, winks and gaze right in the browser. No app to install, no server, not a single image sent. Here are 10 products you could launch with it.</span></p>
+    <div class="cta">
+      <a class="btn primary" href="#demos">▶ <span lang="fr">Essayer les 10 démos</span><span lang="en">Try the 10 demos</span></a>
+      <a class="btn" href="#dev">👩‍💻 <span lang="fr">Intégrer en 1 ligne</span><span lang="en">Add it in 1 line</span></a>
+      <a class="btn" href="https://github.com/whokies-blip/WebdisabilityLibrary" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="stats">
+      <div><b>0</b><span lang="fr">installation : ça marche dans le navigateur</span><span lang="en">install: it runs in the browser</span></div>
+      <div><b>100 %</b><span lang="fr">local : l'image ne quitte pas l'appareil</span><span lang="en">local: the image never leaves the device</span></div>
+      <div><b>24 Ko</b><span lang="fr">gzippé, sans dépendance</span><span lang="en">gzipped, no dependencies</span></div>
+      <div><b>MIT</b><span lang="fr">usage commercial libre</span><span lang="en">free for commercial use</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="demos">
+  <div class="wrap">
+    <h2><span lang="fr">10 idées, 10 démos qui marchent</span><span lang="en">10 ideas, 10 working demos</span></h2>
+    <p class="lead"><span lang="fr">Chaque démo est une vraie page qui utilise la bibliothèque. Autorisez la caméra, ou cliquez sur « 🖱 Sans caméra » pour simuler la tête avec la souris.</span><span lang="en">Each demo is a real page using the library. Allow the camera, or click “🖱 No camera” to simulate the head with the mouse.</span></p>
+    <div class="demos">
+      <a class="card demo" href="cuisine.html"><span class="em">🍳</span>
+        <h3><span lang="fr">Recettes mains libres</span><span lang="en">Hands-free recipes</span></h3>
+        <p><span lang="fr">Les mains pleines de farine ? Tournez la tête pour passer à l'étape suivante.</span><span lang="en">Hands covered in flour? Turn your head to go to the next step.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">sites de recettes, électroménager connecté, marques alimentaires</span><span lang="en">recipe sites, smart kitchen appliances, food brands</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">widget SaaS par site</span><span lang="en">SaaS widget per site</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="partition.html"><span class="em">🎼</span>
+        <h3><span lang="fr">Tourne-page au clin d'œil</span><span lang="en">Wink page-turner</span></h3>
+        <p><span lang="fr">Le musicien garde les mains sur l'instrument : clin d'œil droit, page suivante.</span><span lang="en">Musicians keep their hands on the instrument: right wink, next page.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">sites de partitions et tablatures, écoles de musique</span><span lang="en">sheet-music and tab sites, music schools</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">freemium, option premium</span><span lang="en">freemium, premium option</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="slides.html"><span class="em">🎤</span>
+        <h3><span lang="fr">Slides sans télécommande</span><span lang="en">Remote-free slides</span></h3>
+        <p><span lang="fr">Le conférencier change de slide d'un clin d'œil, les mains libres pour parler.</span><span lang="en">Speakers change slides with a wink, hands free to talk.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">outils de présentation, formateurs, webinaires</span><span lang="en">presentation tools, trainers, webinars</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">intégration ou extension premium</span><span lang="en">integration or premium extension</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="sante.html"><span class="em">👀</span>
+        <h3><span lang="fr">Santé des yeux et posture</span><span lang="en">Eye health and posture</span></h3>
+        <p><span lang="fr">Compte les clignements, prévient quand on est trop près de l'écran ou avachi, rappelle les pauses.</span><span lang="en">Counts blinks, warns when you are too close to the screen or slouching, reminds you to take breaks.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">entreprises (QVT), médecine du travail, mutuelles</span><span lang="en">employers, occupational health, insurers</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">licence B2B par poste</span><span lang="en">B2B licence per seat</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="confidentialite.html"><span class="em">🛡</span>
+        <h3><span lang="fr">Écran anti-regard indiscret</span><span lang="en">Shoulder-surfing shield</span></h3>
+        <p><span lang="fr">Un deuxième visage derrière vous ? L'écran se floute. Vous partez ? Il se masque.</span><span lang="en">A second face behind you? The screen blurs. You leave? It hides.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">banques, assurances, santé, open spaces, télétravail</span><span lang="en">banks, insurers, healthcare, open spaces, remote work</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">licence entreprise</span><span lang="en">enterprise licence</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="parallaxe.html"><span class="em">🪟</span>
+        <h3><span lang="fr">Vitrine 3D</span><span lang="en">3D shop window</span></h3>
+        <p><span lang="fr">Le produit bouge avec votre tête, comme derrière une vraie vitrine. Effet « waouh » garanti.</span><span lang="en">The product moves with your head, like behind a real shop window. Instant “wow”.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">e-commerce, immobilier, sites de marque</span><span lang="en">e-commerce, real estate, brand sites</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">app Shopify / WooCommerce</span><span lang="en">Shopify / WooCommerce app</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="jeu.html"><span class="em">🎮</span>
+        <h3><span lang="fr">Jeux à la tête</span><span lang="en">Head-controlled games</span></h3>
+        <p><span lang="fr">Attrapez les étoiles en bougeant la tête. Parfait pour un jeu-concours ou un salon.</span><span lang="en">Catch the stars by moving your head. Perfect for a contest or a trade show.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">agences marketing, marques, événementiel</span><span lang="en">marketing agencies, brands, events</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">campagnes à la prestation</span><span lang="en">per-campaign projects</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="borne.html"><span class="em">🏛</span>
+        <h3><span lang="fr">Borne sans contact</span><span lang="en">Touchless kiosk</span></h3>
+        <p><span lang="fr">Musée, hôtel, salon : on choisit en regardant, sans toucher l'écran.</span><span lang="en">Museum, hotel, trade show: choose by looking, without touching the screen.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">musées, hôtellerie, retail, offices de tourisme</span><span lang="en">museums, hotels, retail, tourist offices</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">licence par borne</span><span lang="en">licence per kiosk</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="captcha.html"><span class="em">✅</span>
+        <h3><span lang="fr">Vérification par clin d'œil</span><span lang="en">Wink check</span></h3>
+        <p><span lang="fr">« Clin d'œil gauche, puis droit » : une vérification ludique, en complément d'un captcha.</span><span lang="en">“Left wink, then right”: a playful check, on top of a captcha.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">formulaires, votes, inscriptions</span><span lang="en">forms, votes, sign-ups</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">API à l'usage</span><span lang="en">pay-per-use API</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+
+      <a class="card demo" href="lecture.html"><span class="em">📖</span>
+        <h3><span lang="fr">Lecture mains libres</span><span lang="en">Hands-free reading</span></h3>
+        <p><span lang="fr">Regardez le bas de la page, elle défile. Idéal pour les BD, webtoons et longs articles.</span><span lang="en">Look at the bottom of the page and it scrolls. Ideal for comics, webtoons and long reads.</span></p>
+        <div class="meta"><span><b lang="fr">Pour :</b><b lang="en">For:</b> <span lang="fr">médias, éditeurs de BD et webtoons</span><span lang="en">media, comic and webtoon publishers</span></span><span><b lang="fr">Modèle :</b><b lang="en">Model:</b> <span lang="fr">widget éditeur</span><span lang="en">publisher widget</span></span></div>
+        <span class="go"><span lang="fr">Essayer →</span><span lang="en">Try it →</span></span></a>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2><span lang="fr">Pourquoi c'est une opportunité</span><span lang="en">Why it's an opportunity</span></h2>
+    <p class="lead"><span lang="fr">Le suivi de la tête existait déjà, mais dans des logiciels à installer ou du matériel dédié. Ici, tout tient dans une page web.</span><span lang="en">Head tracking already existed, but as software to install or dedicated hardware. Here, it all fits in a web page.</span></p>
+    <div class="why">
+      <div class="card"><span class="em">⚡</span><b><span lang="fr">Zéro friction</span><span lang="en">Zero friction</span></b><p><span lang="fr">Pas d'app, pas de driver, pas d'IT. L'utilisateur ouvre une page, c'est tout.</span><span lang="en">No app, no driver, no IT. The user opens a page, that's all.</span></p></div>
+      <div class="card"><span class="em">🔒</span><b><span lang="fr">RGPD par conception</span><span lang="en">Private by design</span></b><p><span lang="fr">Aucune image n'est envoyée : rien à stocker, rien à sécuriser côté serveur.</span><span lang="en">No image is sent: nothing to store, nothing to secure on a server.</span></p></div>
+      <div class="card"><span class="em">💻</span><b><span lang="fr">Tous les écrans</span><span lang="en">Every screen</span></b><p><span lang="fr">PC, Mac, Chromebook, tablette, borne : il suffit d'une webcam et d'un navigateur.</span><span lang="en">PC, Mac, Chromebook, tablet, kiosk: a webcam and a browser are enough.</span></p></div>
+      <div class="card"><span class="em">💸</span><b><span lang="fr">Coût marginal nul</span><span lang="en">Zero marginal cost</span></b><p><span lang="fr">Le calcul se fait chez l'utilisateur : pas de facture GPU, même avec un million de visiteurs.</span><span lang="en">The computing happens on the user's device: no GPU bill, even with a million visitors.</span></p></div>
+    </div>
+
+    <h2 style="margin-top:50px"><span lang="fr">Comment gagner de l'argent avec</span><span lang="en">How to make money with it</span></h2>
+    <div class="models">
+      <div class="card"><h3>🧩 <span lang="fr">Widget SaaS</span><span lang="en">SaaS widget</span></h3><p><span lang="fr">Un script à coller pour les sites de recettes, médias, e-commerce. Abonnement mensuel par site.</span><span lang="en">A script to paste for recipe, media and e-commerce sites. Monthly subscription per site.</span></p></div>
+      <div class="card"><h3>🏢 <span lang="fr">Licence B2B</span><span lang="en">B2B licence</span></h3><p><span lang="fr">Santé au travail, confidentialité d'écran : facturation par poste et par an.</span><span lang="en">Workplace health, screen privacy: billed per seat per year.</span></p></div>
+      <div class="card"><h3>🖥 <span lang="fr">Bornes et événements</span><span lang="en">Kiosks and events</span></h3><p><span lang="fr">Licence par borne ou prestation par campagne (salons, jeux-concours, vitrines).</span><span lang="en">Licence per kiosk or per campaign (trade shows, contests, shop windows).</span></p></div>
+      <div class="card"><h3>🧠 <span lang="fr">Extension premium</span><span lang="en">Premium extension</span></h3><p><span lang="fr">Une extension Chrome gratuite, et des fonctions avancées payantes.</span><span lang="en">A free Chrome extension, with paid advanced features.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="dev">
+  <div class="wrap">
+    <h2><span lang="fr">Pour les développeurs</span><span lang="en">For developers</span></h2>
+    <p class="lead"><span lang="fr">Une ligne pour le contrôle complet (pointeur, clics, clavier), ou l'API d'événements pour inventer vos propres gestes.</span><span lang="en">One line for the full control (pointer, clicks, keyboard), or the event API to invent your own gestures.</span></p>
+    <div class="dev">
+      <div class="card">
+        <h3>1. <span lang="fr">Tout, en une ligne</span><span lang="en">Everything, in one line</span></h3>
+<pre>&lt;script src="https://headtrackdisability.vercel.app/dist/gazeaccess.min.js"
+        data-autoinit&gt;&lt;/script&gt;</pre>
+      </div>
+      <div class="card">
+        <h3>2. <span lang="fr">Vos propres gestes</span><span lang="en">Your own gestures</span></h3>
+<pre>import { init } from
+  "https://headtrackdisability.vercel.app/dist/gazeaccess.esm.js";
+
+const ga = init({ toolbar: false, keyboard: false });
+await ga.start();
+
+ga.on("wink", ({ eye }) =&gt;
+  eye === "right" ? next() : previous());</pre>
+      </div>
+      <div class="card">
+        <h3>3. <span lang="fr">Les données brutes du visage</span><span lang="en">Raw face data</span></h3>
+<pre>ga.on("face", ({ head, blink, faceCount }) =&gt; {
+  head.yaw;        // head turn (radians)
+  head.pitch;      // head tilt
+  head.faceScale;  // distance to the screen
+  blink.left;      // 0 open … 1 closed
+  faceCount;       // people in front of the camera
+});
+ga.on("gaze", ({ x, y }) =&gt; { /* pointer */ });</pre>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:16px"><span lang="fr">Pour compter les visages, initialisez avec <code>maxFaces: 2</code>. Toutes les options sont dans le README sur GitHub.</span><span lang="en">To count faces, init with <code>maxFaces: 2</code>. Every option is in the README on GitHub.</span></p>
+  </div>
+</section>
+
+<section class="contact">
+  <div class="wrap">
+    <h2><span lang="fr">Vous construisez quelque chose avec ?</span><span lang="en">Building something with it?</span></h2>
+    <p class="muted" style="font-size:20px"><span lang="fr">Parlons-en : partenariat, intégration, idée de produit.</span><span lang="en">Let's talk: partnership, integration, product idea.</span></p>
+    <div class="cta" style="justify-content:center">
+      <a class="btn primary" href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">💼 <span lang="fr">Contacter Georges Antypas</span><span lang="en">Contact Georges Antypas</span></a>
+      <a class="btn" href="../demo/">♿ <span lang="fr">La version accessibilité</span><span lang="en">The accessibility version</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>HeadTrackDisability · <span lang="fr">Créé par</span><span lang="en">Created by</span> <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · MIT · <a href="../demo/privacy.html"><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></a></footer>
+
+<script src="showcase.js"></script>
+</body>
+</html>

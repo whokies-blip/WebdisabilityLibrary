@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hands-free recipe · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .recipe { display: grid; grid-template-columns: 1fr; gap: 18px; position: relative; }
+    .step { min-height: 320px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 40px 120px; background: linear-gradient(160deg, #2a1c10, #161c31); }
+    .step .n { color: var(--accent); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 15px; }
+    .step .em { font-size: 80px; line-height: 1.1; margin: 10px 0; }
+    .step h2 { font-size: 32px; margin: 0 0 8px; }
+    .step p { color: #d6dcef; font-size: 21px; margin: 0 auto; max-width: 640px; }
+    .dots { display: flex; justify-content: center; gap: 8px; }
+    .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+    .dots i.on { background: var(--accent); }
+    .nav { display: flex; justify-content: space-between; gap: 14px; }
+    .nav .btn { flex: 1; }
+    .edge { position: fixed; top: 0; bottom: 0; width: 11vw; z-index: 5; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 46px; opacity: 0; transition: opacity .2s; }
+    .edge.left { left: 0; background: linear-gradient(90deg, rgba(255,212,0,.35), transparent); }
+    .edge.right { right: 0; background: linear-gradient(270deg, rgba(255,212,0,.35), transparent); }
+    .edge.on { opacity: 1; }
+    @media (max-width: 640px) { .step { padding: 26px 18px; } .step .em { font-size: 60px; } }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = { title: { fr: 'Recettes mains libres', en: 'Hands-free recipes' }, options: { toolbar: false } };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🍳 <span lang="fr">Les mains dans la pâte, la recette avance quand même</span><span lang="en">Hands in the dough, the recipe still moves on</span></h1>
+    <p><span lang="fr">En cuisine, on ne touche pas sa tablette avec les doigts pleins de farine. Ici, on tourne la tête vers la droite pour l'étape suivante, vers la gauche pour revenir.</span><span lang="en">In the kitchen, nobody touches a tablet with floury fingers. Here, turn your head to the right for the next step, to the left to go back.</span></p>
+    <div class="gestures">
+      <span>👉 <span lang="fr">Tête à droite (½ s) : étape suivante</span><span lang="en">Head right (½ s): next step</span></span>
+      <span>👈 <span lang="fr">Tête à gauche : étape précédente</span><span lang="en">Head left: previous step</span></span>
+      <span>😉 <span lang="fr">Ou clin d'œil gauche sur un bouton</span><span lang="en">Or left wink on a button</span></span>
+    </div>
+  </div>
+
+  <div class="stage recipe">
+    <div class="card step" id="step" aria-live="polite"></div>
+    <div class="dots" id="dots"></div>
+    <div class="nav">
+      <button class="btn big" id="prev">← <span lang="fr">Précédent</span><span lang="en">Previous</span></button>
+      <button class="btn big primary" id="next"><span lang="fr">Suivant</span><span lang="en">Next</span> →</button>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Sites et apps de recettes, fabricants de robots cuiseurs et de frigos connectés, marques alimentaires.</span><span lang="en">Recipe sites and apps, makers of kitchen robots and smart fridges, food brands.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Widget « mode cuisine » vendu en abonnement par site, ou intégré à l'app d'un appareil.</span><span lang="en">A “cooking mode” widget sold as a subscription per site, or built into an appliance's app.</span></p></div>
+    <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also works for</span></h3><p><span lang="fr">Notices de montage, tutoriels de bricolage, mécanique, gestes médicaux, laboratoires.</span><span lang="en">Assembly manuals, DIY tutorials, car repair, medical procedures, labs.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+<div class="edge left" id="edge-l">👈</div>
+<div class="edge right" id="edge-r">👉</div>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false });
+await ga.start();
+
+// Head held at a screen edge for 500 ms = change step.
+let side = null, since = 0, cooldown = 0;
+ga.on("gaze", ({ x, t }) => {
+  const s = x > innerWidth * 0.85 ? "right" : x < innerWidth * 0.15 ? "left" : null;
+  if (s !== side) { side = s; since = t; }
+  if (side && t - since > 500 && t > cooldown) {
+    side === "right" ? next() : previous();
+    cooldown = t + 1500;
+  }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const steps = [
+    { em: '🧈', fr: ['Faire fondre le beurre', '100 g de beurre et 100 g de chocolat noir, au bain-marie, à feu doux.'], en: ['Melt the butter', '100 g butter and 100 g dark chocolate, in a double boiler, over low heat.'] },
+    { em: '🥚', fr: ['Battre les œufs', '3 œufs et 80 g de sucre, jusqu\'à ce que le mélange blanchisse.'], en: ['Beat the eggs', '3 eggs and 80 g sugar, until the mixture turns pale.'] },
+    { em: '🥣', fr: ['Mélanger', 'Versez le chocolat fondu sur les œufs, puis ajoutez 50 g de farine.'], en: ['Mix', 'Pour the melted chocolate onto the eggs, then add 50 g flour.'] },
+    { em: '🔥', fr: ['Cuire', 'Moule beurré, four à 180 °C, 20 minutes. Le cœur doit rester fondant.'], en: ['Bake', 'Buttered tin, oven at 180 °C, 20 minutes. The centre must stay soft.'] },
+    { em: '🍫', fr: ['Déguster !', 'Laissez tiédir 10 minutes. Bravo : pas une trace de doigt sur l\'écran.'], en: ['Enjoy!', 'Let it cool for 10 minutes. Well done: not one fingerprint on the screen.'] },
+  ];
+  let i = 0;
+  const stepEl = document.getElementById('step');
+  const dots = document.getElementById('dots');
+  dots.innerHTML = steps.map(() => '<i></i>').join('');
+  function render() {
+    const s = steps[i];
+    const [h, p] = s[SC.lang];
+    stepEl.innerHTML = `<span class="n">${t('Étape', 'Step')} ${i + 1} / ${steps.length}</span><div class="em">${s.em}</div><h2></h2><p></p>`;
+    stepEl.querySelector('h2').textContent = h;
+    stepEl.querySelector('p').textContent = p;
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    stepEl.classList.remove('flash'); void stepEl.offsetWidth; stepEl.classList.add('flash');
+  }
+  const go = (d) => { i = Math.min(Math.max(i + d, 0), steps.length - 1); render(); };
+  document.getElementById('prev').onclick = () => go(-1);
+  document.getElementById('next').onclick = () => go(1);
+  render();
+
+  const edgeL = document.getElementById('edge-l');
+  const edgeR = document.getElementById('edge-r');
+  let side = null, since = 0, cooldown = 0;
+  ga?.on('gaze', ({ x, t: now }) => {
+    const s = x > innerWidth * 0.85 ? 'right' : x < innerWidth * 0.15 ? 'left' : null;
+    if (s !== side) { side = s; since = now; }
+    edgeL.classList.toggle('on', side === 'left' && now > cooldown);
+    edgeR.classList.toggle('on', side === 'right' && now > cooldown);
+    if (side && now - since > 500 && now > cooldown) {
+      go(side === 'right' ? 1 : -1);
+      cooldown = now + 1500;
+    }
+  });
+</script>
+</body>
+</html>

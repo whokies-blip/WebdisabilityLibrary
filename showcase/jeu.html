@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Head-controlled game · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .game { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#0a0f2c, #1c1050); }
+    canvas { display: block; width: 100%; height: min(58vh, 520px); }
+    .hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; font-size: 22px; pointer-events: none; }
+    .over { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; background: rgba(5,7,20,.72); padding: 20px; }
+    .over h2 { font-size: 34px; margin: 0; }
+    .over.hidden { display: none; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Jeu à la tête', en: 'Head game' },
+    options: { toolbar: false, showCursor: false, keyboard: false },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎮 <span lang="fr">Attrapez les étoiles… avec la tête</span><span lang="en">Catch the stars… with your head</span></h1>
+    <p><span lang="fr">Le panier suit votre tête. 45 secondes pour attraper un maximum d'étoiles et éviter les bombes. Idéal pour un jeu-concours en ligne ou un stand sur un salon : les gens s'arrêtent, rient et jouent.</span><span lang="en">The basket follows your head. 45 seconds to catch as many stars as you can and dodge the bombs. Ideal for an online contest or a trade-show booth: people stop, laugh and play.</span></p>
+    <div class="gestures">
+      <span>↔️ <span lang="fr">Tournez la tête pour bouger le panier</span><span lang="en">Turn your head to move the basket</span></span>
+      <span>😉 <span lang="fr">Clin d'œil (1 s) pour jouer</span><span lang="en">Wink (1 s) to play</span></span>
+    </div>
+  </div>
+
+  <div class="stage game" id="game">
+    <canvas id="cv"></canvas>
+    <div class="hud"><span id="score">⭐ 0</span><span id="time">45 s</span></div>
+    <div class="over" id="over">
+      <h2 id="over-title"><span lang="fr">Prêt ?</span><span lang="en">Ready?</span></h2>
+      <p id="over-text" class="muted"><span lang="fr">Bougez la tête : le panier suit.</span><span lang="en">Move your head: the basket follows.</span></p>
+      <button class="btn big primary" id="play">▶ <span lang="fr">Jouer</span><span lang="en">Play</span></button>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Agences marketing, marques grand public, organisateurs de salons et d'événements, centres commerciaux.</span><span lang="en">Marketing agencies, consumer brands, trade-show and event organisers, shopping malls.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Jeux de marque sur mesure facturés par campagne, avec collecte de leads (score + e-mail) à la fin.</span><span lang="en">Custom branded games billed per campaign, with lead capture (score + email) at the end.</span></p></div>
+    <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also</span></h3><p><span lang="fr">Rééducation ludique (kiné du cou), exercices de mobilité pour seniors, jeux accessibles aux personnes sans usage des mains.</span><span lang="en">Playful rehab (neck physio), mobility exercises for seniors, games for people without the use of their hands.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ showCursor: false, toolbar: false });
+await ga.start();
+
+// The head drives the basket: x of the pointer → x in the canvas.
+let basketX = 0.5;
+ga.on("gaze", ({ x }) => {
+  const r = canvas.getBoundingClientRect();
+  basketX = Math.min(Math.max((x - r.left) / r.width, 0), 1);
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  const fit = () => { const r = cv.getBoundingClientRect(); const d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); W = r.width; H = r.height; };
+  fit(); addEventListener('resize', fit);
+
+  let target = 0.5, bx = 0.5;
+  ga?.on('gaze', ({ x }) => { const r = cv.getBoundingClientRect(); target = Math.min(Math.max((x - r.left) / r.width, 0), 1); });
+  cv.addEventListener('pointermove', (e) => { if (ga?.state !== 'running') { const r = cv.getBoundingClientRect(); target = (e.clientX - r.left) / r.width; } });
+
+  let items = [], score = 0, playing = false, end = 0, lastSpawn = 0, pops = [];
+  const over = document.getElementById('over');
+  function start() {
+    items = []; score = 0; pops = []; playing = true; end = performance.now() + 45e3; lastSpawn = 0;
+    over.classList.add('hidden');
+    document.getElementById('game').scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+  document.getElementById('play').onclick = start;
+  ga?.on('wink', () => { if (!playing) start(); });
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  function finish() {
+    playing = false;
+    document.getElementById('over-title').textContent = t(`${score} étoiles !`, `${score} stars!`);
+    document.getElementById('over-text').textContent = score >= 25 ? t('Champion·ne ! Imaginez votre logo ici, et un lot à gagner.', 'Champion! Picture your logo here, and a prize to win.') : t('Pas mal ! On rejoue ?', 'Not bad! Play again?');
+    document.querySelector('#play').innerHTML = t('↻ Rejouer', '↻ Play again');
+    over.classList.remove('hidden');
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+    bx += (target - bx) * Math.min(1, dt * 12);
+    ctx.clearRect(0, 0, W, H);
+    // stars in the background
+    ctx.fillStyle = '#ffffff30';
+    for (let k = 0; k < 40; k++) ctx.fillRect((k * 97) % W, (k * 53 + now / 30 * (k % 3 + 1)) % H, 2, 2);
+    if (playing) {
+      const left = end - now;
+      document.getElementById('time').textContent = Math.max(0, Math.ceil(left / 1000)) + ' s';
+      if (left <= 0) finish();
+      const rate = 650 - Math.min(300, (45e3 - left) / 120);
+      if (now - lastSpawn > rate) {
+        lastSpawn = now;
+        const bomb = Math.random() < 0.22;
+        items.push({ x: 0.06 + Math.random() * 0.88, y: -30, v: 160 + Math.random() * 120 + (45e3 - left) / 300, bomb });
+      }
+    }
+    ctx.fillStyle = '#fff';
+    const basketW = Math.max(90, W * 0.14), basketY = H - 46;
+    const bxPx = bx * W;
+    for (const it of items) {
+      it.y += it.v * dt;
+      const px = it.x * W;
+      if (!it.done && it.y > basketY - 20 && it.y < basketY + 20 && Math.abs(px - bxPx) < basketW / 2) {
+        it.done = true;
+        score = Math.max(0, score + (it.bomb ? -3 : 1));
+        pops.push({ x: px, y: basketY - 30, txt: it.bomb ? '−3' : '+1', c: it.bomb ? '#ff5b5b' : '#ffd400', t: now });
+      }
+      if (!it.done) { ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.fillText(it.bomb ? '💣' : '⭐', px, it.y); }
+    }
+    items = items.filter((it) => !it.done && it.y < H + 40);
+    // basket
+    ctx.font = `${Math.round(basketW * 0.55)}px serif`; ctx.textAlign = 'center';
+    ctx.fillText('🧺', bxPx, basketY + basketW * 0.2);
+    for (const p of pops) { const a = 1 - (now - p.t) / 700; if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.font = 'bold 26px system-ui'; ctx.fillText(p.txt, p.x, p.y - (1 - a) * 40); ctx.globalAlpha = 1; } }
+    pops = pops.filter((p) => now - p.t < 700);
+    document.getElementById('score').textContent = '⭐ ' + score;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

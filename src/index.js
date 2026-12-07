@@ -2,7 +2,7 @@ export { GazeAccess, DEFAULTS } from './gazeaccess.js';
 export { GazeModel } from './core/model.js';
 export { RidgeRegression } from './core/regression.js';
 export { OneEuroFilter, PointFilter, smoothingToParams } from './core/filters.js';
-export { extractFeatures, buildVector, RAW_KEYS } from './core/features.js';
+export { extractFeatures, buildVector, RAW_KEYS, RAW_INDEX } from './core/features.js';
 export { TargetFinder, INTERACTIVE_SELECTOR, isEditable } from './core/targets.js';
 export { WebcamTracker, DEFAULT_ASSETS } from './trackers/webcam.js';
 export { MouseTracker } from './trackers/mouse.js';

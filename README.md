@@ -1,6 +1,6 @@
 # HeadTrackDisability
 
-**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · Live demo: https://headtrackdisability.vercel.app
+**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · Live demo: https://headtrackdisability.vercel.app · **10 product ideas with live demos (for entrepreneurs and developers): https://headtrackdisability.vercel.app/showcase/**
 
 **HeadTrackDisability** (JavaScript API name: `GazeAccess`) is a JavaScript library that helps people with disabilities use the web with their **eyes** (or their **head**), using only an ordinary webcam. Any website can turn it on with one line. Everything runs in the browser: video never leaves the device.
 
@@ -56,7 +56,15 @@ ga.on('gaze', ({ x, y }) => {});          // filtered gaze point (viewport px)
 ga.on('click', ({ element, ui }) => {});
 ga.on('calibrated', ({ errorPx, errorPct, quality }) => {});
 ga.on('state', ({ state }) => {});        // idle | starting | running | paused | calibrating
+ga.on('wink', ({ eye, element }) => {});  // 'left' | 'right', after a wink of winkMs
+// Raw face data on every camera frame, to build your own gestures:
+ga.on('face', ({ face, faceCount, head, blink }) => {
+  // head: { yaw, pitch, roll, faceX, faceY, faceScale, … } (null when no face)
+  // blink: { left, right } from 0 (open) to 1 (closed)
+});
 ```
+
+Examples built on these events (page-turner, posture coach, privacy screen, kiosk, games…) are in [`showcase/`](showcase/).
 
 ### Options
 
@@ -75,6 +83,7 @@ ga.on('state', ({ state }) => {});        // idle | starting | running | paused 
 | `winkClicks` | `true` | Left-eye wink = left click, right-eye wink = right click |
 | `winkSwapEyes` | `false` | Swap left / right if the camera reports them reversed |
 | `winkMs` | `1000` | How long the wink must last (ms) |
+| `maxFaces` | `1` | Faces to look for; set `2` to know (`faceCount`) when someone else is looking |
 | `blinkClick` | `false` | Close both eyes 0.4–1.5 s to click |
 | `edgeScroll` | `false` | Scroll when looking at the top or bottom edge |
 | `quickSites` | 10 popular sites | `[{ name, url, icon }]` shown as big buttons on the address keyboard (toolbar 🌐) |
@@ -176,6 +185,7 @@ src/
   ui/                  calibration, keyboard, option picker, styles, translations
 dist/                  built files (committed, ready to use)
 demo/                  test website
+showcase/              10 product ideas with live demos (for entrepreneurs and developers)
 test/                  unit + end-to-end tests
 ```
 

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Touchless kiosk · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .kiosk { background: #f4efe6; color: #2a2118; border-radius: 22px; padding: 26px; min-height: 480px; }
+    .kiosk h2 { font-family: Georgia, serif; font-size: 30px; margin: 0 0 4px; }
+    .kiosk .sub { color: #6b5d4c; margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .art { background: #fff; border: 2px solid #e2d8c6; border-radius: 16px; padding: 18px; min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; color: inherit; cursor: pointer; font-size: 19px; font-weight: 700; }
+    .art .em { font-size: 64px; }
+    .art:hover { border-color: #b8860b; }
+    .detail { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: center; }
+    .detail .em { font-size: 160px; text-align: center; background: #fff; border-radius: 20px; padding: 20px; }
+    .detail p { font-size: 20px; line-height: 1.6; }
+    .kbtn { background: #2a2118; color: #fff; border: 0; border-radius: 14px; padding: 16px 26px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; min-height: 70px; }
+    .kbtn.alt { background: #b8860b; }
+    .row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+    .lang { position: absolute; }
+    @media (max-width: 640px) { .detail { grid-template-columns: 1fr; } .detail .em { font-size: 100px; } }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Borne sans contact', en: 'Touchless kiosk' },
+    options: { toolbar: false, keyboard: false, dwellClick: true, dwellTime: 1200, winkClicks: true },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🏛 <span lang="fr">Une borne qu'on utilise sans la toucher</span><span lang="en">A kiosk you use without touching it</span></h1>
+    <p><span lang="fr">Musée, hall d'hôtel, salon, mairie : plus d'écran tactile sale ou cassé. Le visiteur regarde un tableau 1,2 seconde, le cercle se remplit, la fiche s'ouvre. Ça marche aussi pour les personnes en fauteuil, à qui l'écran est souvent trop haut.</span><span lang="en">Museum, hotel lobby, trade show, town hall: no more dirty or broken touch screens. Visitors look at an artwork for 1.2 seconds, the circle fills and the page opens. It also works for wheelchair users, for whom the screen is often too high.</span></p>
+    <div class="gestures">
+      <span>👀 <span lang="fr">Pointez avec la tête 1,2 s : ça clique</span><span lang="en">Point with your head for 1.2 s: it clicks</span></span>
+      <span>😉 <span lang="fr">Ou clin d'œil gauche pour aller plus vite</span><span lang="en">Or left wink to go faster</span></span>
+    </div>
+  </div>
+
+  <div class="stage kiosk" id="kiosk"></div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Musées, offices de tourisme, hôtels, retail, hôpitaux (hygiène), fabricants et intégrateurs de bornes.</span><span lang="en">Museums, tourist offices, hotels, retail, hospitals (hygiene), kiosk makers and integrators.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Licence annuelle par borne. Une borne existante devient « sans contact » avec une webcam à 30 €.</span><span lang="en">Yearly licence per kiosk. An existing kiosk becomes “touchless” with a €30 webcam.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Hygiène, accessibilité (loi et normes) et effet « waouh » pour les visiteurs, sans changer le matériel.</span><span lang="en">Hygiene, accessibility (laws and standards) and a “wow” effect for visitors, without new hardware.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+// Any button or link is clicked by looking at it for 1.2 s.
+GazeAccess.init({
+  dwellClick: true,
+  dwellTime: 1200,
+  toolbar: false,
+  keyboard: false,
+}).start();
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const arts = [
+    { em: '🌻', fr: ['Les Tournesols', 'Une explosion de jaune peinte en plein été. L\'artiste en a fait plusieurs versions pour décorer la chambre d\'un ami.'], en: ['The Sunflowers', 'An explosion of yellow painted in high summer. The artist made several versions to decorate a friend\'s room.'] },
+    { em: '🌊', fr: ['La Grande Vague', 'Une estampe où une vague immense menace trois barques, avec une montagne minuscule au loin.'], en: ['The Great Wave', 'A print in which a huge wave threatens three boats, with a tiny mountain in the distance.'] },
+    { em: '🌌', fr: ['Nuit étoilée', 'Un ciel tourbillonnant au-dessus d\'un village endormi, vu depuis une fenêtre.'], en: ['Starry Night', 'A swirling sky above a sleeping village, seen from a window.'] },
+    { em: '🗿', fr: ['Tête monumentale', 'Sculptée dans la pierre volcanique, elle regarde vers l\'intérieur de l\'île depuis des siècles.'], en: ['Monumental head', 'Carved in volcanic stone, it has looked inland across the island for centuries.'] },
+  ];
+  const k = document.getElementById('kiosk');
+  function home() {
+    k.innerHTML = `<h2>${t('Bienvenue au musée', 'Welcome to the museum')}</h2><p class="sub">${t('Regardez une œuvre pour la découvrir.', 'Look at an artwork to discover it.')}</p><div class="grid"></div>`;
+    const g = k.querySelector('.grid');
+    arts.forEach((a, i) => {
+      const b = document.createElement('button');
+      b.className = 'art';
+      b.innerHTML = `<span class="em">${a.em}</span><span></span>`;
+      b.lastChild.textContent = a[lang][0];
+      b.onclick = () => detail(i);
+      g.append(b);
+    });
+  }
+  function detail(i) {
+    const a = arts[i];
+    k.innerHTML = `<div class="detail"><div class="em">${a.em}</div><div><h2></h2><p></p><div class="row"><button class="kbtn" id="back">← ${t('Retour', 'Back')}</button><button class="kbtn alt" id="nexta">${t('Œuvre suivante', 'Next artwork')} →</button></div></div></div>`;
+    k.querySelector('h2').textContent = a[lang][0];
+    k.querySelector('p').textContent = a[lang][1];
+    k.querySelector('#back').onclick = home;
+    k.querySelector('#nexta').onclick = () => detail((i + 1) % arts.length);
+    k.classList.remove('flash'); void k.offsetWidth; k.classList.add('flash');
+  }
+  home();
+</script>
+</body>
+</html>

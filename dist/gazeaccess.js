@@ -35,6 +35,7 @@ var GazeAccess = (() => {
     MouseTracker: () => MouseTracker,
     OneEuroFilter: () => OneEuroFilter,
     PointFilter: () => PointFilter,
+    RAW_INDEX: () => RAW_INDEX,
     RAW_KEYS: () => RAW_KEYS,
     RidgeRegression: () => RidgeRegression,
     TargetFinder: () => TargetFinder,
@@ -782,7 +783,7 @@ var GazeAccess = (() => {
   var WebcamTracker = class extends Emitter {
     constructor(options = {}) {
       super();
-      this.options = { ...DEFAULT_ASSETS, delegate: "GPU", maxFps: 30, width: 640, height: 480, ...options };
+      this.options = { ...DEFAULT_ASSETS, delegate: "GPU", numFaces: 1, maxFps: 30, width: 640, height: 480, ...options };
       this.video = null;
       this.stream = null;
       this.landmarker = null;
@@ -804,7 +805,7 @@ var GazeAccess = (() => {
       const make = (delegate) => vision.FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: o.modelAssetUrl, delegate },
         runningMode: "VIDEO",
-        numFaces: 1,
+        numFaces: o.numFaces,
         outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: true
       });
@@ -901,9 +902,9 @@ var GazeAccess = (() => {
             result.faceBlendshapes?.[0]?.categories,
             result.facialTransformationMatrixes?.[0]
           );
-          this.emit("frame", { t: now, face: true, raw, blink, landmarks: lm });
+          this.emit("frame", { t: now, face: true, raw, blink, landmarks: lm, faceCount: result.faceLandmarks.length });
         } else {
-          this.emit("frame", { t: now, face: false });
+          this.emit("frame", { t: now, face: false, faceCount: 0 });
         }
       }
       this._schedule();
@@ -947,6 +948,10 @@ var GazeAccess = (() => {
         if (e.key === "b" || e.key === "B") this.eyesClosed = e.type === "keydown";
         if (e.key === "w" || e.key === "W") this.leftClosed = e.type === "keydown";
         if (e.key === "r" || e.key === "R") this.rightClosed = e.type === "keydown";
+        if (e.key === "0") this.noFace = e.type === "keydown";
+        if (e.key === "2") this.twoFaces = e.type === "keydown";
+        if (e.key === "+" || e.key === "=") this.closer = e.type === "keydown";
+        if (e.key === "-") this.farther = e.type === "keydown";
       };
     }
     get kind() {
@@ -965,6 +970,10 @@ var GazeAccess = (() => {
       return Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
     }
     _tick() {
+      if (this.noFace) {
+        this.emit("frame", { t: performance.now(), face: false, faceCount: 0 });
+        return;
+      }
       const x = this.x + this._gauss() * this.jitter;
       const y = this.y + this._gauss() * this.jitter;
       const raw = new Float64Array(RAW_KEYS.length);
@@ -974,14 +983,15 @@ var GazeAccess = (() => {
       raw[RAW_INDEX.noseY] = y / innerHeight;
       raw[RAW_INDEX.rOpen] = this.eyesClosed || this.rightClosed ? 0.02 : 0.3;
       raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
-      raw[RAW_INDEX.faceScale] = 0.15;
+      raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
       const closed = this.eyesClosed ? 1 : 0;
       this.emit("frame", {
         t: performance.now(),
         face: true,
         raw,
         blink: { left: this.leftClosed ? 1 : closed, right: this.rightClosed ? 1 : closed },
-        direct: { x, y }
+        direct: { x, y },
+        faceCount: this.twoFaces ? 2 : 1
       });
     }
     stop() {
@@ -2145,6 +2155,8 @@ var GazeAccess = (() => {
     strings: {},
     /** Where to load MediaPipe from (self-host these for offline / strict CSP sites). */
     mediapipe: {},
+    /** How many faces the camera looks for (more than 1 only to know if someone else is watching). */
+    maxFaces: 1,
     /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
     mouseJitter: 0
   };
@@ -2348,7 +2360,7 @@ var GazeAccess = (() => {
       const t = this.options.tracker;
       if (t && typeof t === "object") return t;
       if (t === "mouse") return new MouseTracker({ jitter: this.options.mouseJitter });
-      return new WebcamTracker(this.options.mediapipe);
+      return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
     }
     _teardownTracker() {
       this._offFrame?.();
@@ -2539,6 +2551,10 @@ var GazeAccess = (() => {
     }
     _onFrame(f) {
       const t = f.t;
+      if (this._handlers.get("face")?.size) {
+        const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
+        this.emit("face", { t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null });
+      }
       const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1e3, 0.1) : 0;
       this._lastFrameT = t;
       const calibrating = this.state === "calibrating";
@@ -2876,7 +2892,8 @@ var GazeAccess = (() => {
       if (typeof el.focus === "function") el.focus({ preventScroll: true });
       el.dispatchEvent(new P("pointerup", init2));
       el.dispatchEvent(new MouseEvent("mouseup", init2));
-      el.click();
+      if (typeof el.click === "function") el.click();
+      else el.dispatchEvent(new MouseEvent("click", init2));
     }
     _scroll(dy) {
       let node = this._lastPageEl;

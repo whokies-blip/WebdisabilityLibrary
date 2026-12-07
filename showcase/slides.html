@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote-free slides · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .deck { aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; position: relative; background: #fff; color: #111; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .deck:fullscreen { border-radius: 0; }
+    .slide { position: absolute; inset: 0; padding: 6% 8%; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateX(40px); transition: .45s; }
+    .slide.on { opacity: 1; transform: none; }
+    .slide.past { transform: translateX(-40px); }
+    .slide h2 { font-size: clamp(24px, 4.2vw, 54px); margin: 0 0 .4em; }
+    .slide p, .slide li { font-size: clamp(15px, 2vw, 26px); color: #333; }
+    .slide .big { font-size: clamp(50px, 10vw, 130px); line-height: 1; }
+    .s1 { background: linear-gradient(135deg, #3d6bff, #7b3dff); color: #fff; }
+    .s1 h2, .s1 p { color: #fff; }
+    .s4 { background: #ffd400; }
+    .bar { position: absolute; left: 0; bottom: 0; height: 6px; background: #3d6bff; transition: width .4s; }
+    .num { position: absolute; right: 18px; bottom: 14px; font-weight: 700; color: #777; }
+    .ctrl { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Slides sans télécommande', en: 'Remote-free slides' },
+    options: { toolbar: false, showCursor: false, keyboard: false },
+    mouseKeys: { fr: 'maintenez 1 s', en: 'hold for 1 s' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎤 <span lang="fr">Votre visage est la télécommande</span><span lang="en">Your face is the clicker</span></h1>
+    <p><span lang="fr">En visio ou sur scène, on oublie la télécommande et on garde les mains pour parler. Les clignements normaux sont ignorés : seul un clin d'œil d'une seconde change de slide.</span><span lang="en">On a video call or on stage, forget the clicker and keep your hands to talk. Normal blinks are ignored: only a one-second wink changes slides.</span></p>
+    <div class="gestures">
+      <span>😉 <span lang="fr">Œil droit 1 s : slide suivante</span><span lang="en">Right eye 1 s: next slide</span></span>
+      <span>😉 <span lang="fr">Œil gauche 1 s : slide précédente</span><span lang="en">Left eye 1 s: previous slide</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="deck" id="deck">
+      <section class="slide s1">
+        <h2><span lang="fr">Notre trimestre en 4 slides</span><span lang="en">Our quarter in 4 slides</span></h2>
+        <p><span lang="fr">Présenté sans télécommande, sans clavier, sans souris.</span><span lang="en">Presented with no clicker, no keyboard, no mouse.</span></p>
+      </section>
+      <section class="slide">
+        <div class="big">+42 %</div>
+        <h2><span lang="fr">de chiffre d'affaires</span><span lang="en">revenue growth</span></h2>
+        <p><span lang="fr">(Chiffres fictifs, pour la démo.)</span><span lang="en">(Made-up numbers, for the demo.)</span></p>
+      </section>
+      <section class="slide">
+        <h2><span lang="fr">Ce qui a marché</span><span lang="en">What worked</span></h2>
+        <ul>
+          <li><span lang="fr">Une démo en direct à chaque rendez-vous</span><span lang="en">A live demo at every meeting</span></li>
+          <li><span lang="fr">Un onboarding en 2 minutes</span><span lang="en">A 2-minute onboarding</span></li>
+          <li><span lang="fr">Des présentations… pilotées par clin d'œil 😉</span><span lang="en">Presentations… driven by winks 😉</span></li>
+        </ul>
+      </section>
+      <section class="slide s4">
+        <div class="big">🙌</div>
+        <h2><span lang="fr">Merci ! Des questions ?</span><span lang="en">Thank you! Any questions?</span></h2>
+      </section>
+      <div class="bar" id="bar"></div>
+      <div class="num" id="num"></div>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="fs" data-gaze-ignore>⛶ <span lang="fr">Plein écran</span><span lang="en">Full screen</span></button>
+      <span class="hint" style="align-self:center"><span lang="fr">Astuce : en visio, partagez cet onglet ; la caméra reste la vôtre.</span><span lang="en">Tip: on a video call, share this tab; the camera stays yours.</span></span>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Outils de présentation (type Pitch, Gamma, Canva), formateurs, conférenciers, enseignants.</span><span lang="en">Presentation tools (like Pitch, Gamma, Canva), trainers, speakers, teachers.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Intégration dans un éditeur de slides, ou extension premium qui pilote Google Slides et PowerPoint en ligne.</span><span lang="en">Built into a slides editor, or a premium extension that drives Google Slides and PowerPoint online.</span></p></div>
+    <div class="card"><h3><span lang="fr">Bonus</span><span lang="en">Bonus</span></h3><p><span lang="fr">Les mêmes gestes servent aux prompteurs, aux livres de recettes et aux lecteurs de partitions.</span><span lang="en">The same gestures work for teleprompters, cookbooks and score readers.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, keyboard: false });
+await ga.start();
+
+// Works with any slide library: here, Reveal.js.
+ga.on("wink", ({ eye }) => (eye === "right" ? Reveal.next() : Reveal.prev()));
+addEventListener("contextmenu", (e) => e.preventDefault());
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  function render() {
+    slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('past', k < i); });
+    document.getElementById('bar').style.width = ((i + 1) / slides.length) * 100 + '%';
+    document.getElementById('num').textContent = `${i + 1} / ${slides.length}`;
+  }
+  const go = (d) => { i = Math.min(Math.max(i + d, 0), slides.length - 1); render(); };
+  render();
+  ga?.on('wink', ({ eye }) => go(eye === 'right' ? 1 : -1));
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  document.getElementById('fs').onclick = () => document.getElementById('deck').requestFullscreen?.();
+</script>
+</body>
+</html>

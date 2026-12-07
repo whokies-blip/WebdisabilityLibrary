@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shoulder-surfing shield · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .bank { position: relative; border-radius: 18px; overflow: hidden; }
+    .bank .inner { transition: filter .25s; padding: 24px; background: #f5f7fb; color: #172033; }
+    .bank.blur .inner { filter: blur(14px); }
+    .bank.hide .inner { filter: blur(30px) brightness(.4); }
+    .bank h2 { font-size: 22px; margin: 0 0 4px; }
+    .bank .bal { font-size: 40px; font-weight: 800; color: #0d3b8c; }
+    .bank table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 16px; }
+    .bank td { padding: 10px 6px; border-bottom: 1px solid #dde3ef; }
+    .bank td:last-child { text-align: right; font-weight: 700; }
+    .neg { color: #c0392b; } .pos { color: #1e8449; }
+    .cover { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 2px 10px #000; padding: 20px; }
+    .cover .em { font-size: 70px; }
+    .bank.blur .cover, .bank.hide .cover { display: flex; }
+    .faces { display: flex; gap: 14px; align-items: center; margin: 0 0 14px; flex-wrap: wrap; }
+    .faces .n { font-size: 34px; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Anti-regard indiscret', en: 'Shoulder-surfing shield' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, maxFaces: 2 },
+    mouseKeys: { fr: '<kbd>2</kbd> = deux visages, <kbd>0</kbd> = personne', en: '<kbd>2</kbd> = two faces, <kbd>0</kbd> = nobody' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🛡 <span lang="fr">Quelqu'un lit par-dessus votre épaule ? L'écran se floute.</span><span lang="en">Someone reading over your shoulder? The screen blurs.</span></h1>
+    <p><span lang="fr">Dans le train, en open space ou au guichet, les données sensibles sont exposées. La page compte les visages devant la caméra : un deuxième visage floute l'écran, aucun visage pendant 2 secondes le masque.</span><span lang="en">On the train, in an open space or at a counter, sensitive data is exposed. The page counts the faces in front of the camera: a second face blurs the screen, no face for 2 seconds hides it.</span></p>
+    <div class="gestures">
+      <span>👥 <span lang="fr">Faites venir quelqu'un derrière vous</span><span lang="en">Have someone come behind you</span></span>
+      <span>🚶 <span lang="fr">Ou quittez votre place</span><span lang="en">Or leave your seat</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="faces card"><span class="n" id="icons">🙂</span><span id="count"></span></div>
+    <div class="bank" id="bank">
+      <div class="inner">
+        <h2><span lang="fr">Compte courant · Banque Démo</span><span lang="en">Current account · Demo Bank</span></h2>
+        <span class="muted" style="color:#56607a">FR76 3000 •••• •••• 4821 · <span lang="fr">données fictives</span><span lang="en">fake data</span></span>
+        <div class="bal">12 480,55 €</div>
+        <table>
+          <tr><td>02/12</td><td><span lang="fr">Salaire</span><span lang="en">Salary</span> · ACME SAS</td><td class="pos">+ 3 250,00 €</td></tr>
+          <tr><td>01/12</td><td><span lang="fr">Loyer</span><span lang="en">Rent</span></td><td class="neg">− 1 120,00 €</td></tr>
+          <tr><td>30/11</td><td><span lang="fr">Pharmacie</span><span lang="en">Pharmacy</span></td><td class="neg">− 42,30 €</td></tr>
+          <tr><td>29/11</td><td><span lang="fr">Virement à Julie M.</span><span lang="en">Transfer to Julie M.</span></td><td class="neg">− 300,00 €</td></tr>
+        </table>
+      </div>
+      <div class="cover" id="cover"></div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Banques en ligne, assurances, santé (dossiers patients), RH, administrations, éditeurs de logiciels métier.</span><span lang="en">Online banks, insurers, healthcare (patient records), HR, public services, business software vendors.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Licence entreprise par poste, ou module « conformité » intégré à un logiciel existant.</span><span lang="en">Enterprise licence per seat, or a “compliance” module inside existing software.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Remplace un filtre de confidentialité physique (30 à 60 € par écran) et verrouille aussi l'écran quand on s'absente.</span><span lang="en">Replaces a physical privacy filter (€30–60 per screen) and also locks the screen when you walk away.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ maxFaces: 2, showCursor: false, winkClicks: false, toolbar: false });
+await ga.start();
+
+let lastSeen = performance.now();
+ga.on("face", ({ t, faceCount }) => {
+  if (faceCount > 0) lastSeen = t;
+  document.body.classList.toggle("blur", faceCount >= 2);       // someone behind you
+  document.body.classList.toggle("hide", t - lastSeen > 2000);  // you left
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const bank = document.getElementById('bank');
+  const cover = document.getElementById('cover');
+  let lastSeen = performance.now();
+  let shown = '';
+  ga?.on('face', ({ t: now, faceCount }) => {
+    if (faceCount > 0) lastSeen = now;
+    const state = faceCount >= 2 ? 'blur' : now - lastSeen > 2000 ? 'hide' : '';
+    document.getElementById('icons').textContent = faceCount >= 2 ? '🙂👀' : faceCount === 1 ? '🙂' : '∅';
+    document.getElementById('count').textContent = faceCount >= 2 ? t('2 visages : écran protégé', '2 faces: screen protected')
+      : faceCount === 1 ? t('1 visage : vous seul', '1 face: just you') : t('Aucun visage', 'No face');
+    if (state === shown) return;
+    shown = state;
+    bank.className = 'bank' + (state ? ' ' + state : '');
+    cover.innerHTML = state === 'blur'
+      ? `<span class="em">👀</span>${t('Quelqu\'un regarde votre écran', 'Someone is looking at your screen')}`
+      : state === 'hide' ? `<span class="em">🔒</span>${t('Écran masqué : revenez devant la caméra', 'Screen hidden: come back in front of the camera')}` : '';
+  });
+</script>
+</body>
+</html>

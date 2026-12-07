@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wink check · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .check { max-width: 560px; margin: 0 auto; text-align: center; }
+    .seq { display: flex; justify-content: center; gap: 14px; margin: 22px 0; }
+    .seq span { width: 110px; height: 110px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; background: #1d2440; border: 2px solid var(--line); }
+    .seq span b { font-size: 44px; line-height: 1.1; }
+    .seq span.cur { border-color: var(--accent); animation: flash 1s infinite; }
+    .seq span.done { background: rgba(46,204,113,.18); border-color: var(--green); }
+    .seq span.fail { background: rgba(255,91,91,.18); border-color: var(--red); }
+    .result { font-size: 24px; font-weight: 800; min-height: 40px; }
+    .warnbox { margin-top: 20px; font-size: 15px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; text-align: left; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Vérification par clin d\'œil', en: 'Wink check' },
+    options: { toolbar: false, showCursor: false, keyboard: false },
+    mouseKeys: { fr: 'maintenez 1 s', en: 'hold for 1 s' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>✅ <span lang="fr">« Prouvez que vous êtes là » : faites un clin d'œil</span><span lang="en">“Prove you're there”: wink</span></h1>
+    <p><span lang="fr">Une séquence de clins d'œil tirée au hasard, à reproduire devant la caméra. Plus amusant qu'une grille de feux tricolores, et utile pour vérifier qu'une personne est bien devant l'écran pendant un examen, un vote ou une signature.</span><span lang="en">A random sequence of winks to repeat in front of the camera. More fun than a grid of traffic lights, and useful to check that someone is really in front of the screen during an exam, a vote or a signature.</span></p>
+  </div>
+
+  <div class="stage card check">
+    <h2><span lang="fr">Reproduisez cette séquence</span><span lang="en">Repeat this sequence</span></h2>
+    <p class="muted"><span lang="fr">Fermez l'œil indiqué pendant 1 seconde.</span><span lang="en">Close the eye shown for 1 second.</span></p>
+    <div class="seq" id="seq"></div>
+    <div class="result" id="result"></div>
+    <button class="btn" id="again" data-gaze-ignore>↻ <span lang="fr">Nouvelle séquence</span><span lang="en">New sequence</span></button>
+    <p class="warnbox"><span lang="fr">⚠️ C'est une démo : ce n'est pas un anti-robot certifié. Un vrai produit l'ajouterait à un captcha classique et à une détection de vidéo truquée.</span><span lang="en">⚠️ This is a demo: it is not a certified anti-bot check. A real product would add it on top of a standard captcha and deepfake detection.</span></p>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Plateformes d'examens en ligne, e-learning certifiant, votes et sondages, signature électronique.</span><span lang="en">Online exam platforms, certified e-learning, votes and polls, e-signature.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">API facturée à la vérification, ou brique « présence » vendue aux éditeurs de LMS.</span><span lang="en">An API billed per check, or a “presence” component sold to LMS vendors.</span></p></div>
+    <div class="card"><h3><span lang="fr">Atout</span><span lang="en">Strength</span></h3><p><span lang="fr">Aucune image envoyée au serveur : la vérification de présence respecte la vie privée.</span><span lang="en">No image sent to the server: the presence check respects privacy.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ showCursor: false, toolbar: false });
+await ga.start();
+
+const challenge = Array.from({ length: 3 }, () => (Math.random() < 0.5 ? "left" : "right"));
+let step = 0;
+ga.on("wink", ({ eye }) => {
+  if (eye !== challenge[step]) return fail();
+  if (++step === challenge.length) success();
+});
+addEventListener("contextmenu", (e) => e.preventDefault());
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const seqEl = document.getElementById('seq');
+  const res = document.getElementById('result');
+  let challenge = [], step = 0, done = false;
+  function fresh() {
+    challenge = Array.from({ length: 3 }, () => (Math.random() < 0.5 ? 'left' : 'right'));
+    if (challenge.every((e) => e === challenge[0])) challenge[1] = challenge[0] === 'left' ? 'right' : 'left';
+    step = 0; done = false; res.textContent = ''; res.className = 'result';
+    render();
+  }
+  function render(failAt = -1) {
+    seqEl.innerHTML = challenge.map((e, i) => `<span class="${i < step ? 'done' : i === failAt ? 'fail' : i === step && !done ? 'cur' : ''}"><b>${i < step ? '✓' : '😉'}</b>${e === 'left' ? t('Œil gauche', 'Left eye') : t('Œil droit', 'Right eye')}</span>`).join('');
+  }
+  ga?.on('wink', ({ eye }) => {
+    if (done) return;
+    if (eye !== challenge[step]) {
+      done = true; render(step);
+      res.textContent = t('❌ Mauvais œil. Réessayez.', '❌ Wrong eye. Try again.'); res.className = 'result bad';
+      setTimeout(fresh, 1800);
+      return;
+    }
+    step++;
+    if (step === challenge.length) { done = true; res.textContent = t('✅ Vérifié : vous êtes bien là !', '✅ Verified: you are really there!'); res.className = 'result ok'; }
+    render();
+  });
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  document.getElementById('again').onclick = fresh;
+  fresh();
+</script>
+<style>.result.ok { color: var(--green); } .result.bad { color: var(--red); }</style>
+</body>
+</html>

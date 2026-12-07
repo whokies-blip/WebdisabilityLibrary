@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eye health and posture · HeadTrackDisability</title>
+  <link rel="icon" href="../extension/static/icons/icon32.png">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .kpi { position: relative; }
+    .kpi .lbl { color: var(--muted); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .kpi .val { font-size: 44px; font-weight: 800; margin: 6px 0 2px; }
+    .kpi .st { font-weight: 700; }
+    .ok { color: var(--green); } .warn { color: var(--accent); } .bad { color: var(--red); }
+    .meter { height: 10px; background: #222a45; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+    .meter i { display: block; height: 100%; width: 0; background: var(--green); transition: width .3s, background .3s; }
+    .alert { margin-top: 18px; padding: 16px 20px; border-radius: 14px; font-size: 19px; font-weight: 700; display: none; }
+    .alert.on { display: block; animation: flash .6s; }
+    .alert.warn { background: rgba(255,212,0,.12); border: 1px solid var(--accent); color: var(--accent); }
+    .alert.bad { background: rgba(255,91,91,.12); border: 1px solid var(--red); color: var(--red); }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Santé des yeux et posture', en: 'Eye health and posture' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false },
+    mouseKeys: { fr: '<kbd>+</kbd> = trop près, <kbd>-</kbd> = loin, souris vers le bas = avachi', en: '<kbd>+</kbd> = too close, <kbd>-</kbd> = far, mouse down = slouching' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>👀 <span lang="fr">Un coach santé discret, pendant qu'on travaille</span><span lang="en">A quiet health coach, while you work</span></h1>
+    <p><span lang="fr">Devant un écran, on cligne 3 fois moins (yeux secs), on s'approche, on s'avachit. Ce tableau de bord le mesure en direct, sans rien envoyer : tout est calculé sur votre ordinateur.</span><span lang="en">In front of a screen we blink 3 times less (dry eyes), lean in and slouch. This dashboard measures it live, sending nothing: everything is computed on your computer.</span></p>
+    <div class="gestures">
+      <span>🧍 <span lang="fr">Asseyez-vous normalement 3 s : c'est votre position de référence</span><span lang="en">Sit normally for 3 s: that's your reference position</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="kpis">
+      <div class="card kpi"><div class="lbl"><span lang="fr">Clignements / min</span><span lang="en">Blinks / min</span></div><div class="val" id="bpm">–</div><div class="st" id="bpm-st"></div><div class="meter"><i id="bpm-m"></i></div></div>
+      <div class="card kpi"><div class="lbl"><span lang="fr">Distance à l'écran</span><span lang="en">Distance to screen</span></div><div class="val" id="dist">–</div><div class="st" id="dist-st"></div><div class="meter"><i id="dist-m"></i></div></div>
+      <div class="card kpi"><div class="lbl"><span lang="fr">Posture</span><span lang="en">Posture</span></div><div class="val" id="post">–</div><div class="st" id="post-st"></div><div class="meter"><i id="post-m"></i></div></div>
+      <div class="card kpi"><div class="lbl"><span lang="fr">Prochaine pause des yeux</span><span lang="en">Next eye break</span></div><div class="val" id="brk">20:00</div><div class="st muted"><span lang="fr">Règle 20-20-20 : toutes les 20 min, regarder à 6 m pendant 20 s</span><span lang="en">20-20-20 rule: every 20 min, look 20 ft away for 20 s</span></div></div>
+    </div>
+    <div class="alert" id="alert"></div>
+    <div class="row">
+      <button class="btn" id="recal">🎯 <span lang="fr">Nouvelle position de référence</span><span lang="en">New reference position</span></button>
+      <button class="btn" id="skip">⏩ <span lang="fr">Simuler 20 minutes</span><span lang="en">Simulate 20 minutes</span></button>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Entreprises (qualité de vie au travail), médecine du travail, mutuelles et assureurs, écoles.</span><span lang="en">Employers (workplace wellbeing), occupational health, health insurers, schools.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Licence B2B par poste (quelques euros par mois), avec un tableau de bord anonyme et agrégé pour l'entreprise.</span><span lang="en">B2B licence per seat (a few euros a month), with an anonymous, aggregated dashboard for the company.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Les troubles musculosquelettiques coûtent cher en arrêts maladie. Et ici aucune image ne quitte le poste : facile à faire accepter.</span><span lang="en">Musculoskeletal disorders are costly in sick leave. And here no image leaves the computer: easy to get approved.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ga.start();
+
+let blinks = 0, closed = false;
+ga.on("face", ({ face, head, blink }) => {
+  if (!face) return;
+  // A blink = both eyes close then open again.
+  const both = Math.min(blink.left, blink.right);
+  if (!closed && both > 0.5) { closed = true; blinks++; }
+  if (closed && both < 0.3) closed = false;
+
+  // Face bigger in the image = closer to the screen.
+  if (head.faceScale > baseline.faceScale * 1.25) warn("Too close!");
+  // Face lower in the image = slouching.
+  if (head.faceY > baseline.faceY + 0.08) warn("Sit up straight");
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const $ = (id) => document.getElementById(id);
+  let base = null, calib = [], calibUntil = 0;
+  let closed = false;
+  const blinkTimes = [];
+  let breakAt = performance.now() + 20 * 60e3;
+  let lastSeen = performance.now();
+  const sm = { scale: 0, y: 0 };
+  const recal = () => { base = null; calib = []; calibUntil = performance.now() + 3000; };
+  recal();
+  $('recal').onclick = recal;
+  $('skip').onclick = () => { breakAt = performance.now() + 1000; };
+
+  function set(id, text, level, pct) {
+    $(id).textContent = text;
+    $(id + '-st').className = 'st ' + level;
+    const m = $(id + '-m');
+    if (m) { m.style.width = Math.max(4, Math.min(100, pct)) + '%'; m.style.background = level === 'ok' ? 'var(--green)' : level === 'warn' ? 'var(--accent)' : 'var(--red)'; }
+  }
+  function alertMsg(msg, level) {
+    const a = $('alert');
+    if (!msg) { a.className = 'alert'; return; }
+    if (a.textContent !== msg) a.textContent = msg;
+    a.className = 'alert on ' + level;
+  }
+
+  ga?.on('face', ({ t: now, face, head, blink }) => {
+    if (!face || !head) {
+      if (now - lastSeen > 1500) { $('dist').textContent = '–'; $('dist-st').textContent = t('Personne devant l\'écran', 'Nobody in front of the screen'); }
+      return;
+    }
+    lastSeen = now;
+    // Blinks
+    const both = Math.min(blink.left, blink.right);
+    if (!closed && both > 0.5) { closed = true; blinkTimes.push(now); }
+    if (closed && both < 0.3) closed = false;
+    while (blinkTimes.length && blinkTimes[0] < now - 60e3) blinkTimes.shift();
+    // Smoothed head position
+    const a = 0.1;
+    sm.scale = sm.scale ? sm.scale + (head.faceScale - sm.scale) * a : head.faceScale;
+    sm.y = sm.y ? sm.y + (head.faceY - sm.y) * a : head.faceY;
+    if (!base) {
+      calib.push({ s: head.faceScale, y: head.faceY });
+      if (now < calibUntil) { $('dist').textContent = '…'; $('post').textContent = '…'; $('dist-st').textContent = t('Mesure de votre position…', 'Measuring your position…'); $('post-st').textContent = ''; return; }
+      base = { s: calib.reduce((x, c) => x + c.s, 0) / calib.length, y: calib.reduce((x, c) => x + c.y, 0) / calib.length };
+      sm.scale = base.s; sm.y = base.y;
+    }
+  });
+
+  setInterval(() => {
+    const now = performance.now();
+    // Blinks per minute: extrapolated during the first minute.
+    const span = Math.min(60e3, now - (window.__start ||= now));
+    if (span > 8000) {
+      const bpm = Math.round(blinkTimes.length * 60e3 / span);
+      set('bpm', String(bpm), bpm >= 12 ? 'ok' : bpm >= 7 ? 'warn' : 'bad', bpm / 20 * 100);
+      $('bpm-st').textContent = bpm >= 12 ? t('Parfait', 'Great') : bpm >= 7 ? t('Un peu faible', 'A little low') : t('Pensez à cligner !', 'Remember to blink!');
+    } else { $('bpm-st').textContent = t('Mesure en cours…', 'Measuring…'); }
+    let msg = '', lvl = 'warn';
+    if (base) {
+      const r = sm.scale / base.s;
+      const dl = r > 1.3 ? 'bad' : r > 1.12 ? 'warn' : 'ok';
+      set('dist', r > 1.12 ? t('Trop près', 'Too close') : r < 0.85 ? t('Loin', 'Far') : t('Bien', 'Good'), dl, 100 - (r - 0.7) * 100);
+      $('dist-st').textContent = `${Math.round(r * 100)} % ${t('de la référence', 'of reference')}`;
+      const dy = sm.y - base.y;
+      const pl = dy > 0.12 ? 'bad' : dy > 0.06 ? 'warn' : 'ok';
+      set('post', pl === 'ok' ? t('Droit', 'Upright') : t('Avachi', 'Slouching'), pl, 100 - Math.max(0, dy) * 600);
+      $('post-st').textContent = pl === 'ok' ? t('Bonne posture', 'Good posture') : t('Redressez-vous', 'Sit up straight');
+      if (dl === 'bad') { msg = t('📏 Vous êtes trop près de l\'écran : reculez un peu.', '📏 You are too close to the screen: lean back a little.'); lvl = 'bad'; }
+      else if (pl !== 'ok') { msg = t('🧍 Votre tête descend : redressez-vous.', '🧍 Your head is dropping: sit up straight.'); lvl = pl; }
+    }
+    const left = breakAt - now;
+    if (left <= 0) {
+      msg = t('🌳 Pause : regardez au loin pendant 20 secondes.', '🌳 Break: look far away for 20 seconds.'); lvl = 'warn';
+      $('brk').textContent = '00:00';
+      if (left < -20e3) breakAt = now + 20 * 60e3;
+    } else {
+      const s = Math.ceil(left / 1000);
+      $('brk').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    alertMsg(msg, lvl);
+  }, 250);
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import { Emitter } from './core/emitter.js';
 import { PointFilter, smoothingToParams } from './core/filters.js';
 import { GazeModel } from './core/model.js';
 import { TargetFinder, isEditable } from './core/targets.js';
-import { headCenterFrom, headToScreen, RAW_INDEX } from './core/features.js';
+import { headCenterFrom, headToScreen, RAW_INDEX, RAW_KEYS } from './core/features.js';
 import { WinkDetector } from './core/wink.js';
 import { WebcamTracker } from './trackers/webcam.js';
 import { MouseTracker } from './trackers/mouse.js';
@@ -97,6 +97,8 @@ export const DEFAULTS = {
   strings: {},
   /** Where to load MediaPipe from (self-host these for offline / strict CSP sites). */
   mediapipe: {},
+  /** How many faces the camera looks for (more than 1 only to know if someone else is watching). */
+  maxFaces: 1,
   /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
   mouseJitter: 0,
 };
@@ -300,7 +302,7 @@ export class GazeAccess extends Emitter {
     const t = this.options.tracker;
     if (t && typeof t === 'object') return t;
     if (t === 'mouse') return new MouseTracker({ jitter: this.options.mouseJitter });
-    return new WebcamTracker(this.options.mediapipe);
+    return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
   }
 
   _teardownTracker() {
@@ -504,6 +506,11 @@ export class GazeAccess extends Emitter {
 
   _onFrame(f) {
     const t = f.t;
+    // Raw face data for custom gestures and apps: head rotation, position, eye openness…
+    if (this._handlers.get('face')?.size) {
+      const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
+      this.emit('face', { t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null });
+    }
     const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1000, 0.1) : 0;
     this._lastFrameT = t;
     const calibrating = this.state === 'calibrating';
@@ -858,7 +865,9 @@ export class GazeAccess extends Emitter {
     if (typeof el.focus === 'function') el.focus({ preventScroll: true });
     el.dispatchEvent(new P('pointerup', init));
     el.dispatchEvent(new MouseEvent('mouseup', init));
-    el.click();
+    // SVG and MathML elements have no click() method.
+    if (typeof el.click === 'function') el.click();
+    else el.dispatchEvent(new MouseEvent('click', init));
   }
 
   _scroll(dy) {

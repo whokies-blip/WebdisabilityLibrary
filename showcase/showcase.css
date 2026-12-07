@@ -1,0 +1,71 @@
+:root {
+  --bg: #0b0e17; --bg2: #121729; --card: #161c31; --line: #27304d; --ink: #eef1fa; --muted: #9aa4c2;
+  --accent: #ffd400; --blue: #3d6bff; --green: #2ecc71; --red: #ff5b5b; --radius: 18px;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html[data-lang="fr"] [lang="en"], html[data-lang="en"] [lang="fr"] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.55; font-size: 18px; }
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; }
+code, pre { font-family: ui-monospace, 'Cascadia Code', Menlo, monospace; }
+pre { background: #060810; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow: auto; font-size: 14.5px; color: #c8f7a8; margin: 0; }
+
+/* Top bar shared by every page */
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 20px; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 800; color: var(--ink); text-decoration: none; display: flex; gap: 8px; align-items: center; font-size: 18px; }
+.topbar .brand img { width: 30px; height: 30px; }
+.topbar .title { font-weight: 700; color: var(--muted); }
+.topbar .sp { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; background: #222a45; color: var(--muted); }
+.pill.on { background: rgba(46,204,113,.15); color: var(--green); }
+.pill.err { background: rgba(255,91,91,.15); color: var(--red); }
+.tbtn { background: #222a45; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.tbtn:hover { border-color: var(--accent); }
+.tbtn.active { background: var(--accent); color: #111; border-color: var(--accent); }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 12px 24px;
+  border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700;
+  font-size: 18px; text-decoration: none; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #111; }
+.btn.big { min-height: 96px; font-size: 24px; border-radius: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 15px; }
+kbd { background: #222a45; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
+
+/* Demo pages */
+.demo-head { padding: 26px 0 8px; }
+.demo-head h1 { font-size: 34px; }
+.demo-head p { color: var(--muted); max-width: 820px; margin: 0; }
+.gestures { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+.gestures > span { background: #1d2440; border: 1px solid var(--line); padding: 6px 12px; border-radius: 10px; font-size: 15px; }
+.stage { margin: 22px 0; }
+details.code { margin: 26px 0 40px; }
+details.code summary { cursor: pointer; font-weight: 700; color: var(--accent); min-height: 40px; }
+details.code pre { margin-top: 10px; }
+.biz { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 10px 0 30px; }
+.biz .card h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 6px; }
+.biz .card p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.flash { animation: flash .5s; }
+@keyframes flash { from { box-shadow: 0 0 0 6px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .topbar { position: relative; padding: 8px 12px; gap: 6px; }
+  .topbar .title { display: none; }
+  .topbar .brand { font-size: 15px; flex-basis: 100%; }
+  .topbar .brand img { width: 24px; height: 24px; }
+  .topbar .sp { display: none; }
+  .pill, .tbtn { font-size: 13px; padding: 5px 9px; }
+  .demo-head h1 { font-size: 26px; }
+  .wrap { padding: 0 14px; }
+}
