@@ -407,7 +407,9 @@ export class GazeAccess extends Emitter {
       host: this.host,
       snapRadius: this.options.snapRadius,
       uiTargets: () => this._uiTargets(),
-      uiExclusive: () => !!(this.calibration?.isOpen || this.picker.isOpen),
+      // While the keyboard is open only its keys respond: the page scrolls under the pointer
+      // when it opens, and nothing on the page must be clicked by accident while typing.
+      uiExclusive: () => !!(this.calibration?.isOpen || this.picker.isOpen || this.keyboard.isOpen),
     });
     this._render();
   }
@@ -761,8 +763,10 @@ export class GazeAccess extends Emitter {
       return;
     }
     if (isEditable(el)) {
-      if (this.options.keyboard) this.keyboard.show(el);
-      else el.focus();
+      if (this.options.keyboard) {
+        this.keyboard.show(el);
+        this._resetDwell();
+      } else el.focus();
       return;
     }
     if (this.keyboard.isOpen && !this.keyboard.el.contains(el)) this.keyboard.hide();
