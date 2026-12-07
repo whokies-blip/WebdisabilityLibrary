@@ -19,14 +19,15 @@
   bar.className = 'topbar';
   const home = location.pathname.endsWith('/showcase/') || location.pathname.endsWith('/showcase/index.html');
   bar.innerHTML = `
-    <a class="brand" href="index.html"><img src="../extension/static/icons/icon48.png" alt=""> HeadTrackDisability</a>
+    <a class="brand" href="index.html"><img src="logo.svg" alt=""><span>HeadTrack<b>.js</b></span></a>
+    ${page.options === false ? `<nav class="nav"><a href="#demos">${t('Démos', 'Demos')}</a><a href="#how">${t('Fonctionnement', 'How it works')}</a><a href="#dev">${t('Documentation', 'Docs')}</a><a href="#licences">${t('Licences', 'Licensing')}</a></nav>` : ''}
     ${page.title ? `<span class="title">/ ${t(page.title.fr, page.title.en)}</span>` : ''}
     <span class="sp"></span>
     ${page.options === false ? '' : '<span class="pill" id="sc-state">…</span>'}
     ${page.options === false ? '' : `<button class="tbtn" id="sc-mouse" data-gaze-ignore title="${t('Simuler la tête avec la souris', 'Simulate the head with the mouse')}">🖱 ${t('Sans caméra', 'No camera')}</button>`}
     ${page.options === false ? '' : `<button class="tbtn" id="sc-run" data-gaze-ignore></button>`}
     <button class="tbtn" id="sc-lang">${lang === 'fr' ? 'EN' : 'FR'}</button>
-    ${home ? '' : `<a class="tbtn" href="index.html">← ${t('Toutes les démos', 'All demos')}</a>`}`;
+    ${home ? `<a class="tbtn gh" href="https://github.com/whokies-blip/WebdisabilityLibrary" target="_blank" rel="noopener">GitHub</a><a class="tbtn tbtn-cta" href="#start">${t('Commencer', 'Get started')}</a>` : `<a class="tbtn" href="index.html">← ${t('Toutes les démos', 'All demos')}</a>`}`;
   document.body.prepend(bar);
   bar.querySelector('#sc-lang').onclick = () => { store.lang = lang === 'fr' ? 'en' : 'fr'; save(); location.reload(); };
 
@@ -90,7 +91,7 @@
   // In mouse simulation, show the keys once.
   if (store.mouse && page.mouseHint !== false && !matchMedia('(pointer: coarse)').matches) {
     const tip = document.createElement('div');
-    tip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:30;background:#161c31;border:1px solid #27304d;border-radius:12px;padding:10px 14px;font-size:14px;max-width:340px;color:#eef1fa';
+    tip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:30;background:#111115;border:1px solid #26262d;border-radius:12px;padding:10px 14px;font-size:14px;max-width:340px;color:#eef1fa';
     tip.innerHTML = t(
       '🖱 La souris simule la tête. Maintenez <kbd>W</kbd> = œil gauche fermé, <kbd>R</kbd> = œil droit, <kbd>B</kbd> = clignement' + (page.mouseKeys ? ', ' + page.mouseKeys.fr : '') + '.',
       '🖱 The mouse simulates the head. Hold <kbd>W</kbd> = left eye closed, <kbd>R</kbd> = right eye, <kbd>B</kbd> = blink' + (page.mouseKeys ? ', ' + page.mouseKeys.en : '') + '.',

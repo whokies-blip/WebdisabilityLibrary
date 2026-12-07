@@ -3,15 +3,42 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": ".",
-  "redirects": [{ "source": "/", "destination": "/demo/", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "headtrackjs.vercel.app"
+        }
+      ],
+      "destination": "/showcase/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "destination": "/demo/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [{ "key": "Permissions-Policy", "value": "camera=(self)" }]
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self)"
+        }
+      ]
     },
     {
       "source": "/dist/(.*)",
-      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
     }
   ]
 }
