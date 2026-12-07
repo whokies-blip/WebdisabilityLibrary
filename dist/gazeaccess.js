@@ -709,6 +709,69 @@ var GazeAccess = (() => {
     return !el.readOnly && ["text", "search", "email", "url", "tel", "password", "number"].includes(t);
   }
 
+  // src/core/wink.js
+  var WinkDetector = class {
+    constructor(opts = {}) {
+      this.opts = { startClosed: 0.55, startOpen: 0.65, holdClosed: 0.72, holdGap: 0.18, graceMs: 280, ...opts };
+      this.base = null;
+      this.eye = null;
+      this.since = 0;
+      this.lostAt = null;
+      this.fired = false;
+    }
+    reset() {
+      this.eye = null;
+      this.lostAt = null;
+      this.fired = false;
+    }
+    /**
+     * @param {number} L left-eye openness  @param {number} R right-eye openness
+     * @param {number} t time (ms)  @param {number} holdMs how long the wink must last
+     * @returns {{eye: 'left'|'right'|null, progress: number, started: boolean, fire: boolean, aborted: boolean}}
+     */
+    update(L, R, t, holdMs) {
+      const o = this.opts;
+      const b = this.base || (this.base = { l: L, r: R });
+      const relL = L / (b.l || 1e-6);
+      const relR = R / (b.r || 1e-6);
+      const out = { eye: null, progress: 0, started: false, fire: false, aborted: false };
+      if (this.eye) {
+        const [w, other] = this.eye === "left" ? [relL, relR] : [relR, relL];
+        if (w < o.holdClosed && other - w > o.holdGap) {
+          this.lostAt = null;
+        } else {
+          this.lostAt ?? (this.lostAt = t);
+          if (t - this.lostAt > o.graceMs) {
+            out.aborted = !this.fired;
+            this.reset();
+          }
+        }
+      }
+      if (!this.eye) {
+        const eye = relL < o.startClosed && relR > o.startOpen ? "left" : relR < o.startClosed && relL > o.startOpen ? "right" : null;
+        if (!eye) {
+          if (relL > 0.6 && relR > 0.6) {
+            b.l += (L - b.l) * (L > b.l ? 0.1 : 0.01);
+            b.r += (R - b.r) * (R > b.r ? 0.1 : 0.01);
+          }
+          return out;
+        }
+        this.eye = eye;
+        this.since = t;
+        this.lostAt = null;
+        this.fired = false;
+        out.started = true;
+      }
+      out.eye = this.eye;
+      out.progress = this.fired ? 1 : Math.min((t - this.since) / holdMs, 1);
+      if (out.progress >= 1 && !this.fired && this.lostAt === null) {
+        this.fired = true;
+        out.fire = true;
+      }
+      return out;
+    }
+  };
+
   // src/trackers/webcam.js
   var MP_VERSION = "0.10.21";
   var DEFAULT_ASSETS = {
@@ -2451,6 +2514,9 @@ var GazeAccess = (() => {
       p.x = Math.min(Math.max(p.x, 0), innerWidth - 1);
       p.y = Math.min(Math.max(p.y, 0), innerHeight - 1);
       this.gaze = p;
+      const hist = this._gazeHist || (this._gazeHist = []);
+      hist.push({ t, x: p.x, y: p.y });
+      while (hist.length > 2 && t - hist[0].t > 600) hist.shift();
       this.emit("gaze", { x: p.x, y: p.y, raw: rawPoint, t });
       if (this.options.showCursor) {
         this.cursorEl.classList.add("on");
@@ -2483,38 +2549,42 @@ var GazeAccess = (() => {
         L = 1 - f.blink.left;
         R = 1 - f.blink.right;
       }
-      const b = this._eyeBase || (this._eyeBase = { l: L, r: R });
-      const relL = L / (b.l || 1e-6);
-      const relR = R / (b.r || 1e-6);
-      let eye = relL < 0.55 && relR > 0.7 ? "left" : relR < 0.55 && relL > 0.7 ? "right" : null;
+      const w = (this._wink || (this._wink = new WinkDetector())).update(L, R, t, o.winkMs);
+      let eye = w.eye;
       if (eye && o.winkSwapEyes) eye = eye === "left" ? "right" : "left";
-      if (eye !== this._winkEye) {
-        if (this._winkEye && !this._winkFired) this._resetDwell();
-        this._winkEye = eye;
-        this._winkSince = eye ? t : null;
-        this._winkFired = false;
-        this.ringEl.classList.remove("on", "wink", "wink-right");
-      }
+      if (w.aborted) this._resetDwell();
+      if (w.started) this._winkStarted(t);
       if (!eye) {
-        if (relL > 0.6 && relR > 0.6) {
-          b.l += (L - b.l) * (L > b.l ? 0.1 : 0.01);
-          b.r += (R - b.r) * (R > b.r ? 0.1 : 0.01);
-        }
+        if (this._winkRing) this.ringEl.classList.remove("on", "wink", "wink-right");
+        this._winkRing = false;
         return false;
       }
-      const progress = Math.min((t - this._winkSince) / o.winkMs, 1);
-      if (this.gaze && !this._winkFired) {
+      const progress = w.progress;
+      if (this.gaze && progress < 1) {
         this.ringEl.classList.add("on", eye === "left" ? "wink" : "wink-right");
+        this._winkRing = true;
         this.ringEl.style.transform = `translate(${this.gaze.x}px, ${this.gaze.y}px)`;
         this.ringBar.setAttribute("stroke-dashoffset", String(RING_C * (1 - progress)));
       }
-      if (progress >= 1 && !this._winkFired) {
-        this._winkFired = true;
+      if (w.fire) {
         this.ringEl.classList.remove("on", "wink", "wink-right");
+        this._winkRing = false;
         if (eye === "left") this._winkClick(t);
         else this._rightClick();
       }
       return true;
+    }
+    /**
+     * A wink has just been detected. The head usually moves a little while an eye closes, so
+     * put the pointer back where it was just before the eye started to close (≈ 250 ms ago).
+     */
+    _winkStarted(t) {
+      const hist = this._gazeHist;
+      if (!hist?.length || !this.gaze) return;
+      const before = hist.find((h2) => h2.t >= t - 250) || hist[hist.length - 1];
+      this.gaze = { x: before.x, y: before.y };
+      if (this.options.showCursor) this.cursorEl.style.transform = `translate(${before.x}px, ${before.y}px)`;
+      this._updateDwell(this.gaze, t, 0);
     }
     /** Left click at the pointer: on the selected element (snapping), else on whatever is there. */
     _winkClick(t) {
