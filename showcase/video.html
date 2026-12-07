@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attention-aware video · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .player { position: relative; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+    .player video { display: block; width: 100%; max-height: 64vh; background: #000; }
+    .player .veil { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(0,0,0,.6); font-size: 22px; font-weight: 700; text-align: center; padding: 20px; }
+    .player .veil .em { font-size: 60px; }
+    .player.away .veil { display: flex; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .stats .card { padding: 16px 18px; }
+    .stats b { display: block; font-size: 28px; }
+    .stats span { color: var(--muted); font-size: 14px; }
+    .bar { height: 8px; border-radius: 6px; background: #1c1c22; display: flex; overflow: hidden; margin-top: 14px; }
+    .bar i { display: block; height: 100%; }
+    @media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Vidéo attentive', en: 'Attention-aware video' },
+    options: { toolbar: false, keyboard: false, showCursor: false, winkClicks: false },
+    mouseKeys: { fr: 'maintenez <kbd>0</kbd> = vous partez', en: 'hold <kbd>0</kbd> = you walk away' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>⏯ <span lang="fr">La vidéo se met en pause quand vous ne la regardez plus</span><span lang="en">The video pauses when you stop watching</span></h1>
+    <p><span lang="fr">Vous tournez la tête vers votre téléphone ou vous quittez la pièce : la vidéo s'arrête et reprend quand vous revenez. Pour la formation en ligne, la page mesure aussi le temps réellement regardé.</span><span lang="en">You turn to your phone or leave the room: the video stops and resumes when you come back. For e-learning, the page also measures the time actually watched.</span></p>
+    <div class="gestures">
+      <span>↩️ <span lang="fr">Tournez la tête sur le côté</span><span lang="en">Turn your head away</span></span>
+      <span>🚶 <span lang="fr">Ou quittez l'écran</span><span lang="en">Or leave the screen</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="player" id="player">
+      <video id="vid" controls playsinline muted loop preload="metadata"></video>
+      <div class="veil"><span class="em">👀</span><span lang="fr">En pause : vous ne regardez plus</span><span lang="en">Paused: you looked away</span></div>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="stats">
+      <div class="card"><b id="s-watch">0 s</b><span lang="fr">regardé</span><span lang="en">watched</span></div>
+      <div class="card"><b id="s-away">0</b><span lang="fr">pauses automatiques</span><span lang="en">automatic pauses</span></div>
+      <div class="card"><b id="s-att">–</b><span lang="fr">taux d'attention</span><span lang="en">attention rate</span></div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-learning et formations obligatoires, plateformes de cours, streaming, publicité vidéo, kiosques d'information.</span><span lang="en">E-learning and compulsory training, course platforms, streaming, video ads, information kiosks.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Plugin pour lecteurs vidéo (Video.js, Vimeo, LMS) avec un tableau de bord d'attention anonyme.</span><span lang="en">A plugin for video players (Video.js, Vimeo, LMS) with an anonymous attention dashboard.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">On ne rate plus rien, et l'organisme de formation prouve que la vidéo a été regardée, sans enregistrer d'image.</span><span lang="en">Nobody misses a thing, and the training provider proves the video was watched, without recording any image.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ht = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ht.start();
+
+let awaySince = null;
+ht.on("face", ({ t, face, head }) => {
+  // Looking = a face is there and it is not turned more than ~20°.
+  const looking = face && Math.abs(head.yaw) < 0.35 && Math.abs(head.pitch) < 0.4;
+  if (looking) { awaySince = null; if (video.paused && pausedByUs) video.play(); return; }
+  awaySince ??= t;
+  if (t - awaySince > 800 && !video.paused) { video.pause(); pausedByUs = true; }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const vid = document.getElementById('vid');
+  const player = document.getElementById('player');
+  vid.src = `../docs/media/HeadTrackDisability-real-${lang}.mp4`;
+  vid.play().catch(() => {});
+  let pausedByUs = false, awaySince = null, backSince = null, pauses = 0;
+  let watched = 0, total = 0, last = performance.now();
+  const segs = []; // [looking, ms]
+  ga?.on('face', ({ t: now, face, head }) => {
+    const looking = face && head && Math.abs(head.yaw) < 0.35 && Math.abs(head.pitch) < 0.4;
+    if (looking) {
+      awaySince = null;
+      backSince ??= now;
+      if (pausedByUs && now - backSince > 400) { pausedByUs = false; player.classList.remove('away'); vid.play().catch(() => {}); }
+    } else {
+      backSince = null;
+      awaySince ??= now;
+      if (!pausedByUs && !vid.paused && now - awaySince > 800) { pausedByUs = true; pauses++; vid.pause(); player.classList.add('away'); }
+    }
+  });
+  setInterval(() => {
+    const now = performance.now(), dt = now - last; last = now;
+    if (ga?.state !== 'running') return;
+    const looking = !pausedByUs;
+    if (!vid.paused || pausedByUs) {
+      total += dt;
+      if (looking) watched += dt;
+      const lastSeg = segs[segs.length - 1];
+      if (lastSeg && lastSeg[0] === looking) lastSeg[1] += dt; else segs.push([looking, dt]);
+    }
+    document.getElementById('s-watch').textContent = Math.round(watched / 1000) + ' s';
+    document.getElementById('s-away').textContent = pauses;
+    document.getElementById('s-att').textContent = total > 2000 ? Math.round(watched / total * 100) + ' %' : '–';
+    const sum = segs.reduce((a, s) => a + s[1], 0) || 1;
+    document.getElementById('bar').innerHTML = segs.map(([l, ms]) => `<i style="width:${ms / sum * 100}%;background:${l ? 'var(--green)' : 'var(--red)'}"></i>`).join('');
+  }, 250);
+</script>
+</body>
+</html>

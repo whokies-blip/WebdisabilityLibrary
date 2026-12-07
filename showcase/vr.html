@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headset-free VR · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .viewport { position: relative; height: min(62vh, 600px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+    .viewport canvas { display: block; width: 100%; height: 100%; }
+    .viewport .hud { position: absolute; left: 14px; bottom: 12px; font-size: 13px; color: var(--muted); background: rgba(0,0,0,.55); border-radius: 8px; padding: 4px 10px; pointer-events: none; }
+    .ctrl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .ctrl .btn.on { border-color: var(--accent); color: var(--accent); }
+    .tip { margin-top: 10px; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'VR sans casque', en: 'Headset-free VR' },
+    options: { toolbar: false, keyboard: false, showCursor: false },
+    mouseKeys: { fr: '<kbd>+</kbd> / <kbd>-</kbd> = se rapprocher / reculer', en: '<kbd>+</kbd> / <kbd>-</kbd> = move closer / back' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🕶 <span lang="fr">De la VR sans casque : l'écran devient une fenêtre</span><span lang="en">VR without a headset: the screen becomes a window</span></h1>
+    <p><span lang="fr">L'image est recalculée depuis la position de vos yeux, 30 fois par seconde. Bougez la tête : vous regardez « dans » l'écran comme par une fenêtre, et les objets semblent sortir de l'écran. C'est l'effet de perspective dépendant de la tête (« head-coupled perspective ») ; il est plus fort avec un seul œil ouvert.</span><span lang="en">The image is redrawn from the position of your eyes, 30 times a second. Move your head: you look “into” the screen like through a window, and objects seem to come out of it. This is head-coupled perspective; it's even stronger with one eye closed.</span></p>
+    <div class="gestures">
+      <span>↔️ <span lang="fr">Déplacez la tête de gauche à droite</span><span lang="en">Move your head left and right</span></span>
+      <span>↕️ <span lang="fr">De haut en bas</span><span lang="en">Up and down</span></span>
+      <span>🔍 <span lang="fr">Approchez-vous de l'écran</span><span lang="en">Lean towards the screen</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="viewport" id="vp"><div class="hud" id="hud"></div></div>
+    <div class="ctrl">
+      <button class="btn on" data-scene="room" data-gaze-ignore>🧊 <span lang="fr">Salle de test</span><span lang="en">Test room</span></button>
+      <button class="btn" data-scene="product" data-gaze-ignore>👟 <span lang="fr">Produit en 3D</span><span lang="en">3D product</span></button>
+      <button class="btn" data-scene="space" data-gaze-ignore>🌌 <span lang="fr">Espace</span><span lang="en">Space</span></button>
+      <button class="btn" id="center" data-gaze-ignore>🎯 <span lang="fr">Recentrer</span><span lang="en">Recenter</span></button>
+      <button class="btn" id="fs" data-gaze-ignore>⛶ <span lang="fr">Plein écran</span><span lang="en">Full screen</span></button>
+    </div>
+    <p class="hint tip"><span lang="fr">Pour un effet maximal : plein écran, asseyez-vous à 50–70 cm, fermez un œil.</span><span lang="en">For the best effect: full screen, sit 50–70 cm away, close one eye.</span></p>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce (produits en relief), immobilier (visites), musées, jeux web, configurateurs automobiles, éducation (anatomie, astronomie).</span><span lang="en">E-commerce (products in depth), real estate tours, museums, web games, car configurators, education (anatomy, astronomy).</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Visionneuse 3D « immersive » en marque blanche, intégrée aux pages produit ; ou plugin pour Three.js / Babylon.js.</span><span lang="en">A white-label “immersive” 3D viewer for product pages; or a plugin for Three.js / Babylon.js.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">L'effet « waouh » de la VR, sur l'écran que tout le monde a déjà : pas de casque à 500 €, pas d'appli, pas de mal des transports.</span><span lang="en">The “wow” of VR on the screen everyone already owns: no €500 headset, no app, no motion sickness.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+import * as THREE from "three";
+const ht = GazeAccess.init({ showCursor: false, toolbar: false });
+await ht.start();
+
+// Head position in "screen units" (the screen is 2 units wide, at z = 0).
+let head = { x: 0, y: 0, z: 3 }, baseScale = null;
+ht.on("gaze", ({ x, y }) => {
+  head.x = (x / innerWidth - 0.5) * 2.4;
+  head.y = -(y / innerHeight - 0.5) * 2.4 / camera.aspect;
+});
+ht.on("face", ({ head: h }) => {
+  if (!h) return;
+  baseScale ??= h.faceScale;
+  head.z = 3 * baseScale / h.faceScale;   // bigger face = closer
+});
+
+// Off-axis projection: the screen edges stay fixed, the eye moves.
+function render() {
+  const n = 0.05, W = 1, H = 1 / camera.aspect;
+  camera.position.set(head.x, head.y, head.z);
+  camera.projectionMatrix.makePerspective(
+    (-W - head.x) * n / head.z, (W - head.x) * n / head.z,
+    (H - head.y) * n / head.z, (-H - head.y) * n / head.z, n, 100);
+  renderer.render(scene, camera);
+}
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+  const { t } = SC;
+  const vp = document.getElementById('vp');
+  const hud = document.getElementById('hud');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  vp.prepend(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera();
+  camera.matrixAutoUpdate = true;
+  const scene = new THREE.Scene();
+  const W = 1; // half width of the screen, in scene units
+  let H = 0.6;
+  const DEPTH = 3;
+
+  // Target head position (from the tracker) and smoothed position.
+  const target = { x: 0, y: 0, z: 3 };
+  const head = { x: 0, y: 0, z: 3 };
+  let baseScale = null;
+  let center = { x: 0.5, y: 0.5 };
+  const setFromPointer = (px, py) => {
+    target.x = (px - center.x) * 2.4;
+    target.y = -(py - center.y) * 2.4 * (H / W);
+  };
+  ga?.on('gaze', ({ x, y }) => setFromPointer(x / innerWidth, y / innerHeight));
+  ga?.on('face', ({ head: h }) => {
+    if (!h || !h.faceScale) return;
+    baseScale ??= h.faceScale;
+    target.z = Math.min(6, Math.max(1.2, 3 * baseScale / h.faceScale));
+  });
+  vp.addEventListener('pointermove', (e) => { if (ga?.state !== 'running') { const r = vp.getBoundingClientRect(); setFromPointer((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); } });
+  document.getElementById('center').onclick = () => { baseScale = null; ga?.recenter?.(); };
+  document.getElementById('fs').onclick = () => vp.requestFullscreen?.();
+
+  // ---------- Scenes ----------
+  const groups = {};
+  function gridBox(color = 0x6d8bff) {
+    const g = new THREE.Group();
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 });
+    const pts = [];
+    const N = 10;
+    for (let i = 0; i <= N; i++) {
+      const z = -DEPTH * i / N;
+      // rings along the depth
+      pts.push(-W, -H, z, W, -H, z, W, -H, z, W, H, z, W, H, z, -W, H, z, -W, H, z, -W, -H, z);
+    }
+    for (let i = 0; i <= N; i++) {
+      const x = -W + 2 * W * i / N, y = -H + 2 * H * i / N;
+      pts.push(x, -H, 0, x, -H, -DEPTH, x, H, 0, x, H, -DEPTH, -W, y, 0, -W, y, -DEPTH, W, y, 0, W, y, -DEPTH);
+      pts.push(x, -H, -DEPTH, x, H, -DEPTH, -W, y, -DEPTH, W, y, -DEPTH);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    g.add(new THREE.LineSegments(geo, mat));
+    return g;
+  }
+  function lights(s) {
+    s.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const d = new THREE.DirectionalLight(0xffffff, 1.6);
+    d.position.set(1, 2, 3);
+    s.add(d);
+  }
+  function roomScene() {
+    const g = gridBox();
+    const colors = [0xffd400, 0x6d8bff, 0x34d399, 0xf87171, 0xc792ea];
+    const spots = [[-0.55, 0.2, -2.4], [0.5, -0.25, -1.6], [-0.2, -0.35, -0.8], [0.3, 0.3, 0.25], [-0.45, -0.1, 0.55], [0.6, 0.15, -2.8], [0, 0.05, -1.2]];
+    spots.forEach(([x, y, z], i) => {
+      const r = 0.09 + (i % 3) * 0.03;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.35 }));
+      m.position.set(x, y * H / 0.6, z);
+      g.add(m);
+      // a "string" from the back wall, like a mobile
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y * H / 0.6, -DEPTH), m.position.clone()]);
+      g.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 })));
+    });
+    lights(g);
+    return g;
+  }
+  function productScene() {
+    const g = gridBox(0x3a3a48);
+    const shoe = new THREE.Group();
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.36), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.5, 8, 24), new THREE.MeshStandardMaterial({ color: 0x3d7bff, roughness: 0.4 }));
+    body.rotation.z = Math.PI / 2; body.position.y = 0.17; body.scale.set(1, 1, 1.05);
+    const ankle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0x2a5bd7, roughness: 0.4 }));
+    ankle.position.set(-0.22, 0.32, 0);
+    const swoosh = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 8, 32, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffd400 }));
+    swoosh.position.set(0.05, 0.16, 0.185); swoosh.rotation.z = Math.PI;
+    shoe.add(sole, body, ankle, swoosh);
+    shoe.scale.setScalar(0.6);
+    shoe.position.set(0, -0.2, -0.7);
+    shoe.rotation.y = -0.5;
+    g.add(shoe);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.08, 48), new THREE.MeshStandardMaterial({ color: 0x1c1c24 }));
+    ped.position.set(0, -0.27, -0.7);
+    g.add(ped);
+    g.userData.spin = shoe;
+    lights(g);
+    return g;
+  }
+  function spaceScene() {
+    const g = new THREE.Group();
+    const pts = [];
+    for (let i = 0; i < 1500; i++) pts.push((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, -Math.random() * 12 + 1);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.02 })));
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(0.45, 48, 32), new THREE.MeshStandardMaterial({ color: 0xe0a060, roughness: 0.8 }));
+    planet.position.set(-0.35, 0.05, -2.2);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.85, 64), new THREE.MeshBasicMaterial({ color: 0xd8c39a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }));
+    ring.position.copy(planet.position); ring.rotation.x = 1.2;
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 16), new THREE.MeshStandardMaterial({ color: 0xcfd3dc }));
+    moon.position.set(0.45, -0.1, 0.3);
+    g.add(planet, ring, moon);
+    g.userData.spin = planet;
+    lights(g);
+    return g;
+  }
+  groups.room = roomScene();
+  groups.product = productScene();
+  groups.space = spaceScene();
+  let current = 'room';
+  scene.add(groups.room);
+  document.querySelectorAll('[data-scene]').forEach((b) => (b.onclick = () => {
+    scene.remove(groups[current]);
+    current = b.dataset.scene;
+    scene.add(groups[current]);
+    document.querySelectorAll('[data-scene]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+
+  function resize() {
+    const r = vp.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    H = W * r.height / r.width;
+    // rebuild the boxes for the new aspect ratio
+    for (const k of ['room', 'product', 'space']) {
+      const on = current === k;
+      if (on) scene.remove(groups[k]);
+      groups[k] = k === 'room' ? roomScene() : k === 'product' ? productScene() : spaceScene();
+      if (on) scene.add(groups[k]);
+    }
+  }
+  new ResizeObserver(resize).observe(vp);
+
+  function frame(now) {
+    for (const k of ['x', 'y', 'z']) head[k] += (target[k] - head[k]) * 0.25;
+    const n = 0.05;
+    camera.position.set(head.x, head.y, head.z);
+    camera.updateMatrixWorld();
+    camera.projectionMatrix.makePerspective(
+      (-W - head.x) * n / head.z, (W - head.x) * n / head.z,
+      (H - head.y) * n / head.z, (-H - head.y) * n / head.z, n, 100);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    const spin = groups[current].userData.spin;
+    if (spin) spin.rotation.y = now / 2500;
+    renderer.render(scene, camera);
+    hud.textContent = `${t('Œil', 'Eye')} : x ${head.x.toFixed(2)} · y ${head.y.toFixed(2)} · ${t('distance', 'distance')} ${head.z.toFixed(2)}`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__vrReady = true;
+</script>
+</body>
+</html>

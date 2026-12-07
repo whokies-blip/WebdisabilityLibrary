@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drowsiness alert · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    .gauge { text-align: center; padding: 30px; }
+    .gauge .state { font-size: 46px; font-weight: 800; margin: 6px 0; }
+    .gauge .em { font-size: 80px; line-height: 1; }
+    .ok { color: var(--green); } .warn { color: #ffd400; } .bad { color: var(--red); }
+    .meter { height: 14px; background: #1c1c22; border-radius: 8px; overflow: hidden; margin: 16px 0 6px; }
+    .meter i { display: block; height: 100%; width: 0; background: var(--green); transition: width .15s; }
+    .list { display: grid; gap: 10px; }
+    .list div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .list b { font-size: 20px; }
+    body.alarm { animation: alarm .5s infinite alternate; }
+    @keyframes alarm { from { background: var(--bg); } to { background: #3a0f12; } }
+    @media (max-width: 760px) { .panel { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Alerte somnolence', en: 'Drowsiness alert' },
+    options: { toolbar: false, keyboard: false, showCursor: false, winkClicks: false },
+    mouseKeys: { fr: 'maintenez <kbd>B</kbd> 2 s = yeux fermés', en: 'hold <kbd>B</kbd> 2 s = eyes closed' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>😴 <span lang="fr">Les yeux se ferment trop longtemps ? Alerte.</span><span lang="en">Eyes closed for too long? Alarm.</span></h1>
+    <p><span lang="fr">Un clignement dure 0,1 à 0,4 s. Au-delà de 1,5 s les yeux fermés, c'est un micro-sommeil : la page sonne. Elle compte aussi les clignements lents et les bâillements de tête (la tête qui tombe).</span><span lang="en">A blink lasts 0.1 to 0.4 s. Beyond 1.5 s with eyes closed, it's a micro-sleep: the page sounds an alarm. It also counts slow blinks and head nods.</span></p>
+    <div class="gestures">
+      <span>😌 <span lang="fr">Fermez les yeux 2 secondes</span><span lang="en">Close your eyes for 2 seconds</span></span>
+      <span lang="fr">🔊 Activez le son</span><span lang="en">🔊 Turn the sound on</span>
+    </div>
+  </div>
+
+  <div class="stage panel">
+    <div class="card gauge">
+      <div class="em" id="em">🙂</div>
+      <div class="state ok" id="state"></div>
+      <div class="meter"><i id="meter"></i></div>
+      <span class="hint"><span lang="fr">Durée des yeux fermés (alerte à 1,5 s)</span><span lang="en">Eyes-closed time (alarm at 1.5 s)</span></span>
+    </div>
+    <div class="card list">
+      <div><span lang="fr">Clignements</span><span lang="en">Blinks</span><b id="n-blink">0</b></div>
+      <div><span lang="fr">Clignements lents (&gt; 0,5 s)</span><span lang="en">Slow blinks (&gt; 0.5 s)</span><b id="n-slow">0</b></div>
+      <div><span lang="fr">Micro-sommeils</span><span lang="en">Micro-sleeps</span><b id="n-sleep">0</b></div>
+      <div><span lang="fr">Niveau de fatigue</span><span lang="en">Fatigue level</span><b id="fatigue">–</b></div>
+      <p class="hint" style="margin:0"><span lang="fr">⚠️ Démo, pas un dispositif de sécurité certifié.</span><span lang="en">⚠️ Demo, not a certified safety device.</span></p>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Transport et logistique (tablettes embarquées), salles de contrôle, opérateurs de nuit, simulateurs de conduite, étudiants qui révisent tard.</span><span lang="en">Transport and logistics (in-cab tablets), control rooms, night operators, driving simulators, students revising late.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Abonnement par poste ou par véhicule, sans boîtier : une tablette et sa caméra suffisent.</span><span lang="en">Subscription per seat or per vehicle, no extra box: a tablet and its camera are enough.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Les systèmes embarqués coûtent des centaines d'euros. Ici, une page web, et aucune vidéo du conducteur n'est enregistrée.</span><span lang="en">In-vehicle systems cost hundreds of euros. Here, a web page, and no video of the driver is recorded.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ht = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ht.start();
+
+let closedSince = null;
+ht.on("face", ({ t, blink }) => {
+  const closed = blink && Math.min(blink.left, blink.right) > 0.6;
+  if (!closed) { closedSince = null; return stopAlarm(); }
+  closedSince ??= t;
+  if (t - closedSince > 1500) soundAlarm();   // micro-sleep
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t } = SC;
+  const $ = (id) => document.getElementById(id);
+  let closedSince = null, nBlink = 0, nSlow = 0, nSleep = 0, alarmOn = false;
+  const recent = []; // timestamps of slow blinks and micro-sleeps
+  let ctx = null, osc = null;
+  function beep(on) {
+    if (on && !osc) {
+      ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square'; osc.frequency.value = 880; g.gain.value = 0.08;
+      osc.connect(g).connect(ctx.destination); osc.start();
+      const lfo = setInterval(() => { if (!osc) return clearInterval(lfo); osc.frequency.value = osc.frequency.value === 880 ? 660 : 880; }, 250);
+    } else if (!on && osc) { osc.stop(); osc = null; }
+  }
+  // Browsers only play sound after a user gesture.
+  addEventListener('pointerdown', () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.(); }, { once: true });
+
+  function setState(level) {
+    const s = $('state');
+    s.className = 'state ' + level;
+    s.textContent = level === 'ok' ? t('Éveillé', 'Awake') : level === 'warn' ? t('Yeux fermés…', 'Eyes closing…') : t('RÉVEILLEZ-VOUS !', 'WAKE UP!');
+    $('em').textContent = level === 'ok' ? '🙂' : level === 'warn' ? '😌' : '😴';
+  }
+  setState('ok');
+  ga?.on('face', ({ t: now, face, blink }) => {
+    if (!face || !blink) return;
+    const both = Math.min(blink.left, blink.right);
+    const closed = closedSince ? both > 0.4 : both > 0.6;
+    if (closed) {
+      closedSince ??= now;
+      const d = now - closedSince;
+      $('meter').style.width = Math.min(100, d / 1500 * 100) + '%';
+      $('meter').style.background = d > 1500 ? 'var(--red)' : d > 500 ? '#ffd400' : 'var(--green)';
+      if (d > 1500 && !alarmOn) { alarmOn = true; nSleep++; recent.push(now); document.body.classList.add('alarm'); beep(true); }
+      setState(d > 1500 ? 'bad' : d > 500 ? 'warn' : 'ok');
+    } else if (closedSince) {
+      const d = now - closedSince;
+      if (d > 80) nBlink++;
+      if (d > 500 && d <= 1500) { nSlow++; recent.push(now); }
+      closedSince = null;
+      alarmOn = false; document.body.classList.remove('alarm'); beep(false);
+      $('meter').style.width = '0%';
+      setState('ok');
+    }
+    while (recent.length && recent[0] < now - 120e3) recent.shift();
+    $('n-blink').textContent = nBlink;
+    $('n-slow').textContent = nSlow;
+    $('n-sleep').textContent = nSleep;
+    const f = recent.length;
+    const fat = $('fatigue');
+    fat.textContent = f === 0 ? t('Faible', 'Low') : f < 3 ? t('Moyen', 'Medium') : t('Élevé : faites une pause', 'High: take a break');
+    fat.className = f === 0 ? 'ok' : f < 3 ? 'warn' : 'bad';
+  });
+</script>
+</body>
+</html>

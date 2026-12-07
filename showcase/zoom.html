@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lean-to-zoom · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .doc { background: #fbfaf7; color: #1d1d1f; border-radius: 16px; padding: 34px 40px; transition: font-size .25s ease; font-size: 17px; line-height: 1.7; }
+    .doc h2 { font-family: Georgia, serif; font-size: 1.7em; margin: 0 0 .3em; color: #111; }
+    .doc .small { font-size: .8em; color: #555; }
+    .doc .price { font-size: 1.4em; font-weight: 800; color: #0d3b8c; }
+    .z { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+    .z .lvl { font-size: 30px; font-weight: 800; min-width: 90px; }
+    .z .meter { flex: 1; min-width: 200px; height: 10px; background: #1c1c22; border-radius: 6px; overflow: hidden; }
+    .z .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  </style>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Zoom en se penchant', en: 'Lean-to-zoom' },
+    options: { toolbar: false, keyboard: false, showCursor: false, winkClicks: false },
+    mouseKeys: { fr: 'maintenez <kbd>+</kbd> = se pencher', en: 'hold <kbd>+</kbd> = lean in' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🔎 <span lang="fr">Penchez-vous, le texte grossit</span><span lang="en">Lean in, the text gets bigger</span></h1>
+    <p><span lang="fr">Quand on plisse les yeux devant l'écran, on se rapproche. La page le remarque et agrandit le texte ; quand on se recule, il revient à la normale. Aucun menu, aucun Ctrl + molette.</span><span lang="en">When we squint at a screen, we lean in. The page notices and enlarges the text; lean back and it returns to normal. No menu, no Ctrl + scroll.</span></p>
+    <div class="gestures">
+      <span>🔍 <span lang="fr">Approchez-vous de l'écran</span><span lang="en">Move closer to the screen</span></span>
+      <span>↩️ <span lang="fr">Reculez pour revenir</span><span lang="en">Lean back to reset</span></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="z"><span class="lvl" id="lvl">100 %</span><div class="meter"><i id="m"></i></div><button class="btn" id="recal" data-gaze-ignore>🎯 <span lang="fr">Ma distance normale</span><span lang="en">My normal distance</span></button></div>
+    <article class="doc" id="doc">
+      <h2><span lang="fr">Votre contrat d'assurance habitation</span><span lang="en">Your home insurance contract</span></h2>
+      <p class="price">24,90 € / <span lang="fr">mois</span><span lang="en">month</span></p>
+      <p><span lang="fr">Votre contrat couvre votre résidence principale contre l'incendie, les dégâts des eaux, le vol et les catastrophes naturelles. La franchise est de 150 € par sinistre, sauf catastrophe naturelle (franchise légale).</span><span lang="en">Your contract covers your main home against fire, water damage, theft and natural disasters. The excess is €150 per claim, except for natural disasters (statutory excess).</span></p>
+      <p class="small"><span lang="fr">Conditions particulières : les objets de valeur au-delà de 3 000 € doivent être déclarés. Le délai de déclaration d'un sinistre est de 5 jours ouvrés, 2 jours en cas de vol. Résiliation possible à tout moment après la première année.</span><span lang="en">Special conditions: valuables above €3,000 must be declared. Claims must be reported within 5 working days, 2 days for theft. Cancel at any time after the first year.</span></p>
+    </article>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Sites pour seniors, banques et assurances, administrations, presse en ligne, liseuses, applications de santé.</span><span lang="en">Sites for seniors, banks and insurers, public services, online press, e-readers, health apps.</span></p></div>
+    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Module « confort de lecture » ajouté aux widgets d'accessibilité existants, facturé par site.</span><span lang="en">A “reading comfort” module added to existing accessibility widgets, billed per site.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Après 45 ans, presque tout le monde devient presbyte. Ce zoom ne demande rien à l'utilisateur.</span><span lang="en">After 45, almost everyone becomes long-sighted. This zoom asks nothing of the user.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ht = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ht.start();
+
+let base = null;
+ht.on("face", ({ head }) => {
+  if (!head) return;
+  base ??= head.faceScale;                 // the user's normal distance
+  const lean = head.faceScale / base;      // 1 = normal, 1.3 = 30% closer
+  const zoom = Math.min(2, Math.max(1, 1 + (lean - 1.08) * 3));
+  document.documentElement.style.fontSize = zoom * 100 + "%";
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  let base = null, samples = [], sm = 1;
+  document.getElementById('recal').onclick = () => { base = null; samples = []; };
+  ga?.on('face', ({ head }) => {
+    if (!head || !head.faceScale) return;
+    if (!base) { samples.push(head.faceScale); if (samples.length < 20) return; base = samples.reduce((a, b) => a + b) / samples.length; }
+    const lean = head.faceScale / base;
+    const zoom = Math.min(2, Math.max(1, 1 + (lean - 1.08) * 3));
+    sm += (zoom - sm) * 0.15;
+    const z = Math.round(sm * 20) / 20;
+    document.getElementById('doc').style.fontSize = 17 * z + 'px';
+    document.getElementById('lvl').textContent = Math.round(z * 100) + ' %';
+    document.getElementById('m').style.width = (z - 1) * 100 + '%';
+  });
+</script>
+</body>
+</html>
