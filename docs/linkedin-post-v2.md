@@ -20,6 +20,8 @@ Et si demain, vous ne pouviez plus toucher une souris ?
 Plus de Google. Plus de mails. Plus de Wikipédia.
 C'est le quotidien de milliers de personnes atteintes de SLA, de paralysie ou de myopathie.
 
+Et pour beaucoup d'autres, la souris fait mal : arthrose des doigts, tendinite, syndrome du canal carpien, douleurs au poignet ou à l'épaule… Les troubles musculosquelettiques sont la première maladie professionnelle en France, et la souris y est souvent pour quelque chose.
+
 Alors j'ai construit un outil, avec une seule contrainte : une simple webcam.
 
 🙂 On bouge la tête, le pointeur suit.
@@ -44,9 +46,9 @@ https://headtrackdisability.vercel.app
 (Raccourci : Alt+Maj+H pour démarrer ou arrêter.)
 
 Il me manque une chose : des personnes concernées pour le tester.
-👉 Vous connaissez quelqu'un, un ergothérapeute ou une association à qui ça pourrait servir ? Identifiez-les en commentaire 🙏
+👉 Vous avez mal à la main en fin de journée ? Vous connaissez quelqu'un, un ergothérapeute ou une association à qui ça pourrait servir ? Identifiez-les en commentaire 🙏
 
-#Accessibilité #Handicap #TechForGood #Inclusion
+#Accessibilité #Handicap #TMS #TechForGood
 
 ### First comment, to publish right after the post
 
@@ -62,6 +64,8 @@ What if tomorrow you could no longer touch a mouse?
 
 No more Google. No more email. No more Wikipedia.
 That's daily life for thousands of people living with ALS, paralysis or muscular dystrophy.
+
+And for many others, the mouse hurts: arthritis in the fingers, tendinitis, carpal tunnel syndrome, wrist or shoulder pain… Repetitive strain injuries are among the most common work-related health problems, and the mouse is often part of the cause.
 
 So I built a tool with a single constraint: an ordinary webcam.
 
@@ -87,9 +91,9 @@ https://headtrackdisability.vercel.app
 (Shortcut: Alt+Shift+H to start or stop.)
 
 One thing is missing: people who need it, to test it.
-👉 Do you know someone, an occupational therapist or an association it could help? Tag them in the comments 🙏
+👉 Does your hand hurt at the end of the day? Do you know someone, an occupational therapist or an association it could help? Tag them in the comments 🙏
 
-#Accessibility #Disability #TechForGood #Inclusion
+#Accessibility #Disability #RSI #TechForGood
 
 ### First comment
 
