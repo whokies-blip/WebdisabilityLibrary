@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 28 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 29 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 28 live demos
+## What you can build: 29 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -53,6 +53,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Draw in the air](https://headtrackjs.vercel.app/showcase/dessin.html) | The index draws, the fist erases; trace over letters with a score | `hand` → `landmarks`, `gesture` |
 | [Air instrument](https://headtrackjs.vercel.app/showcase/theremine.html) | Theremin-like: hand height = note, fist = silence, follow a nursery rhyme | `hand` → `y`, `curl` |
 | [Movement CAPTCHA](https://headtrackjs.vercel.app/showcase/captcha.html) | Pass a CAPTCHA with head moves, a smile or a hand sign; verified by your server ([guide](docs/captcha.md)) | `headtrack-captcha.js` |
+| [Sponsored product CAPTCHA](https://headtrackjs.vercel.app/showcase/captcha-produit.html) | Slide a product with your head: onto ✓ to pass, onto the brand for its product sheet and website ([guide](docs/captcha.md#product-captcha-sponsored)) | `headtrack-captcha.js`, `data-mode="product"` |
 
 [![Attention heatmap demo](docs/media/headtrack-js-heatmap.png)](https://headtrackjs.vercel.app/showcase/heatmap.html)
 
@@ -176,7 +177,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [28 demos above](#what-you-can-build-28-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [29 demos above](#what-you-can-build-29-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -304,7 +305,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 28 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 29 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="k" x1="0" x2="1"><stop offset="0" stop-color="#7c2d12"/><stop offset=".5" stop-color="#b45309"/><stop offset="1" stop-color="#7c2d12"/></linearGradient></defs>
+<path d="M52 40h96l8 140H44z" fill="url(#k)"/><path d="M52 40l8-16h80l8 16z" fill="#92400e"/><rect x="58" y="30" width="84" height="6" fill="#451a03" opacity=".5"/>
+<rect x="64" y="84" width="72" height="64" rx="8" fill="#fef3c7"/>
+<ellipse cx="100" cy="106" rx="13" ry="17" fill="#78350f" transform="rotate(-25 100 106)"/><path d="M94 92q10 14 0 28" stroke="#fef3c7" stroke-width="3" fill="none" transform="rotate(-25 100 106)"/>
+<text x="100" y="140" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#78350f" text-anchor="middle">TERRA ALTA</text></svg>

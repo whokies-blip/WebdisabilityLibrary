@@ -53,7 +53,7 @@ const TEXT = {
   },
 };
 
-const CSS = `
+export const CAPTCHA_CSS = `
 :host { all: initial; display: block; max-width: 380px; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 * { box-sizing: border-box; }
 .box { --bg:#fff; --ink:#18181b; --muted:#71717a; --line:#e4e4e7; --soft:#f4f4f5; --accent:#4f6bff; --ok:#16a34a; --bad:#dc2626;
@@ -130,7 +130,7 @@ export class HeadTrackCaptcha {
   _build() {
     const T = this.T;
     this.root = this.el.shadowRoot || this.el.attachShadow({ mode: 'open' });
-    this.root.innerHTML = `<style>${CSS}</style>
+    this.root.innerHTML = `<style>${CAPTCHA_CSS}</style>
       <div class="box ${this.o.theme === 'dark' ? 'dark' : ''}" part="box">
         <button class="start" type="button"><span class="tick" aria-hidden="true"></span><span><b>${T.start}</b><small>${T.startSub}</small></span></button>
         <div class="stage">
@@ -355,9 +355,13 @@ export class HeadTrackCaptcha {
   }
 }
 
-/** Create a captcha in `container` (element or CSS selector). */
-export function render(container, options) {
-  return new HeadTrackCaptcha(container, options);
+/** Other captcha kinds register here (e.g. modes.product, see product-widget.js). */
+HeadTrackCaptcha.modes = {};
+
+/** Create a captcha in `container` (element or CSS selector). options.mode: 'product' for the product captcha. */
+export function render(container, options = {}) {
+  const Kind = (options.mode && HeadTrackCaptcha.modes[options.mode]) || HeadTrackCaptcha;
+  return new Kind(container, options);
 }
 
 const parseList = (v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
@@ -365,6 +369,7 @@ const parseList = (v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) 
 /**
  * Turn every `<div class="headtrack-captcha">` into a captcha. Options come from data attributes:
  * data-challenge-url, data-gestures, data-steps, data-lang, data-theme, data-tracker, data-name,
+ * data-mode ("product" for the product captcha), data-campaign,
  * data-fallback-url, and data-callback / data-error-callback / data-expired-callback
  * (names of global functions, as with other captchas).
  */
@@ -377,10 +382,11 @@ export function autoRender(root = document) {
       gestures: parseList(d.gestures),
       steps: d.steps ? Number(d.steps) : undefined,
       lang: d.lang, theme: d.theme, tracker: d.tracker, name: d.name, fallbackUrl: d.fallbackUrl,
+      mode: d.mode, campaign: d.campaign,
       onSuccess: fn(d.callback), onError: fn(d.errorCallback), onExpire: fn(d.expiredCallback),
     };
     for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
-    el._headtrackCaptcha = new HeadTrackCaptcha(el, opts);
+    el._headtrackCaptcha = render(el, opts);
     return el._headtrackCaptcha;
   });
 }

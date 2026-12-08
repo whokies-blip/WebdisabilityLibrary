@@ -18,7 +18,7 @@ createServer(async (req, res) => {
     return;
   }
   // Demo API (same handlers as the Vercel functions in api/).
-  const api = req.url.match(/^\/api\/captcha\/(challenge|verify)(?:\?|$)/);
+  const api = req.url.match(/^\/api\/captcha\/(challenge|verify|visit)(?:\?|$)/);
   if (api) {
     const { default: handler } = await import(`../api/captcha/${api[1]}.js`);
     return handler(req, res);

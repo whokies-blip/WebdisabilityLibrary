@@ -5,8 +5,9 @@
  */
 import { HeadTrackCaptcha, render, autoRender } from './widget.js';
 import { GESTURES, CATEGORIES, pickGestures, expandGestures } from './gestures.js';
+import { ProductCaptcha } from './product-widget.js';
 
-const api = { render, autoRender, HeadTrackCaptcha, GESTURES, CATEGORIES, pickGestures, expandGestures, version: '1.0.0' };
+const api = { render, autoRender, HeadTrackCaptcha, ProductCaptcha, GESTURES, CATEGORIES, pickGestures, expandGestures, version: '1.1.0' };
 
 if (typeof document !== 'undefined') {
   const go = () => autoRender();

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product CAPTCHA · HeadTrack.js</title>
+  <meta name="description" content="A sponsored CAPTCHA: slide a product with your head onto ✓ to pass, or onto the brand to learn more. Runs in the browser, verified on your server.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .cap-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 24px; }
+    .site { background: #fff; color: #18181b; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .site .url { background: #f4f4f5; border-bottom: 1px solid #e4e4e7; padding: 9px 14px; font-size: 13px; color: #71717a; }
+    .site form { padding: 22px 24px 24px; display: grid; gap: 14px; }
+    .site h2 { margin: 0; font-size: 22px; color: #18181b; }
+    .site label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; color: #3f3f46; }
+    .site input[type=email], .site input[type=text] { font: inherit; padding: 10px 12px; border: 1px solid #d4d4d8; border-radius: 8px; color: #18181b; background: #fff; }
+    .site button[type=submit] { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 8px; background: #18181b; color: #fff; cursor: pointer; }
+    .site .small { font-size: 13px; color: #71717a; margin: 0; }
+    .reply { margin-top: 14px; }
+    .reply pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
+    .reply .ok { color: var(--green); font-weight: 700; } .reply .bad { color: var(--red); font-weight: 700; }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .panel fieldset { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .panel legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+    .panel label { display: flex; align-items: center; gap: 6px; font-size: 15px; cursor: pointer; }
+    .keys { font-size: 14px; color: var(--muted); line-height: 1.8; }
+    .paths { display: grid; gap: 10px; margin: 18px 0 0; }
+    .paths div { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; }
+    .paths b.i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: #fff; }
+    .paths p { margin: 0; color: var(--muted); }
+    .paths strong { color: var(--ink); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
+    .stats div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .stats b { display: block; font-size: 22px; }
+    .stats span { font-size: 12.5px; color: var(--muted); }
+    .guide { margin-top: 44px; }
+    .guide h2 { font-size: 26px; margin: 0 0 6px; }
+    pre.src { background: #0c0c10; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #e4e4e7; margin: 10px 0 0; }
+    .money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; }
+    .money .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .money .card p { margin: 0; color: var(--muted); }
+    @media (max-width: 900px) { .cap-grid, .money { grid-template-columns: 1fr; } }
+    #sc-state, #sc-run { display: none; }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = { title: { fr: 'Captcha produit', en: 'Product CAPTCHA' }, options: {} };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🛍️ <span lang="fr">Le captcha qui fait découvrir un produit : on le glisse avec la tête</span><span lang="en">The CAPTCHA that shows a product: you slide it with your head</span></h1>
+    <p><span lang="fr">Au lieu de chercher des feux rouges, la personne déplace une carte produit (avec son nom bien visible) du point de départ vers ✓, en tournant la tête devant sa webcam. Elle peut aussi l'emmener vers la marque pour voir la fiche produit et le site. Le serveur place les cibles au hasard, signe le défi et vérifie que le trajet vient bien d'une tête.</span><span lang="en">Instead of hunting for traffic lights, the person moves a product card (with its name clearly shown) from the start point onto ✓, by turning their head in front of the webcam. They can also take it to the brand to see the product sheet and the website. The server places the targets at random, signs the challenge and checks the path really comes from a head.</span></p>
+    <div class="paths">
+      <div><b class="i" style="background:var(--green)">✓</b><p><strong><span lang="fr">Chemin A : vers ✓ « Je suis humain »</span><span lang="en">Path A: onto ✓ "I'm human"</span></strong><br><span lang="fr">La carte reste 0,7 s sur la cible : le captcha est validé, le formulaire peut partir.</span><span lang="en">The card stays 0.7 s on the target: the captcha passes, the form can be sent.</span></p></div>
+      <div><b class="i" style="background:#6d28d9">↗</b><p><strong><span lang="fr">Chemin B : vers la marque</span><span lang="en">Path B: onto the brand</span></strong><br><span lang="fr">La fiche produit s'ouvre (prix, points forts) avec un lien vers le site de la marque dans un nouvel onglet. Ensuite, « Revenir et valider » remet le produit au départ.</span><span lang="en">The product sheet opens (price, key points) with a link to the brand's site in a new tab. Then "Go back and verify" puts the product back at the start.</span></p></div>
+    </div>
+  </div>
+
+  <div class="cap-grid">
+    <div>
+      <div class="site">
+        <div class="url">https://journal.example/newsletter</div>
+        <form id="signup" action="#" novalidate>
+          <h2><span lang="fr">Recevoir la newsletter</span><span lang="en">Get the newsletter</span></h2>
+          <label><span lang="fr">Prénom</span><span lang="en">First name</span><input type="text" value="Alex" autocomplete="off"></label>
+          <label><span lang="fr">E-mail</span><span lang="en">Email</span><input type="email" value="alex@example.com" autocomplete="off"></label>
+          <div id="captcha"></div>
+          <button type="submit"><span lang="fr">M'inscrire</span><span lang="en">Sign me up</span></button>
+          <p class="small"><span lang="fr">Démo : le bouton envoie la réponse à <code>/api/captcha/verify</code>, comme le ferait votre serveur. Les marques sont fictives.</span><span lang="en">Demo: the button sends the answer to <code>/api/captcha/verify</code>, as your server would. The brands are made up.</span></p>
+        </form>
+      </div>
+      <div class="card reply" id="reply" hidden></div>
+    </div>
+
+    <div>
+      <div class="card panel">
+        <h3><span lang="fr">Réglages</span><span lang="en">Settings</span></h3>
+        <fieldset id="camp">
+          <legend><span lang="fr">Campagne</span><span lang="en">Campaign</span></legend>
+          <label><input type="radio" name="camp" value="" checked> <span lang="fr">Au hasard</span><span lang="en">Random</span></label>
+          <label><input type="radio" name="camp" value="nomade"> 🧴 Altitude</label>
+          <label><input type="radio" name="camp" value="lumen"> 🎧 Lumen</label>
+          <label><input type="radio" name="camp" value="terra"> ☕ Terra Alta</label>
+        </fieldset>
+        <fieldset id="theme">
+          <legend><span lang="fr">Thème</span><span lang="en">Theme</span></legend>
+          <label><input type="radio" name="theme" value="light" checked> <span lang="fr">Clair</span><span lang="en">Light</span></label>
+          <label><input type="radio" name="theme" value="dark"> <span lang="fr">Sombre</span><span lang="en">Dark</span></label>
+        </fieldset>
+        <p class="keys" id="keys"></p>
+      </div>
+      <div class="card panel" style="margin-top:16px">
+        <h3><span lang="fr">📊 Ce que voit l'annonceur (sur ce navigateur)</span><span lang="en">📊 What the advertiser sees (in this browser)</span></h3>
+        <div class="stats">
+          <div><b id="s-imp">0</b><span lang="fr">affichages</span><span lang="en">impressions</span></div>
+          <div><b id="s-ok">0</b><span lang="fr">validations par une personne</span><span lang="en">passes by a person</span></div>
+          <div><b id="s-visit">0</b><span lang="fr">fiches produit ouvertes</span><span lang="en">product sheets opened</span></div>
+          <div><b id="s-click">0</b><span lang="fr">clics vers le site</span><span lang="en">clicks to the site</span></div>
+        </div>
+        <p class="keys" style="margin:10px 0 0"><span lang="fr">Seuls des compteurs remontent à l'annonceur : aucune image, aucune donnée personnelle.</span><span lang="en">Only counts go to the advertiser: no image, no personal data.</span> <a href="#" id="s-reset"><span lang="fr">Remettre à zéro</span><span lang="en">Reset</span></a></p>
+      </div>
+    </div>
+  </div>
+
+  <section class="guide">
+    <h2><span lang="fr">Qui y gagne</span><span lang="en">Who gains</span></h2>
+    <div class="money">
+      <div class="card"><h3>📣 <span lang="fr">L'annonceur</span><span lang="en">The advertiser</span></h3><p><span lang="fr">Paie une attention vérifiée : une vraie personne a lu le nom du produit et l'a déplacé pendant quelques secondes. Pas de bot, pas de bannière ignorée.</span><span lang="en">Pays for verified attention: a real person read the product name and moved it for a few seconds. No bots, no ignored banner.</span></p></div>
+      <div class="card"><h3>🌐 <span lang="fr">Le site</span><span lang="en">The website</span></h3><p><span lang="fr">Se protège des robots et touche une part du revenu publicitaire à chaque vérification, au lieu de payer un service de captcha.</span><span lang="en">Keeps bots out and earns a share of the ad revenue on each check, instead of paying for a captcha service.</span></p></div>
+      <div class="card"><h3>🙂 <span lang="fr">Le visiteur</span><span lang="en">The visitor</span></h3><p><span lang="fr">5 secondes au lieu de grilles d'images, sans les mains. Il choisit lui-même s'il veut en savoir plus sur le produit.</span><span lang="en">5 seconds instead of image grids, hands-free. They choose whether they want to learn more about the product.</span></p></div>
+    </div>
+  </section>
+
+  <section class="guide">
+    <h2><span lang="fr">L'intégrer</span><span lang="en">Add it to your site</span></h2>
+    <p class="muted"><span lang="fr">Le même script que le captcha par mouvements, avec <code>data-mode="product"</code>. Le serveur choisit la campagne, place les cibles et vérifie le trajet.</span><span lang="en">The same script as the movement CAPTCHA, with <code>data-mode="product"</code>. The server picks the campaign, places the targets and checks the path.</span></p>
+<pre class="src">&lt;script src="https://headtrackjs.vercel.app/dist/headtrack-captcha.min.js" defer&gt;&lt;/script&gt;
+&lt;div class="headtrack-captcha" data-mode="product" data-challenge-url="/captcha/challenge"&gt;&lt;/div&gt;</pre>
+<pre class="src">import { createProductChallenge, readChallenge, verifyResponse } from './headtrack-captcha.js';
+
+// The campaign comes from your ad server. Its URL stays on the server.
+app.get('/captcha/challenge', (req, res) => {
+  const ch = createProductChallenge({ secret, campaign: { id: 'nomade', brand: 'Altitude',
+    title: 'Gourde isotherme 750 ml', tagline: 'Froid 24 h', image: '/ads/nomade.svg', price: '29,90 €' } });
+  res.json({ ...ch, visitUrl: '/captcha/visit?token=' + encodeURIComponent(ch.token) });
+});
+
+// Path B: count the click, then go to the advertiser's page.
+app.get('/captcha/visit', (req, res) => {
+  const ch = readChallenge(req.query.token, secret);
+  if (!ch || ch.kind !== 'product') return res.sendStatus(404);
+  res.redirect(campaigns[ch.campaign].url);
+});
+
+// Path A: same check as the movement captcha. result.campaign tells you who to bill.
+const result = await verifyResponse(req.body['headtrack-captcha-response'], { secret, nonces });</pre>
+    <p class="muted" style="margin-top:12px"><span lang="fr">Le serveur refuse : un trajet qui ne part pas du départ, qui finit sur la marque au lieu de ✓, qui saute d'un coup (plus vite qu'une tête), une ligne parfaitement droite à vitesse constante (un robot), un défi expiré ou déjà utilisé.</span><span lang="en">The server refuses: a path that doesn't begin at the start, that ends on the brand instead of ✓, that jumps (faster than a head), a perfectly straight line at constant speed (a bot), an expired or reused challenge.</span></p>
+  </section>
+</main>
+
+<script src="showcase.js"></script>
+<script src="../dist/headtrack-captcha.js"></script>
+<script>
+  const { t, lang } = SC;
+  const store = JSON.parse(localStorage.getItem('htd-showcase') || '{}');
+  const mouse = !!store.mouse || new URLSearchParams(location.search).has('mouse');
+  const mouseBtn = document.getElementById('sc-mouse');
+  if (mouseBtn) {
+    mouseBtn.classList.toggle('active', mouse);
+    mouseBtn.onclick = () => { store.mouse = !mouse; localStorage.setItem('htd-showcase', JSON.stringify(store)); location.reload(); };
+  }
+  document.getElementById('keys').innerHTML = mouse
+    ? t('🖱 <b>Simulation sans caméra.</b> La souris est la tête : cliquez sur le captcha, puis éloignez la souris de là où vous avez cliqué pour déplacer le produit.',
+        '🖱 <b>Simulation without a camera.</b> The mouse is the head: click the captcha, then move the mouse away from where you clicked to move the product.')
+    : t('📷 La caméra ne s\'allume que quand vous cliquez sur le captcha. Tournez la tête à gauche ou à droite, levez-la ou baissez-la : le produit suit. Pas de webcam ? « 🖱 Sans caméra » en haut.',
+        '📷 The camera only turns on when you click the captcha. Turn your head left or right, up or down: the product follows. No webcam? “🖱 No camera” at the top.');
+
+  // Advertiser counters (demo: kept in this browser).
+  const KEY = 'htd-adcaptcha';
+  const stats = Object.assign({ imp: 0, ok: 0, visit: 0, click: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const showStats = () => { for (const k of ['imp', 'ok', 'visit', 'click']) document.getElementById('s-' + k).textContent = stats[k]; };
+  const bump = (k) => { stats[k]++; localStorage.setItem(KEY, JSON.stringify(stats)); showStats(); };
+  document.getElementById('s-reset').onclick = (e) => { e.preventDefault(); Object.assign(stats, { imp: 0, ok: 0, visit: 0, click: 0 }); localStorage.setItem(KEY, JSON.stringify(stats)); showStats(); };
+  showStats();
+
+  const reply = document.getElementById('reply');
+  let captcha;
+  function build() {
+    captcha?.destroy();
+    const campaign = document.querySelector('#camp input:checked').value;
+    captcha = HeadTrackCaptcha.render('#captcha', {
+      mode: 'product',
+      challengeUrl: '/api/captcha/challenge',
+      campaign: campaign || undefined,
+      lang,
+      theme: document.querySelector('#theme input:checked').value,
+      tracker: mouse ? 'mouse' : 'webcam',
+      onImpression: () => bump('imp'),
+      onVisit: () => bump('visit'),
+      onVisitClick: () => bump('click'),
+    });
+    window.captcha = captcha;
+    reply.hidden = true;
+  }
+  document.querySelectorAll('#camp input, #theme input').forEach((i) => (i.onchange = build));
+  build();
+
+  document.getElementById('signup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const response = captcha.getResponse();
+    if (!response) return;
+    reply.hidden = false;
+    reply.innerHTML = t('Vérification par le serveur…', 'Server check…');
+    try {
+      const res = await fetch('/api/captcha/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ response }) });
+      const data = await res.json();
+      if (data.success) bump('ok');
+      reply.innerHTML = (data.success
+        ? `<span class="ok">✓ ${t('Accepté par le serveur : inscription enregistrée, et une vue vérifiée comptée pour', 'Accepted by the server: sign-up saved, and one verified view counted for')} « ${data.campaign} ».</span>`
+        : `<span class="bad">✕ ${t('Refusé par le serveur', 'Refused by the server')} (${data.reason})</span>`) + '<pre></pre>';
+      reply.querySelector('pre').textContent = JSON.stringify(data, null, 2);
+      if (!data.success) captcha.reset();
+    } catch (err) {
+      reply.innerHTML = `<span class="bad">✕ ${err.message}</span>`;
+    }
+  });
+</script>
+</body>
+</html>

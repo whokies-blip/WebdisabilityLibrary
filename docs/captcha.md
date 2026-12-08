@@ -308,6 +308,48 @@ const nonces = {
 };
 ```
 
+## Product CAPTCHA (sponsored)
+
+A second kind of challenge, for sites that want the CAPTCHA to pay for itself. The person slides a product card (picture, **name**, tagline) with their head, from its start point:
+
+- **onto ✓ "I'm human"** (path A): held 0.7 s there, the check passes;
+- **onto the brand** (path B): the product sheet opens (price, key points) with a link to the brand's site in a new tab. "Go back and verify" puts the card back at the start.
+
+[Live demo](https://headtrackjs.vercel.app/showcase/captcha-produit.html) (made-up brands).
+
+```html
+<div class="headtrack-captcha" data-mode="product" data-challenge-url="/captcha/challenge"></div>
+```
+
+```js
+import { createProductChallenge, readChallenge, verifyResponse } from './headtrack-captcha.js';
+
+// 1. The challenge: your ad server picks the campaign. Its URL stays on the server.
+app.get('/captcha/challenge', (req, res) => {
+  const c = pickCampaign();  // { id, brand, title, tagline, image, price, details: [...], color, url }
+  const { url, ...shown } = c;
+  const ch = createProductChallenge({ secret, campaign: shown });
+  res.set('Cache-Control', 'no-store').json({ ...ch, visitUrl: '/captcha/visit?token=' + encodeURIComponent(ch.token) });
+});
+
+// 2. Path B: count the click, then go to the advertiser's page (never to a URL sent by the browser).
+app.get('/captcha/visit', (req, res) => {
+  const ch = readChallenge(req.query.token, secret);
+  if (!ch || ch.kind !== 'product') return res.sendStatus(404);
+  res.redirect(campaigns[ch.campaign].url);
+});
+
+// 3. Path A: verifyResponse() handles both kinds.
+const result = await verifyResponse(req.body['headtrack-captcha-response'], { secret, nonces });
+// → { success: true, kind: 'product', campaign: 'nomade', visited: true, durationMs: 3120 }
+```
+
+What the server checks: the signature and expiry, that the path starts at the start point, ends **held on the ✓ target the server placed** (its side and height are random), moves no faster than a head (no jumps), speeds up and slows down and is not a perfectly straight line (`robotic`), and that the challenge is used once. Extra failure reasons: `bad-start`, `wrong-target`, `visit-target`, `jump`, `robotic`, `wrong-kind`.
+
+Widget options: `mode: 'product'`, `campaign` (ask for a given campaign id), `product` (client-only mode for tests), and the callbacks `onImpression`, `onVisit` (product sheet opened) and `onVisitClick` (link to the site clicked), also sent as the events `headtrack-captcha:impression`, `:visit` and `:visit-click`.
+
+Advertisers only need counts (impressions, verified passes, sheets opened, clicks): no image or personal data is involved. Label the card as an advertisement (the widget shows "Sponsored") and keep the "No camera?" alternative.
+
 ## Security
 
 **What it protects against:**
