@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 35 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 36 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 35 live demos
+## What you can build: 36 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -45,6 +45,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Neck mobility](https://headtrackjs.vercel.app/showcase/nuque.html) | Measures the 6 neck movements in degrees with spoken instructions, left / right symmetry and progress | `face` → `pose` |
 | [Vestibular rehab](https://headtrackjs.vercel.app/showcase/vertiges.html) | Gaze stabilisation exercise (VOR x1): a metronome sets the pace, each head turn is checked for speed and range | `face` → `pose` |
 | [Spatial neglect](https://headtrackjs.vercel.app/showcase/negligence.html) | Star cancellation test and training with the head as pointer: missed areas, exploration path, centre of cancellation | `gaze` |
+| [Remote motor consultation](https://headtrackjs.vercel.app/showcase/consultation.html) | The doctor builds a sequence of movements (blink, raise an arm, turn the head, finger-to-nose…); each step is measured: reaction time, range, hold, drift, left/right asymmetry, with CSV export and a patient link | `face` → `pose`, `blendshapes` + MediaPipe body pose |
 | [Hand rehab](https://headtrackjs.vercel.app/showcase/main-reeduc.html) | Fist, thumb to each finger, finger spreading: the bend of each finger, repetitions and progress | `hand` → `curl`, `spread` |
 | [Tremor measurement](https://headtrackjs.vercel.app/showcase/tremblement.html) | 10 seconds with the hand held out: tremor frequency (Hz), amplitude (mm), spectrum and log | `hand` → `landmarks` |
 | [Fingerspelling](https://headtrackjs.vercel.app/showcase/signes.html) | 12 sign-language letters recognised, with finger-by-finger corrections and words to spell | `hand` → `extended`, `curl` |
@@ -183,7 +184,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [35 demos above](#what-you-can-build-35-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [36 demos above](#what-you-can-build-36-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -311,7 +312,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 35 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 36 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests

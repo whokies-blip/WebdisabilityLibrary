@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote motor consultation · HeadTrack.js</title>
+  <meta name="description" content="The doctor builds a sequence of movements (blink, raise the right arm, turn the head…), the patient performs it in front of the webcam, and each step is measured: reaction time, range, hold, stability, left/right asymmetry.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .consult { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .consult { grid-template-columns: 1fr; } }
+    .consult h2, .results h2 { margin: 0 0 4px; font-size: 21px; }
+    .sub { color: var(--muted, #b9bfcf); margin: 0 0 14px; font-size: 15px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type=number] { background: #0f1015; color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; }
+    input[type=number] { width: 64px; }
+
+    /* Movement library */
+    .lib { display: grid; gap: 10px; margin: 14px 0; }
+    .lib h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #b9bfcf); }
+    .lib .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lib button { border: 1px solid var(--line); background: #15161c; color: inherit; border-radius: 99px; padding: 6px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+    .lib button:hover, .lib button:focus-visible { border-color: var(--accent); }
+
+    /* Sequence */
+    .seq { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: s; }
+    .seq li { display: grid; grid-template-columns: 26px 28px 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: #121318; border: 1px solid var(--line); counter-increment: s; }
+    .seq li::before { content: counter(s); font-weight: 800; color: var(--muted, #b9bfcf); text-align: center; }
+    .seq li.cur { border-color: var(--accent); }
+    .seq .ic { font-size: 20px; }
+    .seq .lbl { font-weight: 650; font-size: 15px; }
+    .seq .par { display: flex; gap: 4px; align-items: center; font-size: 13px; color: var(--muted, #b9bfcf); }
+    .seq .par input { width: 52px; padding: 4px 6px; }
+    .seq .act { display: flex; gap: 2px; }
+    .seq .act button { border: 0; background: none; color: var(--muted, #b9bfcf); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+    .seq .act button:hover { background: #22242c; color: #fff; }
+    .empty { color: var(--muted, #b9bfcf); font-style: italic; padding: 10px 0; }
+
+    /* Patient view */
+    .cam { position: relative; aspect-ratio: 4 / 3; }
+    .view { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #1d2030, #0b0b0f); border: 1px solid var(--line); }
+    .view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: .75; }
+    .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .instr { position: absolute; left: 12px; right: 12px; top: 12px; padding: 12px 16px; border-radius: 14px; background: rgba(8, 9, 12, .82); backdrop-filter: blur(4px); display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; }
+    .instr .big { font-size: 40px; grid-row: span 2; }
+    .instr .k { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+    .instr .txt { font-size: clamp(17px, 2vw, 22px); font-weight: 750; line-height: 1.2; }
+    .instr .cd { grid-row: span 2; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+    .instr.ok { outline: 3px solid #2fbf71; }
+    .instr.ko { outline: 3px solid #e5484d; }
+    .gauge { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(8, 9, 12, .82); font-size: 14px; }
+    @media (max-width: 640px) {
+      .view .instr, .view .gauge { position: static; margin: 8px; }
+      .instr .big { font-size: 30px; }
+      .instr .cd { font-size: 22px; }
+    }
+    .gauge .bar { position: relative; height: 12px; border-radius: 6px; background: #2a2c35; margin-top: 6px; overflow: hidden; }
+    .gauge .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: #4c8dff; transition: width .08s linear; }
+    .gauge .fill.reached { background: #2fbf71; }
+    .gauge .thr { position: absolute; top: -3px; bottom: -3px; width: 3px; background: #fff; border-radius: 2px; }
+    .gauge .line { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+    .gauge .line b { font-size: 17px; }
+    .steps-bar { display: flex; gap: 4px; margin: 10px 0; }
+    .steps-bar i { flex: 1; height: 6px; border-radius: 3px; background: #2a2c35; }
+    .steps-bar i.ok { background: #2fbf71; } .steps-bar i.partial { background: #f5a524; } .steps-bar i.fail { background: #e5484d; } .steps-bar i.cur { background: var(--accent); }
+    .src { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; font-size: 15px; }
+    .note { font-size: 13px; color: var(--muted, #b9bfcf); }
+
+    /* Results */
+    .results { margin-top: 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+    .kpi { padding: 12px 14px; border-radius: 14px; background: #121318; border: 1px solid var(--line); }
+    .kpi small { display: block; color: var(--muted, #b9bfcf); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .kpi b { font-size: 26px; font-variant-numeric: tabular-nums; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tbl th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #b9bfcf); padding: 8px; border-bottom: 1px solid var(--line); }
+    .tbl td { padding: 9px 8px; border-bottom: 1px solid #1f2027; vertical-align: middle; }
+    .tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tbl .mv { font-weight: 650; }
+    .st { display: inline-flex; gap: 5px; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .st.ok { background: #12351f; color: #7ee2a8; } .st.partial { background: #3d2e0b; color: #ffcf6e; } .st.fail { background: #3e1416; color: #ff9b9e; } .st.nodata { background: #23252d; color: #c3c8d6; }
+    .spark { display: block; }
+    .tablewrap { overflow-x: auto; }
+    .disclaimer { margin-top: 12px; font-size: 13px; color: var(--muted, #b9bfcf); }
+    .hist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .hist button { border: 1px solid var(--line); background: #15161c; color: inherit; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+    @media print {
+      .topbar, .demo-head, .consult, .biz, #code-slot, .noprint { display: none !important; }
+      body { background: #fff; color: #000; }
+      .results { margin: 0; }
+      .kpi, .card { background: #fff !important; border-color: #ccc !important; }
+    }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Consultation motrice à distance', en: 'Remote motor consultation' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false, blinkClick: false },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'sans caméra, l\'examen se fait avec le patient simulé : choisissez son profil (sain, déficit gauche, lenteur) et lancez l\'examen',
+      en: 'without a camera, the exam runs on the simulated patient: pick its profile (healthy, left weakness, slowness) and start the exam',
+    },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🩺 <span lang="fr">Consultation à distance : le médecin demande, la caméra mesure</span><span lang="en">Remote consultation: the doctor asks, the camera measures</span></h1>
+    <p><span lang="fr">Le médecin compose une séquence de mouvements (cligner des yeux, lever le bras droit, tourner la tête…). Le patient la suit devant sa webcam, étape par étape, et chaque étape est mesurée : temps de réaction, amplitude, tenue, stabilité, asymétrie gauche / droite. Les images ne quittent pas l'appareil.</span><span lang="en">The doctor builds a sequence of movements (blink, raise the right arm, turn the head…). The patient follows it step by step in front of the webcam, and each step is measured: reaction time, range, hold, stability, left/right asymmetry. The video never leaves the device.</span></p>
+    <div class="gestures">
+      <span>👁 <span lang="fr">Yeux, sourire, sourcils, bouche</span><span lang="en">Eyes, smile, brows, mouth</span></span>
+      <span>🙂 <span lang="fr">Rotation, flexion, inclinaison de la tête</span><span lang="en">Head rotation, flexion, tilt</span></span>
+      <span>🙋 <span lang="fr">Bras, épaules, tronc, doigt-nez</span><span lang="en">Arms, shoulders, trunk, finger-to-nose</span></span>
+    </div>
+  </div>
+
+  <div class="consult">
+    <section class="card doc">
+      <h2>1. <span lang="fr">Protocole du médecin</span><span lang="en">Doctor's protocol</span></h2>
+      <p class="sub"><span lang="fr">Partez d'un protocole type ou ajoutez des mouvements depuis la bibliothèque. Réglez la durée de tenue ou le nombre de répétitions de chaque étape.</span><span lang="en">Start from a preset or add movements from the library. Set the hold time or the number of repetitions of each step.</span></p>
+      <div class="row">
+        <label for="preset"><span lang="fr">Protocole type</span><span lang="en">Preset</span></label>
+        <select id="preset"></select>
+        <button class="btn" id="clear"><span lang="fr">Vider</span><span lang="en">Clear</span></button>
+      </div>
+      <div class="lib" id="lib"></div>
+      <h4 style="margin:6px 0 8px"><span lang="fr">Séquence</span><span lang="en">Sequence</span> (<span id="nsteps">0</span>)</h4>
+      <ol class="seq" id="seq"></ol>
+      <div class="row" style="margin-top:14px">
+        <button class="btn big primary" id="start">▶ <span lang="fr">Lancer l'examen</span><span lang="en">Start the exam</span></button>
+        <button class="btn" id="link">🔗 <span lang="fr">Copier le lien patient</span><span lang="en">Copy patient link</span></button>
+      </div>
+      <p class="note" id="linkmsg"></p>
+    </section>
+
+    <section class="card pat">
+      <h2>2. <span lang="fr">Examen du patient</span><span lang="en">Patient exam</span></h2>
+      <div class="src">
+        <label><input type="radio" name="src" value="camera" id="src-cam"> 📷 <span lang="fr">Caméra</span><span lang="en">Camera</span></label>
+        <label><input type="radio" name="src" value="sim" id="src-sim"> 🧪 <span lang="fr">Patient simulé</span><span lang="en">Simulated patient</span></label>
+        <select id="profile" aria-label="Profil">
+          <option value="healthy"></option>
+          <option value="left"></option>
+          <option value="slow"></option>
+        </select>
+      </div>
+      <p class="note" id="srcnote"></p>
+      <div class="view" id="view">
+        <div class="cam"><video muted playsinline autoplay hidden></video><canvas></canvas></div>
+        <div class="instr" id="instr">
+          <div class="big" id="i-ic">🩺</div>
+          <span class="k" id="i-k"></span>
+          <div class="cd" id="i-cd"></div>
+          <div class="txt" id="i-txt"></div>
+        </div>
+        <div class="gauge" id="gauge" hidden>
+          <div class="line"><span id="g-name"></span><span><b id="g-val">—</b> <span id="g-goal"></span></span></div>
+          <div class="bar"><div class="fill" id="g-fill"></div><div class="thr" id="g-thr"></div></div>
+        </div>
+      </div>
+      <div class="steps-bar" id="pbar"></div>
+      <div class="row">
+        <button class="btn" id="skip">⏭ <span lang="fr">Passer l'étape</span><span lang="en">Skip step</span></button>
+        <button class="btn" id="stop">■ <span lang="fr">Arrêter</span><span lang="en">Stop</span></button>
+        <span class="note" id="detect"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card results" id="results">
+    <h2>3. <span lang="fr">Résultats par séquence</span><span lang="en">Results per step</span></h2>
+    <p class="sub" id="r-sub"><span lang="fr">Lancez un examen : chaque étape s'ajoute ici avec ses valeurs.</span><span lang="en">Start an exam: each step is added here with its values.</span></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="tablewrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>#</th><th><span lang="fr">Mouvement</span><span lang="en">Movement</span></th><th><span lang="fr">Statut</span><span lang="en">Status</span></th>
+          <th><span lang="fr">Réaction</span><span lang="en">Reaction</span></th><th><span lang="fr">Réalisé en</span><span lang="en">Done in</span></th>
+          <th><span lang="fr">Valeurs mesurées</span><span lang="en">Measured values</span></th><th><span lang="fr">Courbe</span><span lang="en">Curve</span></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row noprint" style="margin-top:14px">
+      <button class="btn" id="csv">⬇ CSV</button>
+      <button class="btn" id="json">⬇ JSON</button>
+      <button class="btn" id="print">🖨 <span lang="fr">Imprimer le compte rendu</span><span lang="en">Print the report</span></button>
+    </div>
+    <div class="noprint"><h4 style="margin:16px 0 0"><span lang="fr">Examens précédents (sur cet appareil)</span><span lang="en">Previous exams (on this device)</span></h4><div class="hist" id="hist"></div></div>
+    <p class="disclaimer">⚠️ <span lang="fr">Démonstration technique, pas un dispositif médical : les valeurs aident à suivre une évolution et à préparer la consultation, elles ne posent pas de diagnostic.</span><span lang="en">Technical demo, not a medical device: the values help track changes and prepare the consultation, they do not make a diagnosis.</span></p>
+  </section>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Téléconsultation, neurologie (suivi d'AVC, Parkinson, SEP), kinés, médecine du travail, essais cliniques avec mesures à domicile.</span><span lang="en">Telehealth, neurology (stroke, Parkinson's, MS follow-up), physios, occupational health, clinical trials with home measurements.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Le visage et la tête viennent de l'événement <code>face</code> (<code>pose</code> et <code>blendshapes</code>). Les bras et les épaules viennent du modèle de pose du corps MediaPipe, chargé par la page sur la même vidéo. Une position neutre de 2 s sert de référence à toutes les mesures.</span><span lang="en">Face and head come from the <code>face</code> event (<code>pose</code> and <code>blendshapes</code>). Arms and shoulders come from MediaPipe's body pose model, loaded by the page on the same video. A 2 s neutral pose is the reference for every measurement.</span></p></div>
+    <div class="card"><h3><span lang="fr">Bon à savoir</span><span lang="en">Good to know</span></h3><p><span lang="fr">Cadrez le patient de la tête à la taille, bras compris, face à la caméra et bien éclairé. Le lien patient contient le protocole : le patient fait l'examen chez lui et exporte ses résultats.</span><span lang="en">Frame the patient from head to waist, arms included, facing the camera in good light. The patient link carries the protocol: the patient does the exam at home and exports the results.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false });
+await ga.start();
+
+// Face and head: the `face` event.
+let face = null;
+ga.on("face", ({ face: ok, pose, blendshapes }) => { face = ok ? { ...pose, bs: blendshapes } : null; });
+
+// Arms: MediaPipe's pose model, on the same video.
+const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs");
+const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm");
+const body = await vision.PoseLandmarker.createFromOptions(files, {
+  baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" },
+  runningMode: "VIDEO",
+});
+
+// Right arm elevation: 0° along the body, 90° horizontal, 180° straight up.
+function rightArmAngle(P, aspect) {
+  const s = P[12], w = P[16];                        // right shoulder, right wrist
+  return Math.atan2(Math.abs(w.x - s.x) * aspect, w.y - s.y) * 180 / Math.PI;
+}
+
+// One step = a metric, a threshold, and a hold time (or a number of repetitions).
+const step = { metric: (P) => rightArmAngle(P, 4 / 3), threshold: 150, hold: 2000 };
+let since = null, max = 0;
+function onFrame(t) {
+  const P = body.detectForVideo(ga.tracker.video, t).landmarks[0];
+  if (!P) return;
+  const v = step.metric(P);
+  max = Math.max(max, v);
+  if (v >= step.threshold) since ??= t; else since = null;
+  if (since && t - since >= step.hold) console.log("done", { max, heldFrom: since });
+}
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+(() => {
+  const { t } = SC;
+  const $ = (id) => document.getElementById(id);
+  const DEG = 180 / Math.PI;
+  const L = SC.lang;
+  const ga = window.ga;
+  const mouseMode = ga?.options?.tracker === 'mouse';
+  const nf = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v) ? '—' : v.toLocaleString(L, { minimumFractionDigits: d, maximumFractionDigits: d }));
+
+  // =============================================================================================
+  // Movement library. Each movement gives one value v (higher = more done), compared to a
+  // threshold. 'hold' steps keep v ≥ thr for `hold` seconds; 'reps' steps count v going above thr
+  // and back under `down`. Symmetric movements also give a left (L) and right (R) value.
+  // Sides are the patient's own. Head angles: yaw > 0 = head to the right, pitch > 0 = chin up,
+  // roll > 0 = right ear down.
+  // =============================================================================================
+  const bs = (F, k) => F.face?.bs?.[k] ?? null;
+  const ok = (p) => p && (p.v ?? 1) > 0.45;
+  function armAngle(F, s, w) {
+    const P = F.body, S = P?.[s], W = P?.[w];
+    if (!ok(S) || !ok(W)) return null;
+    return Math.atan2(Math.abs(W.x - S.x) * F.asp, W.y - S.y) * DEG;
+  }
+  function shoulderWidth(F) {
+    const P = F.body;
+    if (!ok(P?.[11]) || !ok(P?.[12])) return null;
+    return Math.hypot((P[11].x - P[12].x) * F.asp, P[11].y - P[12].y);
+  }
+  function shoulderRoll(F) {
+    const P = F.body;
+    if (!ok(P?.[11]) || !ok(P?.[12])) return null;
+    return Math.atan2(P[12].y - P[11].y, (P[11].x - P[12].x) * F.asp) * DEG;   // > 0: right shoulder lower
+  }
+  function noseTouch(F, idx) {
+    const P = F.body, w = shoulderWidth(F);
+    if (!w || !ok(P[0]) || !P[idx] || (P[idx].v ?? 1) < 0.3) return null;
+    const d = Math.hypot((P[idx].x - P[0].x) * F.asp, P[idx].y - P[0].y) / w;
+    return Math.max(0, Math.min(100, (1 - d) * 100));
+  }
+  const face = (F) => F.face;
+  const head = (k, sgn) => (F, B) => (face(F) ? { v: sgn * (F.face[k] - B[k]) } : null);
+  const lr = (Lv, Rv, mode = 'avg') => (Lv === null || Rv === null ? null : { L: Lv, R: Rv, v: mode === 'min' ? Math.min(Lv, Rv) : mode === 'max' ? Math.max(Lv, Rv) : (Lv + Rv) / 2 });
+  const bsd = (F, B, k) => (bs(F, k) === null ? null : (bs(F, k) - (B.bs?.[k] || 0)) * 100);
+
+  const MOV = {
+    // ---- Face
+    blink: { g: 'face', ic: '😑', fr: 'Cligner des yeux', en: 'Blink', ifr: 'Clignez des yeux {n} fois', ien: 'Blink {n} times', kind: 'reps', thr: 50, down: 25, unit: '%', scale: 100, def: { reps: 3 }, sym: true,
+      m: (F) => (face(F) ? lr(bs(F, 'eyeBlinkLeft') * 100, bs(F, 'eyeBlinkRight') * 100, 'max') : null) },
+    winkL: { g: 'face', ic: '😉', fr: 'Fermer l\'œil gauche', en: 'Close the left eye', ifr: 'Fermez l\'œil gauche, gardez le droit ouvert', ien: 'Close your left eye, keep the right one open', kind: 'hold', thr: 50, unit: '%', scale: 100, def: { hold: 1 }, sym: true,
+      m: (F) => { if (!face(F)) return null; const l = bs(F, 'eyeBlinkLeft') * 100, r = bs(F, 'eyeBlinkRight') * 100; return { L: l, R: r, v: Math.min(l, 100 - r) }; } },
+    winkR: { g: 'face', ic: '😉', fr: 'Fermer l\'œil droit', en: 'Close the right eye', ifr: 'Fermez l\'œil droit, gardez le gauche ouvert', ien: 'Close your right eye, keep the left one open', kind: 'hold', thr: 50, unit: '%', scale: 100, def: { hold: 1 }, sym: true,
+      m: (F) => { if (!face(F)) return null; const l = bs(F, 'eyeBlinkLeft') * 100, r = bs(F, 'eyeBlinkRight') * 100; return { L: l, R: r, v: Math.min(r, 100 - l) }; } },
+    eyesClosed: { g: 'face', ic: '😌', fr: 'Fermer les yeux', en: 'Close both eyes', ifr: 'Fermez les deux yeux et gardez-les fermés', ien: 'Close both eyes and keep them closed', kind: 'hold', thr: 60, unit: '%', scale: 100, def: { hold: 3 }, sym: true,
+      m: (F) => (face(F) ? lr(bs(F, 'eyeBlinkLeft') * 100, bs(F, 'eyeBlinkRight') * 100, 'min') : null) },
+    smile: { g: 'face', ic: '😁', fr: 'Sourire', en: 'Smile', ifr: 'Souriez largement, en montrant les dents', ien: 'Give a wide smile, showing your teeth', kind: 'hold', thr: 35, unit: '%', scale: 100, def: { hold: 1 }, sym: true,
+      m: (F, B) => (face(F) ? lr(bsd(F, B, 'mouthSmileLeft'), bsd(F, B, 'mouthSmileRight')) : null) },
+    brows: { g: 'face', ic: '🤨', fr: 'Lever les sourcils', en: 'Raise the eyebrows', ifr: 'Levez les sourcils le plus haut possible', ien: 'Raise your eyebrows as high as you can', kind: 'hold', thr: 25, unit: '%', scale: 100, def: { hold: 1 }, sym: true,
+      m: (F, B) => (face(F) ? lr(bsd(F, B, 'browOuterUpLeft'), bsd(F, B, 'browOuterUpRight')) : null) },
+    mouthOpen: { g: 'face', ic: '😮', fr: 'Ouvrir la bouche', en: 'Open the mouth', ifr: 'Ouvrez grand la bouche', ien: 'Open your mouth wide', kind: 'hold', thr: 35, unit: '%', scale: 100, def: { hold: 1 },
+      m: (F, B) => (face(F) ? { v: bsd(F, B, 'jawOpen') } : null) },
+    // ---- Head
+    headLeft: { g: 'head', ic: '⬅️', fr: 'Tourner la tête à gauche', en: 'Turn the head left', ifr: 'Tournez la tête vers votre gauche, le plus loin possible', ien: 'Turn your head to your left, as far as you can', kind: 'hold', thr: 25, unit: '°', scale: 70, def: { hold: 1 }, m: head('yaw', -1) },
+    headRight: { g: 'head', ic: '➡️', fr: 'Tourner la tête à droite', en: 'Turn the head right', ifr: 'Tournez la tête vers votre droite, le plus loin possible', ien: 'Turn your head to your right, as far as you can', kind: 'hold', thr: 25, unit: '°', scale: 70, def: { hold: 1 }, m: head('yaw', 1) },
+    headUp: { g: 'head', ic: '⬆️', fr: 'Lever la tête', en: 'Look up', ifr: 'Levez le menton, regardez le plafond', ien: 'Lift your chin, look at the ceiling', kind: 'hold', thr: 15, unit: '°', scale: 50, def: { hold: 1 }, m: head('pitch', 1) },
+    headDown: { g: 'head', ic: '⬇️', fr: 'Baisser la tête', en: 'Look down', ifr: 'Baissez le menton vers la poitrine', ien: 'Bring your chin down to your chest', kind: 'hold', thr: 15, unit: '°', scale: 50, def: { hold: 1 }, m: head('pitch', -1) },
+    tiltLeft: { g: 'head', ic: '↖️', fr: 'Pencher la tête à gauche', en: 'Tilt the head left', ifr: 'Penchez l\'oreille gauche vers l\'épaule gauche', ien: 'Tilt your left ear towards your left shoulder', kind: 'hold', thr: 15, unit: '°', scale: 45, def: { hold: 1 }, m: head('roll', -1) },
+    tiltRight: { g: 'head', ic: '↗️', fr: 'Pencher la tête à droite', en: 'Tilt the head right', ifr: 'Penchez l\'oreille droite vers l\'épaule droite', ien: 'Tilt your right ear towards your right shoulder', kind: 'hold', thr: 15, unit: '°', scale: 45, def: { hold: 1 }, m: head('roll', 1) },
+    // ---- Body
+    armRightUp: { g: 'body', ic: '🙋', fr: 'Lever le bras droit', en: 'Raise the right arm', ifr: 'Levez le bras droit tendu au-dessus de la tête', ien: 'Raise your right arm straight above your head', kind: 'hold', thr: 150, unit: '°', scale: 180, def: { hold: 2 },
+      m: (F) => { const a = armAngle(F, 12, 16); return a === null ? null : { v: a }; } },
+    armLeftUp: { g: 'body', ic: '🙋', fr: 'Lever le bras gauche', en: 'Raise the left arm', ifr: 'Levez le bras gauche tendu au-dessus de la tête', ien: 'Raise your left arm straight above your head', kind: 'hold', thr: 150, unit: '°', scale: 180, def: { hold: 2 },
+      m: (F) => { const a = armAngle(F, 11, 15); return a === null ? null : { v: a }; } },
+    armsUp: { g: 'body', ic: '🙌', fr: 'Lever les deux bras', en: 'Raise both arms', ifr: 'Levez les deux bras tendus au-dessus de la tête', ien: 'Raise both arms straight above your head', kind: 'hold', thr: 150, unit: '°', scale: 180, def: { hold: 3 }, sym: true,
+      m: (F) => lr(armAngle(F, 11, 15), armAngle(F, 12, 16), 'min') },
+    armsSide: { g: 'body', ic: '🤸', fr: 'Bras à l\'horizontale (tenue)', en: 'Arms out to the side (hold)', ifr: 'Écartez les bras à l\'horizontale et tenez sans bouger', ien: 'Spread your arms out horizontally and hold still', kind: 'hold', thr: 75, unit: '°', scale: 180, def: { hold: 10 }, sym: true,
+      m: (F) => lr(armAngle(F, 11, 15), armAngle(F, 12, 16), 'min') },
+    noseR: { g: 'body', ic: '👉', fr: 'Doigt-nez, main droite', en: 'Finger to nose, right hand', ifr: 'Touchez votre nez avec l\'index droit, puis tendez le bras, {n} fois', ien: 'Touch your nose with your right index, then stretch the arm, {n} times', kind: 'reps', thr: 75, down: 45, unit: '%', scale: 100, def: { reps: 3 },
+      m: (F) => { const v = noseTouch(F, 20); return v === null ? null : { v }; } },
+    noseL: { g: 'body', ic: '👈', fr: 'Doigt-nez, main gauche', en: 'Finger to nose, left hand', ifr: 'Touchez votre nez avec l\'index gauche, puis tendez le bras, {n} fois', ien: 'Touch your nose with your left index, then stretch the arm, {n} times', kind: 'reps', thr: 75, down: 45, unit: '%', scale: 100, def: { reps: 3 },
+      m: (F) => { const v = noseTouch(F, 19); return v === null ? null : { v }; } },
+    shrug: { g: 'body', ic: '🤷', fr: 'Hausser les épaules', en: 'Shrug', ifr: 'Montez les deux épaules vers les oreilles et tenez', ien: 'Lift both shoulders towards your ears and hold', kind: 'hold', thr: 12, unit: '%', scale: 40, def: { hold: 2 }, sym: true,
+      m: (F, B) => { const P = F.body; if (!ok(P?.[11]) || !ok(P?.[12]) || !B.shW) return null; return lr((B.shYL - P[11].y) / B.shW * 100, (B.shYR - P[12].y) / B.shW * 100); } },
+    leanLeft: { g: 'body', ic: '↙️', fr: 'Pencher le buste à gauche', en: 'Lean the trunk left', ifr: 'Penchez le buste vers la gauche', ien: 'Lean your trunk to the left', kind: 'hold', thr: 10, unit: '°', scale: 30, def: { hold: 1 },
+      m: (F, B) => { const r = shoulderRoll(F); return r === null ? null : { v: -(r - (B.shRoll || 0)) }; } },
+    leanRight: { g: 'body', ic: '↘️', fr: 'Pencher le buste à droite', en: 'Lean the trunk right', ifr: 'Penchez le buste vers la droite', ien: 'Lean your trunk to the right', kind: 'hold', thr: 10, unit: '°', scale: 30, def: { hold: 1 },
+      m: (F, B) => { const r = shoulderRoll(F); return r === null ? null : { v: r - (B.shRoll || 0) }; } },
+  };
+  const GROUPS = { face: t('Visage', 'Face'), head: t('Tête', 'Head'), body: t('Bras, épaules, tronc', 'Arms, shoulders, trunk') };
+  const label = (id) => MOV[id][L];
+  const instr = (st) => MOV[st.id][L === 'fr' ? 'ifr' : 'ien'].replace('{n}', st.reps);
+
+  const PRESETS = [
+    { fr: 'Examen neurologique rapide', en: 'Quick neurological exam', steps: ['blink', 'smile', 'brows', 'headLeft', 'headRight', 'armRightUp', 'armLeftUp', 'noseR', 'noseL'] },
+    { fr: 'Nerf facial', en: 'Facial nerve', steps: ['brows', 'eyesClosed', 'smile', 'mouthOpen', 'winkL', 'winkR', 'blink'] },
+    { fr: 'Cou et épaules', en: 'Neck and shoulders', steps: ['headLeft', 'headRight', 'headUp', 'headDown', 'tiltLeft', 'tiltRight', 'shrug', 'armRightUp', 'armLeftUp'] },
+    { fr: 'Épreuve des bras tendus', en: 'Arm drift test', steps: ['armsUp', 'armsSide'] },
+  ];
+
+  // =============================================================================================
+  // Protocol editor
+  // =============================================================================================
+  let protocol = [];
+  const mk = (id) => ({ id, ...MOV[id].def });
+  $('preset').innerHTML = PRESETS.map((p, k) => `<option value="${k}">${p[L]}</option>`).join('') + `<option value="custom">${t('Personnalisé', 'Custom')}</option>`;
+  $('preset').onchange = () => { const p = PRESETS[$('preset').value]; if (p) { protocol = p.steps.map(mk); renderSeq(); } };
+  $('clear').onclick = () => { protocol = []; $('preset').value = 'custom'; renderSeq(); };
+  $('lib').innerHTML = Object.entries(GROUPS).map(([g, name]) => `<div><h4>${name}</h4><div class="chips">${
+    Object.entries(MOV).filter(([, m]) => m.g === g).map(([id, m]) => `<button data-add="${id}" title="${t('Ajouter', 'Add')}">${m.ic} ${m[L]}</button>`).join('')}</div></div>`).join('');
+  $('lib').onclick = (e) => { const b = e.target.closest('[data-add]'); if (!b || running) return; protocol.push(mk(b.dataset.add)); $('preset').value = 'custom'; renderSeq(); };
+
+  function renderSeq() {
+    $('nsteps').textContent = protocol.length;
+    $('seq').innerHTML = protocol.length ? protocol.map((s, k) => {
+      const m = MOV[s.id];
+      const par = m.kind === 'reps'
+        ? `<label class="par"><input type="number" min="1" max="20" value="${s.reps}" data-k="${k}" data-p="reps"> ${t('fois', 'times')}</label>`
+        : `<label class="par">${t('tenir', 'hold')} <input type="number" min="0.5" max="30" step="0.5" value="${s.hold}" data-k="${k}" data-p="hold"> s</label>`;
+      return `<li data-k="${k}"><span class="ic">${m.ic}</span><span class="lbl">${m[L]}</span>${par}<span class="act">
+        <button data-mv="-1" data-k="${k}" aria-label="${t('Monter', 'Move up')}">↑</button><button data-mv="1" data-k="${k}" aria-label="${t('Descendre', 'Move down')}">↓</button><button data-del="${k}" aria-label="${t('Supprimer', 'Remove')}">✕</button></span></li>`;
+    }).join('') : `<li class="empty" style="display:block">${t('Aucune étape : ajoutez des mouvements depuis la bibliothèque.', 'No steps: add movements from the library.')}</li>`;
+    $('start').disabled = !protocol.length;
+  }
+  $('seq').onclick = (e) => {
+    if (running) return;
+    const mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-del]');
+    if (mv) { const k = +mv.dataset.k, j = k + +mv.dataset.mv; if (j >= 0 && j < protocol.length) { [protocol[k], protocol[j]] = [protocol[j], protocol[k]]; renderSeq(); } }
+    if (del) { protocol.splice(+del.dataset.del, 1); renderSeq(); }
+    $('preset').value = 'custom';
+  };
+  $('seq').onchange = (e) => { const i = e.target.closest('input'); if (!i) return; const v = Math.max(+i.min, Math.min(+i.max, +i.value || +i.min)); protocol[+i.dataset.k][i.dataset.p] = v; i.value = v; };
+
+  // Patient link: the protocol travels in the URL hash.
+  const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+  $('link').onclick = async () => {
+    const url = `${location.origin}${location.pathname}#p=${enc(protocol.map((s) => [s.id, s.reps ?? s.hold]))}`;
+    try { await navigator.clipboard.writeText(url); $('linkmsg').textContent = t('✅ Lien copié : envoyez-le au patient, il ouvrira l\'examen avec ce protocole.', '✅ Link copied: send it to the patient, it opens the exam with this protocol.'); }
+    catch { $('linkmsg').textContent = url; }
+  };
+  function fromHash() {
+    const m = location.hash.match(/#p=([\w-]+)/);
+    if (!m) return false;
+    try {
+      const list = dec(m[1]).filter(([id]) => MOV[id]).map(([id, v]) => ({ ...mk(id), ...(MOV[id].kind === 'reps' ? { reps: v } : { hold: v }) }));
+      if (!list.length) return false;
+      protocol = list; $('preset').value = 'custom'; return true;
+    } catch { return false; }
+  }
+
+  // =============================================================================================
+  // Sources: camera (face event + body pose model) or simulated patient.
+  // A frame: { t, asp, face: {yaw, pitch, roll, bs} | null, body: [33 {x, y, v}] | null }.
+  // =============================================================================================
+  const view = $('view'), video = view.querySelector('video'), cv = view.querySelector('canvas'), ctx = cv.getContext('2d');
+  let source = mouseMode ? 'sim' : 'camera';
+  let liveFace = null, liveFaceT = 0, liveBody = null, liveBodyT = 0, asp = 4 / 3;
+  let poseLm = null, poseState = 'off', lastPoseT = 0;
+
+  ga?.on('face', ({ face: f, pose, blendshapes }) => {
+    if (source !== 'camera' || mouseMode) return;
+    liveFace = f && pose ? { yaw: pose.yaw, pitch: pose.pitch, roll: pose.roll, bs: blendshapes || {} } : null;
+    liveFaceT = performance.now();
+  });
+  ga?.on('state', ({ state }) => {
+    const stream = ga.tracker?.stream;
+    if (state === 'running' && stream && !mouseMode) { video.srcObject = stream; if (source === 'camera') { video.hidden = false; loadPose(); } }
+    if (state === 'idle') { video.srcObject = null; video.hidden = true; }
+    srcNote();
+  });
+  video.addEventListener('loadedmetadata', () => { if (video.videoWidth) asp = video.videoWidth / video.videoHeight; });
+
+  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+  const POSE_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  async function loadPose() {
+    if (poseState !== 'off') return;
+    poseState = 'loading'; srcNote();
+    try {
+      const vision = await import(/* @vite-ignore */ `${MP}/vision_bundle.mjs`);
+      const files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
+      const make = (delegate) => vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: POSE_URL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
+      try { poseLm = await make('GPU'); } catch { poseLm = await make('CPU'); }
+      poseState = 'ready';
+    } catch (e) { console.warn('[consultation] body pose model unavailable', e); poseState = 'error'; }
+    srcNote();
+  }
+  function detectBody(now) {
+    if (!poseLm || source !== 'camera') return;
+    const v = ga?.tracker?.video || video;
+    if (!v || v.readyState < 2 || now - lastPoseT < 45) return;
+    lastPoseT = now;
+    try {
+      const r = poseLm.detectForVideo(v, now);
+      const P = r.landmarks?.[0];
+      liveBody = P ? P.map((p) => ({ x: p.x, y: p.y, v: p.visibility ?? 1 })) : null;
+      liveBodyT = now;
+      if (v.videoWidth) asp = v.videoWidth / v.videoHeight;
+    } catch (e) { console.warn(e); }
+  }
+  function srcNote() {
+    const n = $('srcnote');
+    if (source === 'sim') n.textContent = t('Patient simulé : il exécute chaque consigne avec le profil choisi. Utile pour voir les mesures sans caméra.', 'Simulated patient: it performs each instruction with the chosen profile. Handy to see the measurements without a camera.');
+    else if (mouseMode) n.textContent = t('Le mode « Sans caméra » est actif : désactivez-le en haut pour utiliser la caméra.', '“No camera” mode is on: turn it off at the top to use the camera.');
+    else if (ga?.state !== 'running') n.textContent = t('Cliquez sur ▶ Démarrer en haut et autorisez la caméra.', 'Click ▶ Start at the top and allow the camera.');
+    else n.textContent = { loading: t('Chargement du modèle du corps…', 'Loading the body model…'), ready: t('Caméra prête : cadrez-vous de la tête à la taille, bras compris.', 'Camera ready: frame yourself from head to waist, arms included.'), error: t('Modèle du corps indisponible : seuls le visage et la tête seront mesurés.', 'Body model unavailable: only face and head will be measured.') }[poseState] || '';
+    $('src-cam').disabled = mouseMode;
+    $('profile').hidden = source !== 'sim';
+  }
+  const pnames = { healthy: t('Profil : sain', 'Profile: healthy'), left: t('Profil : déficit côté gauche', 'Profile: left-side weakness'), slow: t('Profil : lenteur et tremblement', 'Profile: slowness and tremor') };
+  [...$('profile').options].forEach((o) => { o.textContent = pnames[o.value]; });
+  document.querySelectorAll('input[name=src]').forEach((r) => { r.onchange = () => setSource(r.value); });
+  function setSource(s) {
+    if (running) stopExam();
+    source = mouseMode ? 'sim' : s;
+    $(source === 'sim' ? 'src-sim' : 'src-cam').checked = true;
+    video.hidden = source !== 'camera' || !video.srcObject;
+    if (source === 'camera' && ga?.state === 'running') loadPose();
+    srcNote();
+  }
+
+  // ---- Simulated patient --------------------------------------------------------------------------
+  // A parametric body and face that move towards what the current instruction asks, after a
+  // reaction delay, with the chosen profile's weaknesses. Its frames go through the same metrics.
+  const PROF = {
+    healthy: { rt: 0.45, rate: 1, armL: 1, smileL: 1, browL: 1, blinkL: 1, drift: 0, tremor: 0, yawL: 1 },
+    left: { rt: 0.6, rate: 0.85, armL: 0.68, smileL: 0.45, browL: 0.5, blinkL: 0.62, drift: 2.6, tremor: 0, yawL: 0.8 },
+    slow: { rt: 1.3, rate: 0.45, armL: 0.95, smileL: 0.85, browL: 0.85, blinkL: 0.9, drift: 0.5, tremor: 3.5, yawL: 0.75 },
+  };
+  const S = { armR: 16, armL: 16, noseR: 0, noseL: 0, shrugL: 0, shrugR: 0, lean: 0, yaw: 0, pitch: 0, roll: 0, blinkL: 0.05, blinkR: 0.05, smileL: 0.05, smileR: 0.05, jaw: 0.03, browL: 0.05, browR: 0.05 };
+  const REST = { ...S };
+  const RATE = { armR: 3.5, armL: 3.5, noseR: 4, noseL: 4, shrugL: 5, shrugR: 5, lean: 3, yaw: 4, pitch: 4, roll: 4, blinkL: 22, blinkR: 22, smileL: 7, smileR: 7, jaw: 7, browL: 8, browR: 8 };
+  function simTargets(tt) {
+    const g = { ...REST };
+    const st = exam?.st;
+    const p = PROF[$('profile').value];
+    if (!st || st.phase !== 'go') return g;
+    const k = (tt - st.tGo) / 1000 - p.rt;           // seconds since the patient started moving
+    if (k < 0) return g;
+    const per = (T, on) => (k % T) < on;
+    switch (st.id) {
+      case 'blink': { const c = per(0.75, 0.2); g.blinkL = c ? p.blinkL : 0.05; g.blinkR = c ? 1 : 0.05; break; }
+      case 'winkL': g.blinkL = 0.55 + 0.4 * p.blinkL; g.blinkR = 0.12; break;
+      case 'winkR': g.blinkR = 0.95; g.blinkL = 0.12; break;
+      case 'eyesClosed': g.blinkL = 0.4 + 0.55 * p.blinkL; g.blinkR = 0.95; break;
+      case 'smile': g.smileL = 0.05 + 0.75 * p.smileL; g.smileR = 0.8; break;
+      case 'brows': g.browL = 0.05 + 0.65 * p.browL; g.browR = 0.7; break;
+      case 'mouthOpen': g.jaw = 0.7; break;
+      case 'headLeft': g.yaw = -55 * p.yawL; break;
+      case 'headRight': g.yaw = 58; break;
+      case 'headUp': g.pitch = 32; break;
+      case 'headDown': g.pitch = -38; break;
+      case 'tiltLeft': g.roll = -24 * p.yawL; break;
+      case 'tiltRight': g.roll = 26; break;
+      case 'armRightUp': g.armR = 172; break;
+      case 'armLeftUp': g.armL = 172 * p.armL; break;
+      case 'armsUp': g.armR = 170; g.armL = 170 * p.armL; break;
+      case 'armsSide': g.armR = 90; g.armL = Math.max(20, 90 * Math.min(1, p.armL + 0.25) - p.drift * Math.max(0, k - 1.2)); break;
+      case 'noseR': g.noseR = per(1.6 / p.rate, 0.8 / p.rate) ? 1 : 0; g.armR = 30; break;
+      case 'noseL': g.noseL = per(1.6 / p.rate, 0.8 / p.rate) ? (p.armL < 0.8 ? 0.93 : 1) : 0; g.armL = 30; break;
+      case 'shrug': g.shrugR = 0.065; g.shrugL = 0.065 * (0.4 + 0.6 * p.armL); break;
+      case 'leanLeft': g.lean = -16; break;
+      case 'leanRight': g.lean = 17; break;
+    }
+    return g;
+  }
+  let simLast = performance.now();
+  function simFrame(now) {
+    const p = PROF[$('profile').value];
+    const dt = Math.min(0.1, (now - simLast) / 1000); simLast = now;
+    const g = simTargets(now);
+    for (const key in S) S[key] += (g[key] - S[key]) * Math.min(1, dt * RATE[key] * p.rate);
+    const n = () => (Math.random() - 0.5);
+    const tr = p.tremor * Math.sin(now / 1000 * 2 * Math.PI * 5);
+    const s = { ...S, armR: S.armR + tr + n() * 1.2, armL: S.armL + tr * 1.2 + n() * 1.2, yaw: S.yaw + n() * 0.8, pitch: S.pitch + n() * 0.8, roll: S.roll + n() * 0.5 };
+    const A = 4 / 3, X = (x) => 0.5 + x / A;          // body built in image-height units
+    const a = s.lean / DEG;
+    const hip = { x: 0, y: 0.97 }, trunk = 0.4;
+    const C = { x: hip.x - Math.sin(a) * trunk, y: hip.y - Math.cos(a) * trunk };
+    const hw = 0.13, ux = Math.cos(a), uy = -Math.sin(a);
+    const shL = { x: C.x + ux * hw, y: C.y + uy * hw - s.shrugL }, shR = { x: C.x - ux * hw, y: C.y - uy * hw - s.shrugR };
+    const nose = { x: C.x - Math.sin(a) * 0.21 + Math.sin(s.yaw / DEG) * 0.035, y: C.y - Math.cos(a) * 0.21 - s.pitch / 900 };
+    function arm(sh, ang, sgn, touch) {
+      const th = ang / DEG, dir = { x: sgn * Math.sin(th), y: Math.cos(th) };
+      let el = { x: sh.x + dir.x * 0.16, y: sh.y + dir.y * 0.16 };
+      let wr = { x: sh.x + dir.x * 0.31, y: sh.y + dir.y * 0.31 };
+      let ix = { x: sh.x + dir.x * 0.36, y: sh.y + dir.y * 0.36 };
+      if (touch > 0.001) {
+        const elT = { x: sh.x + sgn * 0.13, y: sh.y + 0.1 }, ixT = { x: nose.x + sgn * 0.012, y: nose.y + 0.012 }, wrT = { x: nose.x + sgn * 0.05, y: nose.y + 0.07 };
+        const lerp = (p, q) => ({ x: p.x + (q.x - p.x) * touch, y: p.y + (q.y - p.y) * touch });
+        el = lerp(el, elT); wr = lerp(wr, wrT); ix = lerp(ix, ixT);
+      }
+      return { el, wr, ix };
+    }
+    const R = arm(shR, s.armR, -1, s.noseR), Lf = arm(shL, s.armL, 1, s.noseL);
+    const P = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 0.2 }));
+    const put = (i, p) => { P[i] = { x: X(p.x), y: p.y, v: 0.98 }; };
+    put(0, nose); put(11, shL); put(12, shR); put(13, Lf.el); put(14, R.el); put(15, Lf.wr); put(16, R.wr); put(19, Lf.ix); put(20, R.ix);
+    put(23, { x: hip.x + 0.075, y: hip.y }); put(24, { x: hip.x - 0.075, y: hip.y });
+    put(2, { x: nose.x + 0.03, y: nose.y - 0.03 }); put(5, { x: nose.x - 0.03, y: nose.y - 0.03 });
+    put(7, { x: nose.x + 0.07, y: nose.y - 0.01 }); put(8, { x: nose.x - 0.07, y: nose.y - 0.01 });
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    return {
+      t: now, asp: A, body: P, sim: s,
+      face: { yaw: s.yaw, pitch: s.pitch, roll: s.roll, bs: {
+        eyeBlinkLeft: clamp(s.blinkL + n() * 0.03), eyeBlinkRight: clamp(s.blinkR + n() * 0.03),
+        mouthSmileLeft: clamp(s.smileL + n() * 0.02), mouthSmileRight: clamp(s.smileR + n() * 0.02),
+        browOuterUpLeft: clamp(s.browL + n() * 0.02), browOuterUpRight: clamp(s.browR + n() * 0.02), jawOpen: clamp(s.jaw + n() * 0.02),
+      } },
+    };
+  }
+
+  function frameNow(now) {
+    if (source === 'sim') return simFrame(now);
+    detectBody(now);
+    return {
+      t: now, asp,
+      face: now - liveFaceT < 400 ? liveFace : null,
+      body: now - liveBodyT < 400 ? liveBody : null,
+    };
+  }
+
+  // =============================================================================================
+  // Exam engine
+  // =============================================================================================
+  const NEUTRAL_MS = 2000, READY_MS = 1300, DONE_MS = 900, RELAX_MS = 1300, TIMEOUT_MS = 12000;
+  let running = false, exam = null, results = [], base = null;
+  const needs = () => ({ face: protocol.some((s) => MOV[s.id].g !== 'body'), body: protocol.some((s) => MOV[s.id].g === 'body') });
+
+  function startExam() {
+    if (!protocol.length) return;
+    if (source === 'camera' && (mouseMode || ga?.state !== 'running')) { $('srcnote').textContent = t('⚠️ Démarrez d\'abord la caméra (▶ Démarrer en haut), ou choisissez le patient simulé.', '⚠️ Start the camera first (▶ Start at the top), or pick the simulated patient.'); return; }
+    running = true; results = []; base = null;
+    exam = { k: -1, st: null, neutral: { t0: performance.now(), acc: [] }, t0: performance.now(), steps: protocol.map((s) => ({ ...s })), profile: source === 'sim' ? $('profile').value : null, source };
+    renderResults();
+    document.body.classList.add('examining');
+    $('start').disabled = true;
+    paintBar();
+    if (innerWidth < 980) $('view').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function stopExam(final) {
+    running = false;
+    document.body.classList.remove('examining');
+    $('start').disabled = !protocol.length;
+    $('gauge').hidden = true;
+    [...$('seq').children].forEach((li) => li.classList.remove('cur'));
+    if (final && results.length) {
+      saveHistory();
+      showInstr('✅', t('Examen terminé', 'Exam finished'), t('Merci ! Les résultats sont plus bas.', 'Thank you! The results are below.'), '', 'ok');
+    } else showInstr('🩺', t('Prêt', 'Ready'), t('Le médecin lance l\'examen avec ▶', 'The doctor starts the exam with ▶'), '');
+    exam = null;
+  }
+  function showInstr(ic, k, txt, cd, cls = '') {
+    $('i-ic').textContent = ic; $('i-k').textContent = k; $('i-txt').textContent = txt; $('i-cd').textContent = cd;
+    $('instr').className = 'instr ' + cls;
+  }
+
+  // Neutral pose: averages that every metric uses as its zero.
+  function neutralTick(F, now) {
+    const N = exam.neutral, need = needs();
+    const haveFace = !need.face || F.face, haveBody = !need.body || (F.body && shoulderWidth(F));
+    const left = Math.max(0, NEUTRAL_MS - (now - N.t0));
+    if (!haveFace || !haveBody) {
+      N.t0 = now; N.acc = [];
+      showInstr('🧍', t('Position de référence', 'Reference position'), !haveFace ? t('Placez votre visage face à la caméra', 'Put your face in front of the camera') : t('Reculez pour qu\'on voie vos épaules et vos bras', 'Step back so your shoulders and arms are visible'), '');
+      return;
+    }
+    N.acc.push(F);
+    showInstr('🧍', t('Position de référence', 'Reference position'), t('Restez immobile, bras le long du corps, regard droit devant', 'Stay still, arms along your body, looking straight ahead'), Math.ceil(left / 1000));
+    if (left > 0) return;
+    const avg = (f) => { const v = N.acc.map(f).filter((x) => x !== null && x !== undefined && !Number.isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+    base = { yaw: avg((F) => F.face?.yaw), pitch: avg((F) => F.face?.pitch), roll: avg((F) => F.face?.roll), bs: {} };
+    for (const key of ['mouthSmileLeft', 'mouthSmileRight', 'browOuterUpLeft', 'browOuterUpRight', 'jawOpen']) base.bs[key] = avg((F) => F.face?.bs?.[key]);
+    base.shW = avg((F) => shoulderWidth(F)) || null; base.shRoll = avg((F) => shoulderRoll(F));
+    base.shYL = avg((F) => F.body?.[11]?.y); base.shYR = avg((F) => F.body?.[12]?.y);
+    nextStep(now);
+  }
+
+  function nextStep(now) {
+    exam.k++;
+    if (exam.k >= exam.steps.length) return stopExam(true);
+    const s = exam.steps[exam.k];
+    exam.st = { ...s, phase: 'ready', tReady: now, tGo: 0, series: [], miss: 0, n: 0, holdFrom: null, lastAbove: 0, firstReach: null, bestHold: 0, repList: [], up: null, done: false };
+    [...$('seq').children].forEach((li, k) => li.classList.toggle('cur', k === exam.k));
+    paintBar();
+  }
+
+  function stepTick(F, now) {
+    const st = exam.st, m = MOV[st.id];
+    const head = `${t('Étape', 'Step')} ${exam.k + 1} / ${exam.steps.length}`;
+    if (st.phase === 'ready') {
+      showInstr(m.ic, head, instr(st), '…');
+      $('gauge').hidden = true;
+      if (now - st.tReady >= READY_MS) { st.phase = 'go'; st.tGo = now; }
+      return;
+    }
+    if (st.phase === 'done') { if (now - st.tEnd >= DONE_MS) { st.phase = 'relax'; st.tRelax = now; } return; }
+    if (st.phase === 'relax') {
+      showInstr('🧍', head, t('Revenez en position neutre', 'Back to the neutral position'), '');
+      if (now - st.tRelax >= RELAX_MS) nextStep(now);
+      return;
+    }
+    // phase 'go'
+    const tt = now - st.tGo;
+    const r = m.m(F, base);
+    st.n++;
+    if (!r || r.v === null || Number.isNaN(r.v)) st.miss++;
+    else st.series.push({ t: tt, v: r.v, L: r.L ?? null, R: r.R ?? null });
+    const v = r?.v ?? null;
+    const limit = TIMEOUT_MS + (st.hold || 0) * 1000 + (st.reps || 0) * 1500;
+    let cd = Math.ceil((limit - tt) / 1000);
+    if (m.kind === 'hold' && v !== null) {
+      if (v >= m.thr) { st.holdFrom ??= tt; st.firstReach ??= tt; st.lastAbove = tt; }
+      else if (st.holdFrom !== null && tt - st.lastAbove > 200) st.holdFrom = null;
+      if (st.holdFrom !== null) st.bestHold = Math.max(st.bestHold, tt - st.holdFrom);
+      // Long holds: once the patient had the time to hold and let go, the step ends (held part).
+      if (st.hold >= 3 && st.holdFrom === null && st.firstReach !== null && tt - st.firstReach >= st.hold * 1000 + 1500) return finish(st, now, 'dropped');
+      if (st.holdFrom !== null) cd = Math.max(0, st.hold - (tt - st.holdFrom) / 1000).toFixed(1);
+      if (st.holdFrom !== null && tt - st.holdFrom >= st.hold * 1000) return finish(st, now, 'ok');
+    }
+    if (m.kind === 'reps' && v !== null) {
+      if (!st.up && v >= m.thr) st.up = { t: tt, peak: v, L: r.L ?? null, R: r.R ?? null };
+      if (st.up) { st.up.peak = Math.max(st.up.peak, v); if (r.L !== undefined) { st.up.L = Math.max(st.up.L ?? 0, r.L); st.up.R = Math.max(st.up.R ?? 0, r.R); } }
+      if (st.up && v < m.down) { st.repList.push({ ...st.up, end: tt }); st.up = null; }
+      cd = `${st.repList.length}/${st.reps}`;
+      if (st.repList.length >= st.reps) return finish(st, now, 'ok');
+    }
+    showInstr(m.ic, head, instr(st), cd);
+    gauge(m, r);
+    if (tt >= limit) finish(st, now, 'timeout');
+  }
+
+  function gauge(m, r) {
+    $('gauge').hidden = false;
+    $('g-name').textContent = m[L];
+    const v = r?.v ?? null;
+    $('g-val').textContent = v === null ? t('non détecté', 'not detected') : `${nf(v)}${m.unit}`;
+    $('g-goal').textContent = `/ ${t('seuil', 'target')} ${m.thr}${m.unit}` + (r?.L !== undefined && r?.L !== null ? ` · ${t('D', 'R')} ${nf(r.R)} · ${t('G', 'L')} ${nf(r.L)}` : '');
+    $('g-fill').style.width = `${Math.max(0, Math.min(100, ((v ?? 0) / m.scale) * 100))}%`;
+    $('g-fill').classList.toggle('reached', v !== null && v >= m.thr);
+    $('g-thr').style.left = `${(m.thr / m.scale) * 100}%`;
+  }
+
+  // ---- Values of one finished step --------------------------------------------------------------
+  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const sd = (a) => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)) : null; };
+  const maxOf = (a) => (a.length ? Math.max(...a) : null);
+  function finish(st, now, how) {
+    const m = MOV[st.id], s = st.series, spec = exam.steps[exam.k];
+    const vals = s.map((p) => p.v);
+    const res = { step: exam.k + 1, id: st.id, label: m[L], kind: m.kind, unit: m.unit, thr: m.thr, hold: spec.hold ?? null, repsAsked: spec.reps ?? null };
+    res.missingPct = st.n ? Math.round((st.miss / st.n) * 100) : 100;
+    const first = s.find((p) => p.v >= m.thr * 0.3);
+    res.reactionMs = first ? Math.round(first.t) : null;
+    res.max = maxOf(vals);
+    if (m.sym) { res.maxL = maxOf(s.map((p) => p.L).filter((x) => x !== null)); res.maxR = maxOf(s.map((p) => p.R).filter((x) => x !== null)); }
+    if (how === 'ok') res.doneMs = Math.round(now - st.tGo);
+    if (m.kind === 'hold') {
+      res.heldMs = Math.round(how === 'ok' ? spec.hold * 1000 : st.bestHold);
+      if (how === 'ok') {
+        const win = s.filter((p) => p.t >= st.holdFrom);
+        res.mean = mean(win.map((p) => p.v)); res.sd = sd(win.map((p) => p.v));
+        if (m.sym) { res.meanL = mean(win.map((p) => p.L)); res.meanR = mean(win.map((p) => p.R)); }
+      }
+      // Drift over a long hold: from 0.8 s after the target was reached (the arm has settled)
+      // to the end of the hold time.
+      const t1 = (how === 'ok' ? st.holdFrom : st.firstReach);
+      if (spec.hold >= 3 && t1 !== null) {
+        const t2 = t1 + spec.hold * 1000;
+        const first = s.filter((p) => p.t >= t1 + 800 && p.t < t1 + 1300), last = s.filter((p) => p.t > t2 - 500 && p.t <= t2);
+        if (first.length && last.length) {
+          res.drift = mean(first.map((p) => p.v)) - mean(last.map((p) => p.v));
+          if (m.sym) { res.driftL = mean(first.map((p) => p.L)) - mean(last.map((p) => p.L)); res.driftR = mean(first.map((p) => p.R)) - mean(last.map((p) => p.R)); }
+        }
+      }
+    } else {
+      const RL = st.repList;
+      res.reps = RL.length;
+      res.repMs = RL.length ? Math.round(mean(RL.map((r) => r.end - r.t))) : null;
+      if (RL.length > 1) res.cadenceMs = Math.round((RL[RL.length - 1].t - RL[0].t) / (RL.length - 1));
+      if (m.sym && RL.length) { res.maxL = mean(RL.map((r) => r.L ?? 0)); res.maxR = mean(RL.map((r) => r.R ?? 0)); }
+    }
+    if (m.sym && res.maxL !== null && res.maxR !== null && res.maxL !== undefined) {
+      const a = res.meanL ?? res.maxL, b = res.meanR ?? res.maxR, hi = Math.max(Math.abs(a), Math.abs(b));
+      res.asymPct = hi > 1 ? Math.round((Math.abs(a - b) / hi) * 100) : 0;
+      res.weaker = a < b ? 'L' : 'R';
+    }
+    res.status = how === 'ok' ? 'ok' : res.missingPct > 60 ? 'nodata' : (m.kind === 'reps' ? res.reps > 0 : res.max !== null && res.max >= m.thr * 0.6) ? 'partial' : 'fail';
+    // Curve for the report: at most 80 points.
+    const stepN = Math.max(1, Math.ceil(s.length / 80));
+    res.curve = s.filter((_, k) => k % stepN === 0).map((p) => [Math.round(p.t), +p.v.toFixed(1)]);
+    results.push(res);
+    st.phase = 'done'; st.tEnd = now;
+    const okSt = res.status === 'ok';
+    showInstr(okSt ? '✅' : res.status === 'partial' ? '🟠' : '❌', `${t('Étape', 'Step')} ${exam.k + 1} / ${exam.steps.length}`,
+      okSt ? t('Bien ! Mesure enregistrée', 'Well done! Measurement saved') : t('Étape enregistrée telle quelle', 'Step saved as it is'), '', okSt ? 'ok' : 'ko');
+    $('gauge').hidden = true;
+    paintBar(); renderResults();
+    if (exam.k === exam.steps.length - 1) { st.phase = 'relax'; st.tRelax = now - RELAX_MS + DONE_MS; }
+  }
+
+  function skip() {
+    if (!running || !exam?.st) return;
+    if (exam.st.phase === 'go' || exam.st.phase === 'ready') { if (exam.st.phase === 'ready') exam.st.tGo = performance.now(); finish(exam.st, performance.now(), 'skipped'); }
+  }
+  $('start').onclick = startExam;
+  $('stop').onclick = () => running && stopExam(results.length > 0);
+  $('skip').onclick = skip;
+
+  function paintBar() {
+    const steps = exam?.steps || protocol;
+    $('pbar').innerHTML = steps.map((_, k) => {
+      const r = results[k];
+      return `<i class="${r ? r.status : exam && k === exam.k ? 'cur' : ''}"></i>`;
+    }).join('');
+  }
+
+  // ---- Results ---------------------------------------------------------------------------------
+  const STATUS = { ok: ['✓', t('Réalisé', 'Done')], partial: ['½', t('Partiel', 'Partial')], fail: ['✕', t('Non réalisé', 'Not done')], nodata: ['?', t('Non visible', 'Not visible')] };
+  function values(r) {
+    const u = r.unit, parts = [];
+    if (r.kind === 'reps') {
+      parts.push(`${r.reps ?? 0}/${r.repsAsked} ${t('répétitions', 'reps')}`);
+      if (r.repMs) parts.push(`${r.id === 'blink' ? t('fermeture', 'closure') : t('contact', 'contact')} ${nf(r.repMs)} ms`);
+      if (r.cadenceMs) parts.push(`${t('rythme', 'pace')} ${nf(r.cadenceMs / 1000, 1)} s`);
+      if (r.id !== 'blink') parts.push(`${t('proximité max', 'max closeness')} ${nf(r.max)} %`);
+    } else {
+      parts.push(`max ${nf(r.max)}${u}`);
+      if (r.mean !== undefined && r.mean !== null) parts.push(`${t('tenue', 'hold')} ${nf(r.hold, 1)} s : ${t('moy.', 'mean')} ${nf(r.mean)}${u} ±${nf(r.sd, 1)}`);
+      else if (r.heldMs) parts.push(`${t('tenu', 'held')} ${nf(r.heldMs / 1000, 1)} s / ${nf(r.hold, 1)} s`);
+      if (r.drift !== undefined && r.drift !== null && r.driftL === undefined) parts.push(`${t('dérive', 'drift')} ${nf(r.drift, 1)}${u}`);
+    }
+    if (r.asymPct !== undefined) {
+      const a = r.meanL ?? r.maxL, b = r.meanR ?? r.maxR;
+      parts.push(`${t('D', 'R')} ${nf(b)}${u} / ${t('G', 'L')} ${nf(a)}${u} · ${t('asym.', 'asym.')} ${r.asymPct} %${r.asymPct >= 20 ? ' ⚠️' : ''}`);
+      if (r.driftL !== undefined && r.driftL !== null) parts.push(`${t('dérive D', 'drift R')} ${nf(r.driftR, 1)}${u} / ${t('G', 'L')} ${nf(r.driftL, 1)}${u}`);
+    }
+    if (r.missingPct > 15) parts.push(`${t('non détecté', 'not detected')} ${r.missingPct} %`);
+    return parts.join(' · ');
+  }
+  function spark(r) {
+    const W = 130, H = 34, pts = r.curve;
+    if (!pts.length) return '';
+    const tmax = Math.max(1, pts[pts.length - 1][0]), m = MOV[r.id];
+    const vmax = Math.max(m.scale, ...pts.map((p) => p[1])), vmin = Math.min(0, ...pts.map((p) => p[1]));
+    const X = (x) => (x / tmax) * (W - 2) + 1, Y = (v) => H - 2 - ((v - vmin) / (vmax - vmin || 1)) * (H - 4);
+    const d = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Courbe de la valeur mesurée', 'Curve of the measured value')}"><line x1="0" x2="${W}" y1="${Y(m.thr)}" y2="${Y(m.thr)}" stroke="#8a90a0" stroke-dasharray="3 3" stroke-width="1"/><path d="${d}" fill="none" stroke="#4c8dff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  function renderResults(list = results, meta = null) {
+    $('rows').innerHTML = list.map((r) => `<tr><td class="num">${r.step}</td><td class="mv">${MOV[r.id].ic} ${MOV[r.id][L]}</td>
+      <td><span class="st ${r.status}">${STATUS[r.status][0]} ${STATUS[r.status][1]}</span></td>
+      <td class="num">${r.reactionMs === null ? '—' : nf(r.reactionMs) + ' ms'}</td><td class="num">${r.doneMs ? nf(r.doneMs / 1000, 1) + ' s' : '—'}</td>
+      <td>${values(r)}</td><td>${spark(r)}</td></tr>`).join('');
+    const done = list.filter((r) => r.status === 'ok').length;
+    const rts = list.map((r) => r.reactionMs).filter((x) => x !== null).sort((a, b) => a - b);
+    const med = rts.length ? rts[Math.floor(rts.length / 2)] : null;
+    const asy = list.filter((r) => r.asymPct !== undefined).sort((a, b) => b.asymPct - a.asymPct)[0];
+    const kpis = list.length ? [
+      [t('Étapes réalisées', 'Steps done'), `${done} / ${list.length}`],
+      [t('Temps de réaction médian', 'Median reaction time'), med === null ? '—' : `${nf(med)} ms`],
+      [t('Asymétrie la plus forte', 'Largest asymmetry'), asy ? `${asy.asymPct} %` : '—', asy ? MOV[asy.id][L] : ''],
+      [t('Durée de l\'examen', 'Exam duration'), meta?.durationS ? `${nf(meta.durationS)} s` : exam ? `${nf((performance.now() - exam.t0) / 1000)} s` : '—'],
+    ] : [];
+    $('kpis').innerHTML = kpis.map(([k, v, sub]) => `<div class="kpi"><small>${k}</small><b>${v}</b>${sub ? `<div class="note">${sub}</div>` : ''}</div>`).join('');
+    $('r-sub').textContent = list.length
+      ? (meta ? `${t('Examen du', 'Exam of')} ${new Date(meta.date).toLocaleString(L)} · ${meta.source === 'sim' ? t('patient simulé', 'simulated patient') + ` (${pnames[meta.profile]?.split(' : ')[1] || pnames[meta.profile]?.split(': ')[1] || ''})` : t('caméra', 'camera')}` : t('Valeurs capturées à chaque étape, par rapport à la position de référence.', 'Values captured at each step, relative to the reference position.'))
+      : t('Lancez un examen : chaque étape s\'ajoute ici avec ses valeurs.', 'Start an exam: each step is added here with its values.');
+    shown = { list, meta };
+  }
+  let shown = { list: [], meta: null };
+
+  // ---- Export & history ------------------------------------------------------------------------
+  const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  $('csv').onclick = () => {
+    const cols = ['step', 'id', 'label', 'status', 'reactionMs', 'doneMs', 'heldMs', 'unit', 'thr', 'max', 'mean', 'sd', 'drift', 'maxR', 'maxL', 'meanR', 'meanL', 'driftR', 'driftL', 'asymPct', 'repsAsked', 'reps', 'repMs', 'cadenceMs', 'hold', 'missingPct'];
+    const q = (v) => (v === null || v === undefined ? '' : typeof v === 'number' ? (Math.round(v * 10) / 10).toString() : `"${String(v).replace(/"/g, '""')}"`);
+    download(`consultation-${stamp()}.csv`, [cols.join(';'), ...shown.list.map((r) => cols.map((c) => q(r[c])).join(';'))].join('\n'), 'text/csv');
+  };
+  $('json').onclick = () => download(`consultation-${stamp()}.json`, JSON.stringify({ ...(shown.meta || {}), protocol: (exam?.steps || protocol), base, results: shown.list }, null, 2), 'application/json');
+  $('print').onclick = () => print();
+  const HKEY = 'htd-consult';
+  function saveHistory() {
+    const h = JSON.parse(localStorage.getItem(HKEY) || '[]');
+    h.unshift({ date: Date.now(), source: exam.source, profile: exam.profile, durationS: Math.round((performance.now() - exam.t0) / 1000), results });
+    localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 8)));
+    renderHistory();
+    renderResults(results, h[0]);
+  }
+  function renderHistory() {
+    const h = JSON.parse(localStorage.getItem(HKEY) || '[]');
+    $('hist').innerHTML = h.length ? h.map((e, k) => `<button data-h="${k}">${new Date(e.date).toLocaleString(L, { dateStyle: 'short', timeStyle: 'short' })} · ${e.results.filter((r) => r.status === 'ok').length}/${e.results.length} ${e.source === 'sim' ? '🧪' : '📷'}</button>`).join('') : `<span class="note">${t('Aucun pour l\'instant.', 'None yet.')}</span>`;
+  }
+  $('hist').onclick = (e) => { const b = e.target.closest('[data-h]'); if (!b || running) return; const h = JSON.parse(localStorage.getItem(HKEY) || '[]')[+b.dataset.h]; if (h) { renderResults(h.results, h); $('results').scrollIntoView({ behavior: 'smooth' }); } };
+
+  // =============================================================================================
+  // Drawing
+  // =============================================================================================
+  const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [15, 19], [16, 20]];
+  function draw(F) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    // Video is shown with object-fit: cover and mirrored; map landmarks the same way.
+    const vw = F.asp * H, ox = (W - vw) / 2;
+    const px = (p) => [ox + (1 - p.x) * vw, p.y * H];
+    const P = F.body;
+    const lw = Math.max(3, W / 120);
+    if (P) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const [a, b] of BONES) {
+        if (!ok(P[a]) || !ok(P[b])) continue;
+        const side = (a % 2 === 0 && b % 2 === 0) ? '#4c8dff' : (a % 2 === 1 && b % 2 === 1) ? '#f5a524' : '#c9ccd6';
+        ctx.strokeStyle = side; ctx.lineWidth = source === 'sim' ? lw * 2.4 : lw;
+        ctx.beginPath(); ctx.moveTo(...px(P[a])); ctx.lineTo(...px(P[b])); ctx.stroke();
+      }
+      for (const i of [11, 12, 13, 14, 15, 16]) if (ok(P[i])) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(...px(P[i]), lw * (source === 'sim' ? 1.4 : 1), 0, Math.PI * 2); ctx.fill(); }
+      for (const i of [19, 20]) if (ok(P[i])) { ctx.fillStyle = i === 20 ? '#4c8dff' : '#f5a524'; ctx.beginPath(); ctx.arc(...px(P[i]), lw * 1.3, 0, Math.PI * 2); ctx.fill(); }
+      if (source === 'sim' && F.sim) {
+        // neck, then the head
+        const [ax, ay] = px(P[11]), [bx, by] = px(P[12]), [nx, ny] = px(P[0]);
+        ctx.strokeStyle = '#c9ccd6'; ctx.lineWidth = lw * 2.4;
+        ctx.beginPath(); ctx.moveTo((ax + bx) / 2, (ay + by) / 2); ctx.lineTo(nx, ny); ctx.stroke();
+        drawSimHead(F, px, H);
+      }
+    }
+    // Side labels: the patient's right is on the right of this mirrored view.
+    ctx.font = `700 ${Math.round(H / 26)}px system-ui`; ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.textAlign = 'right'; ctx.fillText(t('Droite', 'Right'), W - 14, H * 0.5);
+    ctx.textAlign = 'left'; ctx.fillText(t('Gauche', 'Left'), 14, H * 0.5);
+  }
+  function drawSimHead(F, px, H) {
+    const s = F.sim, [nx, ny] = px(F.body[0]), R = H * 0.085;
+    const shift = -Math.sin(s.yaw / DEG) * R * 0.55;   // mirrored view: head to the right moves features right
+    ctx.save();
+    ctx.translate(nx, ny); ctx.rotate(s.roll / DEG);
+    ctx.fillStyle = '#e8c4a0'; ctx.beginPath(); ctx.ellipse(0, 0, R * 0.86, R, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(-shift, -s.pitch / 60 * R * 0.5);
+    ctx.strokeStyle = '#2b1d14'; ctx.fillStyle = '#2b1d14'; ctx.lineWidth = R * 0.07; ctx.lineCap = 'round';
+    // eyes (patient's right eye on the right of the view)
+    for (const [side, close, brow] of [[1, s.blinkR, s.browR], [-1, s.blinkL, s.browL]]) {
+      const ex = side * R * 0.36, ey = -R * 0.12;
+      const open = Math.max(0.05, 1 - close);
+      ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.13, R * 0.12 * open, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ex - R * 0.17, ey - R * 0.25 - brow * R * 0.18); ctx.lineTo(ex + R * 0.17, ey - R * 0.25 - brow * R * 0.18); ctx.stroke();
+    }
+    // mouth: each corner lifts with its own smile; jaw opens it
+    const cy = R * 0.45, w = R * 0.34;
+    const lR = s.smileR * R * 0.22, lL = s.smileL * R * 0.22, jaw = s.jaw * R * 0.35;
+    ctx.fillStyle = '#7a2a2a';
+    ctx.beginPath(); ctx.moveTo(w, cy - lR); ctx.quadraticCurveTo(0, cy + R * 0.1 + (lR + lL) * 0.3 + jaw, -w, cy - lL);
+    ctx.quadraticCurveTo(0, cy + (lR + lL) * 0.1 - jaw * 0.2, w, cy - lR); ctx.fill();
+    ctx.restore();
+  }
+
+  // =============================================================================================
+  // Main loop
+  // =============================================================================================
+  function loop() {
+    const now = performance.now();
+    const F = frameNow(now);
+    draw(F);
+    if (source === 'camera') $('detect').textContent = `${F.face ? '🙂 ' + t('visage', 'face') + ' ✓' : '🙂 ' + t('visage', 'face') + ' —'} · ${F.body ? '🧍 ' + t('corps', 'body') + ' ✓' : '🧍 ' + t('corps', 'body') + ' —'}`;
+    else $('detect').textContent = '';
+    if (running && exam) {
+      if (!base) neutralTick(F, now);
+      else if (exam.st) stepTick(F, now);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Start ------------------------------------------------------------------------------------
+  const fromLink = fromHash();
+  if (!fromLink) protocol = PRESETS[0].steps.map(mk);
+  renderSeq();
+  setSource(source);
+  paintBar();
+  renderHistory();
+  showInstr('🩺', t('Prêt', 'Ready'), fromLink ? t('Protocole reçu du médecin : lancez l\'examen avec ▶', 'Protocol received from the doctor: start the exam with ▶') : t('Le médecin lance l\'examen avec ▶', 'The doctor starts the exam with ▶'), '');
+  requestAnimationFrame(loop);
+
+  window.consult = {
+    start: startExam, stop: stopExam, skip, setSource,
+    setProfile: (p) => { $('profile').value = p; },
+    load: (k) => { $('preset').value = k; $('preset').onchange(); },
+    set protocol(p) { protocol = p.map((x) => (typeof x === 'string' ? mk(x) : { ...mk(x.id), ...x })); renderSeq(); },
+    get protocol() { return protocol; },
+    get running() { return running; }, get results() { return results; }, get base() { return base; },
+    get phase() { return exam?.st?.phase || (exam ? 'neutral' : 'idle'); }, MOV,
+  };
+})();
+</script>
+</body>
+</html>
