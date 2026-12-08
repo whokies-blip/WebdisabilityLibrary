@@ -89,3 +89,6 @@ details.code pre { margin-top: 10px; }
 .editor .copy:hover { color: var(--ink); }
 .editor pre { border: 0; border-radius: 0; background: transparent; padding: 18px 20px; font-size: 14px; min-height: 250px; }
 .tok-k { color: #c792ea; } .tok-s { color: #a5e3a0; } .tok-c { color: #6b6b78; font-style: italic; } .tok-f { color: #82aaff; } .tok-t { color: #f07178; } .tok-a { color: #ffcb6b; } .tok-n { color: #f78c6c; }
+
+/* The hidden attribute must win over any display rule. */
+[hidden] { display: none !important; }
