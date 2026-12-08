@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Posture over time · HeadTrack.js</title>
+  <meta name="description" content="Record your posture at the screen for 30 minutes with the webcam: time well seated, leaning, too close, blinks, breaks. A report with indicators, charts and advice. Nothing leaves the browser.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    :root { --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --away: #6b6b76; --line-s: #338ced; }
+    .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+    .live { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 18px 20px; }
+    .live .top { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+    .clock { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .clock small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; font-weight: 700; font-size: 17px; border: 1px solid var(--line); }
+    .badge .sw { width: 12px; height: 12px; border-radius: 50%; }
+    .checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+    .checks div { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 13px; color: var(--muted); }
+    .checks b { display: block; font-size: 17px; color: var(--ink); margin-top: 2px; }
+    .checks .bad b { color: var(--serious); }
+    .strip { margin-top: 16px; height: 26px; border-radius: 6px; background: #1c1c22; position: relative; overflow: hidden; }
+    .strip i { position: absolute; top: 0; bottom: 0; }
+    .ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+    .ctrl select { font: inherit; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+    .ctrl label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+    .note { font-size: 13.5px; color: var(--muted); margin: 12px 0 0; line-height: 1.55; }
+    .side .card { margin-bottom: 14px; }
+    .side h3 { margin: 0 0 10px; font-size: 16px; }
+    .hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+    .hist li { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .hist li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .hist li:hover { color: var(--accent); }
+    /* Report */
+    .report { margin-top: 26px; border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 22px 24px; }
+    .report h2 { margin: 0 0 4px; font-size: 26px; }
+    .report .sub { color: var(--muted); margin: 0 0 16px; }
+    .sim { display: inline-block; background: #3b2f0b; color: #fcd34d; border: 1px solid #854d0e; border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; }
+    .tiles { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 10px; }
+    .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .tile span { font-size: 13px; color: var(--muted); }
+    .tile b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .tile small { font-size: 12.5px; color: var(--muted); }
+    .tile.hero b { font-size: 44px; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    .chart { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; position: relative; }
+    .chart.wide { grid-column: 1 / -1; }
+    .chart h3 { margin: 0 0 2px; font-size: 15px; }
+    .chart .cap { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .tip { position: absolute; pointer-events: none; background: #0c0c10; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; color: var(--ink); white-space: nowrap; z-index: 3; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+    .advice { margin-top: 18px; display: grid; gap: 10px; }
+    .advice > div { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .advice .ic { font-size: 22px; flex: none; }
+    .advice b { display: block; margin-bottom: 2px; }
+    .advice p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .rep-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    details.table { margin-top: 14px; }
+    details.table summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+    details.table table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    details.table td, details.table th { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+    details.table th:first-child, details.table td:first-child { text-align: left; }
+    @media (max-width: 1000px) { .pos-grid, .charts { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, 1fr); } .tile.hero { grid-column: 1 / -1; } .checks { grid-template-columns: repeat(2, 1fr); } }
+    @media print { .sc-bar, .demo-head, .pos-grid, .biz, #code-slot, .rep-actions, .sc-tip { display: none !important; } body { background: #fff; color: #000; } .report { border: 0; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Posture au bureau', en: 'Posture at the desk' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: true },
+    mouseKeys: { fr: 'la souris vers le bas = se tasser / pencher la tête, <kbd>+</kbd> trop près, <kbd>←</kbd> <kbd>→</kbd> tête inclinée, <kbd>B</kbd> clignement, <kbd>0</kbd> absent', en: 'mouse down = slouching / head bent, <kbd>+</kbd> too close, <kbd>←</kbd> <kbd>→</kbd> head tilted, <kbd>B</kbd> blink, <kbd>0</kbd> away' },
+    mouseKeysOnly: true,
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🪑 <span lang="fr">Votre posture au bureau, mesurée pendant 30 minutes</span><span lang="en">Your posture at the desk, measured for 30 minutes</span></h1>
+    <p><span lang="fr">Asseyez-vous bien une fois pour la référence, puis travaillez normalement. La webcam suit votre tête : penchée en avant, tassée, trop près de l'écran, inclinée, vos clignements et vos pauses. À la fin : un score, des indicateurs, l'évolution minute par minute et des conseils précis. Rien ne quitte le navigateur.</span><span lang="en">Sit well once for the reference, then work as usual. The webcam follows your head: bent forward, slumped, too close to the screen, tilted, your blinks and your breaks. At the end: a score, indicators, minute-by-minute trends and specific advice. Nothing leaves the browser.</span></p>
+  </div>
+
+  <div class="pos-grid">
+    <div class="live" data-gaze-ignore>
+      <div class="top">
+        <div class="clock"><span id="clock">00:00</span><small id="clocklab"></small></div>
+        <div class="badge" id="badge"><span class="sw" style="background:var(--away)"></span><span id="badgetxt">…</span></div>
+      </div>
+      <div class="checks" id="checks">
+        <div id="c-dist"><span lang="fr">Distance</span><span lang="en">Distance</span><b>–</b></div>
+        <div id="c-pitch"><span lang="fr">Tête penchée</span><span lang="en">Head bent</span><b>–</b></div>
+        <div id="c-drop"><span lang="fr">Tassement</span><span lang="en">Slumping</span><b>–</b></div>
+        <div id="c-roll"><span lang="fr">Inclinaison</span><span lang="en">Tilt</span><b>–</b></div>
+      </div>
+      <div class="strip" id="strip" title=""></div>
+      <div class="ctrl">
+        <select id="dur">
+          <option value="1">1 min (essai)</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <button class="btn primary" id="go">▶ <span lang="fr">Démarrer</span><span lang="en">Start</span></button>
+        <button class="btn" id="stop" hidden>■ <span lang="fr">Arrêter et voir le rapport</span><span lang="en">Stop and see the report</span></button>
+        <label><input type="checkbox" id="alerts" checked> <span lang="fr">Rappels doux (son) après 45 s de mauvaise posture</span><span lang="en">Gentle reminders (sound) after 45 s of poor posture</span></label>
+      </div>
+      <p class="note"><span lang="fr">Gardez cet onglet visible, par exemple dans une petite fenêtre à côté de votre travail : les navigateurs ralentissent la caméra des onglets cachés. Le rapport indique la part du temps réellement mesurée.</span><span lang="en">Keep this tab visible, for example in a small window next to your work: browsers slow down the camera in hidden tabs. The report shows how much of the time was really measured.</span></p>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3>
+        <p class="note" style="margin:0"><span lang="fr"><b>Trop près</b> : visage 18 % plus grand qu'à la référence. <b>Tête penchée</b> : plus de 12° vers le bas. <b>Tassé</b> : tête descendue dans l'image. <b>Inclinée</b> : plus de 10° sur le côté. <b>Pause</b> : absent plus de 30 s.</span><span lang="en"><b>Too close</b>: face 18% bigger than the reference. <b>Head bent</b>: more than 12° down. <b>Slumped</b>: head lower in the image. <b>Tilted</b>: more than 10° sideways. <b>Break</b>: away for more than 30 s.</span></p>
+      </div>
+      <div class="card">
+        <h3><span lang="fr">Vos séances</span><span lang="en">Your sessions</span></h3>
+        <ul class="hist" id="hist"></ul>
+        <div class="rep-actions" style="margin-top:12px"><button class="btn" id="example">🧪 <span lang="fr">Voir un exemple de rapport</span><span lang="en">See a sample report</span></button></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="report" id="report" hidden></section>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Services de santé au travail et RH (prévention des TMS), mutuelles, ergonomes, écoles, et toute personne qui travaille sur écran.</span><span lang="en">Occupational health and HR (preventing musculoskeletal disorders), health insurers, ergonomists, schools, and anyone who works at a screen.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Chaque seconde, la page résume l'événement <code>face</code> : <code>head.faceScale</code> (distance), <code>head.faceY</code> (hauteur dans l'image), <code>pose.pitch</code> et <code>pose.roll</code>, et les clignements (<code>blink</code>), comparés à la référence prise au début.</span><span lang="en">Every second, the page sums up the <code>face</code> event: <code>head.faceScale</code> (distance), <code>head.faceY</code> (height in the image), <code>pose.pitch</code> and <code>pose.roll</code>, and blinks (<code>blink</code>), compared with the reference taken at the start.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">La caméra voit la tête, pas le dos ni les épaules : c'est un indicateur de prévention, pas un diagnostic médical. En cas de douleur, voyez un médecin ou un kinésithérapeute.</span><span lang="en">The camera sees the head, not the back or shoulders: it's a prevention indicator, not a medical diagnosis. If you're in pain, see a doctor or a physiotherapist.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, winkClicks: false });
+await ga.start();
+
+let ref = null;                                    // good posture, measured at the start
+const seconds = [];
+ga.on("face", ({ face, head, pose }) => {
+  if (!face) return;
+  const now = { dist: head.faceScale, y: head.faceY, pitch: pose.pitch, roll: pose.roll };
+  ref ??= now;
+  const closer = now.dist / ref.dist;              // 1.2 = 20% closer to the screen
+  const bad = closer > 1.18 || now.pitch - ref.pitch < -12 || now.y - ref.y > 0.06 || Math.abs(now.roll - ref.roll) > 10;
+  seconds.push(bad ? "bad" : "good");              // in the demo: one summary per second
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  const TH = { close: 1.18, pitch: -12, drop: 0.06, roll: 10, breakS: 30, alertS: 45 };
+  const STATUS = {
+    good: { c: 'var(--good)', ic: '✓', fr: 'Bonne posture', en: 'Good posture' },
+    bent: { c: 'var(--warn)', ic: '⚠', fr: 'Penché / tassé / incliné', en: 'Bent / slumped / tilted' },
+    close: { c: 'var(--serious)', ic: '▲', fr: 'Trop près de l\'écran', en: 'Too close to the screen' },
+    away: { c: 'var(--away)', ic: '○', fr: 'Absent (pause)', en: 'Away (break)' },
+    none: { c: 'transparent', ic: '·', fr: 'Non mesuré', en: 'Not measured' },
+  };
+  const sname = (k) => STATUS[k][lang] || STATUS[k].en;
+
+  // ---- Recording ---------------------------------------------------------------------------------
+  let phase = 'idle', ref = null, calib = [], t0 = 0, durS = 1800, samples = [], bucket = null, timer = null, badSince = 0, alerts = 0, blinkClosed = false, lastLive = null;
+  const newBucket = () => ({ n: 0, scale: 0, y: 0, pitch: 0, roll: 0, yaw: 0, blinks: 0, frames: 0 });
+  window.ga?.on('face', ({ face, head, pose, blink }) => {
+    if (phase === 'idle' || phase === 'report') return;
+    if (bucket) bucket.frames++;
+    if (!face || !head || !pose) return;
+    const v = { scale: head.faceScale, y: head.faceY, pitch: pose.pitch, roll: pose.roll, yaw: pose.yaw };
+    if (phase === 'calib') { calib.push(v); return; }
+    if (!bucket) return;
+    bucket.n++; for (const k of ['scale', 'y', 'pitch', 'roll', 'yaw']) bucket[k] += v[k];
+    const closed = blink && Math.min(blink.left, blink.right) > 0.6;
+    if (closed && !blinkClosed) bucket.blinks++;
+    blinkClosed = closed;
+  });
+
+  function classify(s) {
+    if (!s.measured) return 'none';
+    if (!s.present) return 'away';
+    if (s.dist > TH.close) return 'close';
+    if (s.pitch < TH.pitch || s.drop > TH.drop || Math.abs(s.roll) > TH.roll) return 'bent';
+    return 'good';
+  }
+
+  function start() {
+    durS = +$('dur').value * 60;
+    phase = 'calib'; calib = []; samples = []; alerts = 0; badSince = 0;
+    $('report').hidden = true;
+    $('go').hidden = true; $('stop').hidden = false; $('dur').disabled = true;
+    if (!window.ga || ga.state === 'idle') ga?.start?.();
+    let left = 5;
+    $('clocklab').textContent = t('Référence : asseyez-vous bien, regardez l\'écran', 'Reference: sit well, look at the screen');
+    const cal = setInterval(() => {
+      left--;
+      $('clock').textContent = `0:0${Math.max(0, left)}`;
+      if (left > 0) return;
+      clearInterval(cal);
+      if (calib.length < 10) { left = 3; return calibRetry(); }
+      const med = (k) => calib.map((c) => c[k]).sort((a, b) => a - b)[calib.length >> 1];
+      ref = { scale: med('scale'), y: med('y'), pitch: med('pitch'), roll: med('roll'), yaw: med('yaw') };
+      phase = 'rec'; t0 = performance.now(); bucket = newBucket();
+      timer = setInterval(tick, 1000);
+      beep(660, 0.15);
+    }, 1000);
+    $('clock').textContent = '0:05';
+    function calibRetry() { phase = 'idle'; stopUi(); $('clocklab').textContent = t('Visage non détecté : démarrez la caméra en haut, puis réessayez.', 'Face not detected: start the camera at the top, then try again.'); }
+  }
+  function tick() {
+    const b = bucket; bucket = newBucket();
+    const s = { t: samples.length, measured: b.frames > 0 || document.visibilityState === 'visible', present: b.n > 0, blinks: b.blinks };
+    if (b.n) {
+      s.dist = b.scale / b.n / ref.scale;
+      s.drop = b.y / b.n - ref.y;
+      s.pitch = b.pitch / b.n - ref.pitch;
+      s.roll = b.roll / b.n - ref.roll;
+      s.yaw = b.yaw / b.n - ref.yaw;
+    }
+    s.st = classify(s);
+    samples.push(s);
+    // Gentle reminder after 45 s of poor posture in a row.
+    if (s.st === 'bent' || s.st === 'close') {
+      badSince ||= samples.length;
+      if (samples.length - badSince >= TH.alertS) { alerts++; badSince = samples.length; if ($('alerts').checked) chime(); }
+    } else badSince = 0;
+    live(s);
+    if (samples.length >= durS) finish();
+  }
+  function live(s) {
+    const el = samples.length;
+    $('clock').textContent = fmt(el);
+    $('clocklab').textContent = t(`sur ${fmt(durS)} · encore ${fmt(durS - el)}`, `of ${fmt(durS)} · ${fmt(durS - el)} left`);
+    const st = STATUS[s.st];
+    $('badge').innerHTML = `<span class="sw" style="background:${st.c}"></span><span>${st.ic} ${sname(s.st)}</span>`;
+    const set = (id, txt, bad) => { $(id).querySelector('b').textContent = txt; $(id).classList.toggle('bad', !!bad); };
+    if (s.present) {
+      set('c-dist', s.dist > 1.02 ? t(`+${Math.round((s.dist - 1) * 100)} % plus près`, `+${Math.round((s.dist - 1) * 100)}% closer`) : t('OK', 'OK'), s.dist > TH.close);
+      set('c-pitch', `${Math.round(-s.pitch)}°`, s.pitch < TH.pitch);
+      set('c-drop', s.drop > 0.02 ? `${Math.round(s.drop * 100)} %` : 'OK', s.drop > TH.drop);
+      set('c-roll', `${Math.round(Math.abs(s.roll))}°`, Math.abs(s.roll) > TH.roll);
+    }
+    // Live strip: one slice per sample.
+    const w = 100 / durS;
+    const i = document.createElement('i');
+    i.style.cssText = `left:${(el - 1) * w}%;width:${w + 0.02}%;background:${st.c}`;
+    $('strip').append(i);
+  }
+  function stopUi() { $('go').hidden = false; $('stop').hidden = true; $('dur').disabled = false; }
+  function finish() {
+    clearInterval(timer); phase = 'report'; stopUi();
+    if (samples.length < 10) { $('clocklab').textContent = t('Séance trop courte pour un rapport.', 'Session too short for a report.'); phase = 'idle'; return; }
+    const sess = { d: Date.now(), dur: samples.length, s: compress(samples) };
+    const hist = loadHist(); hist.unshift(sess); localStorage.setItem(HIST, JSON.stringify(hist.slice(0, 20)));
+    showHist();
+    report(samples, { prev: hist[1] ? expand(hist[1].s) : null });
+    phase = 'idle';
+    beep(880, 0.2);
+  }
+  $('go').onclick = () => { $('strip').innerHTML = ''; start(); };
+  $('stop').onclick = () => { if (phase === 'rec') finish(); else { phase = 'idle'; stopUi(); } };
+
+  let ac;
+  function beep(f, d) { try { ac ||= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch {} }
+  function chime() { beep(523, 0.25); setTimeout(() => beep(784, 0.35), 180); }
+
+  // ---- History (compact: one row per second) -----------------------------------------------------
+  const HIST = 'htd-posture';
+  const loadHist = () => JSON.parse(localStorage.getItem(HIST) || '[]');
+  const KEYS = ['dist', 'drop', 'pitch', 'roll', 'yaw'];
+  const compress = (ss) => ss.map((s) => [s.measured ? 1 : 0, s.present ? 1 : 0, s.blinks || 0, ...KEYS.map((k) => (s[k] === undefined ? null : Math.round(s[k] * 1000) / 1000))]);
+  const expand = (rows) => rows.map((r, i) => { const s = { t: i, measured: !!r[0], present: !!r[1], blinks: r[2] }; KEYS.forEach((k, j) => { if (r[3 + j] !== null) s[k] = r[3 + j]; }); s.st = classify(s); return s; });
+  function showHist() {
+    const h = loadHist();
+    $('hist').innerHTML = h.length ? h.map((x, i) => { const k = kpis(expand(x.s)); return `<li data-i="${i}"><span>${new Date(x.d).toLocaleString(lang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${Math.round(x.dur / 60)} min</span><b>${Math.round(k.score * 100)} %</b></li>`; }).join('') : `<li style="cursor:default;color:var(--muted)">${t('Aucune séance pour l\'instant', 'No session yet')}</li>`;
+  }
+  $('hist').onclick = (e) => { const li = e.target.closest('li[data-i]'); if (!li) return; const h = loadHist(); const i = +li.dataset.i; report(expand(h[i].s), { prev: h[i + 1] ? expand(h[i + 1].s) : null, date: h[i].d }); };
+  showHist();
+
+  // ---- Indicators ------------------------------------------------------------------------------
+  function kpis(ss) {
+    const measured = ss.filter((s) => s.measured), present = measured.filter((s) => s.present);
+    const n = (st) => measured.filter((s) => s.st === st).length;
+    const P = present.length || 1;
+    const avg = (k) => present.reduce((a, s) => a + s[k], 0) / P;
+    // Breaks: runs of absence of 30 s or more. Longest seated stretch between breaks.
+    let breaks = 0, run = 0, seated = 0, longest = 0;
+    for (const s of ss) {
+      if (s.measured && !s.present) { run++; if (run === TH.breakS) { breaks++; longest = Math.max(longest, seated); seated = 0; } }
+      else { run = 0; seated++; }
+    }
+    longest = Math.max(longest, seated);
+    const half = Math.floor(ss.length / 2);
+    const scoreOf = (arr) => { const p = arr.filter((s) => s.measured && s.present); return p.length ? p.filter((s) => s.st === 'good').length / p.length : 0; };
+    return {
+      total: ss.length, coverage: measured.length / (ss.length || 1), presentS: present.length,
+      score: present.length ? n('good') / present.length : 0,
+      good: n('good'), bent: n('bent'), close: n('close'), away: n('away'),
+      pitchS: present.filter((s) => s.pitch < TH.pitch).length, dropS: present.filter((s) => s.drop > TH.drop).length, rollS: present.filter((s) => Math.abs(s.roll) > TH.roll).length,
+      dist: present.length ? avg('dist') : 1, pitch: present.length ? avg('pitch') : 0,
+      blinkRate: present.length ? present.reduce((a, s) => a + s.blinks, 0) / (present.length / 60) : 0,
+      breaks, longest, first: scoreOf(ss.slice(0, half)), second: scoreOf(ss.slice(half)),
+    };
+  }
+  function perMinute(ss) {
+    const out = [];
+    for (let m = 0; m * 60 < ss.length; m++) {
+      const w = ss.slice(m * 60, m * 60 + 60), pres = w.filter((s) => s.present), c = (st) => w.filter((s) => s.st === st).length;
+      out.push({ m, n: w.length, good: c('good'), bent: c('bent'), close: c('close'), away: c('away'), none: c('none'),
+        pitch: pres.length ? pres.reduce((a, s) => a + -s.pitch, 0) / pres.length : null,
+        dist: pres.length ? pres.reduce((a, s) => a + s.dist, 0) / pres.length : null,
+        blinks: w.reduce((a, s) => a + (s.blinks || 0), 0) });
+    }
+    return out;
+  }
+
+  // ---- Advice ------------------------------------------------------------------------------------
+  function advice(k) {
+    const P = k.presentS || 1, out = [];
+    const r = (x) => x / P;
+    if (r(k.close) > 0.2) out.push(['🖥️', t('Vous vous rapprochez de l\'écran', 'You move closer to the screen'), t(`${pct(r(k.close))} du temps trop près. Reculez l'écran à une longueur de bras (50 à 70 cm) et agrandissez le texte (Ctrl +) plutôt que de vous pencher vers lui.`, `${pct(r(k.close))} of the time too close. Push the screen back to arm's length (50 to 70 cm) and enlarge the text (Ctrl +) rather than leaning towards it.`)]);
+    if (r(k.pitchS) > 0.25) out.push(['📐', t('Tête penchée vers le bas', 'Head bent down'), t(`${pct(r(k.pitchS))} du temps, la tête est penchée de plus de 12°. Montez l'écran : le haut de l'écran à hauteur des yeux. Sur un portable, un support et un clavier séparé changent tout.`, `${pct(r(k.pitchS))} of the time, the head is bent more than 12°. Raise the screen: its top at eye level. On a laptop, a stand and a separate keyboard make all the difference.`)]);
+    if (r(k.dropS) > 0.2) out.push(['🪑', t('Vous vous tassez sur la chaise', 'You slump in the chair'), t(`${pct(r(k.dropS))} du temps, la tête est plus basse qu'au départ. Calez le bas du dos contre le dossier, pieds à plat, et réglez la hauteur du siège pour avoir les coudes à 90°.`, `${pct(r(k.dropS))} of the time, the head is lower than at the start. Rest your lower back against the backrest, feet flat, and set the seat height so your elbows are at 90°.`)]);
+    if (r(k.rollS) > 0.15) out.push(['↔️', t('Tête inclinée sur le côté', 'Head tilted sideways'), t(`${pct(r(k.rollS))} du temps. Vérifiez que l'écran est bien centré face à vous, et ne coincez pas le téléphone contre l'épaule (oreillette ou haut-parleur).`, `${pct(r(k.rollS))} of the time. Check the screen is centred in front of you, and don't wedge the phone against your shoulder (use a headset or the speaker).`)]);
+    if (k.presentS > 120 && k.blinkRate < 10) out.push(['👁️', t('Vous clignez peu des yeux', 'You blink little'), t(`${k.blinkRate.toFixed(1)} clignements par minute (au repos : 15 à 20). Pensez à la règle 20-20-20 : toutes les 20 minutes, regardez à 6 mètres pendant 20 secondes.`, `${k.blinkRate.toFixed(1)} blinks a minute (at rest: 15 to 20). Try the 20-20-20 rule: every 20 minutes, look 6 metres away for 20 seconds.`)]);
+    if (k.longest > 25 * 60) out.push(['⏱️', t('Pas assez de pauses', 'Not enough breaks'), t(`${Math.round(k.longest / 60)} minutes d'affilée sans vous lever. Levez-vous au moins toutes les 30 minutes, même 1 minute.`, `${Math.round(k.longest / 60)} minutes in a row without getting up. Stand up at least every 30 minutes, even for 1 minute.`)]);
+    if (k.total > 300 && k.first - k.second > 0.15) out.push(['📉', t('La posture se dégrade avec le temps', 'Posture gets worse over time'), t(`Score de ${pct(k.first)} en première moitié, ${pct(k.second)} en seconde : la fatigue s'installe. Une pause et quelques étirements du cou au milieu de la séance aideront.`, `Score of ${pct(k.first)} in the first half, ${pct(k.second)} in the second: fatigue sets in. A break and a few neck stretches halfway through will help.`)]);
+    if (k.coverage < 0.8) out.push(['ℹ️', t('Mesure incomplète', 'Incomplete measurement'), t(`Seulement ${pct(k.coverage)} du temps a été mesuré (onglet caché ?). Gardez la page visible dans une petite fenêtre pour un rapport complet.`, `Only ${pct(k.coverage)} of the time was measured (hidden tab?). Keep the page visible in a small window for a complete report.`)]);
+    if (!out.length || k.score > 0.8) out.unshift(['🏅', t('Belle posture', 'Great posture'), t(`${pct(k.score)} du temps en bonne posture. Gardez ces réglages, et continuez les pauses régulières.`, `${pct(k.score)} of the time in good posture. Keep these settings, and keep taking regular breaks.`)]);
+    return out;
+  }
+
+  // ---- Report & charts ---------------------------------------------------------------------------
+  const NS = 'http://www.w3.org/2000/svg';
+  function svg(w, h) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); return s; }
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.append(e); return e; }
+  function tipAt(box, html, x, y) { let tip = box.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.append(tip); } tip.innerHTML = html; tip.hidden = false; const bw = box.clientWidth; tip.style.left = `${Math.min(bw - tip.offsetWidth - 6, Math.max(6, x + 12))}px`; tip.style.top = `${y - 10}px`; }
+  function hideTip(box) { const tip = box.querySelector('.tip'); if (tip) tip.hidden = true; }
+
+  /** 100 % stacked columns, one per minute: the share of each posture status. */
+  function stackChart(box, mins) {
+    const W = 760, H = 210, L = 34, B = 24, T = 6, plotW = W - L - 6, plotH = H - B - T;
+    const s = svg(W, H); box.append(s);
+    for (const v of [0, 0.5, 1]) { const y = T + plotH * (1 - v); el('line', { x1: L, x2: W - 6, y1: y, y2: y, stroke: '#2a2a31', 'stroke-width': 1 }, s); el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#9c9c9c' }, s).textContent = `${v * 100}%`; }
+    const bw = plotW / mins.length, gap = Math.min(2, bw * 0.2);
+    const order = ['good', 'bent', 'close', 'away'];
+    mins.forEach((m, i) => {
+      let y = T + plotH;
+      const tot = m.n - m.none || 1;
+      for (const k of order) {
+        if (!m[k]) continue;
+        const h = (m[k] / tot) * plotH;
+        el('rect', { x: L + i * bw + gap / 2, y: y - h + (k === 'good' ? 0 : 1), width: Math.max(1, bw - gap), height: Math.max(0.5, h - 1), fill: STATUS[k].c.replace(/var\((--[a-z-]+)\)/, (_, v) => getComputedStyle(document.documentElement).getPropertyValue(v)), rx: k === order.find((o) => m[o]) ? 0 : 0 }, s);
+        y -= h;
+      }
+      const hit = el('rect', { x: L + i * bw, y: T, width: bw, height: plotH, fill: 'transparent' }, s);
+      hit.addEventListener('pointermove', (e) => {
+        const r = box.getBoundingClientRect();
+        tipAt(box, `<b>${t('Minute', 'Minute')} ${m.m + 1}</b><br>` + order.filter((k) => m[k]).map((k) => `${STATUS[k].ic} ${sname(k)} : ${Math.round(m[k] / tot * 100)} %`).join('<br>'), e.clientX - r.left, e.clientY - r.top);
+      });
+      hit.addEventListener('pointerleave', () => hideTip(box));
+    });
+    const step = mins.length > 40 ? 10 : mins.length > 12 ? 5 : 1;
+    mins.forEach((m, i) => { if ((m.m + 1) % step === 0 || i === 0) el('text', { x: L + (i + 0.5) * bw, y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: '#9c9c9c' }, s).textContent = `${m.m + 1}`; });
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = order.map((k) => `<span><i style="background:${STATUS[k].c}"></i>${STATUS[k].ic} ${sname(k)}</span>`).join('') + `<span style="margin-left:auto">${t('minutes →', 'minutes →')}</span>`;
+    box.append(lg);
+  }
+  /** One series over the minutes, with a dashed threshold line and a crosshair tooltip. */
+  function lineChart(box, mins, key, { fmtV, threshold, thLabel, min, max }) {
+    const W = 370, H = 170, L = 40, B = 22, T = 10, plotW = W - L - 8, plotH = H - B - T;
+    const s = svg(W, H); box.append(s);
+    const pts = mins.map((m, i) => ({ i, v: m[key] })).filter((p) => p.v !== null);
+    const vals = pts.map((p) => p.v).concat(threshold);
+    const lo = Math.min(min, ...vals), hi = Math.max(max, ...vals);
+    const X = (i) => L + (mins.length === 1 ? plotW / 2 : (i / (mins.length - 1)) * plotW), Y = (v) => T + plotH * (1 - (v - lo) / (hi - lo || 1));
+    for (const v of [lo, (lo + hi) / 2, hi]) { el('line', { x1: L, x2: W - 8, y1: Y(v), y2: Y(v), stroke: '#2a2a31' }, s); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#9c9c9c' }, s).textContent = fmtV(v); }
+    el('line', { x1: L, x2: W - 8, y1: Y(threshold), y2: Y(threshold), stroke: '#9c9c9c', 'stroke-dasharray': '4 4' }, s);
+    el('text', { x: W - 8, y: Y(threshold) - 5, 'text-anchor': 'end', 'font-size': 11, fill: '#9c9c9c' }, s).textContent = thLabel;
+    if (pts.length) {
+      el('path', { d: pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' '), fill: 'none', stroke: '#338ced', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, s);
+      const lastP = pts[pts.length - 1];
+      el('circle', { cx: X(lastP.i), cy: Y(lastP.v), r: 4, fill: '#338ced', stroke: '#141418', 'stroke-width': 2 }, s);
+    }
+    const cross = el('line', { y1: T, y2: T + plotH, stroke: '#9c9c9c', 'stroke-width': 1, visibility: 'hidden' }, s);
+    const dot = el('circle', { r: 4.5, fill: '#338ced', stroke: '#141418', 'stroke-width': 2, visibility: 'hidden' }, s);
+    const hit = el('rect', { x: L, y: T, width: plotW, height: plotH, fill: 'transparent' }, s);
+    hit.addEventListener('pointermove', (e) => {
+      const r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+      const p = pts.reduce((a, q) => (Math.abs(X(q.i) - x) < Math.abs(X(a.i) - x) ? q : a), pts[0]);
+      if (!p) return;
+      cross.setAttribute('x1', X(p.i)); cross.setAttribute('x2', X(p.i)); cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', X(p.i)); dot.setAttribute('cy', Y(p.v)); dot.setAttribute('visibility', 'visible');
+      const br = box.getBoundingClientRect();
+      tipAt(box, `<b>${t('Minute', 'Minute')} ${mins[p.i].m + 1}</b><br>${fmtV(p.v)}`, e.clientX - br.left, e.clientY - br.top);
+    });
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); hideTip(box); });
+    const mx = el('text', { x: L, y: H - 4, 'font-size': 11, fill: '#9c9c9c' }, s); mx.textContent = '1';
+    const mx2 = el('text', { x: W - 8, y: H - 4, 'text-anchor': 'end', 'font-size': 11, fill: '#9c9c9c' }, s); mx2.textContent = `${mins.length} min`;
+  }
+
+  function report(ss, { prev, simulated, date } = {}) {
+    const k = kpis(ss), mins = perMinute(ss), P = k.presentS || 1, R = $('report');
+    const pk = prev ? kpis(prev) : null;
+    const delta = pk ? Math.round((k.score - pk.score) * 100) : null;
+    const m = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`);
+    R.innerHTML = `
+      <h2>📋 ${t('Rapport de posture', 'Posture report')}${simulated ? `<span class="sim">${t('EXEMPLE · données simulées', 'SAMPLE · simulated data')}</span>` : ''}</h2>
+      <p class="sub">${date ? new Date(date).toLocaleString(lang) + ' · ' : ''}${t('Durée', 'Length')} ${m(k.total)} · ${t('mesuré', 'measured')} ${pct(k.coverage)} ${t('du temps', 'of the time')}</p>
+      <div class="tiles">
+        <div class="tile hero"><span>${t('Score de posture', 'Posture score')}</span><b>${pct(k.score)}</b><small>${t('du temps présent en bonne posture', 'of the time present in good posture')}${delta !== null ? ` · ${delta >= 0 ? '▲ +' : '▼ '}${delta} ${t('pts vs séance précédente', 'pts vs previous session')}` : ''}</small></div>
+        <div class="tile"><span>⚠ ${t('Penché, tassé ou incliné', 'Bent, slumped or tilted')}</span><b>${m(k.bent)}</b><small>${pct(k.bent / P)}</small></div>
+        <div class="tile"><span>▲ ${t('Trop près de l\'écran', 'Too close to the screen')}</span><b>${m(k.close)}</b><small>${t('distance moyenne', 'average distance')} ${k.dist >= 1 ? '+' : ''}${Math.round((k.dist - 1) * 100)} %</small></div>
+        <div class="tile"><span>👁 ${t('Clignements', 'Blinks')}</span><b>${k.blinkRate.toFixed(1)}<small> /min</small></b><small>${t('au repos : 15 à 20', 'at rest: 15 to 20')}</small></div>
+        <div class="tile"><span>⏱ ${t('Pauses (≥ 30 s)', 'Breaks (≥ 30 s)')}</span><b>${k.breaks}</b><small>${t('plus longue période assise', 'longest seated stretch')} : ${m(k.longest)}</small></div>
+      </div>
+      <div class="charts">
+        <div class="chart wide" id="ch-stack"><h3>${t('Posture minute par minute', 'Posture minute by minute')}</h3><p class="cap">${t('Part du temps dans chaque état, pour chaque minute. Survolez une colonne.', 'Share of time in each state, for each minute. Hover a column.')}</p></div>
+        <div class="chart" id="ch-pitch"><h3>${t('Tête penchée vers le bas', 'Head bent down')}</h3><p class="cap">${t('Degrés par rapport à la référence, moyenne par minute', 'Degrees from the reference, average per minute')}</p></div>
+        <div class="chart" id="ch-dist"><h3>${t('Rapprochement de l\'écran', 'Moving closer to the screen')}</h3><p class="cap">${t('Taille du visage par rapport à la référence (100 %)', 'Face size relative to the reference (100%)')}</p></div>
+      </div>
+      <h3 style="margin:22px 0 4px">💡 ${t('Conseils', 'Advice')}</h3>
+      <div class="advice">${advice(k).map(([ic, h, p]) => `<div><span class="ic">${ic}</span><div><b>${h}</b><p>${p}</p></div></div>`).join('')}</div>
+      <details class="table"><summary>${t('Voir les données minute par minute', 'See the minute-by-minute data')}</summary>
+        <table><thead><tr><th>${t('Minute', 'Minute')}</th><th>✓ %</th><th>⚠ %</th><th>▲ %</th><th>○ %</th><th>${t('Tête', 'Head')} °</th><th>${t('Distance', 'Distance')}</th><th>${t('Clignements', 'Blinks')}</th></tr></thead>
+        <tbody>${mins.map((x) => { const tot = x.n - x.none || 1; return `<tr><td>${x.m + 1}</td><td>${Math.round(x.good / tot * 100)}</td><td>${Math.round(x.bent / tot * 100)}</td><td>${Math.round(x.close / tot * 100)}</td><td>${Math.round(x.away / tot * 100)}</td><td>${x.pitch === null ? '–' : x.pitch.toFixed(1)}</td><td>${x.dist === null ? '–' : Math.round(x.dist * 100) + ' %'}</td><td>${x.blinks}</td></tr>`; }).join('')}</tbody></table>
+      </details>
+      <div class="rep-actions"><button class="btn" id="csv">⬇ CSV</button><button class="btn" id="print">🖨 ${t('Imprimer / PDF', 'Print / PDF')}</button></div>
+      <p class="note">${t('Indicateur de prévention, pas un diagnostic médical. La caméra voit la tête, pas le dos.', 'A prevention indicator, not a medical diagnosis. The camera sees the head, not the back.')}</p>`;
+    R.hidden = false;
+    stackChart($('ch-stack'), mins);
+    lineChart($('ch-pitch'), mins, 'pitch', { fmtV: (v) => `${Math.round(v)}°`, threshold: -TH.pitch, thLabel: t('seuil 12°', 'limit 12°'), min: 0, max: 15 });
+    lineChart($('ch-dist'), mins, 'dist', { fmtV: (v) => `${Math.round(v * 100)} %`, threshold: TH.close, thLabel: t('trop près', 'too close'), min: 0.9, max: 1.25 });
+    $('csv').onclick = () => {
+      const rows = [['second', 'status', 'present', 'distance', 'drop', 'pitch', 'roll', 'yaw', 'blinks'], ...ss.map((s) => [s.t, s.st, s.present ? 1 : 0, s.dist ?? '', s.drop ?? '', s.pitch ?? '', s.roll ?? '', s.yaw ?? '', s.blinks || 0])];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = 'posture.csv'; a.click();
+    };
+    $('print').onclick = () => print();
+    R.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.lastReport = k;
+  }
+
+  // ---- Sample report (clearly labelled simulated data) --------------------------------------------
+  $('example').onclick = () => {
+    let r = 42; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const ss = [];
+    for (let i = 0; i < 1800; i++) {
+      const f = i / 1800, awayNow = i > 1040 && i < 1110;
+      const s = { t: i, measured: true, present: !awayNow, blinks: rnd() < 0.13 - f * 0.05 ? 1 : 0 };
+      if (s.present) {
+        s.pitch = -4 - f * 14 - Math.sin(i / 90) * 4 + (rnd() - 0.5) * 3;
+        s.dist = 1.02 + f * 0.12 + Math.max(0, Math.sin(i / 140)) * 0.1 + (rnd() - 0.5) * 0.03;
+        s.drop = f * 0.07 + (rnd() - 0.5) * 0.01; s.roll = Math.sin(i / 200) * 6 + (rnd() - 0.5) * 2; s.yaw = (rnd() - 0.5) * 8;
+      }
+      s.st = classify(s); ss.push(s);
+    }
+    report(ss, { simulated: true });
+  };
+  window.posture = { get phase() { return phase; }, get samples() { return samples; }, get ref() { return ref; }, finish, report, kpis };
+</script>
+</body>
+</html>
