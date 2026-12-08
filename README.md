@@ -35,7 +35,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [3D shop window](https://headtrackjs.vercel.app/showcase/parallaxe.html) | Parallax product display that moves with the head | `gaze` |
 | [Remote-free slides](https://headtrackjs.vercel.app/showcase/slides.html) | Wink to change slides | `wink` |
 | [Wink page-turner](https://headtrackjs.vercel.app/showcase/partition.html) | Sheet music for musicians with busy hands | `wink` |
-| [Hands-free recipe](https://headtrackjs.vercel.app/showcase/cuisine.html) | A kitchen robot screen: swipe your open hand to change step, with time, temperature and speed per step | `hand` |
+| [Hands-free recipe](https://headtrackjs.vercel.app/showcase/cuisine.html) | A kitchen robot screen: swipe to change step, thumbs up for heating, V sign for the mixer, pinch to adjust, fist to stop | `hand` |
 | [Hands-free reading](https://headtrackjs.vercel.app/showcase/lecture.html) | Scrolls as your eyes reach the bottom | `edgeScroll` |
 | [Touchless kiosk](https://headtrackjs.vercel.app/showcase/borne.html) | Order at a public terminal without touching it | `dwellClick` |
 | [Head-controlled game](https://headtrackjs.vercel.app/showcase/jeu.html) | Branded mini game played with the head | `gaze` + `wink` |

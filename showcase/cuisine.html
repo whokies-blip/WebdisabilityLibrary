@@ -72,7 +72,32 @@
       .pane .n { align-self: auto; }
       .knob { width: 88px; height: 88px; }
       .bowl { height: 90px; }
+      #clock { display: none; }
+      .lcd .pdots { display: none; }
     }
+    /* ---- Heating and mixer ---- */
+    .bowl .food { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(180deg, #6b3a1e, #3e2010); }
+    .bowl .food::before { content: ''; position: absolute; inset: -6px 0 0; background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0 18px, rgba(255,220,180,.28) 18px 24px); background-size: 200% 100%; opacity: 0; }
+    .robot.mixing .bowl .food::before { opacity: 1; animation: swirl var(--mixdur, 1s) linear infinite; }
+    .robot.mixing .bowl .food { animation: wobble calc(var(--mixdur, 1s) / 3) ease-in-out infinite alternate; }
+    @keyframes swirl { to { background-position: -200% 0; } }
+    @keyframes wobble { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
+    .bowl .glow { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(0deg, rgba(255,70,20,var(--heat, 0)), transparent); pointer-events: none; }
+    .steam { position: absolute; left: 50%; top: -30px; width: 120px; height: 60px; transform: translateX(-50%); pointer-events: none; opacity: var(--steam, 0); transition: opacity .6s; }
+    .steam i { position: absolute; bottom: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(4px); animation: steam 1.8s ease-out infinite; }
+    .steam i:nth-child(1) { left: 20px; } .steam i:nth-child(2) { left: 52px; animation-delay: .6s; } .steam i:nth-child(3) { left: 84px; animation-delay: 1.2s; }
+    @keyframes steam { from { transform: translateY(0) scale(.6); opacity: .9; } to { transform: translateY(-56px) scale(1.6); opacity: 0; } }
+    .params div { transition: background .3s; }
+    .params .heat { background: #fff0ea; } .params .heat b { color: #d6400f; }
+    .params .mix { background: #e8f7ee; } .params .mix b { color: #127a3f; }
+    .params .mix b::before { content: '🌀 '; display: inline-block; }
+    .badges { display: flex; gap: 6px; }
+    .badges span { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; }
+    .badges .h { background: #ffe1d6; color: #c13a0c; } .badges .m { background: #d9f3e3; color: #127a3f; }
+    .power { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .power button { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel, #16171d); color: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .power button[aria-pressed="true"].h { background: #4a1d10; border-color: #ff7a45; }
+    .power button[aria-pressed="true"].m { background: #0f3a23; border-color: #3ccf7f; }
     .opt { color: var(--muted, #c3c8d6); font-size: 15px; }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -85,32 +110,36 @@
     options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeysOnly: true,
     mouseKeys: {
-      fr: 'la souris simule une main ouverte au-dessus de l\'image caméra. Balayez vite vers la gauche pour l\'étape suivante, vers la droite pour revenir',
-      en: 'the mouse simulates an open hand over the camera image. Swipe fast to the left for the next step, to the right to go back',
+      fr: 'la souris simule une main ouverte au-dessus de l\'image caméra. Balayez vite vers la gauche pour l\'étape suivante, vers la droite pour revenir. Maintenez <kbd>U</kbd> (pouce levé) pour la chauffe, <kbd>V</kbd> pour le mixeur, <kbd>J</kbd> (pince) en montant ou descendant pour régler, <kbd>F</kbd> (poing) pour tout arrêter',
+      en: 'the mouse simulates an open hand over the camera image. Swipe fast to the left for the next step, to the right to go back. Hold <kbd>U</kbd> (thumbs up) for heating, <kbd>V</kbd> for the mixer, <kbd>J</kbd> (pinch) while moving up or down to adjust, <kbd>F</kbd> (fist) to stop everything',
     },
   };
 </script>
 <main class="wrap">
   <div class="demo-head">
     <h1>🍳 <span lang="fr">Les mains dans la pâte, la recette avance quand même</span><span lang="en">Hands in the dough, the recipe still moves on</span></h1>
-    <p><span lang="fr">L'écran d'un robot cuiseur qu'on ne touche plus avec les doigts pleins de farine : un balayage de la main devant la caméra, et l'étape suivante s'affiche avec sa durée, sa température et sa vitesse.</span><span lang="en">A kitchen robot screen you no longer touch with floury fingers: swipe your hand in front of the camera and the next step appears, with its time, temperature and speed.</span></p>
+    <p><span lang="fr">L'écran d'un robot cuiseur qu'on ne touche plus avec les doigts pleins de farine : un balayage de la main devant la caméra, et l'étape suivante s'affiche avec sa durée, sa température et sa vitesse. Pouce levé pour lancer la chauffe, V pour le mixeur, une pince pour régler, le poing pour tout arrêter.</span><span lang="en">A kitchen robot screen you no longer touch with floury fingers: swipe your hand in front of the camera and the next step appears, with its time, temperature and speed. Thumbs up to start heating, V sign for the mixer, a pinch to adjust, a fist to stop everything.</span></p>
     <div class="gestures">
       <span>👈 <span lang="fr">Main ouverte vers la gauche : étape suivante</span><span lang="en">Open hand to the left: next step</span></span>
       <span>👉 <span lang="fr">Vers la droite : étape précédente</span><span lang="en">To the right: previous step</span></span>
-      <span>✋ <span lang="fr">Pas besoin de toucher l'écran</span><span lang="en">No need to touch the screen</span></span>
+      <span>👍 <span lang="fr">Pouce levé : chauffe</span><span lang="en">Thumbs up: heating</span></span>
+      <span>✌️ <span lang="fr">V : mixeur</span><span lang="en">V sign: mixer</span></span>
+      <span>🤏 <span lang="fr">Pince ↕ : régler</span><span lang="en">Pinch ↕: adjust</span></span>
+      <span>✊ <span lang="fr">Poing : stop</span><span lang="en">Fist: stop</span></span>
     </div>
   </div>
 
   <div class="kitchen">
     <div class="counter">
-      <div class="robot" aria-label="Robot cuiseur">
+      <div class="robot" id="robot" aria-label="Robot cuiseur">
         <div class="lid"></div>
-        <div class="bowl"></div>
+        <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="bowl"><div class="food"></div><div class="glow"></div></div>
         <div class="handle"></div>
         <div class="body">
           <div class="screen">
             <div class="lcd" id="lcd">
-              <div class="top"><span class="rname" id="rname"></span><span class="pdots" id="pdots"></span><span id="clock"></span></div>
+              <div class="top"><span class="rname" id="rname"></span><span class="pdots" id="pdots"></span><span class="badges" id="badges"></span><span id="clock"></span></div>
               <div class="pane" id="pane" aria-live="polite"></div>
               <div class="params" id="params"></div>
               <div class="swipe-hint l" id="hint-l">👈</div>
@@ -131,18 +160,26 @@
     <div class="side">
       <div id="stage"></div>
       <div class="status" id="status"></div>
+      <div class="power">
+        <button class="h" id="btn-heat" aria-pressed="false">🔥 <span lang="fr">Chauffe</span><span lang="en">Heat</span></button>
+        <button class="m" id="btn-mix" aria-pressed="false">🌀 <span lang="fr">Mixeur</span><span lang="en">Mixer</span></button>
+      </div>
       <label class="opt"><input type="checkbox" id="invert"> <span lang="fr">Inverser le sens du balayage</span><span lang="en">Reverse the swipe direction</span></label>
       <div class="card legend">
         <div><b>👈</b><span><span lang="fr">Main ouverte, geste rapide vers la gauche : étape suivante</span><span lang="en">Open hand, quick move to the left: next step</span></span></div>
         <div><b>👉</b><span><span lang="fr">Vers la droite : étape précédente</span><span lang="en">To the right: previous step</span></span></div>
-        <div><b>⏱</b><span><span lang="fr">Le minuteur de l'étape démarre tout seul, la bague du bouton se remplit</span><span lang="en">The step timer starts by itself, the knob ring fills up</span></span></div>
+        <div><b>👍</b><span><span lang="fr">Pouce levé (maintenu ½ s) : chauffe marche / arrêt</span><span lang="en">Thumbs up (held ½ s): heating on / off</span></span></div>
+        <div><b>✌️</b><span><span lang="fr">V (maintenu ½ s) : mixeur marche / arrêt</span><span lang="en">V sign (held ½ s): mixer on / off</span></span></div>
+        <div><b>🤏</b><span><span lang="fr">Pince + monter / descendre : régler la vitesse (ou la température si seul la chauffe tourne)</span><span lang="en">Pinch + move up / down: set the speed (or the temperature when only heating runs)</span></span></div>
+        <div><b>✊</b><span><span lang="fr">Poing (½ s) : tout arrêter</span><span lang="en">Fist (½ s): stop everything</span></span></div>
+        <div><b>⏱</b><span><span lang="fr">Le minuteur tourne quand la chauffe ou le mixeur marche</span><span lang="en">The timer runs while heating or mixing</span></span></div>
       </div>
     </div>
   </div>
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Fabricants de robots cuiseurs, de fours et de frigos connectés, sites et apps de recettes, marques alimentaires.</span><span lang="en">Makers of kitchen robots, smart ovens and fridges, recipe sites and apps, food brands.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne la position de la paume (<code>x</code>) et le geste (<code>gesture</code>). Un balayage, c'est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s, plutôt à l'horizontale. Une pause de 0,9 s laisse la main revenir sans changer d'étape.</span><span lang="en">The <code>hand</code> event gives the palm position (<code>x</code>) and the gesture (<code>gesture</code>). A swipe is an open hand crossing a quarter of the image in under 0.4 s, mostly sideways. A 0.9 s pause lets the hand come back without changing step.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne la position de la paume (<code>x</code>) et le geste (<code>gesture</code> : open, thumbs-up, peace, fist, pinch). Pouce levé, V ou poing tenus ½ s déclenchent une seule fois. Un balayage, c'est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s, plutôt à l'horizontale. Une pause de 0,9 s laisse la main revenir sans changer d'étape.</span><span lang="en">The <code>hand</code> event gives the palm position (<code>x</code>) and the gesture (<code>gesture</code>: open, thumbs-up, peace, fist, pinch). Thumbs up, V sign or fist held ½ s trigger once. A swipe is an open hand crossing a quarter of the image in under 0.4 s, mostly sideways. A 0.9 s pause lets the hand come back without changing step.</span></p></div>
     <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also works for</span></h3><p><span lang="fr">Notices de montage, tutoriels de bricolage, mécanique, gestes médicaux, laboratoires, cuisines professionnelles.</span><span lang="en">Assembly manuals, DIY tutorials, car repair, medical procedures, labs, professional kitchens.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -165,6 +202,15 @@ ga.on("hand", ({ t, hands }) => {
     coolUntil = t + 900; hist = [];
   }
 });
+
+// Thumbs up / V sign held 500 ms = heating / mixer on or off, fist = stop everything.
+const actions = { "thumbs-up": toggleHeating, peace: toggleMixer, fist: stopAll };
+let held = null, since = 0, done = false;
+ga.on("hand", ({ t, hands }) => {
+  const g = hands[0]?.gesture;
+  if (g !== held) { held = g; since = t; done = false; }
+  if (actions[g] && !done && t - since > 500) { actions[g](); done = true; }
+});
 </script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
@@ -184,10 +230,18 @@ ga.on("hand", ({ t, hands }) => {
     { em: '🎉', time: 0, temp: 0, speed: '', fr: ['Bon appétit !', 'Laissez tiédir 10 minutes. Pas une trace de doigt sur l\'écran.'], en: ['Enjoy!', 'Let it cool for 10 minutes. Not one fingerprint on the screen.'] },
   ];
 
-  let i = 0, timer = null;
+  let i = 0;
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   $('rname').textContent = t('Fondant au chocolat', 'Chocolate fondant');
   $('pdots').innerHTML = steps.map(() => '<i></i>').join('');
+
+  // ---- Robot state: heating, mixer and the step timer --------------------------------------------
+  // The timer only runs while the robot heats or mixes, like a real kitchen robot. Steps that do not
+  // use the robot (the oven) run their timer by themselves.
+  const R = { heat: false, mix: false, target: 60, speed: 3, temp: 20, left: 0, total: 0, auto: false, done: false };
+  const isOven = () => i === 4;
+  const clampSpeed = (v) => Math.round(Math.min(10, Math.max(1, v)) * 2) / 2;
+  const clampTemp = (v) => Math.round(Math.min(120, Math.max(37, v)) / 5) * 5;
 
   function render(dir = 0) {
     const s = steps[i];
@@ -201,31 +255,80 @@ ga.on("hand", ({ t, hands }) => {
     pane.classList.remove('in-next', 'in-prev'); void pane.offsetWidth;
     if (dir) pane.classList.add(dir > 0 ? 'in-next' : 'in-prev');
     [...$('pdots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('done', k < i); });
-    const oven = i === 4;
-    $('params').innerHTML = [
-      [t('Temps', 'Time'), s.time ? fmt(s.time) : '—'],
-      [oven ? t('Four', 'Oven') : t('Température', 'Temperature'), s.temp ? `${s.temp} °C` : '—'],
-      [t('Vitesse', 'Speed'), s.speed || '—'],
-    ].map(([k, v]) => `<div class="${v === '—' ? 'off' : ''}"><small>${k}</small><b>${v}</b></div>`).join('');
     $('prev').disabled = i === 0; $('next').disabled = i === steps.length - 1;
-    startTimer(s.time);
+    // New step: stop the robot and load the step's settings.
+    R.heat = R.mix = false; R.done = false;
+    R.target = s.temp && !isOven() ? s.temp : 60;
+    R.speed = s.speed ? +s.speed : 3;
+    R.total = R.left = s.time;
+    R.auto = !!s.time && !s.temp && !s.speed || isOven();
+    paint();
   }
 
-  // The step timer runs by itself; the knob ring shows its progress.
-  function startTimer(total) {
-    clearInterval(timer);
-    const knob = $('knob'), txt = $('knobtxt');
-    if (!total) { knob.style.setProperty('--p', i === steps.length - 1 ? 1 : 0); txt.textContent = i === steps.length - 1 ? '✓' : '—'; return; }
-    const t0 = performance.now();
-    const tick = () => {
-      const left = Math.max(0, total - (performance.now() - t0) / 1000);
-      knob.style.setProperty('--p', 1 - left / total);
-      txt.textContent = left > 0 ? fmt(Math.ceil(left)) : '✓';
-      const b = $('params').firstElementChild?.querySelector('b'); if (b) b.textContent = left > 0 ? fmt(Math.ceil(left)) : t('Fini', 'Done');
-      if (left <= 0) clearInterval(timer);
-    };
-    tick(); timer = setInterval(tick, 250);
+  function paint() {
+    const s = steps[i], oven = isOven();
+    const tempTxt = oven ? `${s.temp} °C`
+      : R.heat ? `${Math.round(R.temp)} → ${R.target} °C`
+      : (s.temp || R.target !== 60) ? `${R.target} °C` : '—';
+    const cells = [
+      { k: t('Temps', 'Time'), v: R.total ? (R.left > 0 ? fmt(Math.ceil(R.left)) : t('Fini', 'Done')) : '—' },
+      { k: oven ? t('Four', 'Oven') : t('Température', 'Temperature'), v: tempTxt, c: R.heat ? 'heat' : '' },
+      { k: t('Vitesse', 'Speed'), v: R.mix || s.speed || R.speed !== 3 ? String(R.speed).replace('.', ',') : '—', c: R.mix ? 'mix' : '' },
+    ];
+    const P = $('params');
+    if (!P.children.length) P.innerHTML = '<div><small></small><b></b></div>'.repeat(3);
+    cells.forEach((c, k) => {
+      const d = P.children[k];
+      d.className = c.c || (c.v === '—' ? 'off' : '');
+      d.querySelector('small').textContent = c.k;
+      d.querySelector('b').textContent = c.v;
+    });
+    $('badges').innerHTML = (R.heat ? `<span class="h">🔥 ${Math.round(R.temp)} °C</span>` : '') + (R.mix ? `<span class="m">🌀 ${String(R.speed).replace('.', ',')}</span>` : '');
+    const last = i === steps.length - 1;
+    $('knob').style.setProperty('--p', R.total ? 1 - R.left / R.total : last ? 1 : 0);
+    $('knobtxt').textContent = R.total ? (R.left > 0 ? fmt(Math.ceil(R.left)) : '✓') : last ? '✓' : '—';
+    const robot = $('robot');
+    robot.classList.toggle('mixing', R.mix);
+    robot.style.setProperty('--mixdur', `${(1.6 / R.speed).toFixed(2)}s`);
+    robot.style.setProperty('--heat', Math.max(0, Math.min(0.75, (R.temp - 25) / 110)).toFixed(2));
+    robot.style.setProperty('--steam', R.temp > 45 ? Math.min(1, (R.temp - 45) / 30).toFixed(2) : 0);
+    $('btn-heat').setAttribute('aria-pressed', R.heat); $('btn-mix').setAttribute('aria-pressed', R.mix);
+    $('btn-heat').disabled = $('btn-mix').disabled = oven || last;
   }
+
+  let lastTick = performance.now();
+  setInterval(() => {
+    const now = performance.now(), dt = (now - lastTick) / 1000; lastTick = now;
+    // The bowl warms towards the target (sped up for the demo) and cools down when off.
+    R.temp += ((R.heat ? R.target : 20) - R.temp) * Math.min(1, dt * (R.heat ? 0.35 : 0.08));
+    if (R.left > 0 && (R.heat || R.mix || R.auto)) {
+      R.left = Math.max(0, R.left - dt);
+      if (R.left === 0 && !R.done) {
+        R.done = true; R.heat = R.mix = false;
+        say('done', t('✅ Étape terminée : balayez pour la suivante', '✅ Step done: swipe for the next one'));
+      }
+    }
+    paint();
+  }, 200);
+
+  function setHeat(on) {
+    if (isOven() || i === steps.length - 1) return say('oven', t('🚫 Cette étape ne se fait pas dans le robot', '🚫 This step is not done in the robot'));
+    if (R.left === 0 && R.total) { R.left = R.total; R.done = false; }
+    R.heat = on; paint();
+    say('heat', on ? t(`🔥 Chauffe lancée : ${R.target} °C`, `🔥 Heating on: ${R.target} °C`) : t('🔥 Chauffe arrêtée', '🔥 Heating off'));
+  }
+  function setMix(on) {
+    if (isOven() || i === steps.length - 1) return say('oven', t('🚫 Cette étape ne se fait pas dans le robot', '🚫 This step is not done in the robot'));
+    if (R.left === 0 && R.total) { R.left = R.total; R.done = false; }
+    R.mix = on; paint();
+    say('mix', on ? t(`🌀 Mixeur lancé : vitesse ${R.speed}`, `🌀 Mixer on: speed ${R.speed}`) : t('🌀 Mixeur arrêté', '🌀 Mixer off'));
+  }
+  function stopAll() {
+    R.heat = R.mix = false; paint();
+    say('stop', t('✊ Tout est arrêté', '✊ Everything stopped'));
+  }
+  $('btn-heat').onclick = () => setHeat(!R.heat);
+  $('btn-mix').onclick = () => setMix(!R.mix);
 
   function go(d) {
     const j = Math.min(Math.max(i + d, 0), steps.length - 1);
@@ -240,19 +343,60 @@ ga.on("hand", ({ t, hands }) => {
   const clock = () => { $('clock').textContent = new Date().toLocaleTimeString(SC.lang, { hour: '2-digit', minute: '2-digit' }); };
   clock(); setInterval(clock, 10000);
 
-  // ---- Hand swipe -------------------------------------------------------------------------------
-  let hist = [], coolUntil = 0, lastSwipe = 0, mode = '';
-  const isOpen = (h) => h.gesture === 'open' || h.count >= 4;
+  // ---- Hand gestures ----------------------------------------------------------------------------
+  // Open hand + quick sideways move: change step. Thumbs up / V / fist held 0.5 s: heating, mixer,
+  // stop. Pinch + vertical move: speed (or temperature when only heating runs).
+  const HOLD_MS = 500;
+  const HOLDS = { 'thumbs-up': () => setHeat(!R.heat), peace: () => setMix(!R.mix), fist: stopAll };
+  let hist = [], coolUntil = 0, lastSwipe = 0, mode = '', msgUntil = 0;
+  let holdG = null, holdSince = 0, latched = null, pinchStart = null, hold = null;
+  const isPinch = (h) => h.gesture === 'pinch' || (h.gesture !== 'fist' && h.pinch < 0.3);
+  const isOpen = (h) => !isPinch(h) && (h.gesture === 'open' || h.count >= 4);
   function setStatus(m, txt) {
     if (m === mode) return;
     mode = m;
     $('status').textContent = txt;
-    $('status').classList.toggle('hot', m === 'swipe');
+    $('status').classList.toggle('hot', !['idle', 'ready', 'closed'].includes(m));
   }
+  // A message that stays up for a moment, over the "ready" state.
+  function say(m, txt) { mode = ''; setStatus(m, txt); msgUntil = performance.now() + 1400; }
+  const idle = (m, txt) => { if (performance.now() > msgUntil) setStatus(m, txt); };
+
   function onHands(hands, now) {
     const h = hands[0];
-    if (!h) { hist = []; return setStatus('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera')); }
-    if (!isOpen(h)) { hist = []; return setStatus('closed', t('✋ Ouvrez la main pour balayer', '✋ Open your hand to swipe')); }
+    hold = null;
+    if (!h) { hist = []; holdG = latched = null; pinchStart = null; return idle('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera')); }
+
+    // Pinch: drag up or down to adjust.
+    if (isPinch(h)) {
+      hist = []; holdG = null; latched = null;
+      if (!pinchStart) pinchStart = { y: h.y, speed: R.speed, target: R.target };
+      const dy = pinchStart.y - h.y;                    // hand up = more
+      const what = R.heat && !R.mix ? 'temp' : 'speed';
+      if (what === 'speed') R.speed = clampSpeed(pinchStart.speed + dy * 20);
+      else R.target = clampTemp(pinchStart.target + dy * 220);
+      paint();
+      mode = '';
+      return setStatus('adjust', what === 'speed'
+        ? t(`🤏 Vitesse ${String(R.speed).replace('.', ',')}`, `🤏 Speed ${R.speed}`)
+        : t(`🤏 Température ${R.target} °C`, `🤏 Temperature ${R.target} °C`));
+    }
+    pinchStart = null;
+
+    // Held gestures: a short hold triggers once; the hand has to change gesture to trigger again.
+    if (HOLDS[h.gesture]) {
+      hist = [];
+      if (latched === h.gesture) return;
+      if (holdG !== h.gesture) { holdG = h.gesture; holdSince = now; }
+      const k = (now - holdSince) / HOLD_MS;
+      hold = { p: Math.min(1, k), x: h.x, y: h.y, g: h.gesture };
+      if (k >= 1) { latched = h.gesture; holdG = null; HOLDS[h.gesture](); }
+      else idle('hold', ({ 'thumbs-up': t('👍 Maintenez… chauffe', '👍 Hold… heating'), peace: t('✌️ Maintenez… mixeur', '✌️ Hold… mixer'), fist: t('✊ Maintenez… stop', '✊ Hold… stop') })[h.gesture]);
+      return;
+    }
+    holdG = null; latched = null;
+
+    if (!isOpen(h)) { hist = []; return idle('closed', t('✋ Ouvrez la main pour balayer', '✋ Open your hand to swipe')); }
     hist.push({ t: now, x: h.x, y: h.y });
     while (hist.length && now - hist[0].t > 400) hist.shift();
     const dx = h.x - hist[0].x, dy = h.y - hist[0].y;
@@ -261,19 +405,32 @@ ga.on("hand", ({ t, hands }) => {
       const forward = (dx < 0) !== $('invert').checked;
       const moved = go(forward ? 1 : -1);
       lastSwipe = now; coolUntil = now + 900; hist = [];
-      mode = '';
-      return setStatus('swipe', moved
+      return say('swipe', moved
         ? (forward ? t('👈 Étape suivante', '👈 Next step') : t('👉 Étape précédente', '👉 Previous step'))
         : (forward ? t('🏁 Dernière étape', '🏁 Last step') : t('⏮ Première étape', '⏮ First step')));
     }
     if (now - lastSwipe < 700) return;
-    setStatus('ready', t('✋ Prêt : balayez pour changer d\'étape', '✋ Ready: swipe to change step'));
+    idle('ready', t('✋ Prêt : balayez pour changer d\'étape', '✋ Ready: swipe to change step'));
   }
 
-  HandStage($('stage'), { video: 0.7, onHands });
+  HandStage($('stage'), {
+    video: 0.7,
+    onHands,
+    draw(ctx, hands, box) {
+      if (!hold) return;
+      // Progress ring around the palm while a gesture is held.
+      const [x, y] = box.px(hold), r = box.w * 0.09;
+      ctx.save();
+      ctx.lineWidth = Math.max(5, box.W / 110); ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = hold.g === 'thumbs-up' ? '#ff7a45' : hold.g === 'peace' ? '#3ccf7f' : '#ffd400';
+      ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + hold.p * Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    },
+  });
   render();
   setStatus('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera'));
-  window.recipe = { get step() { return i; }, get mode() { return mode; }, go };
+  window.recipe = { get step() { return i; }, get mode() { return mode; }, get robot() { return { ...R }; }, go };
 </script>
 </body>
 </html>
