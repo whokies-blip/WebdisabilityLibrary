@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 38 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 37 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 38 live demos
+## What you can build: 37 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -53,7 +53,6 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Rock, paper, scissors](https://headtrackjs.vercel.app/showcase/chifoumi.html) | Against a computer that learns your habits; thumbs up to play again | `hand` → `gesture` |
 | [Draw in the air](https://headtrackjs.vercel.app/showcase/dessin.html) | The index draws, the fist erases; trace over letters with a score | `hand` → `landmarks`, `gesture` |
 | [Stop nail biting](https://headtrackjs.vercel.app/showcase/ongles.html) | A beep each time a fingertip stays at the mouth; episodes counted, time without biting, which fingers, meal-break pause and a 7-day history | `hand` → `landmarks` + face landmarks (mouth) |
-| [Violin practice](https://headtrackjs.vercel.app/showcase/violon.html) | Air violin (right hand = bow, its height = string, left hand fingers = finger) or a real violin: intonation in cents from the microphone, bow path, speed and evenness from the camera, scales, tunes, metronome bowing exercise and a report | `hand` → `x`, `y`, `count` + Web Audio pitch detection |
 | [Air instrument](https://headtrackjs.vercel.app/showcase/theremine.html) | Theremin-like: hand height = note, fist = silence, follow a nursery rhyme | `hand` → `y`, `curl` |
 | [Slides with hand gestures](https://headtrackjs.vercel.app/showcase/slides-mains.html) | Swipe an open hand to change slides, pinch with both hands and spread them to zoom, one pinch to pan, index out for a laser pointer, fist to zoom out | `hand` → `x`, `y`, `gesture`, `pinch`, `landmarks[8]` |
 | [30-minute posture analysis](https://headtrackjs.vercel.app/showcase/posture.html) | Records 5 to 60 minutes of work: posture score, time bent, slumped or too close, blinks a minute, breaks; minute-by-minute charts, advice, history and CSV | `face` → `head.faceScale`, `head.faceY`, `pose.pitch`, `pose.roll`, `blink` |
@@ -186,7 +185,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [38 demos above](#what-you-can-build-38-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [37 demos above](#what-you-can-build-37-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -314,7 +313,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 38 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 37 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests
