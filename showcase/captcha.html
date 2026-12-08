@@ -3,98 +3,218 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wink check · HeadTrack.js</title>
+  <title>Movement CAPTCHA · HeadTrack.js</title>
+  <meta name="description" content="A CAPTCHA that asks for head movements, facial expressions and hand signs in front of the webcam. Runs in the browser, verified on your server.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
-    .check { max-width: 560px; margin: 0 auto; text-align: center; }
-    .seq { display: flex; justify-content: center; gap: 14px; margin: 22px 0; }
-    .seq span { width: 110px; height: 110px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; background: #18181d; border: 2px solid var(--line); }
-    .seq span b { font-size: 44px; line-height: 1.1; }
-    .seq span.cur { border-color: var(--accent); animation: flash 1s infinite; }
-    .seq span.done { background: rgba(46,204,113,.18); border-color: var(--green); }
-    .seq span.fail { background: rgba(255,91,91,.18); border-color: var(--red); }
-    .result { font-size: 24px; font-weight: 800; min-height: 40px; }
-    .warnbox { margin-top: 20px; font-size: 15px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; text-align: left; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chips > span { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 4px 11px; font-size: 14px; color: var(--muted); }
+    .chips b { color: var(--ink); font-weight: 600; }
+    .cap-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 24px; }
+    .site { background: #fff; color: #18181b; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .site .url { background: #f4f4f5; border-bottom: 1px solid #e4e4e7; padding: 9px 14px; font-size: 13px; color: #71717a; }
+    .site form { padding: 22px 24px 24px; display: grid; gap: 14px; }
+    .site h2 { margin: 0; font-size: 22px; color: #18181b; }
+    .site label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; color: #3f3f46; }
+    .site input[type=email], .site input[type=password] { font: inherit; padding: 10px 12px; border: 1px solid #d4d4d8; border-radius: 8px; color: #18181b; background: #fff; }
+    .site button[type=submit] { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 8px; background: #18181b; color: #fff; cursor: pointer; }
+    .site .small { font-size: 13px; color: #71717a; margin: 0; }
+    .reply { margin-top: 14px; }
+    .reply pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
+    .reply .ok { color: var(--green); font-weight: 700; } .reply .bad { color: var(--red); font-weight: 700; }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .panel fieldset { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .panel legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+    .panel label { display: flex; align-items: center; gap: 6px; font-size: 15px; cursor: pointer; }
+    .keys { font-size: 14px; color: var(--muted); line-height: 1.9; }
+    .keys kbd { display: inline-block; min-width: 22px; text-align: center; }
+    .guide { margin-top: 48px; }
+    .guide h2 { font-size: 28px; margin: 0 0 6px; }
+    .steps { display: grid; gap: 16px; margin-top: 20px; }
+    .stepc { border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); padding: 18px 20px; }
+    .stepc h3 { margin: 0 0 6px; font-size: 17px; }
+    .stepc h3 i { font-style: normal; color: var(--accent); margin-right: 8px; }
+    .stepc p { margin: 0 0 10px; color: var(--muted); }
+    pre.src { background: #0c0c10; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow: auto; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #e4e4e7; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tbl td, .tbl th { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .tbl th { color: var(--muted); font-weight: 600; }
+    .tbl code { white-space: nowrap; }
+    @media (max-width: 860px) { .cap-grid { grid-template-columns: 1fr; } }
+    #sc-state, #sc-run { display: none; }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <script>
-  window.SHOWCASE = {
-    title: { fr: 'Vérification par clin d\'œil', en: 'Wink check' },
-    options: { toolbar: false, showCursor: false, keyboard: false },
-    mouseKeys: { fr: 'maintenez 1 s', en: 'hold for 1 s' },
-  };
+  window.SHOWCASE = { title: { fr: 'Captcha par mouvements', en: 'Movement CAPTCHA' }, options: {} };
 </script>
 <main class="wrap">
   <div class="demo-head">
-    <h1>✅ <span lang="fr">« Prouvez que vous êtes là » : faites un clin d'œil</span><span lang="en">“Prove you're there”: wink</span></h1>
-    <p><span lang="fr">Une séquence de clins d'œil tirée au hasard, à reproduire devant la caméra. Plus amusant qu'une grille de feux tricolores, et utile pour vérifier qu'une personne est bien devant l'écran pendant un examen, un vote ou une signature.</span><span lang="en">A random sequence of winks to repeat in front of the camera. More fun than a grid of traffic lights, and useful to check that someone is really in front of the screen during an exam, a vote or a signature.</span></p>
+    <h1>✅ <span lang="fr">Un captcha qu'on passe en bougeant, pas en cliquant sur des feux rouges</span><span lang="en">A CAPTCHA you pass by moving, not by clicking traffic lights</span></h1>
+    <p><span lang="fr">Le widget tire au sort 3 gestes : un mouvement de tête, une expression du visage, un signe de la main. La personne les fait devant sa webcam, la détection tourne dans le navigateur, et votre serveur vérifie la réponse signée. Aucune image n'est envoyée.</span><span lang="en">The widget picks 3 random gestures: a head movement, a facial expression, a hand sign. The person does them in front of the webcam, detection runs in the browser, and your server checks the signed answer. No image is sent.</span></p>
+    <div class="chips">
+      <span><b>⬅️ ➡️ ⬆️ ⬇️</b> <span lang="fr">tête</span><span lang="en">head</span></span>
+      <span><b>😁 😮 🤨 😉</b> <span lang="fr">visage</span><span lang="en">face</span></span>
+      <span><b>🖐️ ✌️ 👍 ☝️</b> <span lang="fr">mains</span><span lang="en">hands</span></span>
+    </div>
   </div>
 
-  <div class="stage card check">
-    <h2><span lang="fr">Reproduisez cette séquence</span><span lang="en">Repeat this sequence</span></h2>
-    <p class="muted"><span lang="fr">Fermez l'œil indiqué pendant 1 seconde.</span><span lang="en">Close the eye shown for 1 second.</span></p>
-    <div class="seq" id="seq"></div>
-    <div class="result" id="result"></div>
-    <button class="btn" id="again" data-gaze-ignore>↻ <span lang="fr">Nouvelle séquence</span><span lang="en">New sequence</span></button>
-    <p class="warnbox"><span lang="fr">⚠️ C'est une démo : ce n'est pas un anti-robot certifié. Un vrai produit l'ajouterait à un captcha classique et à une détection de vidéo truquée.</span><span lang="en">⚠️ This is a demo: it is not a certified anti-bot check. A real product would add it on top of a standard captcha and deepfake detection.</span></p>
+  <div class="cap-grid">
+    <div>
+      <div class="site">
+        <div class="url">https://acme.example/signup</div>
+        <form id="signup" action="#" novalidate>
+          <h2><span lang="fr">Créer un compte</span><span lang="en">Create an account</span></h2>
+          <label><span lang="fr">E-mail</span><span lang="en">Email</span><input type="email" value="alex@example.com" autocomplete="off"></label>
+          <label><span lang="fr">Mot de passe</span><span lang="en">Password</span><input type="password" value="correct horse" autocomplete="off"></label>
+          <div id="captcha"></div>
+          <button type="submit"><span lang="fr">Créer mon compte</span><span lang="en">Create my account</span></button>
+          <p class="small"><span lang="fr">Démo : le bouton envoie la réponse du captcha à <code>/api/captcha/verify</code>, comme le ferait votre serveur.</span><span lang="en">Demo: the button sends the captcha answer to <code>/api/captcha/verify</code>, as your server would.</span></p>
+        </form>
+      </div>
+      <div class="card reply" id="reply" hidden></div>
+    </div>
+
+    <div class="card panel">
+      <h3><span lang="fr">Réglages</span><span lang="en">Settings</span></h3>
+      <fieldset id="cats">
+        <legend><span lang="fr">Gestes autorisés</span><span lang="en">Allowed gestures</span></legend>
+        <label><input type="checkbox" value="head" checked> <span lang="fr">Tête</span><span lang="en">Head</span></label>
+        <label><input type="checkbox" value="face" checked> <span lang="fr">Visage</span><span lang="en">Face</span></label>
+        <label><input type="checkbox" value="hands" checked> <span lang="fr">Mains</span><span lang="en">Hands</span></label>
+      </fieldset>
+      <fieldset id="theme">
+        <legend><span lang="fr">Thème</span><span lang="en">Theme</span></legend>
+        <label><input type="radio" name="theme" value="light" checked> <span lang="fr">Clair</span><span lang="en">Light</span></label>
+        <label><input type="radio" name="theme" value="dark"> <span lang="fr">Sombre</span><span lang="en">Dark</span></label>
+      </fieldset>
+      <p class="keys" id="keys"></p>
+    </div>
   </div>
+
+  <section class="guide" id="integrate">
+    <h2><span lang="fr">L'intégrer sur votre site</span><span lang="en">Add it to your site</span></h2>
+    <p class="muted"><span lang="fr">Trois étapes, comme pour reCAPTCHA ou Turnstile. Le serveur est en Node.js, sans dépendance.</span><span lang="en">Three steps, as with reCAPTCHA or Turnstile. The server part is Node.js, with no dependencies.</span></p>
+    <div class="steps">
+      <div class="stepc">
+        <h3><i>1</i><span lang="fr">Le widget dans votre formulaire</span><span lang="en">The widget in your form</span></h3>
+        <p><span lang="fr">Une balise script et une div. Le widget ajoute un champ caché <code>headtrack-captcha-response</code> au formulaire et bloque l'envoi tant que la vérification n'est pas faite.</span><span lang="en">One script tag and one div. The widget adds a hidden <code>headtrack-captcha-response</code> field to the form and blocks submission until the check is done.</span></p>
+<pre class="src">&lt;script src="https://headtrackjs.vercel.app/dist/headtrack-captcha.min.js" defer&gt;&lt;/script&gt;
+
+&lt;form method="post" action="/signup"&gt;
+  &lt;input name="email" type="email"&gt;
+  &lt;div class="headtrack-captcha"
+       data-challenge-url="/captcha/challenge"
+       data-gestures="head,face,hands"&gt;&lt;/div&gt;
+  &lt;button&gt;Sign up&lt;/button&gt;
+&lt;/form&gt;</pre>
+      </div>
+      <div class="stepc">
+        <h3><i>2</i><span lang="fr">Une route qui donne un défi signé</span><span lang="en">A route that hands out a signed challenge</span></h3>
+        <p><span lang="fr">Copiez <code>server/headtrack-captcha.js</code> dans votre projet et gardez un secret dans une variable d'environnement. Le serveur choisit les gestes et signe le défi, donc le navigateur ne peut pas choisir les plus faciles.</span><span lang="en">Copy <code>server/headtrack-captcha.js</code> into your project and keep a secret in an environment variable. The server picks the gestures and signs the challenge, so the browser can't choose easy ones.</span></p>
+<pre class="src">import { createChallenge, verifyResponse, createMemoryNonceStore } from './headtrack-captcha.js';
+
+const secret = process.env.HEADTRACK_CAPTCHA_SECRET; // 32+ random characters
+const nonces = createMemoryNonceStore();             // each challenge passes once
+
+app.get('/captcha/challenge', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(createChallenge({ secret, steps: 3 }));
+});</pre>
+      </div>
+      <div class="stepc">
+        <h3><i>3</i><span lang="fr">Vérifier la réponse à l'envoi du formulaire</span><span lang="en">Check the answer when the form is posted</span></h3>
+        <p><span lang="fr">La vérification contrôle la signature, l'expiration, l'ordre des gestes, des temps de réaction humains, le mouvement progressif du visage, et que le défi n'a pas déjà servi.</span><span lang="en">It checks the signature, the expiry, the order of the gestures, human reaction times, the gradual movement of the face, and that the challenge hasn't been used before.</span></p>
+<pre class="src">app.post('/signup', express.urlencoded({ extended: false }), async (req, res) => {
+  const result = await verifyResponse(req.body['headtrack-captcha-response'], { secret, nonces });
+  if (!result.success) return res.status(400).send('Captcha failed: ' + result.reason);
+  // … create the account
+});</pre>
+      </div>
+      <div class="stepc">
+        <h3><i>+</i><span lang="fr">Options et API JavaScript</span><span lang="en">Options and JavaScript API</span></h3>
+        <table class="tbl">
+          <tr><th><span lang="fr">Attribut</span><span lang="en">Attribute</span></th><th><span lang="fr">Rôle</span><span lang="en">What it does</span></th></tr>
+          <tr><td><code>data-challenge-url</code></td><td><span lang="fr">Votre route de défi (sans elle : mode client seul, pour tester, non sécurisé)</span><span lang="en">Your challenge route (without it: client-only mode, for testing, not secure)</span></td></tr>
+          <tr><td><code>data-gestures</code></td><td><code>head</code>, <code>face</code>, <code>hands</code> <span lang="fr">ou des gestes précis</span><span lang="en">or specific gestures</span> (<code>smile,peace,turn-left</code>…)</td></tr>
+          <tr><td><code>data-lang</code>, <code>data-theme</code></td><td><code>fr</code> / <code>en</code>, <code>light</code> / <code>dark</code></td></tr>
+          <tr><td><code>data-callback</code></td><td><span lang="fr">Nom d'une fonction globale appelée avec la réponse</span><span lang="en">Name of a global function called with the answer</span></td></tr>
+          <tr><td><code>data-fallback-url</code></td><td><span lang="fr">Lien « Pas de caméra ? » vers votre autre méthode de vérification</span><span lang="en">“No camera?” link to your other verification method</span></td></tr>
+        </table>
+<pre class="src" style="margin-top:12px">const captcha = HeadTrackCaptcha.render('#captcha', {
+  challengeUrl: '/captcha/challenge',
+  gestures: ['head', 'face'],          // no hand signs
+  onSuccess: (response) => { /* send it with your request */ },
+});
+captcha.reset();                       // e.g. after the server refused the answer</pre>
+        <p style="margin:12px 0 0"><a href="https://github.com/whokies-blip/WebdisabilityLibrary/blob/main/docs/captcha.md" target="_blank" rel="noopener">📘 <span lang="fr">Documentation complète (en anglais) : Express, Next.js, Vercel, autres langages, sécurité, accessibilité →</span><span lang="en">Full documentation: Express, Next.js, Vercel, other languages, security, accessibility →</span></a></p>
+      </div>
+    </div>
+  </section>
 
   <div class="biz">
-    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Plateformes d'examens en ligne, e-learning certifiant, votes et sondages, signature électronique.</span><span lang="en">Online exam platforms, certified e-learning, votes and polls, e-signature.</span></p></div>
-    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">API facturée à la vérification, ou brique « présence » vendue aux éditeurs de LMS.</span><span lang="en">An API billed per check, or a “presence” component sold to LMS vendors.</span></p></div>
-    <div class="card"><h3><span lang="fr">Atout</span><span lang="en">Strength</span></h3><p><span lang="fr">Aucune image envoyée au serveur : la vérification de présence respecte la vie privée.</span><span lang="en">No image sent to the server: the presence check respects privacy.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Inscriptions, formulaires de contact, billetterie, votes, examens en ligne : partout où il faut savoir qu'une personne est devant l'écran.</span><span lang="en">Sign-ups, contact forms, ticketing, votes, online exams: anywhere you need to know a person is in front of the screen.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">La vidéo reste dans l'onglet. Le serveur reçoit seulement les gestes réussis, leurs temps et quelques scores de détection.</span><span lang="en">The video stays in the tab. The server only gets the gestures passed, their timing and a few detection scores.</span></p></div>
+    <div class="card"><h3><span lang="fr">Accessibilité</span><span lang="en">Accessibility</span></h3><p><span lang="fr">Choisissez les gestes adaptés à votre public et gardez toujours une autre méthode (lien « Pas de caméra ? »).</span><span lang="en">Choose gestures that suit your audience and always keep another method (the “No camera?” link).</span></p></div>
   </div>
-  <div id="code-slot"></div>
 </main>
 
-<script type="text/plain" id="snippet">
-const ga = GazeAccess.init({ showCursor: false, toolbar: false });
-await ga.start();
-
-const challenge = Array.from({ length: 3 }, () => (Math.random() < 0.5 ? "left" : "right"));
-let step = 0;
-ga.on("wink", ({ eye }) => {
-  if (eye !== challenge[step]) return fail();
-  if (++step === challenge.length) success();
-});
-addEventListener("contextmenu", (e) => e.preventDefault());
-</script>
-<script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
+<script src="../dist/headtrack-captcha.js"></script>
 <script>
-  const { t } = SC;
-  const seqEl = document.getElementById('seq');
-  const res = document.getElementById('result');
-  let challenge = [], step = 0, done = false;
-  function fresh() {
-    challenge = Array.from({ length: 3 }, () => (Math.random() < 0.5 ? 'left' : 'right'));
-    if (challenge.every((e) => e === challenge[0])) challenge[1] = challenge[0] === 'left' ? 'right' : 'left';
-    step = 0; done = false; res.textContent = ''; res.className = 'result';
-    render();
+  const { t, lang } = SC;
+  const store = JSON.parse(localStorage.getItem('htd-showcase') || '{}');
+  const mouse = !!store.mouse;
+  // This page doesn't use the head pointer: the top bar's mouse button switches the captcha to simulation.
+  const mouseBtn = document.getElementById('sc-mouse');
+  mouseBtn.classList.toggle('active', mouse);
+  mouseBtn.onclick = () => { store.mouse = !mouse; localStorage.setItem('htd-showcase', JSON.stringify(store)); location.reload(); };
+
+  document.getElementById('keys').innerHTML = mouse
+    ? t('🖱 <b>Simulation sans caméra.</b> La souris est la tête : éloignez-la du centre de la fenêtre pour tourner, lever ou baisser la tête. Maintenez <kbd>S</kbd> sourire, <kbd>O</kbd> bouche ouverte, <kbd>E</kbd> sourcils, <kbd>W</kbd>/<kbd>R</kbd> œil gauche/droit, <kbd>5</kbd> main ouverte, <kbd>V</kbd> V, <kbd>T</kbd> pouce, <kbd>1</kbd> index.',
+        '🖱 <b>Simulation without a camera.</b> The mouse is the head: move it away from the centre of the window to turn, raise or lower the head. Hold <kbd>S</kbd> smile, <kbd>O</kbd> open mouth, <kbd>E</kbd> eyebrows, <kbd>W</kbd>/<kbd>R</kbd> left/right eye, <kbd>5</kbd> open hand, <kbd>V</kbd> V sign, <kbd>T</kbd> thumbs up, <kbd>1</kbd> index finger.')
+    : t('📷 La caméra ne s\'allume que quand vous cliquez sur le captcha. Pas de webcam ? Cliquez sur « 🖱 Sans caméra » en haut.',
+        '📷 The camera only turns on when you click the captcha. No webcam? Click “🖱 No camera” at the top.');
+
+  const reply = document.getElementById('reply');
+  let captcha;
+  function build() {
+    captcha?.destroy();
+    const gestures = [...document.querySelectorAll('#cats input:checked')].map((i) => i.value);
+    captcha = HeadTrackCaptcha.render('#captcha', {
+      challengeUrl: '/api/captcha/challenge',
+      gestures: gestures.length ? gestures : ['head'],
+      lang,
+      theme: document.querySelector('#theme input:checked').value,
+      tracker: mouse ? 'mouse' : 'webcam',
+    });
+    window.captcha = captcha;
+    reply.hidden = true;
   }
-  function render(failAt = -1) {
-    seqEl.innerHTML = challenge.map((e, i) => `<span class="${i < step ? 'done' : i === failAt ? 'fail' : i === step && !done ? 'cur' : ''}"><b>${i < step ? '✓' : '😉'}</b>${e === 'left' ? t('Œil gauche', 'Left eye') : t('Œil droit', 'Right eye')}</span>`).join('');
-  }
-  ga?.on('wink', ({ eye }) => {
-    if (done) return;
-    if (eye !== challenge[step]) {
-      done = true; render(step);
-      res.textContent = t('❌ Mauvais œil. Réessayez.', '❌ Wrong eye. Try again.'); res.className = 'result bad';
-      setTimeout(fresh, 1800);
-      return;
+  document.querySelectorAll('#cats input, #theme input').forEach((i) => (i.onchange = build));
+  build();
+
+  // What your server would do with the form: verify the answer.
+  document.getElementById('signup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const response = captcha.getResponse();
+    if (!response) return; // the widget already asked to do the check
+    reply.hidden = false;
+    reply.innerHTML = t('Vérification par le serveur…', 'Server check…');
+    try {
+      const res = await fetch('/api/captcha/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ response }) });
+      const data = await res.json();
+      reply.innerHTML = (data.success
+        ? `<span class="ok">✓ ${t('Accepté par le serveur : le compte serait créé.', 'Accepted by the server: the account would be created.')}</span>`
+        : `<span class="bad">✕ ${t('Refusé par le serveur', 'Refused by the server')} (${data.reason})</span>`) + '<pre></pre>';
+      reply.querySelector('pre').textContent = JSON.stringify(data, null, 2);
+      if (!data.success) captcha.reset();
+    } catch (err) {
+      reply.innerHTML = `<span class="bad">✕ ${err.message}</span>`;
     }
-    step++;
-    if (step === challenge.length) { done = true; res.textContent = t('✅ Vérifié : vous êtes bien là !', '✅ Verified: you are really there!'); res.className = 'result ok'; }
-    render();
   });
-  addEventListener('contextmenu', (e) => e.preventDefault());
-  document.getElementById('again').onclick = fresh;
-  fresh();
 </script>
-<style>.result.ok { color: var(--green); } .result.bad { color: var(--red); }</style>
 </body>
 </html>

@@ -39,11 +39,42 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Hands-free reading](https://headtrackjs.vercel.app/showcase/lecture.html) | Scrolls as your eyes reach the bottom | `edgeScroll` |
 | [Touchless kiosk](https://headtrackjs.vercel.app/showcase/borne.html) | Order at a public terminal without touching it | `dwellClick` |
 | [Head-controlled game](https://headtrackjs.vercel.app/showcase/jeu.html) | Branded mini game played with the head | `gaze` + `wink` |
-| [Wink check](https://headtrackjs.vercel.app/showcase/captcha.html) | A "liveness" check: wink the requested eye | `wink` |
+| [Movement CAPTCHA](https://headtrackjs.vercel.app/showcase/captcha.html) | Pass a CAPTCHA with head moves, a smile or a hand sign; verified by your server ([guide](docs/captcha.md)) | `headtrack-captcha.js` |
 
 [![Attention heatmap demo](docs/media/headtrack-js-heatmap.png)](https://headtrackjs.vercel.app/showcase/heatmap.html)
 
 Build something with it? Share it with **#BuiltWithHeadTrack**.
+
+## Movement CAPTCHA
+
+A drop-in CAPTCHA that people pass by **moving** instead of clicking traffic lights: the widget asks for 3 random gestures (a head movement, a facial expression, a hand sign), detects them in the browser with the webcam, and your server checks the signed answer. No image is sent.
+
+[![The movement CAPTCHA in a sign-up form](docs/media/headtrack-captcha.png)](https://headtrackjs.vercel.app/showcase/captcha.html)
+
+```html
+<script src="https://headtrackjs.vercel.app/dist/headtrack-captcha.min.js" defer></script>
+
+<form method="post" action="/signup">
+  <div class="headtrack-captcha" data-challenge-url="/captcha/challenge"></div>
+  <button>Sign up</button>
+</form>
+```
+
+```js
+// Server (Node 18+, no dependencies): copy server/headtrack-captcha.js
+import { createChallenge, verifyResponse, createMemoryNonceStore } from './headtrack-captcha.js';
+const secret = process.env.HEADTRACK_CAPTCHA_SECRET;
+const nonces = createMemoryNonceStore();
+
+app.get('/captcha/challenge', (req, res) => res.json(createChallenge({ secret })));
+app.post('/signup', async (req, res) => {
+  const result = await verifyResponse(req.body['headtrack-captcha-response'], { secret, nonces });
+  if (!result.success) return res.status(400).send(result.reason);
+  // …
+});
+```
+
+13 gestures in 3 categories (`head`, `face`, `hands`) that you can restrict, light and dark themes, French and English, form integration, keyboard and screen-reader support, and a "No camera?" fallback link. **Full guide:** [docs/captcha.md](docs/captcha.md) (Express, Next.js, Vercel, other languages, security, privacy, accessibility).
 
 ## Accessibility features
 
@@ -193,7 +224,7 @@ npm run build      # builds dist/gazeaccess.js, gazeaccess.min.js, gazeaccess.es
 ```
 
 ```bash
-npm test           # unit tests (regression, filter, features, model)
+npm test           # unit tests (regression, filter, features, model, captcha)
 ```
 
 ```bash
@@ -228,6 +259,9 @@ src/
   ui/                  calibration, keyboard, option picker, styles, translations
 dist/                  built files (committed, ready to use)
 demo/                  test website
+src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
+server/                CAPTCHA server checks (Node, no dependencies)
+api/                   Vercel functions for the CAPTCHA demo
 showcase/              HeadTrack.js developer site: 15 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots

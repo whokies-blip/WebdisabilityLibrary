@@ -12,6 +12,12 @@ const types = {
 };
 
 createServer(async (req, res) => {
+  // Demo API (same handlers as the Vercel functions in api/).
+  const api = req.url.match(/^\/api\/captcha\/(challenge|verify)(?:\?|$)/);
+  if (api) {
+    const { default: handler } = await import(`../api/captcha/${api[1]}.js`);
+    return handler(req, res);
+  }
   try {
     let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
     let file = join(root, path);
