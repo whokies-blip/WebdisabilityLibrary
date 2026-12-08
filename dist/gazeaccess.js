@@ -29,8 +29,11 @@ var GazeAccess = (() => {
   __export(index_exports, {
     DEFAULTS: () => DEFAULTS,
     DEFAULT_ASSETS: () => DEFAULT_ASSETS,
+    FINGERS: () => FINGERS,
+    FINGER_JOINTS: () => FINGER_JOINTS,
     GazeAccess: () => GazeAccess,
     GazeModel: () => GazeModel,
+    HAND_CONNECTIONS: () => HAND_CONNECTIONS,
     INTERACTIVE_SELECTOR: () => INTERACTIVE_SELECTOR,
     MouseTracker: () => MouseTracker,
     OneEuroFilter: () => OneEuroFilter,
@@ -41,9 +44,15 @@ var GazeAccess = (() => {
     TargetFinder: () => TargetFinder,
     WebcamTracker: () => WebcamTracker,
     buildVector: () => buildVector,
+    describeHand: () => describeHand,
+    drawHand: () => drawHand,
     extractFeatures: () => extractFeatures,
+    fingerCurls: () => fingerCurls,
+    fingerStates: () => fingerStates,
+    gestureName: () => gestureName,
     init: () => init,
     isEditable: () => isEditable,
+    simulatedHand: () => simulatedHand,
     smoothingToParams: () => smoothingToParams
   });
 
@@ -825,17 +834,214 @@ var GazeAccess = (() => {
   };
   var round = (v) => Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
 
+  // src/core/hands.js
+  var HAND_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  var FINGERS = ["thumb", "index", "middle", "ring", "pinky"];
+  var FINGER_JOINTS = {
+    thumb: [1, 2, 3, 4],
+    index: [5, 6, 7, 8],
+    middle: [9, 10, 11, 12],
+    ring: [13, 14, 15, 16],
+    pinky: [17, 18, 19, 20]
+  };
+  var HAND_CONNECTIONS = [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [0, 5],
+    [5, 6],
+    [6, 7],
+    [7, 8],
+    [5, 9],
+    [9, 10],
+    [10, 11],
+    [11, 12],
+    [9, 13],
+    [13, 14],
+    [14, 15],
+    [15, 16],
+    [13, 17],
+    [17, 18],
+    [18, 19],
+    [19, 20],
+    [0, 17]
+  ];
+  var dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  var dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+  var clamp012 = (v) => Math.min(1, Math.max(0, v));
+  function fingerStates(lm) {
+    if (!lm || lm.length < 21) return null;
+    const wrist = lm[0];
+    const palm = dist(lm[0], lm[9]) || 1e-6;
+    const ext = (tip, pip) => dist(lm[tip], wrist) > dist(lm[pip], wrist) * 1.15;
+    const f = {
+      thumb: dist(lm[4], lm[9]) > 0.75 * palm && dist(lm[4], lm[17]) > dist(lm[3], lm[17]),
+      index: ext(8, 6),
+      middle: ext(12, 10),
+      ring: ext(16, 14),
+      pinky: ext(20, 18)
+    };
+    const knucklesTop = Math.min(lm[5].y, lm[9].y, lm[13].y, lm[17].y);
+    f.thumbUp = f.thumb && !f.index && !f.middle && !f.ring && !f.pinky && lm[4].y < knucklesTop - 0.35 * palm;
+    return f;
+  }
+  function angle(a, b, c) {
+    const u = { x: b.x - a.x, y: b.y - a.y, z: (b.z || 0) - (a.z || 0) };
+    const v = { x: c.x - b.x, y: c.y - b.y, z: (c.z || 0) - (b.z || 0) };
+    const d = Math.hypot(u.x, u.y, u.z) * Math.hypot(v.x, v.y, v.z) || 1e-9;
+    return Math.acos(Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y + u.z * v.z) / d))) * 180 / Math.PI;
+  }
+  function fingerCurls(lm) {
+    const out = {};
+    for (const f of FINGERS) {
+      const [a, b, c, d] = FINGER_JOINTS[f];
+      const sum = (f === "thumb" ? 0 : angle(lm[0], lm[a], lm[b])) + angle(lm[a], lm[b], lm[c]) + angle(lm[b], lm[c], lm[d]);
+      out[f] = clamp012(sum / (f === "thumb" ? 100 : 230));
+    }
+    return out;
+  }
+  function gestureName(f, pinch, curl) {
+    if (!f) return null;
+    const n = ["index", "middle", "ring", "pinky"].filter((k) => f[k]).length;
+    if (f.thumbUp) return "thumbs-up";
+    if (pinch < 0.3 && !f.middle && !f.ring && !f.pinky && (curl?.index ?? 0) < 0.75) return "pinch";
+    if (n === 0) return "fist";
+    if (n === 4 && f.thumb) return "open";
+    if (n === 1 && f.index) return "point";
+    if (n === 2 && f.index && f.middle) return "peace";
+    if (n === 2 && f.index && f.pinky) return "rock";
+    return null;
+  }
+  function describeHand(lm, side = "right", score = 1) {
+    const f = fingerStates(lm);
+    const size = dist(lm[0], lm[9]) || 1e-6;
+    const pinch = dist3(lm[4], lm[8]) / size;
+    const extended = { thumb: f.thumb, index: f.index, middle: f.middle, ring: f.ring, pinky: f.pinky };
+    const count = FINGERS.filter((k) => extended[k]).length;
+    const curl = fingerCurls(lm);
+    const palm = [0, 5, 9, 13, 17].map((i) => lm[i]);
+    const v1 = { x: lm[8].x - lm[5].x, y: lm[8].y - lm[5].y };
+    const v2 = { x: lm[20].x - lm[17].x, y: lm[20].y - lm[17].y };
+    const spread = Math.abs(Math.atan2(v1.x * v2.y - v1.y * v2.x, v1.x * v2.x + v1.y * v2.y)) * 180 / Math.PI;
+    return {
+      side,
+      score,
+      landmarks: lm.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z || 0 })),
+      x: 1 - palm.reduce((a, p) => a + p.x, 0) / 5,
+      y: palm.reduce((a, p) => a + p.y, 0) / 5,
+      size,
+      extended,
+      count,
+      curl,
+      pinch,
+      spread,
+      thumbUp: f.thumbUp,
+      gesture: gestureName(f, pinch, curl)
+    };
+  }
+  function handsFromResult(result) {
+    const out = [];
+    (result?.landmarks || []).forEach((lm, i) => {
+      if (!lm || lm.length < 21) return;
+      const cat = result.handedness?.[i]?.[0] || result.handednesses?.[i]?.[0];
+      const side = cat?.categoryName === "Left" ? "right" : "left";
+      out.push(describeHand(lm, side, cat?.score ?? 1));
+    });
+    return out;
+  }
+  function simulatedHand({ x = 0.5, y = 0.5, curl = [0, 0, 0, 0, 0], spread = 1, touch = 0, touchAmount = 0, thumbUp = false, size = 0.17 }) {
+    const L = size;
+    const lm = new Array(21);
+    const P = (px, py, pz = 0) => ({ x: px, y: py, z: pz });
+    const wrist = P(0, 0.55 * L);
+    lm[0] = wrist;
+    const bases = [[-0.33, -0.42], [-0.1, -0.45], [0.12, -0.42], [0.31, -0.34]];
+    const tilt = [-9, -2, 5, 12];
+    const lens = [[0.42, 0.26, 0.2], [0.47, 0.3, 0.22], [0.44, 0.28, 0.21], [0.34, 0.21, 0.19]];
+    const bend = [75, 100, 70];
+    const fingerTip = [];
+    for (let i = 0; i < 4; i++) {
+      const c = curl[i + 1] ?? 0;
+      const k = 5 + i * 4;
+      let p = P(bases[i][0] * L, bases[i][1] * L);
+      lm[k] = p;
+      const a = tilt[i] * spread * Math.PI / 180;
+      const u = { x: Math.sin(a), y: -Math.cos(a) };
+      let th = 0;
+      for (let j = 0; j < 3; j++) {
+        th += bend[j] * c * Math.PI / 180;
+        const len2 = lens[i][j] * L;
+        p = P(p.x + u.x * Math.cos(th) * len2, p.y + u.y * Math.cos(th) * len2, p.z - Math.sin(th) * len2);
+        lm[k + j + 1] = p;
+      }
+      fingerTip.push(p);
+    }
+    const tc = curl[0] ?? 0;
+    if (thumbUp) {
+      lm[1] = P(-0.4 * L, -0.15 * L);
+      lm[2] = P(-0.45 * L, -0.5 * L);
+      lm[3] = P(-0.47 * L, -0.85 * L);
+      lm[4] = P(-0.48 * L, -1.2 * L);
+    } else {
+      lm[1] = P(-0.4 * L, 0.22 * L);
+      const a0 = -52 * Math.PI / 180;
+      let p = lm[1], th = 0;
+      const segs = [0.42, 0.34, 0.28];
+      for (let j = 0; j < 3; j++) {
+        th += (j === 0 ? 50 : 45) * tc * Math.PI / 180;
+        const a = a0 + th * 1.3;
+        p = P(p.x + Math.sin(a) * segs[j] * L, p.y - Math.cos(a) * segs[j] * L, p.z - Math.sin(th) * 0.3 * segs[j] * L);
+        lm[2 + j] = p;
+      }
+      if (touch >= 1 && touch <= 4 && touchAmount > 0) {
+        const target = fingerTip[touch - 1];
+        const tip = lm[4];
+        const m = touchAmount;
+        const to = P(tip.x + (target.x - tip.x) * m, tip.y + (target.y - tip.y) * m, tip.z + (target.z - tip.z) * m);
+        lm[4] = to;
+        lm[3] = P(lm[1].x + (to.x - lm[1].x) * 0.72 - 0.08 * L * m, lm[1].y + (to.y - lm[1].y) * 0.72, to.z * 0.7);
+        lm[2] = P(lm[1].x + (to.x - lm[1].x) * 0.38 - 0.1 * L * m, lm[1].y + (to.y - lm[1].y) * 0.38, to.z * 0.3);
+      }
+    }
+    return lm.map((p) => ({ x: x - p.x * 0.75, y: y + p.y, z: p.z }));
+  }
+  function drawHand(ctx, hand, o = {}) {
+    const W = o.width ?? ctx.canvas.width;
+    const H = o.height ?? ctx.canvas.height;
+    const lm = hand.landmarks;
+    ctx.save();
+    ctx.strokeStyle = o.color || "rgba(120, 220, 255, 0.95)";
+    ctx.lineWidth = o.lineWidth || Math.max(2, W / 220);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const [a, b] of HAND_CONNECTIONS) {
+      ctx.moveTo(lm[a].x * W, lm[a].y * H);
+      ctx.lineTo(lm[b].x * W, lm[b].y * H);
+    }
+    ctx.stroke();
+    ctx.fillStyle = o.joints || "#ffd400";
+    const r = ctx.lineWidth * 1.4;
+    for (const p of lm) {
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // src/trackers/webcam.js
   var MP_VERSION = "0.10.21";
   var DEFAULT_ASSETS = {
     visionBundleUrl: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`,
     wasmBaseUrl: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`,
-    modelAssetUrl: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+    modelAssetUrl: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    handModelAssetUrl: HAND_MODEL_URL
   };
   var WebcamTracker = class extends Emitter {
     constructor(options = {}) {
       super();
-      this.options = { ...DEFAULT_ASSETS, delegate: "GPU", numFaces: 1, maxFps: 30, width: 640, height: 480, ...options };
+      this.options = { ...DEFAULT_ASSETS, delegate: "GPU", numFaces: 1, hands: 0, trackFace: true, maxFps: 30, width: 640, height: 480, ...options };
       this.video = null;
       this.stream = null;
       this.landmarker = null;
@@ -846,20 +1052,27 @@ var GazeAccess = (() => {
     get kind() {
       return "webcam";
     }
-    async _createLandmarker() {
+    async _vision() {
       const o = this.options;
-      const vision = await import(
-        /* webpackIgnore: true */
-        /* @vite-ignore */
-        o.visionBundleUrl
-      );
-      const fileset = await vision.FilesetResolver.forVisionTasks(o.wasmBaseUrl);
-      const make = (delegate) => vision.FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: o.modelAssetUrl, delegate },
+      this._visionP ?? (this._visionP = (async () => {
+        const vision = await import(
+          /* webpackIgnore: true */
+          /* @vite-ignore */
+          o.visionBundleUrl
+        );
+        const fileset = await vision.FilesetResolver.forVisionTasks(o.wasmBaseUrl);
+        return { vision, fileset };
+      })());
+      return this._visionP;
+    }
+    /** Creates a MediaPipe task, on the GPU when possible. */
+    async _create(kind, settings) {
+      const o = this.options;
+      const { vision, fileset } = await this._vision();
+      const make = (delegate) => vision[kind].createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: kind === "HandLandmarker" ? o.handModelAssetUrl : o.modelAssetUrl, delegate },
         runningMode: "VIDEO",
-        numFaces: o.numFaces,
-        outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: true
+        ...settings
       });
       try {
         return await make(o.delegate);
@@ -868,6 +1081,16 @@ var GazeAccess = (() => {
         console.warn("[GazeAccess] GPU delegate unavailable, falling back to CPU", err);
         return make("CPU");
       }
+    }
+    _createLandmarker() {
+      return this._create("FaceLandmarker", {
+        numFaces: this.options.numFaces,
+        outputFaceBlendshapes: true,
+        outputFacialTransformationMatrixes: true
+      });
+    }
+    _createHands() {
+      return this._create("HandLandmarker", { numHands: Math.max(1, Math.min(4, +this.options.hands || 1)) });
     }
     async start() {
       if (this.running) return;
@@ -890,9 +1113,16 @@ var GazeAccess = (() => {
         this.video = video;
         this.parkVideo();
         await video.play();
-        if (!this.landmarker) {
+        const wantFace = this.options.trackFace !== false && !this.landmarker;
+        const wantHands = this.options.hands && !this.handLandmarker;
+        if (wantFace || wantHands) {
           this.emit("status", { state: "loading" });
-          this.landmarker = await this._createLandmarker();
+          const [face, hands] = await Promise.all([
+            wantFace ? this._createLandmarker() : null,
+            wantHands ? this._createHands() : null
+          ]);
+          if (face) this.landmarker = face;
+          if (hands) this.handLandmarker = hands;
         }
         this.running = true;
         this.emit("status", { state: "running" });
@@ -930,8 +1160,10 @@ var GazeAccess = (() => {
         this._lastVideoTime = v.currentTime;
         this._lastDetect = now;
         let result;
+        let hands;
         try {
-          result = this.landmarker.detectForVideo(v, now);
+          if (this.landmarker) result = this.landmarker.detectForVideo(v, now);
+          if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now));
           this._errors = 0;
         } catch (err) {
           console.error("[GazeAccess] detection failed", err);
@@ -939,8 +1171,13 @@ var GazeAccess = (() => {
             this._switching = true;
             this.options.delegate = "CPU";
             this.landmarker?.close?.();
-            this._createLandmarker().then((l) => {
-              this.landmarker = l;
+            this.handLandmarker?.close?.();
+            Promise.all([
+              this.options.trackFace !== false ? this._createLandmarker() : null,
+              this.options.hands ? this._createHands() : null
+            ]).then(([f, h2]) => {
+              this.landmarker = f;
+              this.handLandmarker = h2;
               this._errors = 0;
             }).catch((e) => this.emit("status", { state: "error", message: `Could not start eye tracking: ${e?.message || e}` })).finally(() => {
               this._switching = false;
@@ -956,9 +1193,9 @@ var GazeAccess = (() => {
           );
           const blendshapes = {};
           for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
-          this.emit("frame", { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length });
+          this.emit("frame", { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length, hands });
         } else {
-          this.emit("frame", { t: now, face: false, faceCount: 0 });
+          this.emit("frame", { t: now, face: false, faceCount: 0, hands });
         }
       }
       this._schedule();
@@ -978,10 +1215,13 @@ var GazeAccess = (() => {
       this.stop();
       this.landmarker?.close?.();
       this.landmarker = null;
+      this.handLandmarker?.close?.();
+      this.handLandmarker = null;
     }
   };
 
   // src/trackers/mouse.js
+  var HAND_HOLD = { f: "fist", v: "peace", i: "point", u: "up", g: "spread", j: 1, k: 2, l: 3, m: 4 };
   var EXPRESSIONS = {
     s: ["mouthSmileLeft", "mouthSmileRight", "cheekSquintLeft", "cheekSquintRight"],
     e: ["browOuterUpLeft", "browOuterUpRight", "browInnerUp"],
@@ -989,8 +1229,11 @@ var GazeAccess = (() => {
     t: ["mouthStretchLeft", "mouthStretchRight", "mouthUpperUpLeft", "mouthUpperUpRight"]
   };
   var MouseTracker = class extends Emitter {
-    constructor({ jitter = 0, fps = 30 } = {}) {
+    constructor({ jitter = 0, fps = 30, hands = 0, handArea = null } = {}) {
       super();
+      this.hands = hands;
+      this.handArea = handArea;
+      this.hand = { held: null, count: 5, hidden: false, curl: [0, 0, 0, 0, 0], spread: 1, touch: 0, touchAmount: 0 };
       this.jitter = jitter;
       this.fps = fps;
       this.x = innerWidth / 2;
@@ -1005,6 +1248,7 @@ var GazeAccess = (() => {
         this.y = e.clientY;
       };
       this._onKey = (e) => {
+        if (this.hands && this._handKey(e)) return;
         if (e.key === "b" || e.key === "B") this.eyesClosed = e.type === "keydown";
         if (e.key === "w" || e.key === "W") this.leftClosed = e.type === "keydown";
         if (e.key === "r" || e.key === "R") this.rightClosed = e.type === "keydown";
@@ -1025,6 +1269,59 @@ var GazeAccess = (() => {
     get kind() {
       return "mouse";
     }
+    /** Hand simulation keys. Returns true when the key was used. */
+    _handKey(e) {
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
+      const k = e.key.toLowerCase();
+      const down = e.type === "keydown";
+      if (/^[0-5]$/.test(k)) {
+        if (down) this.hand.count = +k;
+        return true;
+      }
+      if (k === "h") {
+        if (down && !e.repeat) this.hand.hidden = !this.hand.hidden;
+        return true;
+      }
+      if (HAND_HOLD[k] !== void 0) {
+        if (down) this.hand.held = HAND_HOLD[k];
+        else if (this.hand.held === HAND_HOLD[k]) this.hand.held = null;
+        return true;
+      }
+      return false;
+    }
+    /** One frame of the simulated hand: fingers move to their goal in about 0.25 s. */
+    _simHand(x, y) {
+      const h2 = this.hand;
+      if (h2.hidden) return [];
+      const held = h2.held;
+      let goal = [h2.count >= 5 ? 0 : 1, h2.count >= 1 ? 0 : 1, h2.count >= 2 ? 0 : 1, h2.count >= 3 ? 0 : 1, h2.count >= 4 ? 0 : 1];
+      if (held === "fist" || held === "up") goal = [1, 1, 1, 1, 1];
+      if (held === "peace") goal = [1, 0, 0, 1, 1];
+      if (held === "point") goal = [1, 0, 1, 1, 1];
+      if (held === "up") goal[0] = 0;
+      if (typeof held === "number") goal = [0, 0, 0, 0, 0].map((_, i) => i === held ? 0.45 : 0);
+      const step = 4 / this.fps;
+      const near = (v, g) => v < g ? Math.min(g, v + step) : Math.max(g, v - step);
+      h2.curl = h2.curl.map((v, i) => near(v, goal[i]));
+      h2.spread = near(h2.spread, held === "spread" ? 2.6 : 1);
+      if (typeof held === "number") h2.touch = held;
+      h2.touchAmount = near(h2.touchAmount, typeof held === "number" ? 1 : 0);
+      if (h2.touchAmount === 0) h2.touch = 0;
+      let r = { left: 0, top: 0, width: innerWidth, height: innerHeight };
+      const area = typeof this.handArea === "string" ? document.querySelector(this.handArea) : this.handArea;
+      if (area?.getBoundingClientRect) r = area.getBoundingClientRect();
+      const lm = simulatedHand({
+        x: 1 - (x - r.left) / (r.width || 1),
+        y: (y - r.top) / (r.height || 1),
+        curl: h2.curl,
+        spread: h2.spread,
+        touch: h2.touch,
+        touchAmount: h2.touchAmount,
+        thumbUp: held === "up" && h2.curl[1] > 0.8
+      });
+      return [describeHand(lm, "right")];
+    }
     async start() {
       if (this.running) return;
       this.running = true;
@@ -1038,8 +1335,9 @@ var GazeAccess = (() => {
       return Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
     }
     _tick() {
+      const hands = this.hands ? this._simHand(this.x, this.y) : void 0;
       if (this.noFace) {
-        this.emit("frame", { t: performance.now(), face: false, faceCount: 0 });
+        this.emit("frame", { t: performance.now(), face: false, faceCount: 0, hands });
         return;
       }
       const x = this.x + this._gauss() * this.jitter;
@@ -1073,7 +1371,8 @@ var GazeAccess = (() => {
         raw,
         blink: { left: this.leftClosed ? 1 : closed, right: this.rightClosed ? 1 : closed },
         direct: { x, y },
-        faceCount: this.twoFaces ? 2 : 1
+        faceCount: this.twoFaces ? 2 : 1,
+        hands
       });
     }
     stop() {
@@ -1326,6 +1625,7 @@ var GazeAccess = (() => {
       calAutoAccept: (s) => `Continuing automatically in ${s} s`,
       notCalibrated: "Calibration required",
       previewNoFace: "No face",
+      previewNoHand: "No hand",
       previewHide: "Hide the camera",
       previewShow: "Show the camera"
     },
@@ -1380,6 +1680,7 @@ var GazeAccess = (() => {
       calAutoAccept: (s) => `Suite automatique dans ${s} s`,
       notCalibrated: "Calibration n\xE9cessaire",
       previewNoFace: "Aucun visage",
+      previewNoHand: "Aucune main",
       previewHide: "Masquer la cam\xE9ra",
       previewShow: "Afficher la cam\xE9ra"
     }
@@ -2261,8 +2562,9 @@ var GazeAccess = (() => {
      * @param {number} [o.bottomOffset] extra space at the bottom (e.g. above the launcher button)
      * @param {object} o.strings { previewNoFace, previewHide, previewShow }
      */
-    constructor({ container, stream, position = true, bottomOffset = 0, strings }) {
+    constructor({ container, stream, position = true, bottomOffset = 0, strings, handsOnly = false }) {
       this.strings = strings;
+      this.handsOnly = handsOnly;
       const spot = SPOTS.includes(position) ? position : "bottom-left";
       const box = document.createElement("div");
       box.className = `cam ${spot}`;
@@ -2310,11 +2612,12 @@ var GazeAccess = (() => {
     update(frame, hidden = false) {
       this.box.classList.toggle("hidden", hidden);
       if (hidden || this.box.classList.contains("folded")) return;
-      const found = !!frame.face;
+      const hands = frame.hands || [];
+      const found = this.handsOnly ? hands.length > 0 : !!frame.face;
       this.box.classList.toggle("found", found);
       this.box.classList.toggle("lost", !found);
       const n = frame.faceCount || 0;
-      this.tag.textContent = !found ? this.strings.previewNoFace : n > 1 ? `\u{1F465} ${n}` : "";
+      this.tag.textContent = !found ? this.handsOnly ? this.strings.previewNoHand : this.strings.previewNoFace : !this.handsOnly && n > 1 ? `\u{1F465} ${n}` : "";
       const c = this.canvas;
       const w = this.box.clientWidth;
       const h2 = this.box.clientHeight;
@@ -2324,14 +2627,28 @@ var GazeAccess = (() => {
       }
       const ctx = c.getContext("2d");
       ctx.clearRect(0, 0, c.width, c.height);
-      const lm = frame.landmarks;
-      if (!lm) return;
       const vw = this.video.videoWidth || 640;
       const vh = this.video.videoHeight || 480;
       const s = Math.max(c.width / vw, c.height / vh);
       const ox = (c.width - vw * s) / 2;
       const oy = (c.height - vh * s) / 2;
       const px = (p) => [c.width - (ox + p.x * vw * s), oy + p.y * vh * s];
+      if (hands.length) {
+        ctx.strokeStyle = "rgba(120, 255, 170, 0.9)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (const h3 of hands) {
+          for (const [a, b] of HAND_CONNECTIONS) {
+            const [x1, y1] = px({ x: 1 - h3.landmarks[a].x, y: h3.landmarks[a].y });
+            const [x2, y2] = px({ x: 1 - h3.landmarks[b].x, y: h3.landmarks[b].y });
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+          }
+        }
+        ctx.stroke();
+      }
+      const lm = frame.landmarks;
+      if (!lm) return;
       ctx.fillStyle = "rgba(120, 220, 255, 0.85)";
       for (const i of OUTLINE) {
         const p = lm[i];
@@ -2445,7 +2762,19 @@ var GazeAccess = (() => {
     /** Show a small mirrored camera preview so people can see their head: true or 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'. */
     cameraPreview: false,
     /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
-    mouseJitter: 0
+    mouseJitter: 0,
+    /**
+     * Hand tracking: 0 = off, 1 or 2 = how many hands to find. Adds the `hand` event
+     * (fingers, gestures, landmarks). Set at init. The mouse simulation gives one hand.
+     */
+    hands: 0,
+    /**
+     * false = hands only: the face is not tracked (faster), there is no head / eye pointer.
+     * Set at init.
+     */
+    trackFace: true,
+    /** Mouse simulation: the element (or CSS selector) the simulated hand moves over. */
+    mouseHandArea: null
   };
   var RING_C = 2 * Math.PI * 26;
   var SETTINGS_KEYS = [
@@ -2524,9 +2853,10 @@ var GazeAccess = (() => {
         model: this.model,
         predict: (raw) => this._predictPx(raw)
       });
-      const needsCalibration = !this.model.isTrained && this.tracker.kind !== "mouse" && this.options.inputMode !== "head";
+      const noFace = this.options.trackFace === false;
+      const needsCalibration = !noFace && !this.model.isTrained && this.tracker.kind !== "mouse" && this.options.inputMode !== "head";
       this._setState("running");
-      if (this.options.inputMode === "head") {
+      if (this.options.inputMode === "head" && !noFace) {
         if (this.options.headCenter) this._headCenter = this.options.headCenter;
         else this.recenter();
       }
@@ -2653,8 +2983,9 @@ var GazeAccess = (() => {
     _makeTracker() {
       const t = this.options.tracker;
       if (t && typeof t === "object") return t;
-      if (t === "mouse") return new MouseTracker({ jitter: this.options.mouseJitter });
-      return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
+      const hands = this.options.hands === true ? 2 : +this.options.hands || 0;
+      if (t === "mouse") return new MouseTracker({ jitter: this.options.mouseJitter, hands, handArea: this.options.mouseHandArea });
+      return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces, hands, trackFace: this.options.trackFace });
     }
     /** Create or remove the camera preview to match the cameraPreview option. */
     _syncPreview() {
@@ -2671,7 +3002,8 @@ var GazeAccess = (() => {
         stream: this.tracker.stream,
         position: this.options.cameraPreview,
         bottomOffset: bottom,
-        strings: this.strings
+        strings: this.strings,
+        handsOnly: this.options.trackFace === false
       });
     }
     _teardownTracker() {
@@ -2880,6 +3212,8 @@ var GazeAccess = (() => {
           blendshapes: f.blendshapes || null
         });
       }
+      if (f.hands && this._handlers.get("hand")?.size) this.emit("hand", { t, hands: f.hands });
+      if (this.options.trackFace === false) return;
       const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1e3, 0.1) : 0;
       this._lastFrameT = t;
       const calibrating = this.state === "calibrating";

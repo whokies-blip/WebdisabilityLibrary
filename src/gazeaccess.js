@@ -105,6 +105,18 @@ export const DEFAULTS = {
   cameraPreview: false,
   /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
   mouseJitter: 0,
+  /**
+   * Hand tracking: 0 = off, 1 or 2 = how many hands to find. Adds the `hand` event
+   * (fingers, gestures, landmarks). Set at init. The mouse simulation gives one hand.
+   */
+  hands: 0,
+  /**
+   * false = hands only: the face is not tracked (faster), there is no head / eye pointer.
+   * Set at init.
+   */
+  trackFace: true,
+  /** Mouse simulation: the element (or CSS selector) the simulated hand moves over. */
+  mouseHandArea: null,
 };
 
 const RING_C = 2 * Math.PI * 26;
@@ -174,9 +186,10 @@ export class GazeAccess extends Emitter {
       model: this.model,
       predict: (raw) => this._predictPx(raw),
     });
-    const needsCalibration = !this.model.isTrained && this.tracker.kind !== 'mouse' && this.options.inputMode !== 'head';
+    const noFace = this.options.trackFace === false;
+    const needsCalibration = !noFace && !this.model.isTrained && this.tracker.kind !== 'mouse' && this.options.inputMode !== 'head';
     this._setState('running');
-    if (this.options.inputMode === 'head') {
+    if (this.options.inputMode === 'head' && !noFace) {
       if (this.options.headCenter) this._headCenter = this.options.headCenter;
       else this.recenter();
     }
@@ -312,8 +325,9 @@ export class GazeAccess extends Emitter {
   _makeTracker() {
     const t = this.options.tracker;
     if (t && typeof t === 'object') return t;
-    if (t === 'mouse') return new MouseTracker({ jitter: this.options.mouseJitter });
-    return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
+    const hands = this.options.hands === true ? 2 : +this.options.hands || 0;
+    if (t === 'mouse') return new MouseTracker({ jitter: this.options.mouseJitter, hands, handArea: this.options.mouseHandArea });
+    return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces, hands, trackFace: this.options.trackFace });
   }
 
   /** Create or remove the camera preview to match the cameraPreview option. */
@@ -332,6 +346,7 @@ export class GazeAccess extends Emitter {
       position: this.options.cameraPreview,
       bottomOffset: bottom,
       strings: this.strings,
+      handsOnly: this.options.trackFace === false,
     });
   }
 
@@ -552,6 +567,9 @@ export class GazeAccess extends Emitter {
         blendshapes: f.blendshapes || null,
       });
     }
+    // Hands (option `hands`): fingers, gesture and landmarks of each hand found.
+    if (f.hands && this._handlers.get('hand')?.size) this.emit('hand', { t, hands: f.hands });
+    if (this.options.trackFace === false) return; // hands only: no pointer
     const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1000, 0.1) : 0;
     this._lastFrameT = t;
     const calibrating = this.state === 'calibrating';

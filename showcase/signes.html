@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn fingerspelling · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .sign { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .target { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; }
+    .letter { font-size: 110px; font-weight: 900; line-height: 1; text-align: center; color: var(--accent); }
+    .model { width: 100%; aspect-ratio: 1; background: #15151b; border-radius: 14px; border: 1px solid var(--line); display: block; }
+    .word { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .word span { width: 44px; height: 52px; display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--line); font-size: 26px; font-weight: 800; }
+    .word span.done { border-color: var(--green); color: var(--green); }
+    .word span.cur { border-color: var(--accent); }
+    .hold { height: 10px; border-radius: 5px; background: #1c1c22; overflow: hidden; margin-top: 12px; }
+    .hold i { display: block; height: 100%; width: 0; background: var(--green); }
+    .hints { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 17px; }
+    .hints li { padding: 8px 12px; border-radius: 10px; background: #15151b; border-left: 4px solid #f59e0b; }
+    .hints li.good { border-left-color: var(--green); color: var(--green); font-weight: 700; }
+    .seen:empty { display: none; }
+    .seen { position: absolute; right: 14px; top: 12px; padding: 4px 12px; border-radius: 10px; background: rgba(0,0,0,.65); font-size: 30px; font-weight: 900; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 7px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .abc { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+    .abc button { font: inherit; font-weight: 800; font-size: 18px; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+    .abc button.ok { border-color: var(--green); color: var(--green); }
+    .muted { color: var(--muted); font-size: 14px; }
+    @media (max-width: 900px) { .sign { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Alphabet des signes', en: 'Fingerspelling' },
+    options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'maintenez <kbd>Espace</kbd> pour que la main simulée prenne la bonne forme', en: 'hold <kbd>Space</kbd> to make the simulated hand take the right shape' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🤟 <span lang="fr">Alphabet des signes : la webcam corrige la forme de la main</span><span lang="en">Fingerspelling: the webcam corrects the hand shape</span></h1>
+    <p><span lang="fr">L'alphabet manuel (la dactylologie) sert à épeler un prénom ou un mot en langue des signes. Ici, on apprend 12 lettres dont la forme est la même en LSF et en ASL. La webcam reconnaît la forme de la main et dit ce qu'il faut corriger : « repliez l'annulaire », « écartez l'index et le majeur »…</span><span lang="en">The manual alphabet (fingerspelling) is used to spell a name or a word in sign language. Here you learn 12 letters whose shape is the same in French (LSF) and American (ASL) sign language. The webcam recognises the hand shape and says what to fix: "fold your ring finger", "spread your index and middle fingers"…</span></p>
+  </div>
+
+  <div class="stage sign" data-gaze-ignore>
+    <div>
+      <div id="stage"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="row" style="margin-top:0">
+          <span class="seg" id="mode"><button data-v="abc" class="on"><span lang="fr">Lettres</span><span lang="en">Letters</span></button><button data-v="word"><span lang="fr">Épeler des mots</span><span lang="en">Spell words</span></button></span>
+          <button class="btn" id="skip">⏭ <span lang="fr">Passer</span><span lang="en">Skip</span></button>
+        </div>
+        <div class="target" style="margin-top:14px">
+          <div><div class="letter" id="letter">A</div></div>
+          <canvas class="model" id="model" width="400" height="400"></canvas>
+        </div>
+        <div class="word" id="word"></div>
+        <div class="hold"><i id="hold"></i></div>
+        <ul class="hints" id="hints"></ul>
+        <p class="muted" id="score" style="margin-bottom:0"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0"><span lang="fr">Les 12 lettres</span><span lang="en">The 12 letters</span></h3>
+        <div class="abc" id="abc"></div>
+        <p class="muted"><span lang="fr">Cliquez sur une lettre pour la travailler. En vert : déjà réussie.</span><span lang="en">Click a letter to practise it. Green: already done.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Écoles, familles et collègues de personnes sourdes, interprètes en formation, applications d'apprentissage des langues des signes.</span><span lang="en">Schools, families and colleagues of deaf people, trainee interpreters, sign language learning apps.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Chaque lettre est une liste de règles sur la main : doigts tendus (<code>hand.extended</code>), flexion (<code>hand.curl</code>), écart entre deux doigts, pouce qui touche un doigt. Chaque règle non respectée devient un conseil.</span><span lang="en">Each letter is a list of rules on the hand: fingers out (<code>hand.extended</code>), bend (<code>hand.curl</code>), angle between two fingers, thumb touching a finger. Each rule not met becomes a tip.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Seules des lettres fixes sont reconnues (pas celles qui se tracent dans l'air), avec des formes simplifiées. Une vraie langue des signes s'apprend avec des personnes sourdes et des enseignants.</span><span lang="en">Only still letters are recognised (not those drawn in the air), with simplified shapes. A real sign language is learnt with deaf people and teachers.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+// A letter = rules on the hand. Every rule that fails becomes a tip.
+const V = (h) => [
+  [h.extended.index && h.extended.middle, "Stretch out your index and middle fingers"],
+  [!h.extended.ring && !h.extended.pinky, "Fold your ring and little fingers"],
+  [angleBetween(h, "index", "middle") > 12, "Spread your index and middle fingers apart"],
+];
+
+ga.on("hand", ({ hands }) => {
+  const h = hands[0];
+  if (!h) return;
+  const tips = V(h).filter(([ok]) => !ok).map(([, tip]) => tip);
+  show(tips.length ? tips : ["Well done!"]);
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const store = JSON.parse(localStorage.getItem('htd-showcase') || '{}');
+  const mouse = !!store.mouse;
+
+/*LETTERS*/
+  const TIP = { index: 8, middle: 12, ring: 16, pinky: 20 };
+  const FOUR = ['index', 'middle', 'ring', 'pinky'];
+  const FN = { thumb: ['le pouce', 'your thumb'], index: ['l\'index', 'your index'], middle: ['le majeur', 'your middle finger'], ring: ['l\'annulaire', 'your ring finger'], pinky: ['l\'auriculaire', 'your little finger'] };
+  const fn = (k) => t(FN[k][0], FN[k][1]);
+  // Thumb tip to a finger tip, in palm lengths.
+  const touch = (h, k) => Math.hypot(h.landmarks[4].x - h.landmarks[TIP[k]].x, h.landmarks[4].y - h.landmarks[TIP[k]].y) / h.size;
+  // Angle between two fingers (degrees).
+  function between(h, a, b) {
+    const L = h.landmarks, base = { index: 5, middle: 9, ring: 13, pinky: 17 };
+    const u = { x: L[TIP[a]].x - L[base[a]].x, y: L[TIP[a]].y - L[base[a]].y }, v = { x: L[TIP[b]].x - L[base[b]].x, y: L[TIP[b]].y - L[base[b]].y };
+    return Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)) * 180 / Math.PI;
+  }
+  // Rules: [condition, tip if it fails].
+  const out = (h, ks) => ks.map((k) => [h.extended[k], t(`Tendez ${fn(k)}`, `Stretch out ${fn(k)}`)]);
+  const fold = (h, ks) => ks.map((k) => [!h.extended[k], t(`Repliez ${fn(k)}`, `Fold ${fn(k)}`)]);
+  const LETTERS = {
+    A: { sim: { curl: [0, 1, 1, 1, 1], thumbUp: true }, rules: (h) => [...fold(h, FOUR), [h.extended.thumb, t('Gardez le pouce tendu, le long de l\'index', 'Keep your thumb out, along the index')]] },
+    B: { sim: { curl: [1, 0, 0, 0, 0], spread: 0.3 }, rules: (h) => [...out(h, FOUR), [!h.extended.thumb, t('Repliez le pouce dans la paume', 'Fold your thumb into the palm')], [between(h, 'index', 'pinky') < 22, t('Serrez les doigts les uns contre les autres', 'Keep the fingers close together')]] },
+    C: { sim: { curl: [0.15, 0.45, 0.45, 0.45, 0.45] }, rules: (h) => [...FOUR.map((k) => [h.curl[k] > 0.25 && h.curl[k] < 0.75, h.curl[k] <= 0.25 ? t(`Arrondissez ${fn(k)}`, `Curve ${fn(k)}`) : t(`Ouvrez un peu ${fn(k)}`, `Open ${fn(k)} a little`)]), [touch(h, 'index') > 0.45, t('Écartez le pouce : la main forme un C', 'Move your thumb away: the hand makes a C')]] },
+    D: { sim: { curl: [0, 0, 0.55, 0.55, 0.55], touch: 2, touchAmount: 1 }, rules: (h) => [[h.extended.index, t('Tendez l\'index vers le haut', 'Point your index up')], ...['middle', 'ring', 'pinky'].map((k) => [h.curl[k] > 0.3, t(`Pliez ${fn(k)}`, `Bend ${fn(k)}`)]), [touch(h, 'middle') < 0.45, t('Touchez le majeur avec le pouce', 'Touch your middle finger with your thumb')]] },
+    E: { sim: { curl: [1, 0.8, 0.8, 0.8, 0.8] }, rules: (h) => [...FOUR.map((k) => [h.curl[k] > 0.7, t(`Pliez davantage ${fn(k)}`, `Bend ${fn(k)} more`)]), [!h.extended.thumb, t('Repliez le pouce sous les doigts', 'Fold your thumb under the fingers')]] },
+    I: { sim: { curl: [1, 1, 1, 1, 0] }, rules: (h) => [...out(h, ['pinky']), ...fold(h, ['index', 'middle', 'ring']), [!h.extended.thumb, t('Repliez le pouce', 'Fold your thumb')]] },
+    L: { sim: { curl: [0, 0, 1, 1, 1] }, rules: (h) => [...out(h, ['thumb', 'index']), ...fold(h, ['middle', 'ring', 'pinky'])] },
+    O: { sim: { curl: [0.3, 0.5, 0.55, 0.6, 0.6], touch: 1, touchAmount: 1 }, rules: (h) => [...FOUR.map((k) => [h.curl[k] > 0.3 && h.curl[k] < 0.75, h.curl[k] <= 0.3 ? t(`Arrondissez ${fn(k)}`, `Curve ${fn(k)}`) : t(`Pliez moins ${fn(k)} : la main reste ronde`, `Bend ${fn(k)} less: keep the hand round`)]), [touch(h, 'index') < 0.45, t('Touchez le bout de l\'index avec le pouce : un O', 'Touch your index tip with your thumb: an O')]] },
+    U: { sim: { curl: [1, 0, 0, 1, 1], spread: 0.3 }, rules: (h) => [...out(h, ['index', 'middle']), ...fold(h, ['ring', 'pinky']), [between(h, 'index', 'middle') < 9, t('Collez l\'index et le majeur', 'Keep your index and middle fingers together')]] },
+    V: { sim: { curl: [1, 0, 0, 1, 1], spread: 3 }, rules: (h) => [...out(h, ['index', 'middle']), ...fold(h, ['ring', 'pinky']), [between(h, 'index', 'middle') > 12, t('Écartez l\'index et le majeur', 'Spread your index and middle fingers')]] },
+    W: { sim: { curl: [1, 0, 0, 0, 1], spread: 2 }, rules: (h) => [...out(h, ['index', 'middle', 'ring']), ...fold(h, ['pinky'])] },
+    Y: { sim: { curl: [0, 1, 1, 1, 0] }, rules: (h) => [...out(h, ['thumb', 'pinky']), ...fold(h, ['index', 'middle', 'ring'])] },
+  };
+  function check(L, h) {
+    const rules = LETTERS[L].rules(h);
+    return { ok: rules.every(([c]) => c), hints: rules.filter(([c]) => !c).map(([, tip]) => tip), score: rules.filter(([c]) => c).length / rules.length };
+  }
+/*END*/
+
+  const WORDS = ['OUI', 'BOL', 'VIE', 'CODE', 'AIDE', 'BOULE', 'VILLE', 'YOYO', 'BLOC'];
+  const DONE_KEY = 'htd-signs-done';
+  const doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]'));
+  let mode = 'abc', target = 'A', word = '', pos = 0, holdStart = 0, okCount = 0, startAt = performance.now(), space = false, lastLetterAt = 0;
+
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { space = true; e.preventDefault(); } });
+  addEventListener('keyup', (e) => { if (e.code === 'Space') space = false; });
+
+  $('mode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.v;
+    $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    next();
+  };
+  $('skip').onclick = () => next(true);
+  $('abc').innerHTML = Object.keys(LETTERS).map((L) => `<button data-l="${L}">${L}</button>`).join('');
+  $('abc').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mode = 'abc'; $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'abc')); setTarget(b.dataset.l); };
+  function marks() { document.querySelectorAll('#abc button').forEach((b) => b.classList.toggle('ok', doneSet.has(b.dataset.l))); }
+
+  let nextTimer = 0;
+  function setTarget(L) {
+    clearTimeout(nextTimer);
+    target = L; holdStart = 0; lastLetterAt = performance.now();
+    $('letter').textContent = L;
+    drawModel();
+    renderWord();
+  }
+  function next(skip = false) {
+    if (mode === 'word') {
+      if (!word || pos >= word.length || skip) { let w; do w = WORDS[Math.floor(Math.random() * WORDS.length)]; while (w === word); word = w; pos = 0; }
+      setTarget(word[pos]);
+    } else {
+      word = '';
+      const keys = Object.keys(LETTERS).filter((k) => k !== target);
+      setTarget(keys[Math.floor(Math.random() * keys.length)]);
+    }
+  }
+  function renderWord() {
+    $('word').innerHTML = mode === 'word' ? [...word].map((c, i) => `<span class="${i < pos ? 'done' : i === pos ? 'cur' : ''}">${c}</span>`).join('') : '';
+  }
+  function drawModel() {
+    const c = $('model'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y: 0.45, size: 0.32, ...LETTERS[target].sim }));
+    GazeAccess.drawHand(ctx, h, { lineWidth: 7, color: '#6d8bff' });
+  }
+  let audio;
+  function beep(f) {
+    try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.07; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.15); } catch {}
+  }
+
+  HandStage($('stage'), {
+    // Mouse simulation: Space gives the simulated hand the shape of the letter.
+    transform(hands) {
+      if (!mouse || !space || !hands[0]) return hands;
+      const h = hands[0];
+      return [GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 1 - h.x, y: h.y, ...LETTERS[target].sim }))];
+    },
+    onHands(hands, now) {
+      const h = hands[0];
+      if (!h) { $('seen').textContent = ''; $('hold').style.width = '0'; return; }
+      const seen = Object.keys(LETTERS).find((L) => check(L, h).ok);
+      $('seen').textContent = seen ? seen : '';
+      const r = check(target, h);
+      if (r.ok) {
+        holdStart ||= now;
+        const p = Math.min(1, (now - holdStart) / 800);
+        $('hold').style.width = `${p * 100}%`;
+        $('hints').innerHTML = `<li class="good">👍 ${t('C\'est ça ! Gardez la position…', 'That\'s it! Hold it…')}</li>`;
+        if (p >= 1) success(now);
+      } else {
+        holdStart = 0;
+        $('hold').style.width = '0';
+        $('hints').innerHTML = r.hints.slice(0, 3).map((x) => `<li>${x}</li>`).join('');
+      }
+    },
+  });
+
+  $('stage').insertAdjacentHTML('beforeend', '<span class="seen" id="seen"></span>');
+
+  function success(now) {
+    okCount++;
+    doneSet.add(target);
+    localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+    marks();
+    beep(1000);
+    const secs = (now - lastLetterAt) / 1000;
+    $('score').textContent = t(`${okCount} lettre${okCount > 1 ? 's' : ''} réussie${okCount > 1 ? 's' : ''}. Dernière en ${secs.toFixed(1).replace('.', ',')} s.`, `${okCount} letter${okCount > 1 ? 's' : ''} done. Last one in ${secs.toFixed(1)} s.`);
+    if (mode === 'word') {
+      pos++;
+      if (pos >= word.length) {
+        renderWord();
+        $('hints').innerHTML = `<li class="good">🎉 ${t(`Bravo, vous avez épelé ${word} !`, `Well done, you spelt ${word}!`)}</li>`;
+        beep(1300);
+        holdStart = Infinity;
+        nextTimer = setTimeout(() => next(), 1600);
+        return;
+      }
+      setTarget(word[pos]);
+    } else {
+      holdStart = Infinity;
+      nextTimer = setTimeout(() => next(), 900);
+    }
+  }
+
+  marks();
+  setTarget('A');
+  $('hints').innerHTML = `<li>${t('Montrez votre main, paume face à la caméra, et formez la lettre.', 'Show your hand, palm to the camera, and form the letter.')}</li>`;
+</script>
+</body>
+</html>

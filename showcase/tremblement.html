@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tremor measurement · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .trem { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 7px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .set { display: grid; gap: 10px; }
+    .set label { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; font-size: 15px; }
+    .ins { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: #15151b; border: 1px solid var(--line); font-size: 21px; font-weight: 800; }
+    .ins.ok { border-color: var(--green); }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .kpi { background: #15151b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .kpi b { display: block; font-size: 28px; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    .chart { width: 100%; height: 150px; display: block; margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    table.res { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    table.res td, table.res th { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.res th { color: var(--muted); font-weight: 600; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .trem { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Mesure des tremblements', en: 'Tremor measurement' },
+    options: { hands: 2, trackFace: false, mouseHandArea: '#stage', mouseJitter: 0, toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'la souris déplace la main ; réglez le tremblement simulé à droite', en: 'the mouse moves the hand; set the simulated tremor on the right' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>〰️ <span lang="fr">Tremblements : fréquence et amplitude, mesurées en 10 secondes</span><span lang="en">Tremor: frequency and amplitude, measured in 10 seconds</span></h1>
+    <p><span lang="fr">Dans la maladie de Parkinson ou le tremblement essentiel, le neurologue suit l'évolution du tremblement et l'effet des traitements. Entre deux consultations, le patient tend la main devant la webcam pendant 10 secondes : la page calcule la fréquence du tremblement (en Hz) et son amplitude (en mm), et garde un journal à montrer au médecin.</span><span lang="en">In Parkinson's disease or essential tremor, the neurologist follows how the tremor evolves and how treatments work. Between two visits, the patient holds the hand out in front of the webcam for 10 seconds: the page computes the tremor frequency (in Hz) and its amplitude (in mm), and keeps a log to show the doctor.</span></p>
+  </div>
+
+  <div class="stage trem" data-gaze-ignore>
+    <div>
+      <div id="stage"></div>
+      <div class="ins" id="ins"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="set">
+          <label><span lang="fr">Main</span><span lang="en">Hand</span><span class="seg" id="side"><button data-v="right" class="on"><span lang="fr">Droite</span><span lang="en">Right</span></button><button data-v="left"><span lang="fr">Gauche</span><span lang="en">Left</span></button></span></label>
+          <label><span lang="fr">Position</span><span lang="en">Position</span><span class="seg" id="mode"><button data-v="post" class="on"><span lang="fr">Bras tendu</span><span lang="en">Arm held out</span></button><button data-v="rest"><span lang="fr">Au repos</span><span lang="en">At rest</span></button></span></label>
+          <label id="sim-wrap" hidden><span lang="fr">Simulation</span><span lang="en">Simulation</span><span><input type="range" id="sim-f" min="3" max="11" step="0.5" value="5"> <b id="sim-fv"></b> · <input type="range" id="sim-a" min="0" max="8" step="0.5" value="3"> <b id="sim-av"></b></span></label>
+        </div>
+        <div class="row"><button class="btn blue" id="go">▶ <span lang="fr">Lancer la mesure (10 s)</span><span lang="en">Start the measurement (10 s)</span></button></div>
+        <div class="kpis">
+          <div class="kpi"><b id="k-f">–</b><span><span lang="fr">fréquence</span><span lang="en">frequency</span></span></div>
+          <div class="kpi"><b id="k-a">–</b><span><span lang="fr">amplitude (crête à crête)</span><span lang="en">amplitude (peak to peak)</span></span></div>
+          <div class="kpi"><b id="k-r">–</b><span><span lang="fr">régularité</span><span lang="en">regularity</span></span></div>
+        </div>
+        <h4 style="margin:16px 0 0"><span lang="fr">Spectre (puissance par fréquence)</span><span lang="en">Spectrum (power by frequency)</span></h4>
+        <svg class="chart" id="spec" viewBox="0 0 400 150" preserveAspectRatio="none"></svg>
+        <p class="muted" id="note"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0"><span lang="fr">Journal</span><span lang="en">Log</span></h3>
+        <table class="res"><thead><tr><th>Date</th><th><span lang="fr">Main</span><span lang="en">Hand</span></th><th>Position</th><th><span lang="fr">Fréq.</span><span lang="en">Freq.</span></th><th>Ampl.</th></tr></thead><tbody id="tbody"></tbody></table>
+        <div class="row">
+          <button class="btn" id="demo-hist">📈 <span lang="fr">Exemple (fictif)</span><span lang="en">Example (made up)</span></button>
+          <button class="btn" id="clear-hist">🗑 <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Outil de suivi, pas un diagnostic ni un dispositif médical certifié. L'amplitude en millimètres est estimée à partir de la taille de la main (paume ≈ 9,5 cm). Une webcam filme environ 30 images par seconde : les tremblements au-delà de 12 Hz ne sont pas mesurables. Seul un médecin peut interpréter un tremblement.</span><span lang="en">⚕️ A follow-up tool, not a diagnosis or a certified medical device. The amplitude in millimetres is estimated from the size of the hand (palm ≈ 9.5 cm). A webcam films about 30 frames per second: tremors above 12 Hz cannot be measured. Only a doctor can interpret a tremor.</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Neurologues et services de suivi de la maladie de Parkinson, téléconsultation, essais cliniques, et patients qui veulent noter l'effet de leur traitement au fil de la journée.</span><span lang="en">Neurologists and Parkinson's follow-up services, video consultations, clinical trials, and patients who want to note the effect of their treatment through the day.</span></p></div>
+    <div class="card"><h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3><p><span lang="fr">La position du bout de l'index (point 8 de <code>hand.landmarks</code>) 30 fois par seconde. La lente dérive du bras est retirée, puis une analyse en fréquence (de 2 à 12 Hz) donne la fréquence dominante, l'amplitude et la régularité.</span><span lang="en">The position of the index fingertip (point 8 of <code>hand.landmarks</code>) 30 times a second. The slow drift of the arm is removed, then a frequency analysis (2 to 12 Hz) gives the dominant frequency, the amplitude and the regularity.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image n'est envoyée ni enregistrée. Seuls les résultats restent dans le navigateur.</span><span lang="en">No image is sent or recorded. Only the results stay in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+// Record the index fingertip for 10 seconds.
+const samples = [];
+ga.on("hand", ({ hands, t }) => {
+  const h = hands[0];
+  if (h) samples.push({ t, x: h.landmarks[8].x, y: h.landmarks[8].y, size: h.size });
+});
+
+// Then: remove the slow drift, and find the strongest frequency between 2 and 12 Hz.
+function dominantFrequency(values, rate) {
+  let best = { f: 0, power: 0 };
+  for (let f = 2; f <= 12; f += 0.1) {
+    let re = 0, im = 0;
+    values.forEach((v, i) => { re += v * Math.cos(2 * Math.PI * f * i / rate); im -= v * Math.sin(2 * Math.PI * f * i / rate); });
+    const power = re * re + im * im;
+    if (power > best.power) best = { f, power };
+  }
+  return best.f;
+}
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const store = JSON.parse(localStorage.getItem('htd-showcase') || '{}');
+  const mouse = !!store.mouse;
+  const PALM_MM = 95, DURATION = 10, RATE = 30;
+  const HIST_KEY = 'htd-tremor';
+  let hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+  let side = 'right', mode = 'post', phase = 'idle', samples = [], startAt = 0, trail = [];
+  const dec = (v, n = 1) => v.toFixed(n).replace('.', lang === 'fr' ? ',' : '.');
+
+  for (const id of ['side', 'mode']) {
+    $(id).onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || phase === 'rec') return;
+      $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (id === 'side') side = b.dataset.v; else mode = b.dataset.v;
+      idle();
+    };
+  }
+  if (mouse) {
+    $('sim-wrap').hidden = false;
+    const show = () => { $('sim-fv').textContent = `${dec(+$('sim-f').value)} Hz`; $('sim-av').textContent = `${dec(+$('sim-a').value)} mm`; };
+    $('sim-f').oninput = $('sim-a').oninput = show; show();
+  }
+  function idle() {
+    phase = 'idle';
+    $('ins').className = 'ins';
+    $('ins').textContent = mode === 'post'
+      ? t('Tendez le bras devant vous, paume face à la caméra, doigts écartés.', 'Hold your arm out in front of you, palm facing the camera, fingers apart.')
+      : t('Posez l\'avant-bras sur un accoudoir, la main détendue, visible par la caméra.', 'Rest your forearm on an armrest, hand relaxed, visible to the camera.');
+  }
+
+  // ---- Recording ----
+  $('go').onclick = () => {
+    if (window.ga?.state !== 'running') { $('ins').textContent = t('Démarrez d\'abord la caméra (▶ Démarrer, en haut)', 'Start the camera first (▶ Start, at the top)'); return; }
+    let n = 3;
+    phase = 'count';
+    const tick = () => {
+      if (phase !== 'count') return;
+      if (n === 0) { phase = 'rec'; samples = []; startAt = performance.now(); $('ins').textContent = t('⏺ Ne bougez plus… 10 s', '⏺ Keep still… 10 s'); return; }
+      $('ins').textContent = t(`Prêt ? ${n}…`, `Ready? ${n}…`); n--; setTimeout(tick, 1000);
+    };
+    tick();
+  };
+
+  function pick(hands) { return hands.find((h) => h.side === side) || (hands.length === 1 ? hands[0] : null); }
+
+  const stage = HandStage($('stage'), {
+    onHands(hands, now) {
+      const h = pick(hands);
+      if (!h) return;
+      let x = h.landmarks[8].x, y = h.landmarks[8].y;
+      if (mouse) {
+        // Simulated tremor added to the fingertip.
+        const a = (+$('sim-a').value / 2 / PALM_MM) * h.size, f = +$('sim-f').value, s = now / 1000;
+        x += a * Math.sin(2 * Math.PI * f * s); y += a * 0.6 * Math.sin(2 * Math.PI * f * s + 1);
+      }
+      trail.push({ x, y, t: now });
+      trail = trail.filter((p) => now - p.t < 1500);
+      if (phase === 'rec') {
+        samples.push({ t: now, x, y, size: h.size });
+        const left = DURATION - (now - startAt) / 1000;
+        $('ins').textContent = t(`⏺ Ne bougez plus… ${Math.ceil(left)} s`, `⏺ Keep still… ${Math.ceil(left)} s`);
+        if (left <= 0) analyse();
+      }
+    },
+    draw(ctx, hands, box) {
+      // Magnifier: the fingertip path, enlarged 8 times.
+      if (trail.length < 2) return;
+      const R = box.W * 0.14, cx = box.W - R - 14, cy = R + 14;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      const last = trail[trail.length - 1], k = 8;
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.beginPath();
+      trail.forEach((p, i) => {
+        const x = cx + Math.max(-R, Math.min(R, (p.x - last.x) * box.w * k)), y = cy + Math.max(-R, Math.min(R, (p.y - last.y) * box.h * k));
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = '#a1a1aa'; ctx.font = `${Math.round(box.W / 40)}px system-ui`; ctx.textAlign = 'center';
+      ctx.fillText(t('loupe ×8', 'zoom ×8'), cx, cy + R + box.W / 35);
+    },
+  });
+
+  // ---- Analysis ----
+  function analyse() {
+    phase = 'idle';
+    const n = samples.length;
+    const secs = (samples[n - 1]?.t - samples[0]?.t) / 1000 || 0;
+    const fps = n / Math.max(secs, 0.1);
+    if (n < 60 || fps < 12) {
+      $('ins').className = 'ins'; $('ins').textContent = t('Main trop souvent perdue : recommencez, la main bien visible.', 'Hand lost too often: try again, with the hand clearly visible.');
+      return;
+    }
+    // Resample at 30 Hz, in millimetres.
+    const size = samples.reduce((a, s) => a + s.size, 0) / n;
+    const mm = PALM_MM / size;
+    const t0 = samples[0].t, N = Math.floor(secs * RATE);
+    const xs = [], ys = [];
+    let j = 0;
+    for (let i = 0; i < N; i++) {
+      const tt = t0 + (i * 1000) / RATE;
+      while (j < n - 2 && samples[j + 1].t < tt) j++;
+      const a = samples[j], b = samples[j + 1];
+      const u = Math.min(1, Math.max(0, (tt - a.t) / ((b.t - a.t) || 1)));
+      xs.push((a.x + (b.x - a.x) * u) * mm); ys.push((a.y + (b.y - a.y) * u) * mm);
+    }
+    // Remove the slow drift: subtract a 0.5 s moving average.
+    const hp = (v) => {
+      const w = Math.round(RATE / 2), out = [];
+      for (let i = 0; i < v.length; i++) {
+        let s = 0, c = 0;
+        for (let k = Math.max(0, i - w); k <= Math.min(v.length - 1, i + w); k++) { s += v[k]; c++; }
+        out.push(v[i] - s / c);
+      }
+      return out.slice(w, -w);
+    };
+    const dx = hp(xs), dy = hp(ys);
+    const spec = [];
+    for (let f = 2; f <= 12.001; f += 0.25) {
+      let p = 0;
+      for (const v of [dx, dy]) {
+        let re = 0, im = 0;
+        v.forEach((s, i) => { const a = (2 * Math.PI * f * i) / RATE; re += s * Math.cos(a); im -= s * Math.sin(a); });
+        p += (re * re + im * im) / v.length;
+      }
+      spec.push({ f, p });
+    }
+    const peak = spec.reduce((a, s) => (s.p > a.p ? s : a));
+    const total = spec.reduce((a, s) => a + s.p, 0) || 1;
+    const near = spec.filter((s) => Math.abs(s.f - peak.f) <= 0.75).reduce((a, s) => a + s.p, 0);
+    const rms = Math.sqrt(dx.reduce((a, v, i) => a + v * v + dy[i] * dy[i], 0) / dx.length);
+    const amp = 2 * Math.SQRT2 * rms;
+    const reg = near / total;
+    show({ f: peak.f, amp, reg, spec, fps });
+    hist.push({ d: Date.now(), side, mode, f: peak.f, amp, reg });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    table();
+  }
+
+  function show({ f, amp, reg, spec, fps }) {
+    const weak = amp < 0.6;
+    $('k-f').textContent = weak ? '–' : `${dec(f)} Hz`;
+    $('k-a').textContent = `${dec(amp)} mm`;
+    $('k-r').textContent = weak ? '–' : `${Math.round(reg * 100)} %`;
+    $('ins').className = 'ins ok';
+    $('ins').textContent = weak ? t('✅ Mesure terminée : pas de tremblement net.', '✅ Done: no clear tremor.') : t(`✅ Mesure terminée : ${dec(f)} Hz, ${dec(amp)} mm.`, `✅ Done: ${dec(f)} Hz, ${dec(amp)} mm.`);
+    $('note').textContent = (weak
+      ? t('Amplitude très faible, proche du tremblement normal que tout le monde a.', 'Very small amplitude, close to the normal tremor everyone has.')
+      : f < 6.5
+        ? t('Repère indicatif : les tremblements de 4 à 6 Hz s\'observent souvent au repos (par exemple dans la maladie de Parkinson).', 'Rough guide: tremors of 4 to 6 Hz are often seen at rest (for example in Parkinson\'s disease).')
+        : t('Repère indicatif : les tremblements de 6 à 12 Hz s\'observent souvent bras tendu (tremblement essentiel, ou tremblement normal accentué par la fatigue, le café, le stress).', 'Rough guide: tremors of 6 to 12 Hz are often seen with the arm held out (essential tremor, or normal tremor made stronger by tiredness, coffee, stress).'))
+      + ' ' + t(`Mesures : ${Math.round(fps)} par seconde.`, `Samples: ${Math.round(fps)} per second.`);
+    // Spectrum bars.
+    const W = 400, H = 150, P = 22, max = Math.max(...spec.map((s) => s.p)) || 1;
+    const bw = (W - P) / spec.length;
+    let out = spec.map((s, i) => `<rect x="${P + i * bw + 1}" y="${H - P - (s.p / max) * (H - 2 * P)}" width="${bw - 2}" height="${(s.p / max) * (H - 2 * P)}" fill="${s.f === f && !weak ? '#f59e0b' : '#6d8bff'}"/>`).join('');
+    for (const fr of [2, 4, 6, 8, 10, 12]) out += `<text x="${P + ((fr - 2) / 10.25) * (W - P) + 4}" y="${H - 6}" font-size="11" fill="#a1a1aa">${fr}</text>`;
+    out += `<text x="${W - 4}" y="${H - 6}" font-size="11" fill="#a1a1aa" text-anchor="end">Hz</text>`;
+    $('spec').innerHTML = out;
+  }
+
+  function table() {
+    const rows = hist.slice(-8).reverse();
+    $('tbody').innerHTML = rows.length ? rows.map((h) => `<tr><td>${new Date(h.d).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${h.side === 'right' ? t('Droite', 'Right') : t('Gauche', 'Left')}</td><td>${h.mode === 'post' ? t('Bras tendu', 'Held out') : t('Repos', 'Rest')}</td><td>${h.amp < 0.6 ? '–' : dec(h.f) + ' Hz'}</td><td><b>${dec(h.amp)} mm</b></td></tr>`).join('')
+      : `<tr><td colspan="5" class="muted">${t('Aucune mesure pour l\'instant', 'No measurement yet')}</td></tr>`;
+  }
+  $('demo-hist').onclick = () => {
+    const now = Date.now(), hour = 3600000;
+    hist = [];
+    // A day with a treatment taken at 8:00 and 14:00: the tremor drops, then comes back.
+    [[7, 4.2], [9, 1.4], [11, 1.9], [13, 3.6], [15, 1.3], [18, 2.8]].forEach(([h, a]) => hist.push({ d: now - (20 - h) * hour, side: 'right', mode: 'rest', f: 4.5 + Math.random() * 0.8, amp: a, reg: 0.6, demo: true }));
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    table();
+  };
+  $('clear-hist').onclick = () => { hist = []; localStorage.setItem(HIST_KEY, '[]'); table(); };
+
+  idle();
+  table();
+</script>
+</body>
+</html>

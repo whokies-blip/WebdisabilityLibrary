@@ -21,7 +21,7 @@ Aujourd'hui, je publie HeadTrack.js en open source. Une bibliothèque qui transf
 • Signal : filtre One Euro pour un pointeur stable sans latence, aimantation sur les éléments cliquables.
 • Gestes : détection du clin d'œil par œil, avec un seuil appris pour chaque personne et une hystérésis. Les clignements naturels sont ignorés.
 • Confidentialité : tout tourne dans l'onglet. Aucune image n'est envoyée, aucun serveur, aucune clé d'API.
-• Poids : 24 Ko gzippé, zéro dépendance, licence MIT.
+• Poids : 30 Ko gzippé, zéro dépendance, licence MIT.
 
 ⚡ Démarrer en une ligne
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
@@ -31,7 +31,7 @@ Ou l'API, pour créer vos propres gestes :
 • ht.on("face", …) : rotation de la tête, distance à l'écran, clignements, nombre de visages
 • ht.on("gaze", …) : position du pointeur
 
-🧪 Ce qu'on peut construire (21 démos en ligne, avec leur code)
+🧪 Ce qu'on peut construire (28 démos en ligne, avec leur code)
 • VR sans casque : l'image 3D suit la position des yeux, l'écran devient une fenêtre
 • Santé : communication en réanimation, rééducation de la paralysie faciale, imagerie au bloc sans contact
 • Heatmap d'attention pour webmasters : où les visiteurs regardent vraiment, temps par zone, premier regard
@@ -57,7 +57,7 @@ Quel est le premier produit que vous construiriez avec ? 👇
 
 📦 Une ligne pour l'essayer sur votre site :
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 Les 21 démos : https://headtrackjs.vercel.app
+🧪 Les 28 démos : https://headtrackjs.vercel.app
 💻 Le code (MIT) : https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---
@@ -73,7 +73,7 @@ Today I'm open-sourcing HeadTrack.js, a library that turns an ordinary webcam in
 • Signal: a One Euro filter for a steady, low-latency pointer, plus snapping to clickable elements.
 • Gestures: per-eye wink detection with a threshold learned for each person and hysteresis. Natural blinks are ignored.
 • Privacy: everything runs in the tab. No image is uploaded, no server, no API key.
-• Size: 24 KB gzipped, zero dependencies, MIT licence.
+• Size: 30 KB gzipped, zero dependencies, MIT licence.
 
 ⚡ Get started in one line
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
@@ -83,7 +83,7 @@ Or use the API to build your own gestures:
 • ht.on("face", …): head rotation, distance to the screen, blinks, number of faces
 • ht.on("gaze", …): pointer position
 
-🧪 What you can build (21 live demos, with their code)
+🧪 What you can build (28 live demos, with their code)
 • Headset-free VR: the 3D image follows your eyes and the screen becomes a window
 • Health: an ICU communication board, facial palsy rehab, touchless imaging in the operating room
 • An attention heatmap for webmasters: where visitors really look, time per zone, first look
@@ -109,7 +109,7 @@ What's the first product you'd build with it? 👇
 
 📦 One line to try it on your site:
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 The 21 demos: https://headtrackjs.vercel.app
+🧪 The 28 demos: https://headtrackjs.vercel.app
 💻 The code (MIT): https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---

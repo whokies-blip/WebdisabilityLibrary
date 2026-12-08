@@ -29,24 +29,9 @@ function headDelta(s, n) {
   return { dx: (s.nose.x - n.nose.x) / scale, dy: (s.nose.y - n.nose.y) / scale };
 }
 
-/** Which fingers are stretched out, from the 21 MediaPipe hand landmarks. */
-export function fingerStates(lm) {
-  if (!lm || lm.length < 21) return null;
-  const wrist = lm[0];
-  const palm = dist(lm[0], lm[9]) || 1e-6;
-  const ext = (tip, pip) => dist(lm[tip], wrist) > dist(lm[pip], wrist) * 1.15;
-  const f = {
-    thumb: dist(lm[4], lm[9]) > 0.75 * palm && dist(lm[4], lm[17]) > dist(lm[3], lm[17]),
-    index: ext(8, 6),
-    middle: ext(12, 10),
-    ring: ext(16, 14),
-    pinky: ext(20, 18),
-  };
-  // Thumb up: thumb out, the four fingers folded, and its tip clearly above the knuckles.
-  const knucklesTop = Math.min(lm[5].y, lm[9].y, lm[13].y, lm[17].y);
-  f.thumbUp = f.thumb && !f.index && !f.middle && !f.ring && !f.pinky && lm[4].y < knucklesTop - 0.35 * palm;
-  return f;
-}
+// Which fingers are stretched out: shared with the main library.
+import { fingerStates } from '../core/hands.js';
+export { fingerStates };
 
 /** Fraction of the conditions met (0..1). */
 const ratio = (checks) => checks.filter(Boolean).length / checks.length;

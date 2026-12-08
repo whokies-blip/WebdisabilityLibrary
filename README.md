@@ -2,11 +2,11 @@
 
 **Control the web with your head and eyes, in one line of JavaScript.** A webcam is all it takes: the head moves the pointer, a wink clicks, and your code gets live face data. Everything runs in the browser; no image ever leaves the device.
 
-**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · MIT licence · 24 KB gzipped · zero dependencies
+**Author: [Georges Antypas](https://www.linkedin.com/in/georges-antypas-b1129418/)** · MIT licence · 30 KB gzipped · zero dependencies
 
 | | |
 |---|---|
-| 🧪 **Developer site, 21 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 28 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 21 live demos
+## What you can build: 28 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -45,6 +45,13 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Neck mobility](https://headtrackjs.vercel.app/showcase/nuque.html) | Measures the 6 neck movements in degrees with spoken instructions, left / right symmetry and progress | `face` → `pose` |
 | [Vestibular rehab](https://headtrackjs.vercel.app/showcase/vertiges.html) | Gaze stabilisation exercise (VOR x1): a metronome sets the pace, each head turn is checked for speed and range | `face` → `pose` |
 | [Spatial neglect](https://headtrackjs.vercel.app/showcase/negligence.html) | Star cancellation test and training with the head as pointer: missed areas, exploration path, centre of cancellation | `gaze` |
+| [Hand rehab](https://headtrackjs.vercel.app/showcase/main-reeduc.html) | Fist, thumb to each finger, finger spreading: the bend of each finger, repetitions and progress | `hand` → `curl`, `spread` |
+| [Tremor measurement](https://headtrackjs.vercel.app/showcase/tremblement.html) | 10 seconds with the hand held out: tremor frequency (Hz), amplitude (mm), spectrum and log | `hand` → `landmarks` |
+| [Fingerspelling](https://headtrackjs.vercel.app/showcase/signes.html) | 12 sign-language letters recognised, with finger-by-finger corrections and words to spell | `hand` → `extended`, `curl` |
+| [Answer with your fingers](https://headtrackjs.vercel.app/showcase/compter.html) | Sums, quiz or mood scale answered by holding up 0 to 10 fingers | `hand` → `count` |
+| [Rock, paper, scissors](https://headtrackjs.vercel.app/showcase/chifoumi.html) | Against a computer that learns your habits; thumbs up to play again | `hand` → `gesture` |
+| [Draw in the air](https://headtrackjs.vercel.app/showcase/dessin.html) | The index draws, the fist erases; trace over letters with a score | `hand` → `landmarks`, `gesture` |
+| [Air instrument](https://headtrackjs.vercel.app/showcase/theremine.html) | Theremin-like: hand height = note, fist = silence, follow a nursery rhyme | `hand` → `y`, `curl` |
 | [Movement CAPTCHA](https://headtrackjs.vercel.app/showcase/captcha.html) | Pass a CAPTCHA with head moves, a smile or a hand sign; verified by your server ([guide](docs/captcha.md)) | `headtrack-captcha.js` |
 
 [![Attention heatmap demo](docs/media/headtrack-js-heatmap.png)](https://headtrackjs.vercel.app/showcase/heatmap.html)
@@ -145,9 +152,31 @@ ga.on('face', ({ face, faceCount, head, pose, blink, blendshapes }) => {
   // blink: { left, right } from 0 (open) to 1 (closed)
   // blendshapes: { mouthSmileLeft, browOuterUpRight, jawOpen, … } 52 MediaPipe expression scores, 0 to 1
 });
+// Hands (option hands: 1 or 2), on every camera frame:
+ga.on('hand', ({ hands }) => {
+  for (const h of hands) {
+    // h.side: 'left' | 'right' (the person's own hand)
+    // h.gesture: 'fist' | 'open' | 'point' | 'peace' | 'thumbs-up' | 'pinch' | 'rock' | null
+    // h.count: fingers held up (0-5); h.extended: { thumb, index, middle, ring, pinky } booleans
+    // h.curl: { thumb, index, … } 0 (straight) to 1 (bent); h.pinch: thumb-index distance / palm size
+    // h.spread: degrees between index and little finger; h.x, h.y: palm centre (0..1, mirrored like a mirror)
+    // h.landmarks: the 21 MediaPipe points, mirrored; h.size: palm length
+  }
+});
+// Helpers: GazeAccess.drawHand(ctx, hand, { width, height }), GazeAccess.simulatedHand({ curl, … })
 ```
 
-The [21 demos above](#what-you-can-build-21-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+Hands only (no face, no pointer), e.g. for a gesture game:
+
+```js
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
+```
+
+In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
+
+The [28 demos above](#what-you-can-build-28-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -167,6 +196,9 @@ The [21 demos above](#what-you-can-build-21-live-demos) are all built on these e
 | `winkSwapEyes` | `false` | Swap left / right if the camera reports them reversed |
 | `winkMs` | `1000` | How long the wink must last (ms) |
 | `cameraPreview` | `false` | Show a small mirrored webcam preview so people see their head (`true`, or `'bottom-left'`, `'bottom-right'`, `'top-left'`, `'top-right'`); it can be dragged and folded |
+| `hands` | `0` | Hand tracking: `1` or `2` hands to find. Adds the `hand` event (fingers, gesture, landmarks). Set at init |
+| `trackFace` | `true` | `false` = hands only: faster, no head / eye pointer. Set at init |
+| `mouseHandArea` | `null` | Mouse simulation: element (or selector) the simulated hand moves over |
 | `maxFaces` | `1` | Faces to look for; set `2` to know (`faceCount`) when someone else is looking |
 | `blinkClick` | `false` | Close both eyes 0.4–1.5 s to click |
 | `edgeScroll` | `false` | Scroll when looking at the top or bottom edge |
@@ -177,7 +209,7 @@ The [21 demos above](#what-you-can-build-21-live-demos) are all built on these e
 | `launcher` | `true` | Floating start/stop button |
 | `resumeAcrossPages` | `true` | Restart automatically after navigating |
 | `hotkeys` | `true` | Helper shortcuts: Alt+Shift+G start/stop, C calibrate, P pause |
-| `mediapipe` | CDN | `{ visionBundleUrl, wasmBaseUrl, modelAssetUrl }`: self-host them for offline use or a strict CSP |
+| `mediapipe` | CDN | `{ visionBundleUrl, wasmBaseUrl, modelAssetUrl, handModelAssetUrl }`: self-host them for offline use or a strict CSP |
 
 ### Making a page eye-friendly
 
@@ -272,7 +304,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 21 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 28 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests

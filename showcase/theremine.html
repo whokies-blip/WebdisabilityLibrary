@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air instrument · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .mus { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 8px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .set { display: grid; gap: 12px; }
+    .set > div { display: grid; gap: 6px; }
+    .set .lbl { color: var(--muted); font-size: 14px; }
+    .now { display: flex; gap: 18px; align-items: baseline; margin-top: 16px; }
+    .now b { font-size: 48px; }
+    .now span { color: var(--muted); }
+    .vol { height: 12px; border-radius: 6px; background: #1c1c22; overflow: hidden; margin-top: 8px; }
+    .vol i { display: block; height: 100%; width: 0; background: var(--green); }
+    .melody { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .melody span { min-width: 42px; padding: 6px 8px; text-align: center; border-radius: 10px; border: 2px solid var(--line); font-weight: 800; }
+    .melody span.done { border-color: var(--green); color: var(--green); }
+    .melody span.cur { border-color: #f59e0b; color: #f59e0b; }
+    .msg { margin-top: 10px; font-weight: 800; font-size: 19px; min-height: 26px; color: var(--green); }
+    .muted { color: var(--muted); font-size: 14px; }
+    @media (max-width: 900px) { .mus { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Instrument dans l\'air', en: 'Air instrument' },
+    options: { hands: 2, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'la hauteur de la souris donne la note, <kbd>F</kbd> (poing) coupe le son', en: 'the mouse height sets the note, <kbd>F</kbd> (fist) mutes' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎻 <span lang="fr">Un instrument de musique joué dans l'air</span><span lang="en">A musical instrument played in the air</span></h1>
+    <p><span lang="fr">Comme un thérémine : la hauteur de la main donne la note, la main ouverte joue et le poing fermé coupe le son. Avec deux mains, la deuxième règle le volume. En mode « Mélodie », on suit les notes d'une comptine : un jeu musical, ou une façon ludique de travailler l'amplitude et la précision du geste en rééducation.</span><span lang="en">Like a theremin: the height of the hand sets the note, the open hand plays and the closed fist mutes. With two hands, the second one sets the volume. In "Melody" mode, you follow the notes of a nursery rhyme: a musical game, or a playful way to train the range and precision of movement in rehab.</span></p>
+  </div>
+
+  <div class="stage mus" data-gaze-ignore>
+    <div id="stage"></div>
+    <div class="card">
+      <button class="btn blue" id="sound" style="width:100%">🔊 <span lang="fr">Activer le son</span><span lang="en">Turn the sound on</span></button>
+      <div class="set" style="margin-top:14px">
+        <div><span class="lbl"><span lang="fr">Notes</span><span lang="en">Notes</span></span><span class="seg" id="scale"><button data-v="penta" class="on"><span lang="fr">Pentatonique</span><span lang="en">Pentatonic</span></button><button data-v="major"><span lang="fr">Do majeur</span><span lang="en">C major</span></button><button data-v="free"><span lang="fr">Continu</span><span lang="en">Continuous</span></button></span></div>
+        <div><span class="lbl"><span lang="fr">Son</span><span lang="en">Sound</span></span><span class="seg" id="voice"><button data-v="theremin" class="on"><span lang="fr">Thérémine</span><span lang="en">Theremin</span></button><button data-v="flute"><span lang="fr">Flûte</span><span lang="en">Flute</span></button><button data-v="violin"><span lang="fr">Violon</span><span lang="en">Violin</span></button><button data-v="organ"><span lang="fr">Orgue</span><span lang="en">Organ</span></button></span></div>
+        <div><span class="lbl"><span lang="fr">Mode</span><span lang="en">Mode</span></span><span class="seg" id="mode"><button data-v="play" class="on">🎶 <span lang="fr">Jeu libre</span><span lang="en">Free play</span></button><button data-v="moon">🌙 <span lang="fr">Au clair de la lune</span><span lang="en">Au clair de la lune</span></button><button data-v="jacques">🔔 <span lang="fr">Frère Jacques</span><span lang="en">Frère Jacques</span></button></span></div>
+      </div>
+      <div class="now"><b id="note">–</b><span id="hz"></span></div>
+      <div class="vol"><i id="vol"></i></div>
+      <div class="melody" id="melody"></div>
+      <div class="msg" id="msg"></div>
+      <p class="muted"><span lang="fr">Une main : hauteur = note, main ouverte = son, poing = silence. Deux mains : la main droite joue la note, la gauche règle le volume par sa hauteur.</span><span lang="en">One hand: height = note, open hand = sound, fist = silence. Two hands: the right hand plays the note, the left sets the volume by its height.</span></p>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Musicothérapie et rééducation du membre supérieur (lever le bras, ouvrir la main, au rythme d'une mélodie), éveil musical, musées et animations.</span><span lang="en">Music therapy and upper-limb rehab (raising the arm, opening the hand, to a melody), early music learning, museums and events.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">La position de la paume (<code>hand.y</code>) choisit la note, l'ouverture de la main (<code>hand.curl</code>) règle le volume, et le son est produit par la Web Audio API du navigateur, sans fichier son.</span><span lang="en">The palm position (<code>hand.y</code>) picks the note, how open the hand is (<code>hand.curl</code>) sets the volume, and the sound is made by the browser's Web Audio API, with no sound file.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image n'est envoyée ni enregistrée. Tout se passe dans le navigateur.</span><span lang="en">No image is sent or recorded. Everything happens in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+const audio = new AudioContext();               // create it after a click
+const osc = audio.createOscillator(), gain = audio.createGain();
+osc.connect(gain).connect(audio.destination);
+gain.gain.value = 0;
+osc.start();
+
+ga.on("hand", ({ hands }) => {
+  const h = hands[0];
+  if (!h) { gain.gain.setTargetAtTime(0, audio.currentTime, 0.05); return; }
+  // Hand high = high note: from C4 (262 Hz) to C6 (1047 Hz).
+  const k = Math.min(1, Math.max(0, (0.85 - h.y) / 0.7));
+  osc.frequency.setTargetAtTime(262 * 2 ** (2 * k), audio.currentTime, 0.03);
+  // Open hand = loud, fist = silent.
+  const open = 1 - (h.curl.index + h.curl.middle + h.curl.ring + h.curl.pinky) / 4;
+  gain.gain.setTargetAtTime(Math.max(0, (open - 0.2) / 0.6) * 0.3, audio.currentTime, 0.05);
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const NAMES_FR = ['Do', 'Do♯', 'Ré', 'Ré♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+  const NAMES_EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const nameOf = (midi) => (lang === 'fr' ? NAMES_FR : NAMES_EN)[midi % 12] + (lang === 'fr' ? '' : Math.floor(midi / 12) - 1);
+  const hzOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
+  const SCALES = { penta: [0, 2, 4, 7, 9], major: [0, 2, 4, 5, 7, 9, 11] };
+  const LOW = 60, HIGH = 84; // C4 … C6
+  const MELODIES = {
+    moon: [60, 60, 60, 62, 64, 62, 60, 64, 62, 62, 60],
+    jacques: [60, 62, 64, 60, 60, 62, 64, 60, 64, 65, 67, 64, 65, 67],
+  };
+  let scale = 'penta', voice = 'theremin', mode = 'play', melIdx = 0, onTarget = 0;
+  let audio = null, nodes = null, cur = { midi: null, hz: 0, vol: 0, y: null };
+
+  function notes() {
+    if (scale === 'free') { const a = []; for (let m = LOW; m <= HIGH; m++) if (SCALES.major.includes(m % 12)) a.push(m); return a; }
+    const a = []; for (let m = LOW; m <= HIGH; m++) if (SCALES[scale].includes(m % 12)) a.push(m); return a;
+  }
+  for (const id of ['scale', 'voice', 'mode']) {
+    $(id).onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (id === 'scale') scale = b.dataset.v;
+      if (id === 'voice') { voice = b.dataset.v; if (audio) build(); }
+      if (id === 'mode') { mode = b.dataset.v; melIdx = 0; if (mode !== 'play') { scale = 'major'; $('scale').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'major')); } melody(); }
+    };
+  }
+
+  // ---- Sound ----
+  function build() {
+    if (nodes) { nodes.oscs.forEach((o) => o.stop()); nodes.out.disconnect(); }
+    const out = audio.createGain(); out.gain.value = 0;
+    const filter = audio.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = voice === 'violin' ? 2600 : 6000;
+    filter.connect(out).connect(audio.destination);
+    const parts = voice === 'organ' ? [[1, 'sine', 0.6], [2, 'sine', 0.3], [3, 'sine', 0.15], [4, 'sine', 0.1]]
+      : voice === 'violin' ? [[1, 'sawtooth', 0.35]] : voice === 'flute' ? [[1, 'triangle', 0.8], [2, 'sine', 0.1]] : [[1, 'sine', 0.9]];
+    const oscs = parts.map(([mul, type, g]) => {
+      const o = audio.createOscillator(); o.type = type;
+      const gg = audio.createGain(); gg.gain.value = g;
+      o.connect(gg).connect(filter); o.start(); o.mul = mul; return o;
+    });
+    // Vibrato.
+    const lfo = audio.createOscillator(), depth = audio.createGain();
+    lfo.frequency.value = 5.5; depth.gain.value = voice === 'organ' ? 0 : 4;
+    lfo.connect(depth); oscs.forEach((o) => depth.connect(o.detune)); lfo.start();
+    oscs.push(lfo);
+    nodes = { oscs, out };
+  }
+  $('sound').onclick = () => {
+    if (!audio) { audio = new AudioContext(); build(); }
+    audio.resume();
+    $('sound').textContent = t('🔊 Son activé', '🔊 Sound on');
+  };
+  function sound() {
+    if (!audio || !nodes) return;
+    const now = audio.currentTime;
+    nodes.out.gain.setTargetAtTime(cur.vol * 0.35, now, 0.04);
+    if (cur.hz) nodes.oscs.forEach((o) => o.mul && o.frequency.setTargetAtTime(cur.hz * o.mul, now, scale === 'free' ? 0.02 : 0.012));
+  }
+
+  // ---- Hand → note, volume ----
+  const TOP = 0.12, BOTTOM = 0.88;
+  HandStage($('stage'), {
+    video: 0.5,
+    onHands(hands, now) {
+      // With two hands: the person's right hand plays, the left one sets the volume.
+      const player = hands.length > 1 ? hands.find((h) => h.side === 'right') || hands[0] : hands[0];
+      const other = hands.length > 1 ? hands.find((h) => h !== player) : null;
+      if (!player) { cur.vol = 0; cur.y = null; sound(); $('note').textContent = '–'; $('hz').textContent = ''; $('vol').style.width = '0'; return; }
+      const k = Math.min(1, Math.max(0, (BOTTOM - player.y) / (BOTTOM - TOP)));
+      const list = notes();
+      if (scale === 'free') {
+        cur.hz = hzOf(LOW) * 2 ** ((k * (HIGH - LOW)) / 12);
+        cur.midi = Math.round(LOW + k * (HIGH - LOW));
+      } else {
+        cur.midi = list[Math.min(list.length - 1, Math.floor(k * list.length))];
+        cur.hz = hzOf(cur.midi);
+      }
+      const open = 1 - (player.curl.index + player.curl.middle + player.curl.ring + player.curl.pinky) / 4;
+      cur.vol = other ? Math.min(1, Math.max(0, (BOTTOM - other.y) / (BOTTOM - TOP))) * (open > 0.3 ? 1 : 0) : Math.min(1, Math.max(0, (open - 0.2) / 0.6));
+      cur.y = player.y;
+      sound();
+      $('note').textContent = cur.vol > 0.05 ? nameOf(cur.midi) : '🤫';
+      $('hz').textContent = cur.vol > 0.05 ? `${Math.round(cur.hz)} Hz` : t('silence', 'silence');
+      $('vol').style.width = `${cur.vol * 100}%`;
+      // Melody: hold the right note for 0.35 s.
+      if (mode !== 'play') {
+        const target = MELODIES[mode][melIdx];
+        if (target !== undefined && cur.midi === target && cur.vol > 0.2) {
+          onTarget ||= now;
+          if (now - onTarget > 350) { melIdx++; onTarget = 0; melody(); }
+        } else onTarget = 0;
+      }
+    },
+    under(ctx, hands, box) {
+      // Note lanes.
+      const list = notes();
+      const n = list.length;
+      ctx.font = `700 ${Math.round(box.W / 55)}px system-ui`; ctx.textBaseline = 'middle';
+      const target = mode !== 'play' ? MELODIES[mode][melIdx] : null;
+      for (let i = 0; i < n; i++) {
+        const y0 = box.oy + (BOTTOM - ((i + 1) / n) * (BOTTOM - TOP)) * box.h, y1 = box.oy + (BOTTOM - (i / n) * (BOTTOM - TOP)) * box.h;
+        const m = list[i];
+        const isCur = cur.vol > 0.05 && m === cur.midi, isTarget = m === target;
+        ctx.fillStyle = isTarget ? 'rgba(245,158,11,.35)' : isCur ? 'rgba(109,139,255,.35)' : i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)';
+        ctx.fillRect(0, y0, box.W, y1 - y0);
+        ctx.fillStyle = isTarget ? '#f59e0b' : isCur ? '#fff' : 'rgba(255,255,255,.55)';
+        ctx.fillText(nameOf(m), 10, (y0 + y1) / 2);
+      }
+    },
+  });
+
+  function melody() {
+    if (mode === 'play') { $('melody').innerHTML = ''; $('msg').textContent = ''; return; }
+    const mel = MELODIES[mode];
+    $('melody').innerHTML = mel.map((m, i) => `<span class="${i < melIdx ? 'done' : i === melIdx ? 'cur' : ''}">${nameOf(m)}</span>`).join('');
+    if (melIdx >= mel.length) {
+      $('msg').textContent = t('🎉 Bravo, mélodie terminée !', '🎉 Well done, melody complete!');
+      setTimeout(() => { melIdx = 0; melody(); }, 3000);
+    } else $('msg').textContent = melIdx ? '' : t('Placez la main sur la bande orange, main ouverte', 'Put your hand on the orange band, open');
+  }
+  melody();
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@
  * a few face landmarks, and a green / red frame for "face found" / "no face".
  * The helper can drag it with a mouse and fold it into a small button.
  */
+import { HAND_CONNECTIONS } from '../core/hands.js';
+
 const SPOTS = ['bottom-left', 'bottom-right', 'top-left', 'top-right'];
 // A light outline of the face: jaw, eyes, eyebrows, nose bridge, lips.
 const OUTLINE = [
@@ -22,8 +24,9 @@ export class CameraPreview {
    * @param {number} [o.bottomOffset] extra space at the bottom (e.g. above the launcher button)
    * @param {object} o.strings { previewNoFace, previewHide, previewShow }
    */
-  constructor({ container, stream, position = true, bottomOffset = 0, strings }) {
+  constructor({ container, stream, position = true, bottomOffset = 0, strings, handsOnly = false }) {
     this.strings = strings;
+    this.handsOnly = handsOnly;
     const spot = SPOTS.includes(position) ? position : 'bottom-left';
     const box = document.createElement('div');
     box.className = `cam ${spot}`;
@@ -73,11 +76,14 @@ export class CameraPreview {
   update(frame, hidden = false) {
     this.box.classList.toggle('hidden', hidden);
     if (hidden || this.box.classList.contains('folded')) return;
-    const found = !!frame.face;
+    const hands = frame.hands || [];
+    const found = this.handsOnly ? hands.length > 0 : !!frame.face;
     this.box.classList.toggle('found', found);
     this.box.classList.toggle('lost', !found);
     const n = frame.faceCount || 0;
-    this.tag.textContent = !found ? this.strings.previewNoFace : n > 1 ? `👥 ${n}` : '';
+    this.tag.textContent = !found
+      ? (this.handsOnly ? this.strings.previewNoHand : this.strings.previewNoFace)
+      : !this.handsOnly && n > 1 ? `👥 ${n}` : '';
     const c = this.canvas;
     const w = this.box.clientWidth;
     const h = this.box.clientHeight;
@@ -87,8 +93,6 @@ export class CameraPreview {
     }
     const ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
-    const lm = frame.landmarks;
-    if (!lm) return;
     // The video fills the box (object-fit: cover): map landmark coordinates the same way.
     const vw = this.video.videoWidth || 640;
     const vh = this.video.videoHeight || 480;
@@ -96,6 +100,23 @@ export class CameraPreview {
     const ox = (c.width - vw * s) / 2;
     const oy = (c.height - vh * s) / 2;
     const px = (p) => [c.width - (ox + p.x * vw * s), oy + p.y * vh * s]; // mirrored
+    // Hands (their landmarks are already mirrored).
+    if (hands.length) {
+      ctx.strokeStyle = 'rgba(120, 255, 170, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (const h of hands) {
+        for (const [a, b] of HAND_CONNECTIONS) {
+          const [x1, y1] = px({ x: 1 - h.landmarks[a].x, y: h.landmarks[a].y });
+          const [x2, y2] = px({ x: 1 - h.landmarks[b].x, y: h.landmarks[b].y });
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+        }
+      }
+      ctx.stroke();
+    }
+    const lm = frame.landmarks;
+    if (!lm) return;
     ctx.fillStyle = 'rgba(120, 220, 255, 0.85)';
     for (const i of OUTLINE) {
       const p = lm[i];

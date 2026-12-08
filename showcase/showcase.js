@@ -93,7 +93,7 @@
   if (store.mouse && page.mouseHint !== false && !matchMedia('(pointer: coarse)').matches) {
     const tip = document.createElement('div');
     tip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:30;background:#111115;border:1px solid #26262d;border-radius:12px;padding:10px 14px;font-size:14px;max-width:340px;color:#eef1fa';
-    tip.innerHTML = t(
+    tip.innerHTML = page.mouseKeysOnly ? '🖱 ' + t(page.mouseKeys.fr, page.mouseKeys.en) + '.' : t(
       '🖱 La souris simule la tête. Maintenez <kbd>W</kbd> = œil gauche fermé, <kbd>R</kbd> = œil droit, <kbd>B</kbd> = clignement' + (page.mouseKeys ? ', ' + page.mouseKeys.fr : '') + '.',
       '🖱 The mouse simulates the head. Hold <kbd>W</kbd> = left eye closed, <kbd>R</kbd> = right eye, <kbd>B</kbd> = blink' + (page.mouseKeys ? ', ' + page.mouseKeys.en : '') + '.',
     );

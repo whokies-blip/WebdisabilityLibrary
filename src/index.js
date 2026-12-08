@@ -16,3 +16,4 @@ export function init(options) {
   if (typeof window !== 'undefined') window.__gazeAccess = instance;
   return instance;
 }
+export { describeHand, fingerStates, fingerCurls, gestureName, simulatedHand, drawHand, HAND_CONNECTIONS, FINGERS, FINGER_JOINTS } from './core/hands.js';

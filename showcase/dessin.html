@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draw in the air · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .draw { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 8px 14px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .legend { display: grid; gap: 8px; margin: 14px 0; font-size: 16px; }
+    .legend div { display: flex; gap: 10px; align-items: center; }
+    .legend b { font-size: 26px; width: 36px; text-align: center; }
+    .state { padding: 12px 14px; border-radius: 12px; background: #15151b; border: 1px solid var(--line); font-weight: 800; font-size: 19px; }
+    .meter { margin-top: 10px; }
+    .meter div { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; font-size: 15px; margin-top: 6px; }
+    .meter .track { height: 12px; border-radius: 6px; background: #1c1c22; overflow: hidden; }
+    .meter .track i { display: block; height: 100%; width: 0; background: var(--green); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .done { color: var(--green); font-weight: 800; font-size: 20px; min-height: 26px; margin-top: 8px; }
+    @media (max-width: 900px) { .draw { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Dessiner dans l\'air', en: 'Draw in the air' },
+    options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'maintenez <kbd>I</kbd> (index tendu) pour dessiner, <kbd>F</kbd> (poing) pour gommer', en: 'hold <kbd>I</kbd> (index out) to draw, <kbd>F</kbd> (fist) to erase' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>✍️ <span lang="fr">Dessiner et écrire dans l'air avec le doigt</span><span lang="en">Draw and write in the air with your finger</span></h1>
+    <p><span lang="fr">L'index tendu devient un crayon, le poing une gomme, la main ouverte lève le crayon. On choisit la couleur en posant le doigt sur une pastille. En mode « Lettres », l'enfant repasse sur une grande lettre et la page mesure s'il a bien suivi le tracé : un premier pas vers l'écriture, sans papier, ou une rééducation de la motricité du bras.</span><span lang="en">The stretched index becomes a pencil, the fist an eraser, the open hand lifts the pencil. You pick a colour by resting the finger on a swatch. In "Letters" mode, a child traces over a big letter and the page measures how well they followed it: a first step towards writing, without paper, or arm motor rehab.</span></p>
+  </div>
+
+  <div class="stage draw" data-gaze-ignore>
+    <div id="stage"></div>
+    <div class="card">
+      <span class="seg" id="mode"><button data-v="free" class="on">🎨 <span lang="fr">Dessin libre</span><span lang="en">Free drawing</span></button><button data-v="abc">🔤 <span lang="fr">Lettres</span><span lang="en">Letters</span></button></span>
+      <div class="legend">
+        <div><b>☝️</b><span><span lang="fr">Index tendu : dessiner</span><span lang="en">Index out: draw</span></span></div>
+        <div><b>✋</b><span><span lang="fr">Main ouverte : lever le crayon</span><span lang="en">Open hand: lift the pencil</span></span></div>
+        <div><b>✊</b><span><span lang="fr">Poing : gommer</span><span lang="en">Fist: erase</span></span></div>
+        <div><b>🎯</b><span><span lang="fr">Doigt posé sur une pastille : choisir</span><span lang="en">Finger resting on a swatch: pick it</span></span></div>
+      </div>
+      <div class="state" id="state">…</div>
+      <div id="abc-box" hidden>
+        <div class="meter">
+          <div><span><span lang="fr">Lettre couverte</span><span lang="en">Letter covered</span></span><span class="track"><i id="m-cov"></i></span><b id="v-cov">0 %</b></div>
+          <div><span><span lang="fr">Dans le trait</span><span lang="en">Inside the lines</span></span><span class="track"><i id="m-in"></i></span><b id="v-in">–</b></div>
+        </div>
+        <div class="done" id="done"></div>
+        <div class="row"><button class="btn" id="next-l">⏭ <span lang="fr">Autre lettre</span><span lang="en">Another letter</span></button></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="clear">🗑 <span lang="fr">Tout effacer</span><span lang="en">Clear all</span></button>
+        <button class="btn" id="save">💾 <span lang="fr">Enregistrer l'image</span><span lang="en">Save the image</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Écoles maternelles (apprendre à tracer les lettres), ergothérapeutes (motricité du bras et de l'épaule), animations, et tableaux blancs sans stylet.</span><span lang="en">Nursery schools (learning to trace letters), occupational therapists (arm and shoulder motor skills), events, and whiteboards without a stylus.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Le bout de l'index (point 8 de <code>hand.landmarks</code>) est lissé puis relié au point précédent. Le geste (<code>hand.gesture</code>) dit si l'on dessine, gomme ou lève le crayon.</span><span lang="en">The index tip (point 8 of <code>hand.landmarks</code>) is smoothed and joined to the previous point. The gesture (<code>hand.gesture</code>) says whether you draw, erase or lift the pencil.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image de la caméra n'est envoyée ni enregistrée. Seul votre dessin peut être enregistré, si vous le demandez.</span><span lang="en">No camera image is sent or recorded. Only your drawing can be saved, if you ask for it.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+const ctx = canvas.getContext("2d");
+let last = null, pen = { x: 0, y: 0 };
+ga.on("hand", ({ hands }) => {
+  const h = hands[0];
+  const drawing = h && h.extended.index && !h.extended.middle;   // index out: pencil down
+  if (!drawing) { last = null; return; }
+  const tip = h.landmarks[8];                                     // mirrored: like a mirror
+  pen.x += (tip.x * canvas.width - pen.x) * 0.5;                  // smoothing
+  pen.y += (tip.y * canvas.height - pen.y) * 0.5;
+  if (last) { ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(pen.x, pen.y); ctx.stroke(); }
+  last = { ...pen };
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const IW = 1200, IH = 900; // drawing size (the camera image, 4:3)
+  const ink = document.createElement('canvas'); ink.width = IW; ink.height = IH;
+  const ictx = ink.getContext('2d');
+  ictx.lineCap = ictx.lineJoin = 'round';
+  // A wide copy of the strokes, to measure how much of the letter the child went over.
+  const trace = document.createElement('canvas'); trace.width = IW; trace.height = IH;
+  const tctx = trace.getContext('2d');
+  tctx.lineCap = tctx.lineJoin = 'round';
+  const guide = document.createElement('canvas'); guide.width = IW; guide.height = IH;
+  const gctx = guide.getContext('2d');
+  const COLORS = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ffffff'];
+  const SIZES = [8, 18, 34];
+  // Swatches along the top of the picture (picture coordinates).
+  const UI = [
+    ...COLORS.map((c, i) => ({ kind: 'color', v: c, x: 70 + i * 92, y: 64, r: 34 })),
+    ...SIZES.map((s, i) => ({ kind: 'size', v: s, x: 680 + i * 80, y: 64, r: 32 })),
+  ];
+  let color = COLORS[3], size = SIZES[1], mode = 'free', letter = 'A';
+  let pen = null, last = null, hover = null, hoverSince = 0, state = '', tipPt = null;
+  const LETTERS = 'ABCDEFGHIJKLMNOPRSTUVZ';
+
+  function setMode(m) {
+    mode = m;
+    $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === m));
+    $('abc-box').hidden = m !== 'abc';
+    clearInk();
+    if (m === 'abc') newLetter();
+  }
+  $('mode').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
+  function clearInk() { ictx.clearRect(0, 0, IW, IH); tctx.clearRect(0, 0, IW, IH); $('done').textContent = ''; score(); }
+  $('clear').onclick = clearInk;
+  $('next-l').onclick = () => { clearInk(); newLetter(); };
+  function newLetter() {
+    let l; do l = LETTERS[Math.floor(Math.random() * LETTERS.length)]; while (l === letter); letter = l;
+    gctx.clearRect(0, 0, IW, IH);
+    gctx.font = `bold 560px Arial, Helvetica, sans-serif`;
+    gctx.textAlign = 'center'; gctx.textBaseline = 'middle';
+    gctx.fillStyle = '#000';
+    gctx.fillText(letter, IW / 2, IH / 2 + 60);
+    score();
+  }
+  $('save').onclick = () => {
+    const c = document.createElement('canvas'); c.width = IW; c.height = IH;
+    const x = c.getContext('2d');
+    x.fillStyle = '#111115'; x.fillRect(0, 0, IW, IH); x.drawImage(ink, 0, 0);
+    const a = document.createElement('a'); a.download = 'dessin-headtrack.png'; a.href = c.toDataURL('image/png'); a.click();
+  };
+
+  // Letter tracing score: share of the letter covered, share of the ink inside the letter.
+  let scoreAt = 0;
+  function score() {
+    if (mode !== 'abc') return;
+    const g = gctx.getImageData(0, 0, IW, IH).data, d = ictx.getImageData(0, 0, IW, IH).data, w = tctx.getImageData(0, 0, IW, IH).data;
+    let L = 0, cov = 0, I = 0, inside = 0;
+    for (let y = 0; y < IH; y += 6) for (let x = 0; x < IW; x += 6) {
+      const k = (y * IW + x) * 4 + 3;
+      const inL = g[k] > 0, inkHere = d[k] > 0;
+      if (inL) { L++; if (w[k] > 0) cov++; }
+      if (inkHere) { I++; if (inL) inside++; }
+    }
+    const c = L ? cov / L : 0, n = I ? inside / I : 0;
+    $('m-cov').style.width = `${c * 100}%`; $('v-cov').textContent = `${Math.round(c * 100)} %`;
+    $('m-in').style.width = `${n * 100}%`; $('v-in').textContent = I ? `${Math.round(n * 100)} %` : '–';
+    if (c > 0.7 && n > 0.6 && !$('done').textContent) {
+      $('done').textContent = t(`🎉 Bravo, le ${letter} est bien tracé !`, `🎉 Well done, the ${letter} is nicely traced!`);
+      setTimeout(() => { if (mode === 'abc') { clearInk(); newLetter(); } }, 2200);
+    }
+  }
+
+  const stage = HandStage($('stage'), {
+    video: 0.45,
+    skeleton: false,
+    onHands(hands, now) {
+      const h = hands[0];
+      if (!h) { last = null; tipPt = null; state = ''; $('state').textContent = t('✋ Montrez votre main', '✋ Show your hand'); return; }
+      const tip = h.landmarks[8];
+      const p = { x: tip.x * IW, y: tip.y * IH };
+      pen = pen ? { x: pen.x + (p.x - pen.x) * 0.55, y: pen.y + (p.y - pen.y) * 0.55 } : p;
+      const drawing = h.extended.index && !h.extended.middle && !h.extended.ring;
+      const erasing = h.gesture === 'fist';
+      tipPt = erasing ? { x: h.x * IW, y: h.y * IH } : pen;
+      // Swatches: rest the fingertip on one for 0.6 s.
+      const ui = UI.find((u) => Math.hypot(pen.x - u.x, pen.y - u.y) < u.r + 10);
+      if (ui !== hover) { hover = ui; hoverSince = now; }
+      if (hover && now - hoverSince > 600) {
+        if (hover.kind === 'color') color = hover.v; else size = hover.v;
+        hoverSince = Infinity;
+      }
+      if (erasing) {
+        state = 'erase';
+        ictx.save(); ictx.globalCompositeOperation = 'destination-out';
+        ictx.beginPath(); ictx.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); ictx.fill(); ictx.restore();
+        tctx.save(); tctx.globalCompositeOperation = 'destination-out';
+        tctx.beginPath(); tctx.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); tctx.fill(); tctx.restore();
+        last = null;
+      } else if (drawing && !hover && pen.y > 110) {
+        state = 'draw';
+        ictx.strokeStyle = color; ictx.lineWidth = size;
+        if (last) {
+          ictx.beginPath(); ictx.moveTo(last.x, last.y); ictx.lineTo(pen.x, pen.y); ictx.stroke();
+          tctx.lineWidth = 90; tctx.beginPath(); tctx.moveTo(last.x, last.y); tctx.lineTo(pen.x, pen.y); tctx.stroke();
+        }
+        last = { ...pen };
+      } else { state = 'lift'; last = null; }
+      $('state').textContent = state === 'draw' ? t('☝️ Je dessine', '☝️ Drawing') : state === 'erase' ? t('✊ Je gomme', '✊ Erasing') : t('✋ Crayon levé', '✋ Pencil up');
+      if (now - scoreAt > 400) { scoreAt = now; score(); }
+    },
+    draw(ctx, hands, box) {
+      const s = box.w / IW;
+      ctx.save(); ctx.translate(box.ox, box.oy); ctx.scale(s, s);
+      if (mode === 'abc') {
+        ctx.globalAlpha = 0.18; ctx.drawImage(guide, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([14, 12]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.7)';
+        ctx.font = `bold 560px Arial, Helvetica, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeText(letter, IW / 2, IH / 2 + 60); ctx.setLineDash([]);
+      }
+      ctx.drawImage(ink, 0, 0);
+      // Swatches.
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, IW, 128);
+      for (const u of UI) {
+        const on = (u.kind === 'color' && u.v === color) || (u.kind === 'size' && u.v === size);
+        ctx.beginPath(); ctx.arc(u.x, u.y, u.r, 0, Math.PI * 2);
+        ctx.fillStyle = u.kind === 'color' ? u.v : '#23232b'; ctx.fill();
+        if (u.kind === 'size') { ctx.beginPath(); ctx.arc(u.x, u.y, u.v / 2, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
+        ctx.lineWidth = on ? 7 : 2; ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.35)';
+        ctx.beginPath(); ctx.arc(u.x, u.y, u.r, 0, Math.PI * 2); ctx.stroke();
+        if (u === hover && hoverSince !== Infinity) {
+          const p = Math.min(1, (performance.now() - hoverSince) / 600);
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 9, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+        }
+      }
+      // The pencil / eraser.
+      if (tipPt) {
+        ctx.beginPath();
+        if (state === 'erase') { ctx.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.arc(tipPt.x, tipPt.y, Math.max(8, size / 2 + 4), 0, Math.PI * 2); ctx.fillStyle = state === 'draw' ? color : 'rgba(255,255,255,.5)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+      }
+      ctx.restore();
+    },
+  });
+  setMode('free');
+</script>
+</body>
+</html>

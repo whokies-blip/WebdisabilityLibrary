@@ -1,5 +1,6 @@
 import { Emitter } from '../core/emitter.js';
 import { extractFeatures } from '../core/features.js';
+import { HAND_MODEL_URL, handsFromResult } from '../core/hands.js';
 
 const MP_VERSION = '0.10.21';
 export const DEFAULT_ASSETS = {
@@ -7,6 +8,7 @@ export const DEFAULT_ASSETS = {
   wasmBaseUrl: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`,
   modelAssetUrl:
     'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+  handModelAssetUrl: HAND_MODEL_URL,
 };
 
 /**
@@ -15,12 +17,15 @@ export const DEFAULT_ASSETS = {
  *
  * Events:
  *  - "status" {state: 'loading'|'camera'|'running'|'stopped'|'error', message?}
- *  - "frame"  {t, face:false} | {t, face:true, raw, blink, landmarks}
+ *  - "frame"  {t, face:false} | {t, face:true, raw, blink, landmarks}, plus `hands` (described
+ *              hands, see core/hands.js) when the `hands` option is on.
+ *
+ * Options: hands (0 = off, 1 or 2 hands to find), trackFace (false = hands only, faster).
  */
 export class WebcamTracker extends Emitter {
   constructor(options = {}) {
     super();
-    this.options = { ...DEFAULT_ASSETS, delegate: 'GPU', numFaces: 1, maxFps: 30, width: 640, height: 480, ...options };
+    this.options = { ...DEFAULT_ASSETS, delegate: 'GPU', numFaces: 1, hands: 0, trackFace: true, maxFps: 30, width: 640, height: 480, ...options };
     this.video = null;
     this.stream = null;
     this.landmarker = null;
@@ -33,17 +38,25 @@ export class WebcamTracker extends Emitter {
     return 'webcam';
   }
 
-  async _createLandmarker() {
+  async _vision() {
     const o = this.options;
-    const vision = await import(/* webpackIgnore: true */ /* @vite-ignore */ o.visionBundleUrl);
-    const fileset = await vision.FilesetResolver.forVisionTasks(o.wasmBaseUrl);
+    this._visionP ??= (async () => {
+      const vision = await import(/* webpackIgnore: true */ /* @vite-ignore */ o.visionBundleUrl);
+      const fileset = await vision.FilesetResolver.forVisionTasks(o.wasmBaseUrl);
+      return { vision, fileset };
+    })();
+    return this._visionP;
+  }
+
+  /** Creates a MediaPipe task, on the GPU when possible. */
+  async _create(kind, settings) {
+    const o = this.options;
+    const { vision, fileset } = await this._vision();
     const make = (delegate) =>
-      vision.FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: o.modelAssetUrl, delegate },
+      vision[kind].createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: kind === 'HandLandmarker' ? o.handModelAssetUrl : o.modelAssetUrl, delegate },
         runningMode: 'VIDEO',
-        numFaces: o.numFaces,
-        outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: true,
+        ...settings,
       });
     try {
       return await make(o.delegate);
@@ -52,6 +65,18 @@ export class WebcamTracker extends Emitter {
       console.warn('[GazeAccess] GPU delegate unavailable, falling back to CPU', err);
       return make('CPU');
     }
+  }
+
+  _createLandmarker() {
+    return this._create('FaceLandmarker', {
+      numFaces: this.options.numFaces,
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: true,
+    });
+  }
+
+  _createHands() {
+    return this._create('HandLandmarker', { numHands: Math.max(1, Math.min(4, +this.options.hands || 1)) });
   }
 
   async start() {
@@ -77,9 +102,16 @@ export class WebcamTracker extends Emitter {
       this.parkVideo();
       await video.play();
 
-      if (!this.landmarker) {
+      const wantFace = this.options.trackFace !== false && !this.landmarker;
+      const wantHands = this.options.hands && !this.handLandmarker;
+      if (wantFace || wantHands) {
         this.emit('status', { state: 'loading' });
-        this.landmarker = await this._createLandmarker();
+        const [face, hands] = await Promise.all([
+          wantFace ? this._createLandmarker() : null,
+          wantHands ? this._createHands() : null,
+        ]);
+        if (face) this.landmarker = face;
+        if (hands) this.handLandmarker = hands;
       }
       this.running = true;
       this.emit('status', { state: 'running' });
@@ -126,8 +158,10 @@ export class WebcamTracker extends Emitter {
       this._lastVideoTime = v.currentTime;
       this._lastDetect = now;
       let result;
+      let hands;
       try {
-        result = this.landmarker.detectForVideo(v, now);
+        if (this.landmarker) result = this.landmarker.detectForVideo(v, now);
+        if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now));
         this._errors = 0;
       } catch (err) {
         console.error('[GazeAccess] detection failed', err);
@@ -136,8 +170,12 @@ export class WebcamTracker extends Emitter {
           this._switching = true;
           this.options.delegate = 'CPU';
           this.landmarker?.close?.();
-          this._createLandmarker()
-            .then((l) => { this.landmarker = l; this._errors = 0; })
+          this.handLandmarker?.close?.();
+          Promise.all([
+            this.options.trackFace !== false ? this._createLandmarker() : null,
+            this.options.hands ? this._createHands() : null,
+          ])
+            .then(([f, h]) => { this.landmarker = f; this.handLandmarker = h; this._errors = 0; })
             .catch((e) => this.emit('status', { state: 'error', message: `Could not start eye tracking: ${e?.message || e}` }))
             .finally(() => { this._switching = false; });
         }
@@ -151,9 +189,9 @@ export class WebcamTracker extends Emitter {
         );
         const blendshapes = {};
         for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
-        this.emit('frame', { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length });
+        this.emit('frame', { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length, hands });
       } else {
-        this.emit('frame', { t: now, face: false, faceCount: 0 });
+        this.emit('frame', { t: now, face: false, faceCount: 0, hands });
       }
     }
     this._schedule();
@@ -175,5 +213,7 @@ export class WebcamTracker extends Emitter {
     this.stop();
     this.landmarker?.close?.();
     this.landmarker = null;
+    this.handLandmarker?.close?.();
+    this.handLandmarker = null;
   }
 }

@@ -1,15 +1,7 @@
 /*! HeadTrack.js movement CAPTCHA | (c) Georges Antypas | MIT License | https://headtrackjs.vercel.app */
 
-// src/captcha/gestures.js
-var clamp = (v, lo = 0, hi = 1.5) => Math.min(hi, Math.max(lo, v));
+// src/core/hands.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-var HEAD_TURN = 0.3;
-var HEAD_TILT = 0.22;
-function headDelta(s, n) {
-  if (!s.face || !s.nose || !n) return { dx: 0, dy: 0 };
-  const scale = n.scale || s.scale || 0.15;
-  return { dx: (s.nose.x - n.nose.x) / scale, dy: (s.nose.y - n.nose.y) / scale };
-}
 function fingerStates(lm) {
   if (!lm || lm.length < 21) return null;
   const wrist = lm[0];
@@ -25,6 +17,16 @@ function fingerStates(lm) {
   const knucklesTop = Math.min(lm[5].y, lm[9].y, lm[13].y, lm[17].y);
   f.thumbUp = f.thumb && !f.index && !f.middle && !f.ring && !f.pinky && lm[4].y < knucklesTop - 0.35 * palm;
   return f;
+}
+
+// src/captcha/gestures.js
+var clamp = (v, lo = 0, hi = 1.5) => Math.min(hi, Math.max(lo, v));
+var HEAD_TURN = 0.3;
+var HEAD_TILT = 0.22;
+function headDelta(s, n) {
+  if (!s.face || !s.nose || !n) return { dx: 0, dy: 0 };
+  const scale = n.scale || s.scale || 0.15;
+  return { dx: (s.nose.x - n.nose.x) / scale, dy: (s.nose.y - n.nose.y) / scale };
 }
 var ratio = (checks) => checks.filter(Boolean).length / checks.length;
 function handScore(s, want) {

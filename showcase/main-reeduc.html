@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hand rehab · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .rehab { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .exs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .ex { font: inherit; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 14px; padding: 12px 8px; cursor: pointer; display: grid; gap: 4px; justify-items: center; font-weight: 700; font-size: 15px; }
+    .ex b { font-size: 30px; }
+    .ex.on { border-color: var(--accent); background: rgba(109,139,255,.12); }
+    .ins { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: #15151b; border: 1px solid var(--line); font-size: 21px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .ins.ok { border-color: var(--green); }
+    .ins .reps { flex: none; font-size: 24px; }
+    .fingers { display: grid; gap: 8px; }
+    .fg { display: grid; grid-template-columns: 96px 1fr 52px; align-items: center; gap: 10px; font-size: 15px; }
+    .fg .track { position: relative; height: 18px; border-radius: 6px; background: #1c1c22; overflow: hidden; }
+    .fg .track i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .08s linear; }
+    .fg.hit .track i { background: var(--green); }
+    .fg b { text-align: right; }
+    .side { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 7px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .muted { color: var(--muted); font-size: 14px; }
+    table.res { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 10px; }
+    table.res td, table.res th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.res th { color: var(--muted); font-weight: 600; }
+    .chart { width: 100%; height: 180px; margin-top: 6px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .rehab { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Rééducation de la main', en: 'Hand rehab' },
+    options: { hands: 2, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'la souris déplace la main. <kbd>F</kbd> poing, <kbd>G</kbd> écarter les doigts, <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>M</kbd> pouce contre index, majeur, annulaire, auriculaire', en: 'the mouse moves the hand. <kbd>F</kbd> fist, <kbd>G</kbd> spread the fingers, <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>M</kbd> thumb to index, middle, ring, little finger' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🖐️ <span lang="fr">Rééducation de la main : chaque doigt mesuré par la webcam</span><span lang="en">Hand rehab: every finger measured by the webcam</span></h1>
+    <p><span lang="fr">Après une fracture du poignet, une chirurgie de la main ou un AVC, on refait chaque jour les mêmes exercices : fermer et ouvrir le poing, toucher chaque doigt avec le pouce, écarter les doigts. La webcam mesure la flexion de chaque doigt, compte les répétitions et suit les progrès de séance en séance.</span><span lang="en">After a wrist fracture, hand surgery or a stroke, the same exercises are repeated every day: close and open the fist, touch each finger with the thumb, spread the fingers. The webcam measures how much each finger bends, counts the repetitions and tracks progress from one session to the next.</span></p>
+  </div>
+
+  <div class="stage rehab" data-gaze-ignore>
+    <div>
+      <div id="stage"></div>
+      <div class="ins" id="ins"><span id="ins-t"></span><span class="reps" id="reps"></span></div>
+      <div class="exs" id="exs"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="side"><span class="muted"><span lang="fr">Main travaillée</span><span lang="en">Hand worked</span></span>
+          <span class="seg" id="side"><button data-v="right" class="on"><span lang="fr">Droite</span><span lang="en">Right</span></button><button data-v="left"><span lang="fr">Gauche</span><span lang="en">Left</span></button></span>
+          <span class="muted" id="seen"></span></div>
+        <div class="fingers" id="fingers"></div>
+        <p class="muted" id="live-note" style="margin:10px 0 0"></p>
+        <table class="res"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+        <div class="row"><button class="btn" id="restart">↻ <span lang="fr">Recommencer l'exercice</span><span lang="en">Restart the exercise</span></button></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0"><span lang="fr">Progression</span><span lang="en">Progress</span> · <span id="ch-ex"></span></h3>
+        <svg class="chart" id="chart" viewBox="0 0 400 180" preserveAspectRatio="none"></svg>
+        <div class="row">
+          <button class="btn" id="demo-hist">📈 <span lang="fr">Exemple sur 6 semaines (fictif)</span><span lang="en">6-week example (made up)</span></button>
+          <button class="btn" id="clear-hist">🗑 <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Outil d'entraînement, pas un diagnostic ni un dispositif médical certifié. Les angles dépendent de la caméra et de la position de la main (paume face à la caméra). Suivez le programme de votre kiné ou ergothérapeute et ne forcez pas dans la douleur.</span><span lang="en">⚕️ A training tool, not a diagnosis or a certified medical device. The angles depend on the camera and on how the hand is held (palm facing the camera). Follow your physiotherapist's or occupational therapist's programme and do not push into pain.</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Kinésithérapeutes, ergothérapeutes et chirurgiens de la main, centres de rééducation, et patients qui s'exercent à la maison entre deux séances.</span><span lang="en">Physiotherapists, occupational therapists and hand surgeons, rehab centres, and patients practising at home between sessions.</span></p></div>
+    <div class="card"><h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3><p><span lang="fr">La flexion de chaque doigt (0 = tendu, 100 % = plié), donnée par <code>hand.curl</code> à partir des 21 points de la main, l'écart entre l'index et l'auriculaire, et la distance entre le pouce et chaque doigt.</span><span lang="en">How much each finger bends (0 = straight, 100% = bent), given by <code>hand.curl</code> from the 21 hand points, the angle between the index and the little finger, and the distance between the thumb and each finger.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image n'est envoyée ni enregistrée. Seuls les scores restent dans le navigateur.</span><span lang="en">No image is sent or recorded. Only the scores stay in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+// Hands only: no face tracking, no pointer.
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+let closed = false, peak = 0;
+ga.on("hand", ({ hands }) => {
+  const hand = hands[0];
+  if (!hand) return;
+  // curl: how bent each finger is, 0 (straight) to 1 (fist).
+  const { index, middle, ring, pinky } = hand.curl;
+  const closing = (index + middle + ring + pinky) / 4;
+  if (closed) peak = Math.max(peak, closing);
+  if (!closed && closing > 0.7) { closed = true; peak = closing; }
+  if (closed && closing < 0.25) {      // the hand is open again: one repetition
+    closed = false;
+    addRep(Math.round(peak * 100));     // how far the fist closed, in %
+  }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const NAMES = { thumb: ['Pouce', 'Thumb'], index: ['Index', 'Index'], middle: ['Majeur', 'Middle'], ring: ['Annulaire', 'Ring'], pinky: ['Auriculaire', 'Little'] };
+  const nm = (k) => NAMES[k][lang === 'fr' ? 0 : 1];
+  const TIPS = { index: 8, middle: 12, ring: 16, pinky: 20 };
+  const EX = {
+    fist: { icon: '✊', fr: 'Poing / main ouverte', en: 'Fist / open hand', reps: 5, insFr: 'Fermez le poing le plus possible, puis ouvrez grand la main', insEn: 'Close your fist as much as you can, then open the hand wide', unit: '%', better: 1 },
+    thumb: { icon: '👌', fr: 'Pouce contre chaque doigt', en: 'Thumb to each finger', reps: 3, insFr: 'Touchez avec le pouce l\'index, le majeur, l\'annulaire puis l\'auriculaire', insEn: 'With your thumb, touch the index, middle, ring then little finger', unit: 's', better: -1 },
+    spread: { icon: '🖐️', fr: 'Écarter les doigts', en: 'Spread the fingers', reps: 5, insFr: 'Écartez les doigts au maximum, puis resserrez-les', insEn: 'Spread your fingers as wide as you can, then bring them together', unit: '°', better: 1 },
+  };
+  const HIST_KEY = 'htd-hand-rehab';
+  let hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+  let ex = 'fist', side = 'right', reps = [], st = {};
+
+  $('exs').innerHTML = Object.entries(EX).map(([id, e]) => `<button class="ex" data-ex="${id}"><b>${e.icon}</b>${lang === 'fr' ? e.fr : e.en}</button>`).join('');
+  $('exs').onclick = (e) => { const b = e.target.closest('[data-ex]'); if (b) select(b.dataset.ex); };
+  $('side').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    side = b.dataset.v;
+    $('side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    restart(); chart();
+  };
+  $('fingers').innerHTML = Object.keys(NAMES).map((k) => `<div class="fg" id="fg-${k}"><span>${nm(k)}</span><div class="track"><i></i></div><b>–</b></div>`).join('');
+
+  function select(id) {
+    ex = id;
+    document.querySelectorAll('.ex').forEach((b) => b.classList.toggle('on', b.dataset.ex === id));
+    $('ch-ex').textContent = lang === 'fr' ? EX[id].fr : EX[id].en;
+    restart(); chart();
+  }
+  function restart() {
+    reps = [];
+    st = { up: false, peak: 0, low: 1, next: 0, cycleAt: 0 };
+    $('ins-t').textContent = lang === 'fr' ? EX[ex].insFr : EX[ex].insEn;
+    $('ins').className = 'ins';
+    $('thead').innerHTML = ex === 'fist'
+      ? `<tr><th>${t('Rép.', 'Rep')}</th><th>${t('Fermeture', 'Closing')}</th><th>${t('Ouverture', 'Opening')}</th><th>${t('Doigt le moins plié', 'Least bent finger')}</th></tr>`
+      : ex === 'thumb' ? `<tr><th>${t('Tour', 'Round')}</th><th>${t('Durée', 'Time')}</th><th>${t('Doigts touchés', 'Fingers touched')}</th></tr>`
+        : `<tr><th>${t('Rép.', 'Rep')}</th><th>${t('Écart maximal', 'Widest spread')}</th></tr>`;
+    render();
+  }
+  $('restart').onclick = restart;
+
+  function render() {
+    const e = EX[ex];
+    $('reps').textContent = `${Math.min(reps.length, e.reps)} / ${e.reps}`;
+    $('tbody').innerHTML = reps.map((r, i) => ex === 'fist'
+      ? `<tr><td>${i + 1}</td><td><b>${r.close} %</b></td><td>${r.open} %</td><td>${nm(r.weak)} (${r.weakV} %)</td></tr>`
+      : ex === 'thumb' ? `<tr><td>${i + 1}</td><td><b>${r.secs.toFixed(1)} s</b></td><td>4 / 4</td></tr>`
+        : `<tr><td>${i + 1}</td><td><b>${r.deg}°</b></td></tr>`).join('');
+  }
+  function done(score) {
+    const e = EX[ex];
+    $('ins-t').textContent = t('✅ Exercice terminé, bravo ! Séance enregistrée.', '✅ Exercise done, well done! Session saved.');
+    $('ins').className = 'ins ok';
+    hist.push({ d: Date.now(), ex, side, v: score });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    chart();
+    beep(1100);
+  }
+  let audio;
+  function beep(f = 880) {
+    try {
+      audio ??= new AudioContext();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = f; g.gain.value = 0.07;
+      o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.12);
+    } catch {}
+  }
+
+  // ---- The hand, live ----
+  const stage = HandStage($('stage'), {
+    draw(ctx, hands, box) {
+      const h = pick(hands);
+      if (!h || ex !== 'thumb') return;
+      // Highlight the finger to touch next.
+      const k = Object.keys(TIPS)[st.next];
+      const [x, y] = box.px(h.landmarks[TIPS[k]]);
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = box.W / 150;
+      ctx.beginPath(); ctx.arc(x, y, box.W / 32, 0, Math.PI * 2); ctx.stroke();
+    },
+    onHands(hands, now) { measure(pick(hands), now); },
+  });
+  function pick(hands) {
+    return hands.find((h) => h.side === side) || (hands.length === 1 ? hands[0] : null);
+  }
+
+  function measure(h, now) {
+    $('seen').textContent = h ? (h.side === 'right' ? t('✋ main droite vue', '✋ right hand seen') : t('✋ main gauche vue', '✋ left hand seen')) : '';
+    if (!h) return;
+    for (const k of Object.keys(NAMES)) {
+      const v = h.curl[k];
+      const row = $(`fg-${k}`);
+      row.querySelector('i').style.width = `${Math.round(v * 100)}%`;
+      row.querySelector('b').textContent = `${Math.round(v * 100)} %`;
+    }
+    const e = EX[ex];
+    if (reps.length >= e.reps) return;
+    if (ex === 'fist') {
+      const four = ['index', 'middle', 'ring', 'pinky'];
+      const close = four.reduce((a, k) => a + h.curl[k], 0) / 4;
+      $('live-note').textContent = t(`Fermeture actuelle : ${Math.round(close * 100)} %`, `Closing now: ${Math.round(close * 100)}%`);
+      if (!st.up) st.low = Math.min(st.low, close);
+      if (!st.up && close > 0.7) { st.up = true; st.peak = close; st.min = { ...h.curl }; }
+      if (st.up) {
+        st.peak = Math.max(st.peak, close);
+        for (const k of four) st.min[k] = Math.max(st.min[k], h.curl[k]);
+      }
+      if (st.up && close < 0.25) {
+        const weak = four.reduce((a, k) => (st.min[k] < st.min[a] ? k : a), 'index');
+        reps.push({ close: Math.round(st.peak * 100), open: Math.round((1 - st.low) * 100), weak, weakV: Math.round(st.min[weak] * 100) });
+        st.up = false; st.low = close; beep();
+        render();
+        if (reps.length === e.reps) done(Math.round(reps.reduce((a, r) => a + r.close, 0) / reps.length));
+      }
+    } else if (ex === 'thumb') {
+      const keys = Object.keys(TIPS);
+      for (const k of keys) {
+        const d = Math.hypot(h.landmarks[4].x - h.landmarks[TIPS[k]].x, h.landmarks[4].y - h.landmarks[TIPS[k]].y) / h.size;
+        $(`fg-${k}`).classList.toggle('hit', d < 0.3);
+      }
+      const k = keys[st.next];
+      const d = Math.hypot(h.landmarks[4].x - h.landmarks[TIPS[k]].x, h.landmarks[4].y - h.landmarks[TIPS[k]].y) / h.size;
+      $('live-note').textContent = t(`Prochain doigt : ${nm(k)}`, `Next finger: ${nm(k)}`);
+      if (st.next === 0 && !st.cycleAt) st.cycleAt = now;
+      if (d < 0.3 && !st.touching) {
+        st.touching = true; beep(700 + st.next * 120);
+        st.next++;
+        if (st.next === 4) {
+          reps.push({ secs: (now - st.cycleAt) / 1000 });
+          st.next = 0; st.cycleAt = 0;
+          render();
+          if (reps.length === e.reps) done(+(reps.reduce((a, r) => a + r.secs, 0) / reps.length).toFixed(1));
+        }
+      }
+      if (d > 0.45) st.touching = false;
+    } else {
+      $('live-note').textContent = t(`Écart index-auriculaire : ${Math.round(h.spread)}°`, `Index to little finger: ${Math.round(h.spread)}°`);
+      if (!st.up && h.spread > 32) { st.up = true; st.peak = h.spread; }
+      if (st.up) st.peak = Math.max(st.peak, h.spread);
+      if (st.up && h.spread < 22) {
+        reps.push({ deg: Math.round(st.peak) });
+        st.up = false; beep();
+        render();
+        if (reps.length === e.reps) done(Math.round(reps.reduce((a, r) => a + r.deg, 0) / reps.length));
+      }
+    }
+  }
+
+  // ---- History chart ----
+  function chart() {
+    const e = EX[ex];
+    const pts = hist.filter((h) => h.ex === ex && h.side === side).slice(-20);
+    const W = 400, H = 180, P = 30;
+    const max = ex === 'fist' ? 100 : ex === 'thumb' ? Math.max(10, ...pts.map((p) => p.v)) : Math.max(70, ...pts.map((p) => p.v));
+    let out = '';
+    for (const f of [0.25, 0.5, 0.75, 1]) {
+      const y = H - P - f * (H - 2 * P);
+      out += `<line x1="${P}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="#26262d"/><text x="2" y="${y + 4}" font-size="11" fill="#a1a1aa">${Math.round(max * f)}${e.unit}</text>`;
+    }
+    if (pts.length) {
+      const xs = (i) => P + (pts.length === 1 ? (W - P) / 2 : (i * (W - P - 16)) / (pts.length - 1));
+      const ys = (v) => H - P - Math.min(1, v / max) * (H - 2 * P);
+      out += `<polyline fill="none" stroke="#6d8bff" stroke-width="3" points="${pts.map((p, i) => `${xs(i)},${ys(p.v)}`).join(' ')}"/>`;
+      out += pts.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(p.v)}" r="4" fill="#6d8bff"/>`).join('');
+      const f = (d) => new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+      out += `<text x="${P}" y="${H - 6}" font-size="11" fill="#a1a1aa">${f(pts[0].d)}</text><text x="${W - 6}" y="${H - 6}" font-size="11" fill="#a1a1aa" text-anchor="end">${f(pts[pts.length - 1].d)}</text>`;
+      if (ex === 'thumb') out += `<text x="${W - 6}" y="14" font-size="11" fill="#a1a1aa" text-anchor="end">${t('plus bas = plus rapide', 'lower = faster')}</text>`;
+    } else {
+      out += `<text x="${W / 2}" y="${H / 2}" font-size="13" fill="#a1a1aa" text-anchor="middle">${t('Terminez un exercice pour enregistrer une séance', 'Finish an exercise to save a session')}</text>`;
+    }
+    $('chart').innerHTML = out;
+  }
+  $('demo-hist').onclick = () => {
+    const day = 86400000, now = Date.now();
+    hist = hist.filter((h) => !(h.ex === ex && h.side === side));
+    for (let i = 0; i < 14; i++) {
+      const k = i / 13, n = (Math.random() - 0.5);
+      const v = ex === 'fist' ? 52 + 38 * k + n * 6 : ex === 'thumb' ? 9 - 5.5 * k + n : 28 + 22 * k + n * 4;
+      hist.push({ d: now - (42 - i * 3) * day, ex, side, v: +v.toFixed(1), demo: true });
+    }
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    chart();
+  };
+  $('clear-hist').onclick = () => { hist = hist.filter((h) => !(h.ex === ex && h.side === side)); localStorage.setItem(HIST_KEY, JSON.stringify(hist)); chart(); };
+
+  select('fist');
+</script>
+</body>
+</html>

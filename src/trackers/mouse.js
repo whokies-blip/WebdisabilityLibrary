@@ -1,5 +1,6 @@
 import { Emitter } from '../core/emitter.js';
 import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
+import { simulatedHand, describeHand } from '../core/hands.js';
 
 /**
  * Simulated gaze driven by the mouse. Lets developers (and automated tests)
@@ -9,7 +10,15 @@ import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
  * "0" no face in front of the camera, "2" a second face, "+" / "-" moving closer / farther,
  * and facial expressions (MediaPipe blendshapes, ramping up like a real face):
  * "S" smile, "E" raised eyebrows, "O" open mouth, "T" teeth shown (lips stretched).
+ * Arrow keys ← → tilt the head.
+ *
+ * With `hands`, a simulated hand follows the pointer (open by default). Hold "F" fist,
+ * "V" V sign, "I" index pointing, "U" thumbs up, "G" fingers wide apart, "J" "K" "L" "M"
+ * thumb touching the index / middle / ring / little finger. Press "1"…"5" to hold up that
+ * many fingers, "0" a fist (sticky until another digit), "H" to hide / show the hand.
+ * (With `hands`, the digits no longer simulate "no face" / "two faces".)
  */
+const HAND_HOLD = { f: 'fist', v: 'peace', i: 'point', u: 'up', g: 'spread', j: 1, k: 2, l: 3, m: 4 };
 const EXPRESSIONS = {
   s: ['mouthSmileLeft', 'mouthSmileRight', 'cheekSquintLeft', 'cheekSquintRight'],
   e: ['browOuterUpLeft', 'browOuterUpRight', 'browInnerUp'],
@@ -17,8 +26,11 @@ const EXPRESSIONS = {
   t: ['mouthStretchLeft', 'mouthStretchRight', 'mouthUpperUpLeft', 'mouthUpperUpRight'],
 };
 export class MouseTracker extends Emitter {
-  constructor({ jitter = 0, fps = 30 } = {}) {
+  constructor({ jitter = 0, fps = 30, hands = 0, handArea = null } = {}) {
     super();
+    this.hands = hands;
+    this.handArea = handArea;
+    this.hand = { held: null, count: 5, hidden: false, curl: [0, 0, 0, 0, 0], spread: 1, touch: 0, touchAmount: 0 };
     this.jitter = jitter;
     this.fps = fps;
     this.x = innerWidth / 2;
@@ -33,6 +45,7 @@ export class MouseTracker extends Emitter {
       this.y = e.clientY;
     };
     this._onKey = (e) => {
+      if (this.hands && this._handKey(e)) return;
       if (e.key === 'b' || e.key === 'B') this.eyesClosed = e.type === 'keydown';
       if (e.key === 'w' || e.key === 'W') this.leftClosed = e.type === 'keydown';
       if (e.key === 'r' || e.key === 'R') this.rightClosed = e.type === 'keydown';
@@ -56,6 +69,59 @@ export class MouseTracker extends Emitter {
     return 'mouse';
   }
 
+  /** Hand simulation keys. Returns true when the key was used. */
+  _handKey(e) {
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
+    const k = e.key.toLowerCase();
+    const down = e.type === 'keydown';
+    if (/^[0-5]$/.test(k)) {
+      if (down) this.hand.count = +k;
+      return true;
+    }
+    if (k === 'h') {
+      if (down && !e.repeat) this.hand.hidden = !this.hand.hidden;
+      return true;
+    }
+    if (HAND_HOLD[k] !== undefined) {
+      if (down) this.hand.held = HAND_HOLD[k];
+      else if (this.hand.held === HAND_HOLD[k]) this.hand.held = null;
+      return true;
+    }
+    return false;
+  }
+
+  /** One frame of the simulated hand: fingers move to their goal in about 0.25 s. */
+  _simHand(x, y) {
+    const h = this.hand;
+    if (h.hidden) return [];
+    const held = h.held;
+    // Fingers out for a count: 1 index, 2 + middle, 3 + ring, 4 + little finger, 5 + thumb.
+    let goal = [h.count >= 5 ? 0 : 1, h.count >= 1 ? 0 : 1, h.count >= 2 ? 0 : 1, h.count >= 3 ? 0 : 1, h.count >= 4 ? 0 : 1];
+    if (held === 'fist' || held === 'up') goal = [1, 1, 1, 1, 1];
+    if (held === 'peace') goal = [1, 0, 0, 1, 1];
+    if (held === 'point') goal = [1, 0, 1, 1, 1];
+    if (held === 'up') goal[0] = 0;
+    if (typeof held === 'number') goal = [0, 0, 0, 0, 0].map((_, i) => (i === held ? 0.45 : 0));
+    const step = 4 / this.fps;
+    const near = (v, g) => (v < g ? Math.min(g, v + step) : Math.max(g, v - step));
+    h.curl = h.curl.map((v, i) => near(v, goal[i]));
+    h.spread = near(h.spread, held === 'spread' ? 2.6 : 1);
+    if (typeof held === 'number') h.touch = held;
+    h.touchAmount = near(h.touchAmount, typeof held === 'number' ? 1 : 0);
+    if (h.touchAmount === 0) h.touch = 0;
+    // The pointer is where the palm is, seen in a mirror (over the whole window, or over
+    // the `handArea` element where the page shows the camera).
+    let r = { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    const area = typeof this.handArea === 'string' ? document.querySelector(this.handArea) : this.handArea;
+    if (area?.getBoundingClientRect) r = area.getBoundingClientRect();
+    const lm = simulatedHand({
+      x: 1 - (x - r.left) / (r.width || 1), y: (y - r.top) / (r.height || 1), curl: h.curl, spread: h.spread,
+      touch: h.touch, touchAmount: h.touchAmount, thumbUp: held === 'up' && h.curl[1] > 0.8,
+    });
+    return [describeHand(lm, 'right')];
+  }
+
   async start() {
     if (this.running) return;
     this.running = true;
@@ -71,8 +137,9 @@ export class MouseTracker extends Emitter {
   }
 
   _tick() {
+    const hands = this.hands ? this._simHand(this.x, this.y) : undefined;
     if (this.noFace) {
-      this.emit('frame', { t: performance.now(), face: false, faceCount: 0 });
+      this.emit('frame', { t: performance.now(), face: false, faceCount: 0, hands });
       return;
     }
     const x = this.x + this._gauss() * this.jitter;
@@ -110,6 +177,7 @@ export class MouseTracker extends Emitter {
       blink: { left: this.leftClosed ? 1 : closed, right: this.rightClosed ? 1 : closed },
       direct: { x, y },
       faceCount: this.twoFaces ? 2 : 1,
+      hands,
     });
   }
 

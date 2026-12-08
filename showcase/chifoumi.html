@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rock paper scissors · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .rps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .side-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; }
+    .side-h h3 { margin: 0; }
+    .side-h b { font-size: 40px; }
+    .cpu { position: relative; aspect-ratio: 4 / 3; border-radius: 18px; background: radial-gradient(circle at 50% 40%, #2a1f33, #0b0b0f); border: 1px solid var(--line); overflow: hidden; }
+    .cpu canvas { width: 100%; height: 100%; display: block; }
+    .tag { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 16px; border-radius: 99px; background: rgba(0,0,0,.65); font-size: 22px; font-weight: 800; white-space: nowrap; }
+    .call { text-align: center; font-size: 46px; font-weight: 900; min-height: 60px; margin: 16px 0 6px; letter-spacing: 1px; }
+    .call.win { color: var(--green); } .call.lose { color: var(--red); } .call.draw { color: var(--muted); }
+    .bar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 8px 14px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .hist { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 14px; font-size: 22px; }
+    .hist span { padding: 4px 8px; border-radius: 10px; background: #15151b; border: 1px solid var(--line); }
+    .hist span.w { border-color: var(--green); } .hist span.l { border-color: var(--red); }
+    .muted { color: var(--muted); font-size: 14px; text-align: center; }
+    @media (max-width: 900px) { .rps { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Pierre, feuille, ciseaux', en: 'Rock, paper, scissors' },
+    options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'au « Mi ! », maintenez <kbd>F</kbd> pierre, <kbd>V</kbd> ciseaux, rien pour feuille ; <kbd>U</kbd> (pouce levé) lance une manche', en: 'on "Shoot!", hold <kbd>F</kbd> rock, <kbd>V</kbd> scissors, nothing for paper; <kbd>U</kbd> (thumbs up) starts a round' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>✊✋✌️ <span lang="fr">Pierre, feuille, ciseaux contre l'ordinateur</span><span lang="en">Rock, paper, scissors against the computer</span></h1>
+    <p><span lang="fr">La démo la plus simple pour voir ce que la webcam comprend d'une main. Levez le pouce pour lancer une manche, et au « Mi ! », montrez pierre (poing), feuille (main ouverte) ou ciseaux (index et majeur). En mode « malin », l'ordinateur apprend vos habitudes.</span><span lang="en">The simplest demo to see what the webcam understands of a hand. Give a thumbs up to start a round, and on "Shoot!", show rock (fist), paper (open hand) or scissors (index and middle). In "smart" mode, the computer learns your habits.</span></p>
+  </div>
+
+  <div class="stage" data-gaze-ignore>
+    <div class="rps">
+      <div>
+        <div class="side-h"><h3><span lang="fr">Vous</span><span lang="en">You</span></h3><b id="s-you">0</b></div>
+        <div id="stage"></div>
+      </div>
+      <div>
+        <div class="side-h"><h3><span lang="fr">Ordinateur</span><span lang="en">Computer</span></h3><b id="s-cpu">0</b></div>
+        <div class="cpu"><canvas id="cpu" width="800" height="600"></canvas><span class="tag" id="cpu-tag">🤖</span></div>
+      </div>
+    </div>
+    <div class="call" id="call"></div>
+    <div class="bar">
+      <button class="btn blue" id="go">▶ <span lang="fr">Jouer une manche</span><span lang="en">Play a round</span></button>
+      <span class="seg" id="ai"><button data-v="rand" class="on">🎲 <span lang="fr">Hasard</span><span lang="en">Random</span></button><button data-v="smart">🧠 <span lang="fr">Malin</span><span lang="en">Smart</span></button></span>
+      <button class="btn" id="reset">↻ <span lang="fr">Remettre à zéro</span><span lang="en">Reset</span></button>
+    </div>
+    <p class="muted"><span lang="fr">👍 Pouce levé = nouvelle manche, sans toucher l'ordinateur.</span><span lang="en">👍 Thumbs up = new round, without touching the computer.</span></p>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">À quoi ça sert</span><span lang="en">What it is for</span></h3><p><span lang="fr">Montrer en 5 secondes la reconnaissance des gestes, sur un stand, en classe ou en atelier. Les mêmes gestes servent ensuite de commandes : poing = stop, main ouverte = pause, ciseaux = couper…</span><span lang="en">Show gesture recognition in 5 seconds, on a stand, in class or in a workshop. The same gestures then work as commands: fist = stop, open hand = pause, scissors = cut…</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr"><code>hand.gesture</code> vaut <code>fist</code>, <code>open</code>, <code>peace</code>, <code>point</code>, <code>thumbs-up</code>… Le geste retenu est celui vu le plus souvent dans la demi-seconde qui suit le « Mi ! ».</span><span lang="en"><code>hand.gesture</code> is <code>fist</code>, <code>open</code>, <code>peace</code>, <code>point</code>, <code>thumbs-up</code>… The gesture kept is the one seen most often in the half second after "Shoot!".</span></p></div>
+    <div class="card"><h3><span lang="fr">L'ordinateur « malin »</span><span lang="en">The "smart" computer</span></h3><p><span lang="fr">Il retient ce que vous jouez après chaque coup et joue ce qui bat votre coup le plus probable. On croit jouer au hasard, mais on a presque tous des habitudes.</span><span lang="en">It remembers what you play after each move and plays what beats your most likely move. We think we play at random, but nearly all of us have habits.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+const MOVES = { fist: "rock", open: "paper", peace: "scissors" };
+let seen = [];
+ga.on("hand", ({ hands }) => {
+  const move = MOVES[hands[0]?.gesture];
+  if (move) seen.push(move);
+});
+
+// On "Shoot!": keep the move seen most often in the next half second.
+seen = [];
+setTimeout(() => {
+  const counts = {};
+  for (const m of seen) counts[m] = (counts[m] || 0) + 1;
+  const mine = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  play(mine);
+}, 500);
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const ICON = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const NAME = { rock: ['Pierre', 'Rock'], paper: ['Feuille', 'Paper'], scissors: ['Ciseaux', 'Scissors'] };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  const SHAPE = { rock: { curl: [1, 1, 1, 1, 1] }, paper: { curl: [0, 0, 0, 0, 0] }, scissors: { curl: [1, 0, 0, 1, 1], spread: 3 } };
+  const nm = (m) => NAME[m][lang === 'fr' ? 0 : 1];
+  let phase = 'idle', you = 0, cpu = 0, ai = 'rand', seen = [], last = null, cpuMove = 'rock', shake = 0, rounds = [];
+  const memory = {}; // memory[previous move][next move] = count
+  let thumbSince = 0;
+
+  function toMove(h) {
+    if (!h) return null;
+    if (h.gesture === 'fist') return 'rock';
+    if (h.gesture === 'peace' || (h.extended.index && h.extended.middle && !h.extended.ring && !h.extended.pinky)) return 'scissors';
+    if (h.count >= 4) return 'paper';
+    return null;
+  }
+
+  // ---- The computer's hand ----
+  function drawCpu() {
+    const c = $('cpu'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const shape = phase === 'count' ? SHAPE.rock : SHAPE[cpuMove];
+    const y = 0.52 + (phase === 'count' ? Math.abs(Math.sin(shake)) * -0.1 : 0);
+    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y, size: 0.33, ...shape }));
+    GazeAccess.drawHand(ctx, h, { lineWidth: 10, color: '#f0abfc', joints: '#fff' });
+    if (phase === 'count') { shake += 0.25; requestAnimationFrame(drawCpu); }
+  }
+
+  let audio;
+  function beep(f, d = 0.12) {
+    try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.08; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch {}
+  }
+
+  function pickCpu() {
+    if (ai === 'smart' && last && memory[last]) {
+      const m = memory[last];
+      const likely = Object.keys(m).sort((a, b) => m[b] - m[a])[0];
+      // Play what beats the player's most likely move.
+      return Object.keys(BEATS).find((k) => BEATS[k] === likely);
+    }
+    return ['rock', 'paper', 'scissors'][Math.floor(Math.random() * 3)];
+  }
+
+  function round() {
+    if (phase !== 'idle' && phase !== 'done') return;
+    if (window.ga?.state !== 'running') { $('call').textContent = t('▶ Démarrez la caméra en haut', '▶ Start the camera at the top'); return; }
+    phase = 'count'; shake = 0;
+    $('call').className = 'call'; $('cpu-tag').textContent = '🤖';
+    drawCpu();
+    const words = lang === 'fr' ? ['Chi…', 'Fou…', 'Mi !'] : ['Rock…', 'Paper…', 'Shoot!'];
+    words.forEach((w, i) => setTimeout(() => {
+      $('call').textContent = w;
+      beep(i === 2 ? 990 : 660);
+      if (i === 2) { seen = []; phase = 'shoot'; cpuMove = pickCpu(); setTimeout(reveal, 500); }
+    }, i * 650));
+  }
+
+  function reveal() {
+    const counts = {};
+    for (const m of seen) counts[m] = (counts[m] || 0) + 1;
+    const mine = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    phase = 'done';
+    drawCpu();
+    $('cpu-tag').textContent = `${ICON[cpuMove]} ${nm(cpuMove)}`;
+    if (!mine) {
+      $('call').className = 'call draw';
+      $('call').textContent = t('Geste pas reconnu, on rejoue ?', 'Gesture not recognised, again?');
+      return;
+    }
+    if (last) { memory[last] ??= {}; memory[last][mine] = (memory[last][mine] || 0) + 1; }
+    last = mine;
+    let r;
+    if (mine === cpuMove) r = 'draw';
+    else if (BEATS[mine] === cpuMove) { r = 'win'; you++; } else { r = 'lose'; cpu++; }
+    $('s-you').textContent = you; $('s-cpu').textContent = cpu;
+    $('call').className = 'call ' + r;
+    $('call').textContent = `${ICON[mine]} ${nm(mine)} — ${r === 'win' ? t('Gagné !', 'You win!') : r === 'lose' ? t('Perdu !', 'You lose!') : t('Égalité', 'Draw')}`;
+    beep(r === 'win' ? 1200 : r === 'lose' ? 250 : 600, 0.25);
+    rounds.push({ mine, cpu: cpuMove, r });
+    $('hist').innerHTML = rounds.slice(-12).map((x) => `<span class="${x.r[0]}">${ICON[x.mine]}:${ICON[x.cpu]}</span>`).join('');
+  }
+
+  $('go').onclick = round;
+  $('ai').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ai = b.dataset.v; $('ai').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+  $('reset').onclick = () => { you = cpu = 0; rounds = []; last = null; for (const k in memory) delete memory[k]; $('s-you').textContent = $('s-cpu').textContent = '0'; $('hist').innerHTML = ''; $('call').textContent = ''; };
+
+  let liveMove = null;
+  HandStage($('stage'), {
+    onHands(hands, now) {
+      const h = hands[0];
+      liveMove = toMove(h);
+      if (phase === 'shoot' && liveMove) seen.push(liveMove);
+      // Thumbs up held for half a second: new round.
+      if (h?.gesture === 'thumbs-up') { thumbSince ||= now; if (now - thumbSince > 500 && (phase === 'idle' || phase === 'done')) { thumbSince = Infinity; round(); } }
+      else thumbSince = 0;
+    },
+    draw(ctx, hands, box) {
+      const h = hands[0];
+      if (!h) return;
+      const label = h.gesture === 'thumbs-up' ? '👍' : liveMove ? `${ICON[liveMove]} ${nm(liveMove)}` : '…';
+      ctx.font = `800 ${Math.round(box.W / 22)}px system-ui`; ctx.textAlign = 'center';
+      const w = ctx.measureText(label).width + box.W / 25;
+      ctx.fillStyle = 'rgba(0,0,0,.65)';
+      ctx.beginPath(); ctx.roundRect?.(box.W / 2 - w / 2, box.H - box.W / 11, w, box.W / 15, 30); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(label, box.W / 2, box.H - box.W / 11 + box.W / 21);
+    },
+  });
+  drawCpu();
+</script>
+</body>
+</html>
