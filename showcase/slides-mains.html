@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slides with hand gestures · HeadTrack.js</title>
+  <meta name="description" content="Present with your hands: swipe to change slides, pinch with both hands to zoom, point with your index for a laser pointer. Webcam only, nothing to install.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .room { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .deck { aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; position: relative; background: #fff; color: #111; box-shadow: 0 20px 60px rgba(0,0,0,.5); touch-action: none; }
+    .deck:fullscreen { border-radius: 0; }
+    .zoomer { position: absolute; inset: 0; transform-origin: 0 0; }
+    .zoomer.ease { transition: transform .35s ease; }
+    .slide { position: absolute; inset: 0; padding: 6% 8%; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateX(8%); transition: opacity .4s, transform .45s; pointer-events: none; }
+    .slide.on { opacity: 1; transform: none; }
+    .slide.past { transform: translateX(-8%); }
+    .slide h2 { font-size: clamp(22px, 3.8vw, 50px); margin: 0 0 .4em; line-height: 1.1; }
+    .slide p, .slide li { font-size: clamp(14px, 1.8vw, 24px); color: #333; }
+    .slide .big { font-size: clamp(46px, 9vw, 120px); line-height: 1; font-weight: 800; }
+    .s1 { background: linear-gradient(135deg, #0f766e, #3d6bff); }
+    .s1 h2, .s1 p { color: #fff; }
+    .s-yellow { background: #ffd400; }
+    .fine { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2%; margin-top: 2%; }
+    .fine div { border: 1px solid #ddd; border-radius: 8px; padding: 6px 8px; font-size: clamp(6px, .62vw, 9px); line-height: 1.35; color: #444; }
+    .fine b { display: block; font-size: 1.25em; color: #111; }
+    .chart { display: flex; align-items: flex-end; gap: 2%; height: 48%; margin-top: 2%; border-bottom: 2px solid #ccc; }
+    .chart i { flex: 1; background: #3d6bff; border-radius: 4px 4px 0 0; position: relative; }
+    .chart i span { position: absolute; top: -1.6em; left: 0; right: 0; text-align: center; font-style: normal; font-size: clamp(7px, .8vw, 11px); color: #333; }
+    .chart i em { position: absolute; bottom: -1.7em; left: 0; right: 0; text-align: center; font-style: normal; font-size: clamp(7px, .8vw, 11px); color: #777; }
+    .laser { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 0 4px rgba(255,42,42,.25), 0 0 22px 6px rgba(255,42,42,.55); pointer-events: none; display: none; z-index: 5; }
+    .trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+    .bar { position: absolute; left: 0; bottom: 0; height: 6px; background: #3d6bff; transition: width .4s; z-index: 6; }
+    .num { position: absolute; right: 16px; bottom: 12px; font-weight: 700; color: #777; z-index: 6; font-size: 14px; }
+    .zoomtag { position: absolute; left: 14px; top: 12px; z-index: 6; background: rgba(0,0,0,.7); color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 8px; font-size: 14px; display: none; }
+    .flash { position: absolute; top: 50%; z-index: 7; font-size: 64px; transform: translateY(-50%); opacity: 0; transition: opacity .25s; pointer-events: none; color: #3d6bff; text-shadow: 0 2px 12px rgba(0,0,0,.3); }
+    .flash.l { left: 3%; } .flash.r { right: 3%; }
+    .flash.show { opacity: 1; }
+    .side .hstage { aspect-ratio: 4 / 3; }
+    .mode { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #15151b; border: 1px solid var(--line); font-weight: 800; font-size: 18px; min-height: 26px; }
+    .legend { display: grid; gap: 8px; margin: 14px 0 0; font-size: 15px; }
+    .legend div { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 1px solid transparent; }
+    .legend div.on { border-color: var(--accent); background: rgba(61,107,255,.12); }
+    .legend b { font-size: 22px; width: 50px; white-space: nowrap; text-align: center; flex: none; }
+    .ctrl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .ctrl label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+    @media (max-width: 960px) { .room { grid-template-columns: 1fr; } .side .hstage { max-width: 380px; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Slides aux gestes des mains', en: 'Slides with hand gestures' },
+    options: { hands: 2, trackFace: false, mouseHandArea: '#deck', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'main ouverte : balayez vite vers la gauche ou la droite pour changer de slide. Maintenez <kbd>I</kbd> (index tendu) pour le pointeur, <kbd>J</kbd> (pince) + <kbd>Maj</kbd> pour simuler la 2e main et zoomer en écartant, <kbd>J</kbd> seul pour déplacer, <kbd>F</kbd> (poing) pour dézoomer',
+      en: 'open hand: swipe fast left or right to change slides. Hold <kbd>I</kbd> (index out) for the pointer, <kbd>J</kbd> (pinch) + <kbd>Shift</kbd> to simulate the 2nd hand and zoom by spreading, <kbd>J</kbd> alone to pan, <kbd>F</kbd> (fist) to zoom out',
+    },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>👋 <span lang="fr">Présentez avec les mains : balayer, zoomer, pointer</span><span lang="en">Present with your hands: swipe, zoom, point</span></h1>
+    <p><span lang="fr">Comme dans les films : un balayage de la main change de slide, les deux mains en pince écartent l'image pour zoomer sur un détail, l'index tendu devient un pointeur laser. Juste une webcam, aucune télécommande, rien à installer.</span><span lang="en">Like in the movies: a swipe of the hand changes slides, both hands pinching spread the image to zoom into a detail, the stretched index becomes a laser pointer. Just a webcam, no clicker, nothing to install.</span></p>
+    <div class="gestures">
+      <span>👋 <span lang="fr">Balayer : slide suivante / précédente</span><span lang="en">Swipe: next / previous slide</span></span>
+      <span>🤏🤏 <span lang="fr">Deux pinces qu'on écarte : zoom</span><span lang="en">Two pinches spread apart: zoom</span></span>
+      <span>🤏 <span lang="fr">Une pince : déplacer l'image zoomée</span><span lang="en">One pinch: pan the zoomed image</span></span>
+      <span>☝️ <span lang="fr">Index tendu : pointeur laser</span><span lang="en">Index out: laser pointer</span></span>
+      <span>✊ <span lang="fr">Poing : dézoomer</span><span lang="en">Fist: zoom out</span></span>
+    </div>
+  </div>
+
+  <div class="room">
+    <div>
+      <div class="deck" id="deck" data-gaze-ignore>
+        <div class="zoomer" id="zoomer">
+          <section class="slide s1">
+            <h2><span lang="fr">Bilan annuel, présenté à mains nues</span><span lang="en">Annual review, presented bare-handed</span></h2>
+            <p><span lang="fr">Balayez la main vers la gauche pour commencer →</span><span lang="en">Swipe your hand to the left to begin →</span></p>
+          </section>
+          <section class="slide">
+            <div class="big">+38 %</div>
+            <h2><span lang="fr">de clients actifs</span><span lang="en">more active customers</span></h2>
+            <p><span lang="fr">Pointez ce chiffre avec l'index ☝️ (chiffres fictifs, pour la démo).</span><span lang="en">Point at this number with your index ☝️ (made-up numbers, for the demo).</span></p>
+          </section>
+          <section class="slide">
+            <h2><span lang="fr">Ventes par mois</span><span lang="en">Sales by month</span></h2>
+            <p style="margin:0"><span lang="fr">Zoomez à deux mains sur un mois pour lire sa valeur 🤏🤏</span><span lang="en">Zoom with both hands on a month to read its value 🤏🤏</span></p>
+            <div class="chart" id="chart"></div>
+          </section>
+          <section class="slide">
+            <h2><span lang="fr">Les détails (zoomez pour lire)</span><span lang="en">The details (zoom in to read)</span></h2>
+            <div class="fine" id="fine"></div>
+          </section>
+          <section class="slide s-yellow">
+            <h2><span lang="fr">Pourquoi les gestes ?</span><span lang="en">Why gestures?</span></h2>
+            <ul>
+              <li><span lang="fr">Les mains restent libres pour parler</span><span lang="en">Your hands stay free to talk</span></li>
+              <li><span lang="fr">Pas de télécommande à oublier ni de pile à changer</span><span lang="en">No clicker to forget, no battery to change</span></li>
+              <li><span lang="fr">Bornes, salles de réunion, blocs opératoires : sans contact</span><span lang="en">Kiosks, meeting rooms, operating theatres: touchless</span></li>
+            </ul>
+          </section>
+          <section class="slide s1">
+            <h2><span lang="fr">Merci !</span><span lang="en">Thank you!</span></h2>
+            <p><span lang="fr">Balayez vers la droite pour revenir en arrière.</span><span lang="en">Swipe to the right to go back.</span></p>
+          </section>
+        </div>
+        <canvas class="trail" id="trail"></canvas>
+        <div class="laser" id="laser"></div>
+        <div class="flash l" id="fl">◀</div><div class="flash r" id="fr">▶</div>
+        <div class="zoomtag" id="zoomtag"></div>
+        <div class="bar" id="bar"></div><div class="num" id="num"></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn" id="prev">◀</button><button class="btn" id="next">▶</button>
+        <button class="btn" id="fs">⛶ <span lang="fr">Plein écran</span><span lang="en">Full screen</span></button>
+        <label><input type="checkbox" id="invert"> <span lang="fr">Inverser le sens du balayage</span><span lang="en">Reverse the swipe direction</span></label>
+      </div>
+    </div>
+    <div class="side">
+      <div id="stage"></div>
+      <div class="mode" id="mode">…</div>
+      <div class="legend" id="legend">
+        <div data-m="swipe"><b>👋</b><span><span lang="fr">Main ouverte, geste rapide : changer de slide</span><span lang="en">Open hand, quick move: change slides</span></span></div>
+        <div data-m="point"><b>☝️</b><span><span lang="fr">Index tendu : pointeur laser</span><span lang="en">Index out: laser pointer</span></span></div>
+        <div data-m="zoom"><b>🤏🤏</b><span><span lang="fr">Deux pinces : écarter pour zoomer, rapprocher pour dézoomer</span><span lang="en">Two pinches: spread to zoom in, bring together to zoom out</span></span></div>
+        <div data-m="pan"><b>🤏</b><span><span lang="fr">Une pince : déplacer l'image</span><span lang="en">One pinch: move the image</span></span></div>
+        <div data-m="reset"><b>✊</b><span><span lang="fr">Poing 0,5 s : retour à 100 %</span><span lang="en">Fist 0.5 s: back to 100%</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Conférenciers et formateurs, salles de réunion, bornes et vitrines interactives, salons, et blocs opératoires où l'on consulte l'imagerie sans rien toucher.</span><span lang="en">Speakers and trainers, meeting rooms, interactive kiosks and shop windows, trade shows, and operating theatres where images are browsed without touching anything.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne, pour chaque main, sa position (<code>x</code>, <code>y</code>), son geste (<code>gesture</code> : open, point, fist) et la pince (<code>pinch</code>). Le balayage est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s ; le zoom suit le rapport de distance entre les deux mains.</span><span lang="en">The <code>hand</code> event gives, for each hand, its position (<code>x</code>, <code>y</code>), its gesture (<code>gesture</code>: open, point, fist) and the pinch (<code>pinch</code>). A swipe is an open hand crossing a quarter of the image in under 0.4 s; the zoom follows the change in distance between both hands.</span></p></div>
+    <div class="card"><h3><span lang="fr">Bon à savoir</span><span lang="en">Good to know</span></h3><p><span lang="fr">Après un balayage, la main peut revenir sans déclencher l'inverse (pause de 0,9 s). Le balayage est désactivé pendant un zoom, pour ne pas changer de slide en déplaçant l'image.</span><span lang="en">After a swipe, the hand can come back without triggering the opposite one (0.9 s pause). Swiping is off while zoomed, so panning never changes the slide.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 2, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+const trail = [];                                  // where the open hand was, last 0.4 s
+ga.on("hand", ({ t, hands }) => {
+  const pinching = hands.filter((h) => h.pinch < 0.3 && h.gesture !== "fist");
+  if (pinching.length === 2) {                     // zoom = change of distance between hands
+    const d = Math.hypot(pinching[0].x - pinching[1].x, pinching[0].y - pinching[1].y);
+    setZoom(d / startDistance);
+    return;
+  }
+  const h = hands[0];
+  if (h?.gesture === "point") return showLaser(h.landmarks[8]);   // index tip
+  if (h?.gesture !== "open") return (trail.length = 0);
+  trail.push({ t, x: h.x });
+  while (t - trail[0].t > 400) trail.shift();
+  const dx = h.x - trail[0].x;
+  if (Math.abs(dx) > 0.25) { dx < 0 ? next() : previous(); trail.length = 0; }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t } = SC;
+  const $ = (id) => document.getElementById(id);
+  const deck = $('deck'), zoomer = $('zoomer'), slides = [...zoomer.querySelectorAll('.slide')];
+  const mouseMode = window.ga?.options?.tracker === 'mouse';
+
+  // Slide content: a chart and small print worth zooming into.
+  const months = t('Jan Fév Mar Avr Mai Juin Juil Août Sep Oct Nov Déc', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ');
+  const vals = [42, 48, 45, 53, 61, 58, 66, 59, 71, 77, 74, 88];
+  $('chart').innerHTML = vals.map((v, i) => `<i style="height:${v}%"><span>${v} k€</span><em>${months[i]}</em></i>`).join('');
+  const fine = [
+    [t('Nord', 'North'), t('412 clients, panier moyen 86 €, fidélité 71 %. Meilleur mois : novembre, grâce à la campagne en magasin.', '412 customers, average basket €86, loyalty 71%. Best month: November, thanks to the in-store campaign.')],
+    [t('Sud', 'South'), t('388 clients, panier moyen 92 €, fidélité 68 %. Deux nouveaux points de vente ouverts en avril.', '388 customers, average basket €92, loyalty 68%. Two new stores opened in April.')],
+    [t('Est', 'East'), t('295 clients, panier moyen 79 €, fidélité 74 %. Le retrait en magasin représente 31 % des commandes.', '295 customers, average basket €79, loyalty 74%. Click and collect is 31% of orders.')],
+    [t('Ouest', 'West'), t('451 clients, panier moyen 95 €, fidélité 77 %. Record de satisfaction : 4,7 / 5.', '451 customers, average basket €95, loyalty 77%. Record satisfaction: 4.7 / 5.')],
+    [t('Web', 'Web'), t('1 240 commandes, taux de conversion 3,4 %, 62 % sur mobile. Délai moyen de livraison : 2,1 jours.', '1,240 orders, conversion rate 3.4%, 62% on mobile. Average delivery time: 2.1 days.')],
+    [t('Service client', 'Customer service'), t('Réponse en 3 h en moyenne, 92 % des demandes résolues au premier contact.', 'Answered in 3 h on average, 92% of requests solved at first contact.')],
+    [t('Retours', 'Returns'), t('4,2 % des articles, en baisse de 1,1 point grâce aux guides des tailles.', '4.2% of items, down 1.1 points thanks to the size guides.')],
+    [t('Objectif N+1', 'Next year'), t('+25 % de clients actifs, deux villes de plus, et une borne sans contact par magasin.', '+25% active customers, two more cities, and a touchless kiosk in every store.')],
+  ];
+  $('fine').innerHTML = fine.map(([h, p]) => `<div><b>${h}</b>${p}</div>`).join('');
+
+  // ---- Slides -----------------------------------------------------------------------------------
+  let cur = 0;
+  function show(i, dir) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => { s.classList.toggle('on', k === cur); s.classList.toggle('past', k < cur); });
+    $('bar').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    $('num').textContent = `${cur + 1} / ${slides.length}`;
+    if (dir) { const f = $(dir > 0 ? 'fr' : 'fl'); f.classList.add('show'); setTimeout(() => f.classList.remove('show'), 350); }
+    resetZoom(false);
+  }
+  const next = () => cur < slides.length - 1 && show(cur + 1, 1);
+  const prev = () => cur > 0 && show(cur - 1, -1);
+  $('next').onclick = next; $('prev').onclick = prev;
+  addEventListener('keydown', (e) => { if (e.key === 'PageDown' || e.key === 'ArrowRight' && e.altKey) next(); if (e.key === 'PageUp' || e.key === 'ArrowLeft' && e.altKey) prev(); });
+  $('fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen?.());
+
+  // ---- Zoom & pan (transform: translate(tx, ty) scale(z), origin top left) ------------------------
+  const Z = { z: 1, tx: 0, ty: 0 };
+  function applyZoom(ease) {
+    const W = deck.clientWidth, H = deck.clientHeight;
+    Z.z = Math.max(1, Math.min(5, Z.z));
+    Z.tx = Math.min(0, Math.max(W - W * Z.z, Z.tx));
+    Z.ty = Math.min(0, Math.max(H - H * Z.z, Z.ty));
+    zoomer.classList.toggle('ease', !!ease);
+    zoomer.style.transform = `translate(${Z.tx}px, ${Z.ty}px) scale(${Z.z})`;
+    $('zoomtag').style.display = Z.z > 1.02 ? 'block' : 'none';
+    $('zoomtag').textContent = `🔍 ${Math.round(Z.z * 100)} %`;
+  }
+  function resetZoom(ease = true) { Z.z = 1; Z.tx = 0; Z.ty = 0; applyZoom(ease); }
+
+  // Hand coordinates (0..1 of the camera, mirrored) → deck pixels. With a real camera, the
+  // middle 70 % of the image covers the whole slide, so you never reach for the edges.
+  const GAIN = mouseMode ? 1 : 1.45;
+  const toDeck = (p) => ({ x: ((p.x - 0.5) * GAIN + 0.5) * deck.clientWidth, y: ((p.y - 0.5) * GAIN + 0.5) * deck.clientHeight });
+
+  // ---- Laser pointer ----------------------------------------------------------------------------
+  const trailCv = $('trail'), tctx = trailCv.getContext('2d');
+  let laserPts = [], laserOn = false, lx = null, ly = null;
+  function laser(p) {
+    const q = toDeck(p);
+    lx = lx === null ? q.x : lx + (q.x - lx) * 0.5;
+    ly = ly === null ? q.y : ly + (q.y - ly) * 0.5;
+    laserOn = true;
+    const L = $('laser'); L.style.display = 'block'; L.style.left = `${lx}px`; L.style.top = `${ly}px`;
+    laserPts.push({ x: lx, y: ly, t: performance.now() });
+  }
+  function laserOff() { laserOn = false; lx = ly = null; $('laser').style.display = 'none'; }
+  (function drawTrail() {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = deck.clientWidth, H = deck.clientHeight;
+    if (trailCv.width !== Math.round(W * dpr)) { trailCv.width = Math.round(W * dpr); trailCv.height = Math.round(H * dpr); }
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.clearRect(0, 0, W, H);
+    const now = performance.now();
+    laserPts = laserPts.filter((p) => now - p.t < 450);
+    tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+    for (let i = 1; i < laserPts.length; i++) {
+      const a = laserPts[i - 1], b = laserPts[i], k = 1 - (now - b.t) / 450;
+      tctx.strokeStyle = `rgba(255,42,42,${0.55 * k})`; tctx.lineWidth = 2 + 6 * k;
+      tctx.beginPath(); tctx.moveTo(a.x, a.y); tctx.lineTo(b.x, b.y); tctx.stroke();
+    }
+    requestAnimationFrame(drawTrail);
+  })();
+
+  // ---- Gestures ---------------------------------------------------------------------------------
+  let mode = 'idle', swipeHist = [], coolUntil = 0, zoomStart = null, panStart = null, fistSince = 0, lastSwipe = 0;
+  const pinched = new WeakSet();
+  const isPinch = (h) => h.gesture !== 'fist' && h.count >= 0 && h.pinch < 0.3;
+  const isOpen = (h) => h.gesture === 'open' || h.count >= 4;
+  function setMode(m) {
+    mode = m;
+    const txt = {
+      idle: t('✋ Montrez la main', '✋ Show your hand'), ready: t('✋ Prêt : balayez pour changer de slide', '✋ Ready: swipe to change slides'),
+      point: t('☝️ Pointeur laser', '☝️ Laser pointer'), zoom: t('🤏🤏 Zoom', '🤏🤏 Zoom'), pan: t('🤏 Déplacement', '🤏 Panning'),
+      reset: t('✊ Retour à 100 %', '✊ Back to 100%'), swipe: t('👋 Slide changée', '👋 Slide changed'), zoomed: t('🔍 Zoomé : pincez pour déplacer, poing pour revenir', '🔍 Zoomed: pinch to pan, fist to go back'),
+    }[m];
+    $('mode').textContent = txt;
+    document.querySelectorAll('#legend div').forEach((d) => d.classList.toggle('on', d.dataset.m === m || (m === 'zoomed' && d.dataset.m === 'pan')));
+  }
+
+  // In mouse mode, Shift adds a second hand mirrored around the slide centre: spreading the
+  // mouse away from the centre then spreads the two hands, like a real two-hand zoom.
+  let shift = false;
+  addEventListener('keydown', (e) => { if (e.key === 'Shift') shift = true; });
+  addEventListener('keyup', (e) => { if (e.key === 'Shift') shift = false; });
+  const mirrorHand = (h) => ({ ...h, side: 'left', x: 1 - h.x, y: h.y, landmarks: h.landmarks.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })) });
+
+  function onHands(hands, now) {
+    now = performance.now();
+    if (!hands.length) { laserOff(); zoomStart = panStart = null; swipeHist = []; fistSince = 0; return setMode(Z.z > 1.02 ? 'zoomed' : 'idle'); }
+    const pinching = hands.filter(isPinch);
+
+    // Two pinches: zoom around their midpoint, which also pans as both hands move.
+    if (pinching.length >= 2) {
+      laserOff(); swipeHist = []; panStart = null;
+      const [a, b] = pinching.map(toDeck);
+      const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (!zoomStart) zoomStart = { d, z: Z.z, px: (m.x - Z.tx) / Z.z, py: (m.y - Z.ty) / Z.z };
+      Z.z = zoomStart.z * (d / Math.max(20, zoomStart.d));
+      Z.z = Math.max(1, Math.min(5, Z.z));
+      Z.tx = m.x - Z.z * zoomStart.px; Z.ty = m.y - Z.z * zoomStart.py;
+      applyZoom(false);
+      return setMode('zoom');
+    }
+    zoomStart = null;
+    const h = hands[0];
+
+    // One pinch while zoomed: drag the image.
+    if (pinching.length === 1 && Z.z > 1.02) {
+      laserOff(); swipeHist = [];
+      const p = toDeck(pinching[0]);
+      if (!panStart) panStart = { x: p.x, y: p.y, tx: Z.tx, ty: Z.ty };
+      Z.tx = panStart.tx + (p.x - panStart.x) * 1.3; Z.ty = panStart.ty + (p.y - panStart.y) * 1.3;
+      applyZoom(false);
+      return setMode('pan');
+    }
+    panStart = null;
+
+    // Fist held 0.5 s: back to 100 %.
+    if (h.gesture === 'fist') {
+      laserOff(); swipeHist = [];
+      fistSince ||= now;
+      if (Z.z > 1.02 && now - fistSince > 500) { resetZoom(true); return setMode('reset'); }
+      return setMode(Z.z > 1.02 ? 'zoomed' : 'ready');
+    }
+    fistSince = 0;
+
+    // Index out: laser pointer at the index tip.
+    if (h.gesture === 'point') { swipeHist = []; laser(h.landmarks[8]); return setMode('point'); }
+    laserOff();
+
+    // Open hand moving fast sideways: swipe (only at 100 %, and not right after another one).
+    if (isOpen(h) && Z.z <= 1.02) {
+      swipeHist.push({ t: now, x: h.x, y: h.y });
+      while (swipeHist.length && now - swipeHist[0].t > 400) swipeHist.shift();
+      const first = swipeHist[0], dx = h.x - first.x, dy = h.y - first.y;
+      if (now > coolUntil && Math.abs(dx) > 0.22 && Math.abs(dy) < Math.abs(dx) * 0.7) {
+        // Moving the hand to the left pushes the slide away to the left: next slide.
+        const forward = (dx < 0) !== $('invert').checked;
+        forward ? next() : prev();
+        lastSwipe = now; coolUntil = now + 900; swipeHist = [];
+        return setMode('swipe');
+      }
+      if (now - lastSwipe < 600) return;
+      return setMode('ready');
+    }
+    swipeHist = [];
+    setMode(Z.z > 1.02 ? 'zoomed' : 'ready');
+  }
+
+  HandStage($('stage'), {
+    video: 0.65,
+    transform: (hands) => (mouseMode && shift && hands.length === 1 ? [hands[0], mirrorHand(hands[0])] : hands),
+    onHands,
+    draw(ctx, hands, box) {
+      // Mark the middle zone that covers the whole slide.
+      if (mouseMode) return;
+      const k = 1 / GAIN, x0 = box.ox + box.w * (0.5 - k / 2), y0 = box.oy + box.h * (0.5 - k / 2);
+      ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+      ctx.strokeRect(x0, y0, box.w * k, box.h * k); ctx.restore();
+    },
+  });
+  show(0);
+  setMode('idle');
+  addEventListener('resize', () => applyZoom(false));
+  window.deckApi = { get cur() { return cur; }, get zoom() { return { ...Z }; }, get mode() { return mode; }, show, next, prev };
+</script>
+</body>
+</html>

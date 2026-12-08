@@ -31,7 +31,7 @@ Ou l'API, pour créer vos propres gestes :
 • ht.on("face", …) : rotation de la tête, distance à l'écran, clignements, nombre de visages
 • ht.on("gaze", …) : position du pointeur
 
-🧪 Ce qu'on peut construire (33 démos en ligne, avec leur code)
+🧪 Ce qu'on peut construire (34 démos en ligne, avec leur code)
 • VR sans casque : l'image 3D suit la position des yeux, l'écran devient une fenêtre
 • Santé : communication en réanimation, rééducation de la paralysie faciale, imagerie au bloc sans contact
 • Heatmap d'attention pour webmasters : où les visiteurs regardent vraiment, temps par zone, premier regard
@@ -39,6 +39,7 @@ Ou l'API, pour créer vos propres gestes :
 • Coach posture et santé des yeux pour le travail sur écran
 • Alerte somnolence, vidéo qui se met en pause quand on détourne le regard
 • Slides, partitions et recettes pilotées par clin d'œil
+• Slides aux gestes des mains : balayer, zoomer à deux mains, pointeur laser au doigt
 • Analyse de la posture pendant 30 minutes, avec score, courbes et conseils
 • Course de voitures et gardien de but pilotés par la tête
 • Bornes sans contact, jeux de marque, zoom automatique quand on se penche
@@ -59,7 +60,7 @@ Quel est le premier produit que vous construiriez avec ? 👇
 
 📦 Une ligne pour l'essayer sur votre site :
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 Les 33 démos : https://headtrackjs.vercel.app
+🧪 Les 34 démos : https://headtrackjs.vercel.app
 💻 Le code (MIT) : https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---
@@ -93,6 +94,7 @@ Or use the API to build your own gestures:
 • A posture and eye-health coach for screen work
 • A drowsiness alarm, and video that pauses when you look away
 • Slides, sheet music and recipes driven by winks
+• Slides with hand gestures: swipe, two-hand zoom, finger laser pointer
 • 30-minute posture analysis, with a score, charts and advice
 • A car race and a goalkeeper game steered by your head
 • Touchless kiosks, branded games, auto-zoom when you lean in
@@ -113,7 +115,7 @@ What's the first product you'd build with it? 👇
 
 📦 One line to try it on your site:
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 The 33 demos: https://headtrackjs.vercel.app
+🧪 The 34 demos: https://headtrackjs.vercel.app
 💻 The code (MIT): https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---
