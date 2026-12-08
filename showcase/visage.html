@@ -13,7 +13,7 @@
     .mirror .mid { position: absolute; top: 6%; bottom: 6%; left: 50%; border-left: 2px dashed rgba(255,255,255,.35); }
     .mirror .side { position: absolute; top: 12px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.6); font-size: 13px; font-weight: 700; }
     .mirror .side.l { left: 12px; } .mirror .side.r { right: 12px; }
-    .mirror .sim { position: absolute; inset: 0; display: grid; place-items: center; font-size: 150px; }
+    .mirror .sim { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 40px; text-align: center; color: var(--muted); font-size: 15px; }
     .mirror .ins { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px; background: linear-gradient(transparent, rgba(0,0,0,.85)); font-size: 22px; font-weight: 800; }
     .mirror .reps { position: absolute; right: 14px; bottom: 16px; font-size: 26px; font-weight: 800; }
     .exs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
@@ -60,7 +60,7 @@
     <div>
       <div class="mirror" id="mirror">
         <video id="video" muted playsinline autoplay hidden></video>
-        <div class="sim" id="sim" hidden>🙂</div>
+        <div class="sim" id="sim" hidden><span><span lang="fr">Mode sans caméra : maintenez <kbd>S</kbd>, <kbd>E</kbd>, <kbd>B</kbd> ou <kbd>T</kbd> selon l'exercice</span><span lang="en">No-camera mode: hold <kbd>S</kbd>, <kbd>E</kbd>, <kbd>B</kbd> or <kbd>T</kbd> for the exercise</span></span></div>
         <div class="mid"></div>
         <span class="side l" id="lab-l"></span><span class="side r" id="lab-r"></span>
         <div class="ins" id="ins"></div>
@@ -201,7 +201,6 @@ ga.on("face", ({ face, blendshapes: b }) => {
     if ($('swap').checked) [L, R] = [R, L];
     $('bl').style.width = pct(Math.min(1, L)); $('br').style.width = pct(Math.min(1, R));
     $('bl-v').textContent = pct(L); $('br-v').textContent = pct(R);
-    if (mouse) drawSim(L, R);
     const m = (L + R) / 2;
     const now = performance.now();
     if (!up && m > 0.35) { up = true; upAt = now; peak = { l: L, r: R }; }
@@ -260,11 +259,6 @@ ga.on("face", ({ face, blendshapes: b }) => {
     $('sim').hidden = false;
     $('weak-wrap').hidden = false;
     $('weak').oninput = () => ($('weak-v').textContent = `${$('weak').value} %`);
-  }
-  function drawSim(L, R) {
-    const m = Math.max(L, R);
-    $('sim').textContent = m < 0.2 ? '🙂' : ex === 'brows' ? '🤨' : ex === 'eyes' ? '😌' : ex === 'teeth' ? '😬' : '😁';
-    $('sim').style.transform = `rotate(${(R - L) * 25}deg)`; // a lopsided face when one side is weaker
   }
   window.ga?.on('state', ({ state }) => {
     const tr = window.ga.tracker;
