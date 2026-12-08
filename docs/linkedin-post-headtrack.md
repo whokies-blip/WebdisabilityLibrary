@@ -31,7 +31,7 @@ Ou l'API, pour créer vos propres gestes :
 • ht.on("face", …) : rotation de la tête, distance à l'écran, clignements, nombre de visages
 • ht.on("gaze", …) : position du pointeur
 
-🧪 Ce qu'on peut construire (29 démos en ligne, avec leur code)
+🧪 Ce qu'on peut construire (30 démos en ligne, avec leur code)
 • VR sans casque : l'image 3D suit la position des yeux, l'écran devient une fenêtre
 • Santé : communication en réanimation, rééducation de la paralysie faciale, imagerie au bloc sans contact
 • Heatmap d'attention pour webmasters : où les visiteurs regardent vraiment, temps par zone, premier regard
@@ -57,7 +57,7 @@ Quel est le premier produit que vous construiriez avec ? 👇
 
 📦 Une ligne pour l'essayer sur votre site :
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 Les 29 démos : https://headtrackjs.vercel.app
+🧪 Les 30 démos : https://headtrackjs.vercel.app
 💻 Le code (MIT) : https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---
@@ -109,7 +109,7 @@ What's the first product you'd build with it? 👇
 
 📦 One line to try it on your site:
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 The 29 demos: https://headtrackjs.vercel.app
+🧪 The 30 demos: https://headtrackjs.vercel.app
 💻 The code (MIT): https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---

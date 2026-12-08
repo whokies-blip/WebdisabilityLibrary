@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Street View with your head · HeadTrack.js</title>
+  <meta name="description" content="Walk the streets with the keyboard and look around by turning your head: Google Street View (with your API key) or a 3D demo city, controlled by HeadTrack.js.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .sv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .view { position: relative; aspect-ratio: 16 / 9; max-height: 72vh; width: 100%; border-radius: 14px; overflow: hidden; background: #0c0c10; border: 1px solid var(--line); }
+    .view > #city, .view > #gsv { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hud { position: absolute; pointer-events: none; z-index: 5; }
+    .compass { top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; border-radius: 99px; padding: 5px 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .headpad { right: 14px; bottom: 30px; width: 96px; height: 96px; border-radius: 50%; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.35); }
+    .headpad .dz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.5); }
+    .headpad .dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; left: 50%; top: 50%; }
+    .headpad .lab { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 11.5px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+    .minimap { left: 12px; bottom: 12px; width: 140px; height: 140px; border-radius: 12px; background: rgba(0,0,0,.55); }
+    .msg { left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.72); color: #fff; padding: 14px 20px; border-radius: 12px; font-size: 17px; font-weight: 600; text-align: center; max-width: 80%; }
+    .turnhint { top: 50%; transform: translateY(-50%); font-size: 46px; color: #fff; opacity: 0; transition: opacity .2s; text-shadow: 0 2px 8px #000; }
+    .turnhint.l { left: 14px; } .turnhint.r { right: 14px; }
+    .side .card { margin-bottom: 14px; }
+    .side h3 { margin: 0 0 10px; font-size: 16px; }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; padding: 8px 6px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
+    .side label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+    .side input[type=range] { width: 100%; }
+    .side input[type=password], .side select { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+    .side .small { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+    .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 14px; color: var(--muted); align-items: center; }
+    .keys kbd { white-space: nowrap; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row .btn { flex: 1; }
+    @media (max-width: 980px) { .sv-wrap { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Street View à la tête', en: 'Street View with your head' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, dwellClick: false, cameraPreview: true },
+    mouseKeys: { fr: 'la souris tourne la tête (gauche / droite) et la lève ou la baisse, <kbd>↑</kbd> avance', en: 'the mouse turns the head (left / right) and raises or lowers it, <kbd>↑</kbd> walks forward' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🧭 <span lang="fr">Se promener dans la rue : le clavier avance, la tête regarde autour</span><span lang="en">Walk down the street: the keyboard moves you, your head looks around</span></h1>
+    <p><span lang="fr">Tournez la tête à droite : la vue tourne à droite et continue tant que vous restez tourné, comme un joystick. Levez ou baissez la tête pour regarder en haut ou en bas. Les flèches (ou Z / S) font avancer dans la direction où vous regardez. Deux sources : <b>Google Street View</b>, avec votre clé Google Maps, ou une <b>ville en 3D</b> qui marche tout de suite.</span><span lang="en">Turn your head right: the view turns right and keeps turning while you stay turned, like a joystick. Raise or lower your head to look up or down. The arrow keys (or W / S) walk in the direction you're looking. Two sources: <b>Google Street View</b>, with your Google Maps key, or a <b>3D city</b> that works straight away.</span></p>
+  </div>
+
+  <div class="sv-wrap">
+    <div>
+      <div class="view" id="view" data-gaze-ignore tabindex="0">
+        <canvas id="city"></canvas>
+        <div id="gsv" hidden></div>
+        <div class="hud compass" id="compass">N 0°</div>
+        <div class="hud turnhint l" id="th-l">⟲</div>
+        <div class="hud turnhint r" id="th-r">⟳</div>
+        <canvas class="hud minimap" id="minimap" width="280" height="280"></canvas>
+        <div class="hud headpad" id="headpad"><div class="dz" id="dz"></div><div class="dot" id="dot"></div><span class="lab" id="padlab"></span></div>
+        <div class="hud msg" id="msg" hidden></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3><span lang="fr">Où se promener</span><span lang="en">Where to walk</span></h3>
+        <div class="seg" id="src">
+          <button data-v="city" class="on">🏙 <span lang="fr">Ville 3D</span><span lang="en">3D city</span></button>
+          <button data-v="google">🌍 Google Street View</button>
+        </div>
+        <div id="gbox" hidden>
+          <label for="place"><span lang="fr">Lieu</span><span lang="en">Place</span></label>
+          <select id="place">
+            <option value="48.85837,2.29448,315">Paris · Tour Eiffel</option>
+            <option value="48.87049,2.30536,295">Paris · Champs-Élysées</option>
+            <option value="43.29512,5.37403,250">Marseille · Vieux-Port</option>
+            <option value="41.89021,12.49230,80">Roma · Colosseo</option>
+            <option value="40.75800,-73.98550,20">New York · Times Square</option>
+            <option value="35.65952,139.70046,0">Tokyo · Shibuya</option>
+          </select>
+          <label for="gkey"><span lang="fr">Votre clé API Google Maps</span><span lang="en">Your Google Maps API key</span></label>
+          <input type="password" id="gkey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+          <div class="row"><button class="btn primary" id="gload"><span lang="fr">Charger Street View</span><span lang="en">Load Street View</span></button></div>
+          <p class="small"><span lang="fr">La clé reste dans ce navigateur (stockage local), elle n'est envoyée qu'à Google. Créez-la dans Google Cloud (API « Maps JavaScript »), et limitez-la à ce site.</span><span lang="en">The key stays in this browser (local storage) and is only sent to Google. Create it in Google Cloud ("Maps JavaScript" API) and restrict it to this site.</span></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span lang="fr">La tête</span><span lang="en">The head</span></h3>
+        <div class="seg" id="mode">
+          <button data-v="rate" class="on">🕹 Joystick</button>
+          <button data-v="direct">🪞 <span lang="fr">Direct</span><span lang="en">Direct</span></button>
+        </div>
+        <p class="small" id="modehelp"></p>
+        <label for="speed"><span lang="fr">Vitesse de rotation</span><span lang="en">Turning speed</span> <b id="speed-v"></b></label>
+        <input type="range" id="speed" min="20" max="180" value="90">
+        <label for="dead"><span lang="fr">Zone morte (tête droite = vue fixe)</span><span lang="en">Dead zone (head straight = view still)</span> <b id="dead-v"></b></label>
+        <input type="range" id="dead" min="3" max="20" value="8">
+        <div class="row"><button class="btn" id="recenter">🎯 <span lang="fr">Recentrer la tête</span><span lang="en">Recenter the head</span></button></div>
+      </div>
+
+      <div class="card">
+        <h3><span lang="fr">Clavier</span><span lang="en">Keyboard</span></h3>
+        <div class="keys">
+          <span><kbd>↑</kbd> <kbd>Z</kbd> <kbd>W</kbd></span><span lang="fr">avancer</span><span lang="en">walk forward</span>
+          <span><kbd>↓</kbd> <kbd>S</kbd></span><span lang="fr">reculer</span><span lang="en">walk back</span>
+          <span><kbd>←</kbd> <kbd>→</kbd></span><span lang="fr">tourner sans la tête</span><span lang="en">turn without the head</span>
+          <span><kbd>Shift</kbd></span><span lang="fr">courir (ville 3D)</span><span lang="en">run (3D city)</span>
+          <span><kbd>Espace</kbd></span><span lang="fr">recentrer la tête</span><span lang="en">recenter the head</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Visites virtuelles (immobilier, tourisme, musées), personnes qui ne peuvent pas utiliser une souris, bornes dans les salons, et jeux d'exploration.</span><span lang="en">Virtual tours (real estate, tourism, museums), people who can't use a mouse, trade-show kiosks, and exploration games.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne <code>pose.yaw</code> et <code>pose.pitch</code> en degrés. Au-delà de la zone morte, la rotation de la tête devient une vitesse de rotation de la vue (<code>panorama.setPov</code> pour Google). Avancer suit le lien de rue le plus proche de la direction regardée.</span><span lang="en">The <code>face</code> event gives <code>pose.yaw</code> and <code>pose.pitch</code> in degrees. Past the dead zone, the head turn becomes a turning speed for the view (<code>panorama.setPov</code> for Google). Walking follows the street link closest to where you look.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">La caméra est analysée dans le navigateur, aucune image n'est envoyée. En mode Google, seules les requêtes Street View normales partent vers Google.</span><span lang="en">The camera is analysed in the browser, no image is sent. In Google mode, only the usual Street View requests go to Google.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, winkClicks: false });
+await ga.start();
+
+const pano = new google.maps.StreetViewPanorama(el, { position, keyboardShortcuts: false });
+let heading = 0, zero = null, yaw = 0, pitch = 0;
+ga.on("face", ({ face, pose }) => {
+  if (!face) return;
+  zero ??= pose;                                  // head straight = no turning
+  yaw = pose.yaw - zero.yaw;  pitch = pose.pitch - zero.pitch;
+});
+let last = performance.now();
+(function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  const over = Math.max(0, Math.abs(yaw) - 8);    // dead zone of 8°
+  heading += Math.sign(yaw) * Math.min(1, over / 20) * 90 * dt;   // up to 90°/s
+  pano.setPov({ heading, pitch: pitch * 1.5 });
+  requestAnimationFrame(loop);
+})(last);
+
+addEventListener("keydown", (e) => {               // ↑: follow the street link we're facing
+  if (e.key !== "ArrowUp") return;
+  const diff = (l) => Math.abs(((l.heading - heading + 540) % 360) - 180);
+  const link = pano.getLinks().sort((a, b) => diff(a) - diff(b))[0];
+  if (link && diff(link) < 70) pano.setPano(link.pano);
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const wrapDeg = (a) => ((a % 360) + 360) % 360;
+  const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+
+  // ---- Shared view state ------------------------------------------------------------------------
+  const view = { heading: 0, pitch: 0 };          // degrees; heading 0 = north, clockwise
+  const head = { yaw: 0, pitch: 0, ok: false };   // head angles relative to "straight"
+  let zero = null, zeroBuf = [], source = 'city', mode = 'rate';
+  const keys = new Set();
+
+  // ---- Head ------------------------------------------------------------------------------------
+  window.ga?.on('face', ({ face, pose }) => {
+    if (!face || !pose) { head.ok = false; return; }
+    if (!zero) {
+      zeroBuf.push(pose);
+      if (zeroBuf.length >= 12) {
+        zero = { yaw: zeroBuf.reduce((a, p) => a + p.yaw, 0) / zeroBuf.length, pitch: zeroBuf.reduce((a, p) => a + p.pitch, 0) / zeroBuf.length };
+        baseHeading = view.heading;
+      }
+      return;
+    }
+    head.ok = true;
+    head.yaw = head.yaw * 0.5 + (pose.yaw - zero.yaw) * 0.5;
+    head.pitch = head.pitch * 0.5 + (pose.pitch - zero.pitch) * 0.5;
+  });
+  function recenter() { zero = null; zeroBuf = []; head.yaw = head.pitch = 0; }
+  $('recenter').onclick = recenter;
+  let baseHeading = 0; // direct mode: the view heading when the head is straight
+
+  // ---- Settings --------------------------------------------------------------------------------
+  const speed = $('speed'), dead = $('dead');
+  const showSettings = () => {
+    $('speed-v').textContent = `${speed.value}°/s`;
+    $('dead-v').textContent = `${dead.value}°`;
+    $('modehelp').innerHTML = mode === 'rate'
+      ? t('Tête tournée = la vue tourne en continu. Tête droite = la vue s\'arrête. On peut faire un tour complet sans quitter l\'écran des yeux.', 'Head turned = the view keeps turning. Head straight = it stops. You can turn all the way round without looking away from the screen.')
+      : t('La vue suit la tête comme un miroir grossissant (×3) : 30° de tête = 90° de vue. Les flèches ← → tournent au-delà.', 'The view follows the head like a magnifying mirror (×3): 30° of head = 90° of view. The ← → keys turn further.');
+    $('dz').style.width = $('dz').style.height = `${(dead.value / 35) * 96}px`;
+  };
+  speed.oninput = dead.oninput = showSettings;
+  $('mode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.v; baseHeading = view.heading - (mode === 'direct' ? head.yaw * 3 : 0);
+    $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    showSettings();
+  };
+  showSettings();
+
+  // ---- Keyboard --------------------------------------------------------------------------------
+  const KEYMAP = { arrowup: 'fwd', z: 'fwd', w: 'fwd', arrowdown: 'back', s: 'back', arrowleft: 'left', arrowright: 'right', q: 'left', a: 'left', d: 'right' };
+  addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, select, textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); recenter(); return; }
+    if (KEYMAP[k]) { e.preventDefault(); if (!keys.has(KEYMAP[k])) { keys.add(KEYMAP[k]); if (KEYMAP[k] === 'fwd' || KEYMAP[k] === 'back') stepGoogle(KEYMAP[k]); } }
+    if (e.key === 'Shift') keys.add('run');
+  });
+  addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k) keys.delete(k); if (e.key === 'Shift') keys.delete('run'); });
+  addEventListener('blur', () => keys.clear());
+
+  // ---- Main loop: head → view ------------------------------------------------------------------
+  let last = performance.now(), stepAt = 0;
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dz = +dead.value, max = +speed.value;
+    let turn = 0;
+    if (head.ok && mode === 'rate') {
+      const over = Math.max(0, Math.abs(head.yaw) - dz);
+      turn = Math.sign(head.yaw) * Math.pow(Math.min(1, over / 20), 1.4) * max;
+      view.heading = wrapDeg(view.heading + turn * dt);
+    }
+    const kturn = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+    if (kturn) {
+      if (mode === 'direct') baseHeading += kturn * 90 * dt;
+      else view.heading = wrapDeg(view.heading + kturn * 90 * dt);
+    }
+    if (mode === 'direct') view.heading = wrapDeg(baseHeading + (head.ok ? head.yaw * 3 : 0));
+    const targetPitch = head.ok ? Math.max(-60, Math.min(60, head.pitch * 1.6)) : view.pitch;
+    view.pitch += (targetPitch - view.pitch) * Math.min(1, dt * 8);
+
+    // HUD
+    $('th-l').style.opacity = turn < -1 ? Math.min(1, -turn / max + 0.3) : 0;
+    $('th-r').style.opacity = turn > 1 ? Math.min(1, turn / max + 0.3) : 0;
+    const dirs = lang === 'fr' ? ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    $('compass').textContent = `${dirs[Math.round(view.heading / 45) % 8]} ${Math.round(view.heading)}°`;
+    const px = Math.max(-1, Math.min(1, head.yaw / 35)), py = Math.max(-1, Math.min(1, -head.pitch / 30));
+    $('dot').style.left = `${50 + px * 42}%`; $('dot').style.top = `${50 + py * 42}%`;
+    $('dot').style.background = !head.ok ? '#71717a' : Math.abs(head.yaw) > dz ? '#f59e0b' : '#34d399';
+    $('padlab').textContent = !window.ga || ga.state === 'idle' ? t('▶ Démarrer en haut', '▶ Start at the top') : !zero ? t('Tête droite…', 'Head straight…') : !head.ok ? t('Visage perdu', 'Face lost') : t('Votre tête', 'Your head');
+
+    if (source === 'city') city.frame(dt, keys);
+    else if (pano) {
+      googlePov();
+      if ((keys.has('fwd') || keys.has('back')) && now - stepAt > 1100) stepGoogle(keys.has('fwd') ? 'fwd' : 'back');
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Google Street View ----------------------------------------------------------------------
+  let pano = null, gLoading = null, lastSet = null;
+  const KEY_STORE = 'htd-gmaps-key';
+  $('gkey').value = localStorage.getItem(KEY_STORE) || '';
+  function msg(text) { $('msg').hidden = !text; $('msg').innerHTML = text || ''; }
+  function loadGoogle(key) {
+    if (window.google?.maps?.StreetViewPanorama) return Promise.resolve();
+    if (gLoading) return gLoading;
+    gLoading = new Promise((resolve, reject) => {
+      window.__htdSvReady = resolve;
+      window.gm_authFailure = () => reject(new Error('auth'));
+      const s = document.createElement('script');
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=__htdSvReady`;
+      s.async = true;
+      s.onerror = () => reject(new Error('network'));
+      document.head.append(s);
+    });
+    gLoading.catch(() => { gLoading = null; });
+    return gLoading;
+  }
+  async function startGoogle() {
+    const key = $('gkey').value.trim();
+    if (!key) { msg(t('Collez votre clé API Google Maps à droite, puis « Charger Street View ».', 'Paste your Google Maps API key on the right, then “Load Street View”.')); return; }
+    localStorage.setItem(KEY_STORE, key);
+    msg(t('Chargement de Street View…', 'Loading Street View…'));
+    try {
+      await loadGoogle(key);
+      const [lat, lng, h] = $('place').value.split(',').map(Number);
+      view.heading = h; view.pitch = 0; baseHeading = h - (mode === 'direct' ? head.yaw * 3 : 0);
+      if (!pano) {
+        pano = new google.maps.StreetViewPanorama($('gsv'), {
+          position: { lat, lng }, pov: { heading: h, pitch: 0 }, zoom: 0,
+          addressControl: true, linksControl: true, panControl: false, zoomControl: false, fullscreenControl: false,
+          motionTracking: false, motionTrackingControl: false, keyboardShortcuts: false, enableCloseButton: false, showRoadLabels: true,
+        });
+        pano.addListener('status_changed', () => {
+          if (pano.getStatus() !== 'OK') msg(t('Pas d\'image Street View ici. Choisissez un autre lieu.', 'No Street View imagery here. Pick another place.'));
+          else msg('');
+        });
+        // A drag with the mouse in Street View: take its direction as ours.
+        pano.addListener('pov_changed', () => {
+          const p = pano.getPov();
+          if (lastSet && Math.abs(angDiff(p.heading, lastSet.heading)) > 2) { view.heading = wrapDeg(p.heading); baseHeading = view.heading - (mode === 'direct' ? head.yaw * 3 : 0); }
+        });
+      } else pano.setPosition({ lat, lng });
+      msg('');
+    } catch (err) {
+      msg(err.message === 'auth'
+        ? t('Google a refusé la clé : vérifiez qu\'elle est valide, que l\'API « Maps JavaScript » est activée et que ce site est autorisé.', 'Google refused the key: check it is valid, the "Maps JavaScript" API is enabled and this site is allowed.')
+        : t('Impossible de charger Google Maps (réseau).', 'Could not load Google Maps (network).'));
+    }
+  }
+  function googlePov() {
+    const pov = { heading: view.heading, pitch: view.pitch };
+    if (lastSet && Math.abs(angDiff(pov.heading, lastSet.heading)) < 0.05 && Math.abs(pov.pitch - lastSet.pitch) < 0.05) return;
+    lastSet = pov;
+    pano.setPov(pov);
+  }
+  /** Walk: the street link closest to where we look (or behind us). */
+  function stepGoogle(dir) {
+    if (source !== 'google' || !pano) return;
+    stepAt = performance.now();
+    const want = dir === 'fwd' ? view.heading : wrapDeg(view.heading + 180);
+    const links = (pano.getLinks() || []).filter(Boolean);
+    const best = links.map((l) => ({ l, d: Math.abs(angDiff(l.heading, want)) })).sort((a, b) => a.d - b.d)[0];
+    if (best && best.d < 70) pano.setPano(best.l.pano);
+  }
+  $('gload').onclick = startGoogle;
+  $('place').onchange = () => { if (pano) startGoogle(); };
+
+  function setSource(s) {
+    source = s;
+    $('src').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === s));
+    $('gbox').hidden = s !== 'google';
+    $('gsv').hidden = s !== 'google';
+    $('city').hidden = s !== 'city';
+    $('minimap').hidden = s !== 'city';
+    msg('');
+    if (s === 'google') {
+      if (pano) return;
+      if ($('gkey').value.trim()) startGoogle();
+      else msg(t('Street View de Google demande une clé API Google Maps (gratuite jusqu\'à un certain volume). Collez-la à droite.', 'Google Street View needs a Google Maps API key (free up to a certain volume). Paste it on the right.'));
+    }
+  }
+  $('src').onclick = (e) => { const b = e.target.closest('button'); if (b) setSource(b.dataset.v); };
+
+  // ---- 3D demo city (WebGL, no library) --------------------------------------------------------
+  const city = (() => {
+    const canvas = $('city');
+    const gl = canvas.getContext('webgl', { antialias: true });
+    if (!gl) return { frame() {}, pos: { x: 0, z: 0 } };
+    const CELL = 76, ROAD = 8, BLOCK = 30, N = 6; // streets every 76 m, 16 m wide
+    const SKY = [0.62, 0.78, 0.94];
+    let rnd = 7;
+    const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    const data = [];
+    // kind: 0 plain, 1 building (windows), 2 road / ground, 3 leaves
+    function quad(a, b, c, d, n, col, kind) {
+      for (const p of [a, b, c, a, c, d]) data.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], kind);
+    }
+    function box(x0, y0, z0, x1, y1, z1, col, kind = 0) {
+      quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], col, kind === 1 ? 0 : kind); // roof
+      quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], col, kind);
+      quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], col, kind);
+      quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], col, kind);
+      quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], col, kind);
+    }
+    const PAL = [[0.86, 0.8, 0.7], [0.78, 0.55, 0.45], [0.62, 0.64, 0.7], [0.92, 0.88, 0.8], [0.7, 0.72, 0.62], [0.55, 0.6, 0.7], [0.88, 0.72, 0.55]];
+    const blocks = []; // for collisions and the mini-map
+    const S = N * CELL + CELL;
+    quad([-S, 0, -S], [-S, 0, S], [S, 0, S], [S, 0, -S], [0, 1, 0], [0.3, 0.31, 0.33], 2);
+    for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) {
+      const cx = i * CELL + CELL / 2, cz = j * CELL + CELL / 2;
+      const park = rand() < 0.13;
+      blocks.push({ cx, cz, park });
+      box(cx - BLOCK, 0, cz - BLOCK, cx + BLOCK, 0.18, cz + BLOCK, [0.72, 0.71, 0.68]); // sidewalk
+      if (park) {
+        box(cx - BLOCK + 3, 0.18, cz - BLOCK + 3, cx + BLOCK - 3, 0.3, cz + BLOCK - 3, [0.36, 0.6, 0.3]);
+        for (let k = 0; k < 9; k++) {
+          const tx = cx - 20 + (k % 3) * 20 + (rand() - 0.5) * 6, tz = cz - 20 + Math.floor(k / 3) * 20 + (rand() - 0.5) * 6;
+          box(tx - 0.3, 0.3, tz - 0.3, tx + 0.3, 3, tz + 0.3, [0.4, 0.28, 0.18]);
+          const r = 1.8 + rand() * 1.2;
+          box(tx - r, 2.6, tz - r, tx + r, 2.6 + r * 2, tz + r, [0.25, 0.5 + rand() * 0.15, 0.22], 3);
+        }
+        continue;
+      }
+      // Buildings: 2 × 2 per block, sometimes one tall tower.
+      for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+        const x0 = cx - 27 + a * 27, z0 = cz - 27 + b * 27;
+        const far = Math.hypot(cx, cz) / (N * CELL);
+        const h = 9 + rand() * 22 + (rand() < 0.12 ? 30 + rand() * 50 * (1 - far) : 0);
+        box(x0 + 0.6, 0.18, z0 + 0.6, x0 + 26.4, h, z0 + 26.4, PAL[Math.floor(rand() * PAL.length)], 1);
+      }
+      // Street trees along the sidewalk.
+      for (const [tx, tz] of [[cx - 29, cz - 15], [cx - 29, cz + 15], [cx + 29, cz - 15], [cx + 29, cz + 15], [cx - 15, cz - 29], [cx + 15, cz - 29], [cx - 15, cz + 29], [cx + 15, cz + 29]]) {
+        if (rand() < 0.4) continue;
+        box(tx - 0.2, 0.18, tz - 0.2, tx + 0.2, 2.8, tz + 0.2, [0.4, 0.28, 0.18]);
+        box(tx - 1.4, 2.5, tz - 1.4, tx + 1.4, 5.2, tz + 1.4, [0.27, 0.52, 0.24], 3);
+      }
+    }
+    // A landmark to find your way: a red and white tower at the centre.
+    for (let k = 0; k < 8; k++) box(-3, k * 9, -3 - CELL, 3, k * 9 + 9, 3 - CELL, k % 2 ? [0.95, 0.95, 0.95] : [0.85, 0.2, 0.18]);
+    const arr = new Float32Array(data);
+    const COUNT = arr.length / 10;
+    const vs = `attribute vec3 p; attribute vec3 n; attribute vec3 c; attribute float k;
+      uniform mat4 M; varying vec3 vp; varying vec3 vn; varying vec3 vc; varying float vk;
+      void main() { vp = p; vn = n; vc = c; vk = k; gl_Position = M * vec4(p, 1.0); }`;
+    const fs = `precision mediump float; varying vec3 vp; varying vec3 vn; varying vec3 vc; varying float vk;
+      uniform vec3 eye; uniform vec3 sky;
+      void main() {
+        vec3 col = vc;
+        if (vk > 0.5 && vk < 1.5) {           // building: windows and a ground floor
+          float u = abs(vn.x) > 0.5 ? vp.z : vp.x;
+          float fu = fract(u / 3.2), fv = fract(vp.y / 3.4);
+          bool win = fu > 0.22 && fu < 0.78 && fv > 0.3 && fv < 0.82 && vp.y > 3.6;
+          if (win) col = mix(vec3(0.22, 0.3, 0.42), vec3(0.55, 0.68, 0.82), fract(sin(floor(u / 3.2) * 12.9 + floor(vp.y / 3.4) * 78.2) * 43758.5) * 0.6);
+          if (vp.y < 3.4) col *= 0.72;
+        } else if (vk > 1.5 && vk < 2.5) {    // road: lane lines and pedestrian crossings
+          float cell = 76.0;
+          float dx = abs(vp.x - cell * floor(vp.x / cell + 0.5));
+          float dz = abs(vp.z - cell * floor(vp.z / cell + 0.5));
+          bool inX = dz < 8.0, inZ = dx < 8.0;
+          if (inX && !inZ && dz < 0.12 && fract(vp.x / 6.0) < 0.5) col = vec3(0.92, 0.85, 0.4);
+          if (inZ && !inX && dx < 0.12 && fract(vp.z / 6.0) < 0.5) col = vec3(0.92, 0.85, 0.4);
+          if (inX && dx > 8.5 && dx < 11.5 && fract(vp.z / 1.2) < 0.5) col = vec3(0.9);
+          if (inZ && dz > 8.5 && dz < 11.5 && fract(vp.x / 1.2) < 0.5) col = vec3(0.9);
+        }
+        vec3 L = normalize(vec3(0.45, 0.85, 0.3));
+        float d = 0.58 + 0.42 * max(dot(vn, L), 0.0);
+        if (vk > 2.5) d *= 0.85 + 0.15 * fract(sin(dot(floor(vp * 1.3), vec3(12.9, 78.2, 37.7))) * 43758.5);
+        col *= d;
+        float dist = length(vp - eye);
+        gl_FragColor = vec4(mix(col, sky, smoothstep(90.0, 430.0, dist)), 1.0);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+    const attr = (name, size, off) => { const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 40, off * 4); };
+    attr('p', 3, 0); attr('n', 3, 3); attr('c', 3, 6); attr('k', 1, 9);
+    const uM = gl.getUniformLocation(prog, 'M'), uEye = gl.getUniformLocation(prog, 'eye'), uSky = gl.getUniformLocation(prog, 'sky');
+    gl.enable(gl.DEPTH_TEST);
+
+    const pos = { x: 0, z: CELL * 0.5 };
+    const blocked = (x, z) => blocks.some((b) => !b.park && Math.abs(x - b.cx) < 27.6 && Math.abs(z - b.cz) < 27.6) || Math.abs(x) > N * CELL || Math.abs(z) > N * CELL || (Math.abs(x) < 3.6 && Math.abs(z + CELL) < 3.6);
+
+    function mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+    function persp(fovy, asp, near, far) { const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far); return new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]); }
+    function look(eye, h, p) {
+      // heading h: 0 = north (-z), clockwise; pitch p: up > 0.
+      const f = [Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p)];
+      const r = [Math.cos(h), 0, Math.sin(h)];
+      const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+      const d = (a) => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]);
+      return new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, d(r), d(u), -d(f), 1]);
+    }
+    const mm = $('minimap').getContext('2d');
+    function minimap() {
+      const W = 280, sc = W / (CELL * 5);
+      mm.clearRect(0, 0, W, W);
+      mm.save(); mm.translate(W / 2, W / 2); mm.rotate(-view.heading * Math.PI / 180);
+      for (const b of blocks) {
+        const x = (b.cx - pos.x) * sc, y = (b.cz - pos.z) * sc;
+        if (Math.abs(x) > W || Math.abs(y) > W) continue;
+        mm.fillStyle = b.park ? 'rgba(80,170,80,.8)' : 'rgba(210,210,215,.75)';
+        mm.fillRect(x - 27 * sc, y - 27 * sc, 54 * sc, 54 * sc);
+      }
+      mm.fillStyle = '#ef4444'; mm.fillRect((0 - pos.x) * sc - 4, (-CELL - pos.z) * sc - 4, 8, 8);
+      mm.restore();
+      mm.fillStyle = '#34d399'; mm.beginPath(); mm.moveTo(W / 2, W / 2 - 14); mm.lineTo(W / 2 - 9, W / 2 + 9); mm.lineTo(W / 2 + 9, W / 2 + 9); mm.fill();
+    }
+    function frame(dt, keys) {
+      const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const move = (keys.has('fwd') ? 1 : 0) - (keys.has('back') ? 1 : 0);
+      if (move) {
+        const sp = (keys.has('run') ? 14 : 6) * move * dt, hr = view.heading * Math.PI / 180;
+        const nx = pos.x + Math.sin(hr) * sp, nz = pos.z - Math.cos(hr) * sp;
+        if (!blocked(nx, pos.z)) pos.x = nx; // slide along walls
+        if (!blocked(pos.x, nz)) pos.z = nz;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(...SKY, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const eye = [pos.x, 1.7 + (move ? Math.abs(Math.sin(performance.now() / 160)) * 0.06 : 0), pos.z];
+      const M = mul(persp(70 * Math.PI / 180, w / h, 0.3, 900), look(eye, view.heading * Math.PI / 180, view.pitch * Math.PI / 180));
+      gl.uniformMatrix4fv(uM, false, M); gl.uniform3fv(uEye, eye); gl.uniform3fv(uSky, SKY);
+      gl.drawArrays(gl.TRIANGLES, 0, COUNT);
+      minimap();
+    }
+    return { frame, pos };
+  })();
+  window.city = city; window.view = view; window.head = head;
+
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
