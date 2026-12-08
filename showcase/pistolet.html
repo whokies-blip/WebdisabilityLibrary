@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finger-gun shooting gallery · HeadTrack.js</title>
+  <meta name="description" content="A fairground shooting gallery played with your hand: aim with your index, drop your thumb to shoot, close your fist to reload. Webcam only.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .gun-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .game { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #140d26; touch-action: none; cursor: crosshair; user-select: none; }
+    .game canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+    .hud { position: absolute; top: 10px; left: 14px; right: 14px; display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; pointer-events: none; font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+    .hud .big { font-size: 26px; font-variant-numeric: tabular-nums; }
+    .hud small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+    .ammo { display: flex; gap: 4px; margin-top: 4px; justify-content: flex-end; }
+    .ammo i { width: 9px; height: 24px; border-radius: 5px 5px 2px 2px; background: linear-gradient(#fde68a, #b45309); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+    .ammo i.out { background: rgba(255,255,255,.18); }
+    .reload { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(220,38,38,.9); color: #fff; font-weight: 800; padding: 8px 16px; border-radius: 10px; pointer-events: none; display: none; }
+    .over { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; background: rgba(12,6,26,.78); padding: 20px; color: #fff; cursor: default; }
+    .over h2 { font-size: 34px; margin: 0; }
+    .over p { margin: 0; max-width: 540px; color: #d4d4d8; }
+    .over.hidden { display: none; }
+    .over input { font: inherit; padding: 9px 12px; border-radius: 9px; border: 1px solid #52525b; background: #18181b; color: #fff; width: 220px; text-align: center; }
+    .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; font-weight: 900; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.6); pointer-events: none; }
+    .side .card { margin-bottom: 14px; }
+    .side h3 { margin: 0 0 10px; font-size: 16px; }
+    .side .hstage { aspect-ratio: 4 / 3; margin-bottom: 10px; }
+    .pose { padding: 10px 12px; border-radius: 12px; background: #15151b; border: 1px solid var(--line); font-weight: 800; font-size: 16px; margin-bottom: 14px; }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13.5px; padding: 8px 4px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
+    .board { list-style: none; margin: 0; padding: 0; counter-reset: r; font-size: 14px; }
+    .board li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); counter-increment: r; }
+    .board li::before { content: counter(r); width: 20px; color: var(--muted); font-weight: 700; }
+    .board li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .board li.me { color: var(--accent); font-weight: 700; }
+    .small { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+    .pts { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; font-size: 14px; align-items: center; }
+    .pts b { text-align: right; font-variant-numeric: tabular-nums; }
+    @media (max-width: 980px) { .gun-wrap { grid-template-columns: 1fr; } .side .hstage { max-width: 360px; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Pistolet au doigt', en: 'Finger gun' },
+    options: { hands: 1, trackFace: false, mouseHandArea: '#game', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: 'la souris vise, clic ou <kbd>Espace</kbd> pour tirer, <kbd>F</kbd> (poing) ou clic droit pour recharger', en: 'the mouse aims, click or <kbd>Space</kbd> to shoot, <kbd>F</kbd> (fist) or right-click to reload' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🔫 <span lang="fr">Le stand de tir, avec le doigt pour pistolet</span><span lang="en">The shooting gallery, with your finger as the gun</span></h1>
+    <p><span lang="fr">Faites un pistolet avec la main : l'index vise, le pouce levé est le chien. Abaissez le pouce pour tirer, fermez le poing pour recharger. Ballons, bouteilles, cibles qui défilent et étoile dorée : 60 secondes pour faire le meilleur score, sans toucher aux panneaux « NON ».</span><span lang="en">Make a gun with your hand: the index aims, the raised thumb is the hammer. Drop your thumb to shoot, close your fist to reload. Balloons, bottles, moving targets and a golden star: 60 seconds for the best score, without hitting the "NO" signs.</span></p>
+    <div class="gestures">
+      <span>👉 <span lang="fr">Index tendu, pouce levé : viser</span><span lang="en">Index out, thumb up: aim</span></span>
+      <span>👇 <span lang="fr">Pouce qui s'abaisse : tirer</span><span lang="en">Thumb drops: shoot</span></span>
+      <span>✊ <span lang="fr">Poing : recharger</span><span lang="en">Fist: reload</span></span>
+    </div>
+  </div>
+
+  <div class="gun-wrap">
+    <div class="game" id="game" data-gaze-ignore>
+      <canvas id="cv" width="960" height="540"></canvas>
+      <div class="hud">
+        <div><span class="big" id="time">60.0</span><small lang="fr">secondes</small><small lang="en">seconds</small></div>
+        <div style="text-align:center"><span class="big" id="score">0</span><small id="combo">&nbsp;</small></div>
+        <div style="text-align:right"><small id="acc">&nbsp;</small><div class="ammo" id="ammo"></div></div>
+      </div>
+      <div class="reload" id="reload">✊ <span lang="fr">Rechargez : poing fermé</span><span lang="en">Reload: close your fist</span></div>
+      <div class="count" id="count" hidden></div>
+      <div class="over" id="over">
+        <h2 id="o-title"><span lang="fr">À vous de tirer !</span><span lang="en">Your shot!</span></h2>
+        <p id="o-text"><span lang="fr">Montrez la main de profil à la caméra, index tendu vers l'écran et pouce levé. Six balles par chargeur.</span><span lang="en">Show your hand side-on to the camera, index pointing at the screen and thumb up. Six bullets per clip.</span></p>
+        <div id="o-name" hidden><input id="name" maxlength="16" placeholder="Votre prénom"></div>
+        <button class="btn big primary" id="play">▶ <span lang="fr">Jouer</span><span lang="en">Play</span></button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div id="stage"></div>
+      <div class="pose" id="pose">…</div>
+      <div class="card">
+        <h3><span lang="fr">Comment tirer</span><span lang="en">How to shoot</span></h3>
+        <div class="seg" id="firemode">
+          <button data-v="thumb" class="on">👇 <span lang="fr">Pouce</span><span lang="en">Thumb</span></button>
+          <button data-v="flick">↗️ <span lang="fr">Recul</span><span lang="en">Recoil</span></button>
+          <button data-v="dwell">⏱ <span lang="fr">Auto</span><span lang="en">Auto</span></button>
+        </div>
+        <p class="small" id="firehelp"></p>
+      </div>
+      <div class="card">
+        <h3><span lang="fr">Points</span><span lang="en">Points</span></h3>
+        <div class="pts">
+          <span>🎈</span><span lang="fr">Ballon</span><span lang="en">Balloon</span><b>15</b>
+          <span>🍾</span><span lang="fr">Bouteille</span><span lang="en">Bottle</span><b>20</b>
+          <span>🎯</span><span lang="fr">Cible (selon l'anneau)</span><span lang="en">Target (by ring)</span><b>10–50</b>
+          <span>⭐</span><span lang="fr">Étoile dorée</span><span lang="en">Golden star</span><b>100</b>
+          <span>🚫</span><span lang="fr">Panneau NON</span><span lang="en">NO sign</span><b>−30</b>
+        </div>
+        <p class="small"><span lang="fr">Les tirs réussis d'affilée multiplient les points, jusqu'à ×4.</span><span lang="en">Hits in a row multiply the points, up to ×4.</span></p>
+      </div>
+      <div class="card">
+        <h3>🏆 <span lang="fr">Classement</span><span lang="en">Leaderboard</span></h3>
+        <ol class="board" id="board"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Stands de salon et fan zones, jeux de marque en vitrine, rééducation de la main (extension de l'index, mobilité du pouce) présentée comme un jeu.</span><span lang="en">Trade-show booths and fan zones, branded games in shop windows, hand rehab (index extension, thumb mobility) presented as a game.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne les doigts tendus (<code>extended</code>). Pistolet = index tendu, majeur, annulaire et auriculaire pliés. Le bout de l'index (<code>landmarks[8]</code>) vise ; quand <code>extended.thumb</code> passe de vrai à faux, c'est le coup de feu. Le tir part de l'endroit visé 0,1 s plus tôt, pour que le geste du pouce ne dévie pas la balle.</span><span lang="en">The <code>hand</code> event gives the stretched fingers (<code>extended</code>). Gun = index out, middle, ring and little fingers folded. The index tip (<code>landmarks[8]</code>) aims; when <code>extended.thumb</code> goes from true to false, that's the shot. The shot uses the aim from 0.1 s earlier, so the thumb movement doesn't throw the bullet off.</span></p></div>
+    <div class="card"><h3><span lang="fr">Accessibilité</span><span lang="en">Accessibility</span></h3><p><span lang="fr">Le pouce ne bouge pas bien ? Le mode « Recul » tire d'un petit coup de poignet vers le haut, et le mode « Auto » tire tout seul quand on reste 0,6 s sur une cible.</span><span lang="en">Thumb doesn't move well? "Recoil" mode shoots with a small upward flick of the wrist, and "Auto" mode shoots by itself when you stay on a target for 0.6 s.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+let cocked = false;
+ga.on("hand", ({ hands }) => {
+  const h = hands[0];
+  if (!h) return;
+  const { thumb, index, middle, ring, pinky } = h.extended;
+  if (h.gesture === "fist") return reload();
+  const gun = index && !middle && !ring && !pinky;
+  if (!gun) return (cocked = false);
+  aimAt(h.landmarks[8]);                 // index tip, 0..1 of the (mirrored) camera image
+  if (thumb) cocked = true;              // thumb up: hammer cocked
+  else if (cocked) { cocked = false; shoot(); }   // thumb dropped: bang
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), W = 960, H = 540;
+  const mouseMode = window.ga?.options?.tracker === 'mouse';
+  const DUR = 60, CLIP = 6;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // ---- Sound ------------------------------------------------------------------------------------
+  let ac, noiseBuf;
+  function audio() { try { ac ||= new AudioContext(); if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return ac; } catch { return null; } }
+  function noise(dur, freq, vol = 0.3, type = 'lowpass') {
+    const a = audio(); if (!a) return;
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+    s.connect(f).connect(g).connect(a.destination); s.start(); s.stop(a.currentTime + dur);
+  }
+  function tone(f, dur, vol = 0.08, type = 'square') {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+    o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+  }
+  const sfx = {
+    shot: () => { noise(0.22, 1800, 0.45); tone(90, 0.12, 0.15, 'sine'); },
+    empty: () => tone(1400, 0.03, 0.06),
+    reload: () => { tone(500, 0.05, 0.06); setTimeout(() => tone(800, 0.06, 0.06), 90); },
+    pop: () => noise(0.08, 4000, 0.35, 'highpass'),
+    glass: () => { noise(0.3, 5000, 0.3, 'highpass'); tone(2400, 0.15, 0.03, 'triangle'); },
+    ding: () => { tone(1320, 0.15, 0.07, 'triangle'); setTimeout(() => tone(1760, 0.2, 0.07, 'triangle'), 70); },
+    bad: () => tone(160, 0.3, 0.1, 'sawtooth'),
+  };
+
+  // ---- Game state -------------------------------------------------------------------------------
+  const G = { state: 'menu', time: DUR, score: 0, ammo: CLIP, shots: 0, hits: 0, combo: 0, best: 0, targets: [], fx: [], holes: [], spawn: {}, shake: 0, aim: { x: W / 2, y: H / 2 }, seen: false };
+  const SHELF_Y = 330, RAIL_Y = 170;
+  const BAL = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316'];
+  function reset() {
+    Object.assign(G, { time: DUR, score: 0, ammo: CLIP, shots: 0, hits: 0, combo: 0, best: 0, targets: [], fx: [], holes: [], shake: 0 });
+    G.spawn = { balloon: 0.5, rail: 0, star: rnd(8, 12) };
+    for (let i = 0; i < 7; i++) G.targets.push(bottle(150 + i * 110));
+    hud();
+  }
+  const bottle = (x) => ({ kind: 'bottle', x, y: SHELF_Y - 38, w: 26, h: 76, color: ['#15803d', '#92400e', '#1e3a8a'][Math.floor(rnd(0, 3))], pts: 20, alive: true, slot: x });
+  function spawnRail() {
+    const bad = Math.random() < 0.17, dir = Math.random() < 0.5 ? 1 : -1;
+    const sp = rnd(110, 170) * speedK();
+    G.targets.push({ kind: bad ? 'no' : 'target', x: dir > 0 ? -40 : W + 40, y: RAIL_Y, r: 34, vx: sp * dir, alive: true, pts: bad ? -30 : 10 });
+  }
+  function spawnBalloon() {
+    G.targets.push({ kind: 'balloon', x: rnd(70, W - 70), y: H + 40, r: 26, vy: -rnd(55, 95) * speedK(), ph: rnd(0, 6), color: BAL[Math.floor(rnd(0, BAL.length))], pts: 15, alive: true });
+  }
+  function spawnStar() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    G.targets.push({ kind: 'star', x: dir > 0 ? -30 : W + 30, y: 85, r: 22, vx: 330 * dir * speedK(), ph: 0, pts: 100, alive: true });
+  }
+  const speedK = () => 1 + (1 - G.time / DUR) * 0.6;
+
+  // ---- Shooting ---------------------------------------------------------------------------------
+  function hitTest(o, x, y) {
+    if (o.kind === 'bottle') return x > o.x - o.w / 2 - 4 && x < o.x + o.w / 2 + 4 && y > o.y - o.h / 2 && y < o.y + o.h / 2;
+    const ry = o.kind === 'balloon' ? o.r * 1.2 : o.r;
+    return ((x - o.x) / (o.r + 4)) ** 2 + ((y - o.y) / (ry + 4)) ** 2 < 1;
+  }
+  function shoot(at = G.aim) {
+    if (G.state === 'menu' || G.state === 'over') return false;
+    if (G.state !== 'play') return false;
+    if (G.ammo <= 0) { sfx.empty(); flashReload(); return false; }
+    G.ammo--; G.shots++; G.shake = 6; sfx.shot();
+    G.fx.push({ kind: 'flash', x: at.x, y: at.y, life: 0.12 });
+    let hit = null;
+    for (let i = G.targets.length - 1; i >= 0; i--) { const o = G.targets[i]; if (o.alive && hitTest(o, at.x, at.y)) { hit = o; break; } }
+    if (!hit) { G.combo = 0; G.holes.push({ x: at.x, y: at.y, life: 6 }); hud(); return false; }
+    hit.alive = false;
+    let pts = hit.pts;
+    if (hit.kind === 'target') { const d = Math.hypot(at.x - hit.x, at.y - hit.y) / hit.r; pts = d < 0.35 ? 50 : d < 0.7 ? 25 : 10; }
+    if (pts < 0) { G.combo = 0; G.score = Math.max(0, G.score + pts); sfx.bad(); }
+    else {
+      G.combo++; G.best = Math.max(G.best, G.combo); G.hits++;
+      const mult = Math.min(4, 1 + Math.floor(G.combo / 3));
+      pts *= mult; G.score += pts;
+      ({ balloon: sfx.pop, bottle: sfx.glass, star: sfx.ding, target: sfx.ding })[hit.kind]();
+    }
+    burst(hit, at);
+    G.fx.push({ kind: 'text', x: at.x, y: at.y - 20, txt: (pts > 0 ? '+' : '') + pts, color: pts < 0 ? '#f87171' : hit.kind === 'star' ? '#fde047' : '#fff', life: 0.9 });
+    if (hit.kind === 'bottle') setTimeout(() => { if (G.state === 'play') G.targets.push(bottle(hit.slot)); }, 2200);
+    hud();
+    return true;
+  }
+  function burst(o, at) {
+    const n = o.kind === 'star' ? 26 : 16;
+    const col = o.kind === 'balloon' ? o.color : o.kind === 'bottle' ? o.color : o.kind === 'star' ? '#fde047' : o.kind === 'no' ? '#ef4444' : '#f8fafc';
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), s = rnd(80, o.kind === 'bottle' ? 320 : 240); G.fx.push({ kind: 'bit', x: at.x, y: at.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, color: col, size: rnd(2, o.kind === 'bottle' ? 6 : 4), life: rnd(0.4, 0.8) }); }
+  }
+  function reload() {
+    if (G.state !== 'play' || G.ammo === CLIP) return;
+    G.ammo = CLIP; sfx.reload(); hud();
+  }
+  let reloadTimer;
+  function flashReload() { $('reload').style.display = 'block'; clearTimeout(reloadTimer); reloadTimer = setTimeout(() => { if (G.ammo > 0) $('reload').style.display = 'none'; }, 1500); }
+
+  function hud() {
+    $('score').textContent = G.score;
+    const mult = Math.min(4, 1 + Math.floor(G.combo / 3));
+    $('combo').textContent = G.combo >= 3 ? `×${mult} · ${G.combo} ${t('d\'affilée', 'in a row')}` : ' ';
+    $('ammo').innerHTML = Array.from({ length: CLIP }, (_, i) => `<i class="${i < G.ammo ? '' : 'out'}"></i>`).join('');
+    $('acc').textContent = G.shots ? `${t('précision', 'accuracy')} ${Math.round((G.hits / G.shots) * 100)} %` : ' ';
+    $('reload').style.display = G.state === 'play' && G.ammo === 0 ? 'block' : 'none';
+  }
+
+  // ---- Hand input -------------------------------------------------------------------------------
+  // The middle of the camera image covers the whole stand, so the arm never reaches far.
+  const GAIN = mouseMode ? 1 : 1.5;
+  const toGame = (p) => ({ x: ((p.x - 0.5) * GAIN + 0.5) * W, y: ((p.y - 0.5) * GAIN + 0.5) * H });
+  let fireMode = 'thumb', cocked = 0, thumbDown = 0, fistSince = 0, lastShot = 0, lastHand = 0, dwell = null;
+  const aimHist = [], tipHist = [];
+  const isGun = (h) => h.extended.index && !h.extended.middle && !h.extended.ring && !h.extended.pinky;
+  function aimAgo(ms) { const now = performance.now(); for (let i = aimHist.length - 1; i >= 0; i--) if (now - aimHist[i].t >= ms) return aimHist[i]; return aimHist[0] || G.aim; }
+  function setPose(txt) { $('pose').textContent = txt; }
+
+  function onHands(hands) {
+    const now = performance.now();
+    const h = hands[0];
+    if (!h) { if (now - lastHand > 300) { cocked = 0; dwell = null; } setPose(t('✋ Montrez votre main', '✋ Show your hand')); return; }
+    lastHand = now; G.seen = true;
+    // Fist: reload.
+    if (h.gesture === 'fist' || h.count === 0) {
+      fistSince ||= now; cocked = 0; dwell = null;
+      if (now - fistSince > 200) reload();
+      return setPose(t('✊ Recharge', '✊ Reloading'));
+    }
+    fistSince = 0;
+    // Aim: the index tip (the palm in mouse mode, which follows the mouse).
+    const tip = h.landmarks[8];
+    const q = mouseMode && mousePos ? mousePos : toGame(tip);
+    const k = Math.min(1, 0.35 + Math.hypot(q.x - G.aim.x, q.y - G.aim.y) / 160); // faster = less smoothing
+    G.aim = { x: G.aim.x + (q.x - G.aim.x) * k, y: G.aim.y + (q.y - G.aim.y) * k };
+    G.aim.x = Math.max(0, Math.min(W, G.aim.x)); G.aim.y = Math.max(0, Math.min(H, G.aim.y));
+    aimHist.push({ t: now, x: G.aim.x, y: G.aim.y }); while (aimHist.length && now - aimHist[0].t > 500) aimHist.shift();
+    if (!isGun(h)) { cocked = 0; dwell = null; return setPose(mouseMode ? t('🖱 Visez avec la souris', '🖱 Aim with the mouse') : t('👉 Faites un pistolet : index tendu, autres doigts pliés', '👉 Make a gun: index out, other fingers folded')); }
+
+    if (fireMode === 'thumb') {
+      // Thumb up for 2 frames cocks the hammer; thumb down for 1 frame fires.
+      if (h.extended.thumb) { cocked++; thumbDown = 0; }
+      else { thumbDown++; if (cocked >= 2 && thumbDown >= 1) { cocked = 0; fire(aimAgo(100)); } }
+      setPose(h.extended.thumb ? t('👉 Armé : abaissez le pouce', '👉 Cocked: drop your thumb') : t('👉 Levez le pouce pour armer', '👉 Raise your thumb to cock'));
+    } else if (fireMode === 'flick') {
+      // A quick upward flick of the index tip (recoil) fires, from where it aimed before.
+      tipHist.push({ t: now, y: tip.y }); while (tipHist.length && now - tipHist[0].t > 180) tipHist.shift();
+      if (tipHist[0].y - tip.y > 0.045 && now - lastShot > 400) { tipHist.length = 0; fire(aimAgo(220)); }
+      setPose(t('👉 Petit coup de poignet vers le haut pour tirer', '👉 Small upward wrist flick to shoot'));
+    } else {
+      setPose(t('👉 Restez sur une cible pour tirer', '👉 Stay on a target to shoot'));
+    }
+  }
+  function fire(at) { lastShot = performance.now(); shoot(at); }
+  // Dwell mode: checked every frame of the game loop.
+  function dwellStep(now) {
+    if (fireMode !== 'dwell' || G.state !== 'play' || now - lastHand > 300) { dwell = null; return; }
+    const on = G.targets.find((o) => o.alive && o.kind !== 'no' && hitTest(o, G.aim.x, G.aim.y));
+    if (!on) { dwell = null; return; }
+    if (!dwell || dwell.o !== on) dwell = { o: on, t0: now };
+    if (now - dwell.t0 > 600) { dwell = null; fire(G.aim); }
+  }
+
+  // Mouse / keyboard backup: click or Space shoots, right-click or R reloads.
+  $('game').addEventListener('pointerdown', (e) => { if (e.target.closest('.over')) return; if (e.button === 2) return reload(); if (mouseMode || !G.seen) { if (!mouseMode) G.aim = { x: (e.offsetX / cv.clientWidth) * W, y: (e.offsetY / cv.clientHeight) * H }; shoot(); } });
+  $('game').addEventListener('contextmenu', (e) => e.preventDefault());
+  let mousePos = null;
+  $('game').addEventListener('pointermove', (e) => { mousePos = { x: (e.offsetX / cv.clientWidth) * W, y: (e.offsetY / cv.clientHeight) * H }; if (!mouseMode && !G.seen) G.aim = { x: (e.offsetX / cv.clientWidth) * W, y: (e.offsetY / cv.clientHeight) * H }; });
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) shoot(); }
+    if (e.key === 'r' || e.key === 'R') reload();
+  });
+
+  document.querySelectorAll('#firemode button').forEach((b) => b.onclick = () => {
+    fireMode = b.dataset.v; cocked = 0; dwell = null;
+    document.querySelectorAll('#firemode button').forEach((x) => x.classList.toggle('on', x === b));
+    fireHelp();
+  });
+  function fireHelp() {
+    $('firehelp').textContent = {
+      thumb: t('Pouce levé = armé, pouce abaissé = tir. Le plus naturel.', 'Thumb up = cocked, thumb down = shot. The most natural.'),
+      flick: t('Un petit coup de poignet vers le haut, comme le recul d\'un pistolet. Pour ceux dont le pouce bouge mal.', 'A small upward wrist flick, like a gun\'s recoil. For those whose thumb moves poorly.'),
+      dwell: t('Le tir part seul après 0,6 s sur une cible (jamais sur un panneau NON). Pour viser sans aucun autre geste.', 'Shoots by itself after 0.6 s on a target (never on a NO sign). To aim with no other gesture.'),
+    }[fireMode];
+  }
+
+  // ---- Loop & drawing ---------------------------------------------------------------------------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (G.state === 'play') update(dt, now);
+    G.fx = G.fx.filter((f) => (f.life -= dt) > 0);
+    G.fx.forEach((f) => { if (f.kind === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; } if (f.kind === 'text') f.y -= 40 * dt; });
+    G.holes = G.holes.filter((o) => (o.life -= dt) > 0);
+    G.shake *= 0.82;
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+  function update(dt, now) {
+    G.time -= dt;
+    $('time').textContent = Math.max(0, G.time).toFixed(1);
+    if (G.time <= 0) return end();
+    G.spawn.balloon -= dt; G.spawn.rail -= dt; G.spawn.star -= dt;
+    if (G.spawn.balloon <= 0) { spawnBalloon(); G.spawn.balloon = rnd(0.9, 1.5) / speedK(); }
+    if (G.spawn.rail <= 0 && !G.targets.some((o) => (o.kind === 'target' || o.kind === 'no') && (o.x < 90 || o.x > W - 90))) { spawnRail(); G.spawn.rail = rnd(1.1, 1.8) / speedK(); }
+    if (G.spawn.star <= 0) { spawnStar(); G.spawn.star = rnd(10, 14); }
+    for (const o of G.targets) {
+      if (o.vx) o.x += o.vx * dt;
+      if (o.vy) { o.y += o.vy * dt; o.ph += dt * 2; o.x += Math.sin(o.ph) * 18 * dt; }
+      if (o.kind === 'star') o.y = 85 + Math.sin((o.ph += dt * 5)) * 18;
+    }
+    G.targets = G.targets.filter((o) => o.alive && o.x > -80 && o.x < W + 80 && o.y > -80);
+    dwellStep(now);
+  }
+
+  const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+  (function paintBg() {
+    const b = bg.getContext('2d');
+    const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1e1145'); g.addColorStop(1, '#3b1d5c'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+    // Back wall planks.
+    for (let x = 0; x < W; x += 48) { b.fillStyle = x % 96 ? '#3f2a1d' : '#47301f'; b.fillRect(x, 40, 48, H - 40); }
+    b.fillStyle = 'rgba(20,10,30,.45)'; b.fillRect(0, 40, W, H - 40);
+    // Awning.
+    for (let x = 0, i = 0; x < W; x += 60, i++) { b.fillStyle = i % 2 ? '#f8fafc' : '#dc2626'; b.beginPath(); b.moveTo(x, 0); b.lineTo(x + 60, 0); b.lineTo(x + 60, 34); b.quadraticCurveTo(x + 30, 58, x, 34); b.closePath(); b.fill(); }
+    // Light bulbs.
+    for (let x = 30; x < W; x += 60) { b.fillStyle = '#fde68a'; b.shadowColor = '#fde68a'; b.shadowBlur = 14; b.beginPath(); b.arc(x, 52, 5, 0, 7); b.fill(); }
+    b.shadowBlur = 0;
+    // Rail and shelf.
+    b.fillStyle = '#9ca3af'; b.fillRect(0, RAIL_Y + 40, W, 6); b.fillStyle = '#4b5563'; b.fillRect(0, RAIL_Y + 46, W, 3);
+    b.fillStyle = '#7c4a26'; b.fillRect(0, SHELF_Y, W, 16); b.fillStyle = '#5a3418'; b.fillRect(0, SHELF_Y + 16, W, 6);
+    // Counter.
+    const c = b.createLinearGradient(0, H - 70, 0, H); c.addColorStop(0, '#b45309'); c.addColorStop(1, '#78350f'); b.fillStyle = c; b.fillRect(0, H - 64, W, 64);
+    b.fillStyle = '#fbbf24'; b.fillRect(0, H - 64, W, 5);
+    b.fillStyle = 'rgba(255,255,255,.85)'; b.font = '800 20px system-ui, sans-serif'; b.textAlign = 'center';
+    b.fillText(lang === 'fr' ? '★ STAND DE TIR · VOTRE MARQUE ICI · HeadTrack.js ★' : '★ SHOOTING GALLERY · YOUR BRAND HERE · HeadTrack.js ★', W / 2, H - 26);
+  })();
+
+  function drawTarget(o) {
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.fillStyle = '#6b7280'; ctx.fillRect(-3, o.r - 2, 6, 40 - o.r + 4);
+    if (o.kind === 'no') {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, o.r - 4, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-22, -22); ctx.lineTo(22, 22); ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.font = '900 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lang === 'fr' ? 'NON' : 'NO', 0, 1);
+    } else {
+      [['#f8fafc', 1], ['#dc2626', 0.82], ['#f8fafc', 0.62], ['#dc2626', 0.42], ['#facc15', 0.22]].forEach(([c, k]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, o.r * k, 0, 7); ctx.fill(); });
+    }
+    ctx.restore();
+  }
+  function drawBottle(o) {
+    ctx.save(); ctx.translate(o.x, o.y + o.h / 2);
+    ctx.fillStyle = o.color; ctx.globalAlpha = 0.92;
+    ctx.beginPath(); ctx.roundRect(-o.w / 2, -o.h * 0.62, o.w, o.h * 0.62, 6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-o.w / 2, -o.h * 0.6); ctx.quadraticCurveTo(-o.w / 2, -o.h * 0.75, -5, -o.h * 0.8); ctx.lineTo(5, -o.h * 0.8); ctx.quadraticCurveTo(o.w / 2, -o.h * 0.75, o.w / 2, -o.h * 0.6); ctx.fill();
+    ctx.fillRect(-5, -o.h, 10, o.h * 0.22);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fef3c7'; ctx.fillRect(-o.w / 2 + 3, -o.h * 0.42, o.w - 6, 16);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-o.w / 2 + 4, -o.h * 0.58, 4, o.h * 0.5);
+    ctx.restore();
+  }
+  function drawBalloon(o) {
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(o.x, o.y + o.r * 1.2); ctx.quadraticCurveTo(o.x + 8, o.y + o.r * 1.9, o.x - 2, o.y + o.r * 2.6); ctx.stroke();
+    ctx.fillStyle = o.color; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 1.2, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(o.x - 5, o.y + o.r * 1.25); ctx.lineTo(o.x + 5, o.y + o.r * 1.25); ctx.lineTo(o.x, o.y + o.r * 1.15); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.35, o.y - o.r * 0.45, o.r * 0.18, o.r * 0.3, -0.5, 0, 7); ctx.fill();
+  }
+  function drawStar(o) {
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(performance.now() / 300);
+    ctx.fillStyle = '#facc15'; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 20; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? o.r * 0.45 : o.r, a = (i / 10) * Math.PI * 2 - Math.PI / 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function draw(now) {
+    ctx.save();
+    if (G.shake > 0.3) ctx.translate(rnd(-G.shake, G.shake), rnd(-G.shake, G.shake));
+    ctx.drawImage(bg, 0, 0);
+    for (const h of G.holes) { ctx.fillStyle = `rgba(10,5,5,${Math.min(0.8, h.life / 2)})`; ctx.beginPath(); ctx.arc(h.x, h.y, 4, 0, 7); ctx.fill(); }
+    for (const o of G.targets) if (o.kind === 'bottle') drawBottle(o);
+    for (const o of G.targets) if (o.kind === 'target' || o.kind === 'no') drawTarget(o);
+    for (const o of G.targets) if (o.kind === 'balloon') drawBalloon(o);
+    for (const o of G.targets) if (o.kind === 'star') drawStar(o);
+    for (const f of G.fx) {
+      if (f.kind === 'bit') { ctx.fillStyle = f.color; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillRect(f.x, f.y, f.size, f.size); ctx.globalAlpha = 1; }
+      if (f.kind === 'flash') { const k = f.life / 0.12; ctx.fillStyle = `rgba(255,230,120,${k * 0.8})`; ctx.beginPath(); ctx.arc(f.x, f.y, 34 * (1.4 - k), 0, 7); ctx.fill(); }
+      if (f.kind === 'text') { ctx.fillStyle = f.color; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(f.txt, f.x, f.y); ctx.fillText(f.txt, f.x, f.y); ctx.globalAlpha = 1; }
+    }
+    // Crosshair.
+    if (G.state !== 'menu' || G.seen || mouseMode) {
+      const { x, y } = G.aim;
+      ctx.strokeStyle = G.ammo ? '#fff' : '#f87171'; ctx.lineWidth = 2.5; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+      ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.stroke();
+      for (const [a, b] of [[[x - 28, y], [x - 9, y]], [[x + 9, y], [x + 28, y]], [[x, y - 28], [x, y - 9]], [[x, y + 9], [x, y + 28]]]) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
+      if (dwell) { ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 24, -Math.PI / 2, -Math.PI / 2 + Math.min(1, (now - dwell.t0) / 600) * Math.PI * 2); ctx.stroke(); }
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  // ---- Start / end / leaderboard ----------------------------------------------------------------
+  const BOARD = 'htd-gun-board';
+  let board = JSON.parse(localStorage.getItem(BOARD) || '[]'), mine = null, pending = null;
+  function showBoard() {
+    $('board').innerHTML = board.length ? board.map((r) => `<li class="${r === mine ? 'me' : ''}"><span>${r.name.replace(/[<>&]/g, '')}</span><b>${r.s}</b></li>`).join('') : `<li style="color:var(--muted)">${t('Aucun score pour l\'instant', 'No score yet')}</li>`;
+  }
+  function start() {
+    if (G.state === 'count' || G.state === 'play') return;
+    audio(); reset(); G.state = 'count'; $('over').classList.add('hidden');
+    let n = 3; $('count').hidden = false; $('count').textContent = n; tone(660, 0.12);
+    const iv = setInterval(() => {
+      n--;
+      if (n > 0) { $('count').textContent = n; tone(660, 0.12); return; }
+      clearInterval(iv); $('count').textContent = t('FEU !', 'FIRE!'); tone(990, 0.25);
+      setTimeout(() => { $('count').hidden = true; }, 500);
+      G.state = 'play'; hud();
+    }, 800);
+  }
+  function end() {
+    G.state = 'over'; G.time = 0; $('time').textContent = '0.0'; hud();
+    const acc = G.shots ? Math.round((G.hits / G.shots) * 100) : 0;
+    $('o-title').textContent = `🎯 ${G.score} points`;
+    const rank = board.filter((r) => r.s > G.score).length + 1;
+    const stats = t(`${G.hits} touchés sur ${G.shots} tirs (${acc} %), meilleure série : ${G.best}.`, `${G.hits} hits out of ${G.shots} shots (${acc}%), best streak: ${G.best}.`);
+    pending = G.score > 0 && rank <= 10 ? { s: G.score, acc } : null;
+    $('o-text').textContent = stats + ' ' + (pending ? t(`${rank}${rank === 1 ? 'er' : 'e'} du classement ! Votre prénom :`, `#${rank} on the leaderboard! Your first name:`) : t('Encore une partie ?', 'Another round?'));
+    $('o-name').hidden = !pending;
+    $('play').innerHTML = pending ? t('✓ Enregistrer et rejouer', '✓ Save and play again') : t('▶ Rejouer', '▶ Play again');
+    $('over').classList.remove('hidden');
+    if (pending) setTimeout(() => $('name').focus(), 50);
+  }
+  $('play').onclick = () => {
+    if (pending) {
+      mine = { name: ($('name').value.trim() || t('Anonyme', 'Anonymous')).slice(0, 16), s: pending.s };
+      board = [...board, mine].sort((a, b) => b.s - a.s).slice(0, 10); localStorage.setItem(BOARD, JSON.stringify(board)); pending = null; showBoard();
+    }
+    start();
+  };
+  $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('play').click(); });
+
+  HandStage($('stage'), { video: 0.7, onHands });
+  showBoard(); fireHelp(); hud(); setPose(t('✋ Montrez votre main', '✋ Show your hand'));
+  requestAnimationFrame(loop);
+  window.gun = {
+    get G() { return G; }, start, shoot, reload, onHands, end,
+    place(kind, x, y) { const o = kind === 'bottle' ? { ...bottle(x), y } : { kind, x, y, r: kind === 'balloon' ? 26 : 34, pts: kind === 'no' ? -30 : kind === 'balloon' ? 15 : 10, alive: true, color: '#ef4444', ph: 0 }; G.targets.push(o); return o; },
+    set mode(v) { document.querySelector(`#firemode button[data-v=${v}]`).click(); },
+  };
+</script>
+</body>
+</html>
