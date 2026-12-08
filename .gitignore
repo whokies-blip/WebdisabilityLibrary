@@ -1,3 +1,4 @@
 node_modules/
 extension/build/
 extension/vendor-cache/
+*.log
