@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 15 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 18 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 15 live demos
+## What you can build: 18 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -39,6 +39,9 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Hands-free reading](https://headtrackjs.vercel.app/showcase/lecture.html) | Scrolls as your eyes reach the bottom | `edgeScroll` |
 | [Touchless kiosk](https://headtrackjs.vercel.app/showcase/borne.html) | Order at a public terminal without touching it | `dwellClick` |
 | [Head-controlled game](https://headtrackjs.vercel.app/showcase/jeu.html) | Branded mini game played with the head | `gaze` + `wink` |
+| [ICU communication board](https://headtrackjs.vercel.app/showcase/communication.html) | A ventilated or ALS patient says what they need: head pointer, wink to choose, nod for yes and shake for no, nurse call, read aloud | `face`, `wink` |
+| [Facial palsy rehab](https://headtrackjs.vercel.app/showcase/visage.html) | Mirror exercises with the left and right sides measured separately, a symmetry score and progress | `face` → `blendshapes` |
+| [Touchless OR imaging](https://headtrackjs.vercel.app/showcase/bloc.html) | Browse a CT scan by looking at the edges, wink to zoom or change the window, close the eyes to lock | `gaze`, `wink`, `face` → `blink` |
 | [Movement CAPTCHA](https://headtrackjs.vercel.app/showcase/captcha.html) | Pass a CAPTCHA with head moves, a smile or a hand sign; verified by your server ([guide](docs/captcha.md)) | `headtrack-captcha.js` |
 
 [![Attention heatmap demo](docs/media/headtrack-js-heatmap.png)](https://headtrackjs.vercel.app/showcase/heatmap.html)
@@ -132,13 +135,14 @@ ga.on('calibrated', ({ errorPx, errorPct, quality }) => {});
 ga.on('state', ({ state }) => {});        // idle | starting | running | paused | calibrating
 ga.on('wink', ({ eye, element }) => {});  // 'left' | 'right', after a wink of winkMs
 // Raw face data on every camera frame, to build your own gestures:
-ga.on('face', ({ face, faceCount, head, blink }) => {
+ga.on('face', ({ face, faceCount, head, blink, blendshapes }) => {
   // head: { yaw, pitch, roll, faceX, faceY, faceScale, … } (null when no face)
   // blink: { left, right } from 0 (open) to 1 (closed)
+  // blendshapes: { mouthSmileLeft, browOuterUpRight, jawOpen, … } 52 MediaPipe expression scores, 0 to 1
 });
 ```
 
-The [15 demos above](#what-you-can-build-15-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [18 demos above](#what-you-can-build-18-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -263,7 +267,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 15 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 18 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests

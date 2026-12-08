@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ICU communication board · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .board-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .said { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); min-height: 92px; }
+    .said .lbl { color: var(--muted); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .said .msg { font-size: 30px; font-weight: 800; line-height: 1.15; }
+    .said .when { margin-left: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+    .said.new { border-color: var(--accent); animation: flash .6s; }
+    .yn { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 14px 0; }
+    .big { font: inherit; font-size: 24px; font-weight: 800; border-radius: 18px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; text-align: center; }
+    .big .e { font-size: 40px; line-height: 1; }
+    .big:hover, .big:focus-visible { border-color: var(--accent); outline: none; }
+    .big.yes { background: rgba(46,204,113,.14); border-color: rgba(46,204,113,.6); }
+    .big.no { background: rgba(255,91,91,.14); border-color: rgba(255,91,91,.6); }
+    .big.call { background: rgba(255,91,91,.2); border-color: var(--red); }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid .big { min-height: 128px; font-size: 20px; }
+    .panel { display: none; }
+    .panel.on { display: block; }
+    .ph { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .ph h2 { margin: 0; font-size: 24px; }
+    .ph .big { min-height: 60px; font-size: 18px; flex-direction: row; padding: 0 20px; }
+    .scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 8px; }
+    .scale .big { min-height: 110px; font-size: 26px; }
+    .scale .big small { font-size: 12px; font-weight: 600; color: var(--muted); }
+    textarea.write { width: 100%; min-height: 120px; font: inherit; font-size: 26px; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: #0c0c10; color: var(--ink); }
+    .side h3 { margin: 0 0 8px; font-size: 16px; }
+    .side .opt { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 8px 0; cursor: pointer; }
+    .log { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; font-size: 15px; }
+    .log li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+    .log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .alarm { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: rgba(160, 20, 20, .92); color: #fff; text-align: center; }
+    .alarm.on { display: flex; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { background: rgba(110, 10, 10, .94); } }
+    .alarm h2 { font-size: 64px; margin: 0; }
+    .alarm p { font-size: 24px; margin: 0; }
+    .alarm .big { background: #fff; color: #111; min-width: 340px; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 980px) { .board-wrap { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(3, 1fr); } .scale { grid-template-columns: repeat(6, 1fr); } }
+    @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, 1fr); } .said .msg { font-size: 22px; } .yn .big { font-size: 17px; min-height: 80px; } .yn .big .e { font-size: 30px; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Communication en réanimation', en: 'ICU communication' },
+    options: { toolbar: false, keyboard: true, winkClicks: true, snapRadius: 90 },
+    mouseKeys: { fr: 'souris de haut en bas 2 fois = oui, de gauche à droite 2 fois = non', en: 'mouse up and down twice = yes, left and right twice = no' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🏥 <span lang="fr">« J'ai soif » : parler sans voix, avec la tête et les yeux</span><span lang="en">“I'm thirsty”: speaking without a voice, with the head and eyes</span></h1>
+    <p><span lang="fr">Un patient intubé, ou atteint de SLA, ne peut ni parler ni écrire. Sur une tablette au lit, il désigne ses besoins avec la tête et valide d'un clin d'œil. Le message s'affiche en grand, est lu à voix haute, et s'inscrit dans le journal de l'équipe soignante.</span><span lang="en">A patient on a ventilator, or with ALS, can neither speak nor write. On a bedside tablet, they point at their needs with the head and confirm with a wink. The message is shown in large type, read aloud, and logged for the care team.</span></p>
+    <div class="gestures">
+      <span>🙂 <span lang="fr">La tête déplace le pointeur</span><span lang="en">The head moves the pointer</span></span>
+      <span>😉 <span lang="fr">Œil gauche fermé 1 s : choisir</span><span lang="en">Left eye closed 1 s: choose</span></span>
+      <span>↕️ <span lang="fr">Hocher la tête : oui</span><span lang="en">Nod: yes</span></span>
+      <span>↔️ <span lang="fr">Secouer la tête : non</span><span lang="en">Shake the head: no</span></span>
+    </div>
+  </div>
+
+  <div class="stage board-wrap">
+    <div>
+      <div class="said" id="said" aria-live="assertive">
+        <div><div class="lbl"><span lang="fr">Le patient dit</span><span lang="en">The patient says</span></div><div class="msg" id="msg">…</div></div>
+        <div class="when" id="when"></div>
+      </div>
+
+      <div class="yn">
+        <button class="big yes" data-say="yes"><span class="e">👍</span><span lang="fr">Oui</span><span lang="en">Yes</span></button>
+        <button class="big no" data-say="no"><span class="e">👎</span><span lang="fr">Non</span><span lang="en">No</span></button>
+        <button class="big" data-say="dunno"><span class="e">🤷</span><span lang="fr">Je ne sais pas</span><span lang="en">I don't know</span></button>
+      </div>
+
+      <section class="panel on" id="p-home">
+        <div class="grid">
+          <button class="big" data-open="p-pain"><span class="e">😣</span><span lang="fr">J'ai mal</span><span lang="en">I'm in pain</span></button>
+          <button class="big" data-say="thirst"><span class="e">💧</span><span lang="fr">J'ai soif</span><span lang="en">I'm thirsty</span></button>
+          <button class="big" data-say="breath"><span class="e">😮‍💨</span><span lang="fr">Mal à respirer</span><span lang="en">Hard to breathe</span></button>
+          <button class="big call" data-call><span class="e">🔔</span><span lang="fr">Appeler l'infirmière</span><span lang="en">Call the nurse</span></button>
+          <button class="big" data-say="cold"><span class="e">🥶</span><span lang="fr">J'ai froid</span><span lang="en">I'm cold</span></button>
+          <button class="big" data-say="hot"><span class="e">🥵</span><span lang="fr">J'ai chaud</span><span lang="en">I'm hot</span></button>
+          <button class="big" data-say="position"><span class="e">🛏️</span><span lang="fr">Changer de position</span><span lang="en">Change my position</span></button>
+          <button class="big" data-say="toilet"><span class="e">🚽</span><span lang="fr">Toilettes</span><span lang="en">Toilet</span></button>
+          <button class="big" data-say="family"><span class="e">👨‍👩‍👧</span><span lang="fr">Ma famille</span><span lang="en">My family</span></button>
+          <button class="big" data-say="scared"><span class="e">😟</span><span lang="fr">J'ai peur</span><span lang="en">I'm scared</span></button>
+          <button class="big" data-say="sleep"><span class="e">😴</span><span lang="fr">Dormir, éteindre</span><span lang="en">Sleep, lights off</span></button>
+          <button class="big" data-open="p-write"><span class="e">✍️</span><span lang="fr">Écrire</span><span lang="en">Write</span></button>
+        </div>
+      </section>
+
+      <section class="panel" id="p-pain">
+        <div class="ph"><button class="big" data-open="p-home">← <span lang="fr">Retour</span><span lang="en">Back</span></button><h2><span lang="fr">Quelle douleur, de 0 à 10 ?</span><span lang="en">How much pain, from 0 to 10?</span></h2></div>
+        <div class="scale" id="scale"></div>
+      </section>
+
+      <section class="panel" id="p-where">
+        <div class="ph"><button class="big" data-open="p-pain">← <span lang="fr">Retour</span><span lang="en">Back</span></button><h2><span lang="fr">Où avez-vous mal ?</span><span lang="en">Where does it hurt?</span></h2></div>
+        <div class="grid" id="where"></div>
+      </section>
+
+      <section class="panel" id="p-write">
+        <div class="ph"><button class="big" data-open="p-home">← <span lang="fr">Retour</span><span lang="en">Back</span></button><h2><span lang="fr">Écrire un message</span><span lang="en">Write a message</span></h2></div>
+        <textarea class="write" id="text" aria-label="Message"></textarea>
+        <div class="yn" style="grid-template-columns: 1fr"><button class="big yes" id="send"><span class="e">📣</span><span lang="fr">Dire ce message</span><span lang="en">Say this message</span></button></div>
+      </section>
+
+      <p class="warn-med"><span lang="fr">⚕️ Démo, pas un dispositif médical certifié. Elle ne remplace pas le système d'appel de l'hôpital ni la surveillance de l'équipe.</span><span lang="en">⚕️ A demo, not a certified medical device. It doesn't replace the hospital's call system or the team's monitoring.</span></p>
+    </div>
+
+    <aside class="card side">
+      <h3><span lang="fr">Réglages</span><span lang="en">Settings</span></h3>
+      <label class="opt"><input type="radio" name="sel" value="wink" checked> <span lang="fr">Choisir par clin d'œil</span><span lang="en">Choose with a wink</span></label>
+      <label class="opt"><input type="radio" name="sel" value="dwell"> <span lang="fr">Choisir en fixant 1,5 s</span><span lang="en">Choose by looking for 1.5 s</span></label>
+      <label class="opt"><input type="checkbox" id="nod" checked> <span lang="fr">Oui / non de la tête</span><span lang="en">Yes / no with the head</span></label>
+      <label class="opt"><input type="checkbox" id="voice" checked> <span lang="fr">Lire à voix haute</span><span lang="en">Read aloud</span></label>
+      <h3 style="margin-top:18px"><span lang="fr">Journal de l'équipe</span><span lang="en">Care team log</span></h3>
+      <ul class="log" id="log"></ul>
+      <button class="btn" id="clear" style="margin-top:10px">🗑 <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
+    </aside>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Services de réanimation et de soins intensifs, unités SLA, centres de rééducation, soins à domicile, associations de patients.</span><span lang="en">Intensive care units, ALS clinics, rehabilitation centres, home care, patient associations.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pourquoi c'est simple à déployer</span><span lang="en">Why it's easy to roll out</span></h3><p><span lang="fr">Une tablette avec une caméra et un navigateur. Rien à installer, aucune image envoyée : pas de donnée de santé qui sort de la chambre.</span><span lang="en">A tablet with a camera and a browser. Nothing to install, no image sent: no health data leaves the room.</span></p></div>
+    <div class="card"><h3><span lang="fr">À ajouter ensuite</span><span lang="en">Next steps</span></h3><p><span lang="fr">Pictogrammes personnalisés par service, langues des familles, envoi du message sur le poste infirmier, mots fréquents appris pour chaque patient.</span><span lang="en">Pictograms per ward, the families' languages, messages sent to the nurses' station, frequent words learned for each patient.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<div class="alarm" id="alarm" role="alertdialog" aria-label="Call">
+  <h2>🔔 <span lang="fr">APPEL</span><span lang="en">CALL</span></h2>
+  <p><span lang="fr">Le patient demande l'infirmière</span><span lang="en">The patient is asking for the nurse</span></p>
+  <button class="big" id="stop-call"><span class="e">✅</span><span lang="fr">J'arrive : arrêter l'appel</span><span lang="en">Coming: stop the call</span></button>
+</div>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, winkClicks: true });   // head pointer, wink = click
+await ga.start();
+
+// Every card is an ordinary <button>: a left wink clicks it.
+document.querySelectorAll("[data-say]").forEach((b) =>
+  b.addEventListener("click", () => say(b.textContent)));
+
+function say(text) {
+  showBig(text);                                      // large message for the carer
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  log.prepend(`${new Date().toLocaleTimeString()} ${text}`);
+}
+
+// Yes / no with the head: count up-down (nod) or left-right (shake) swings.
+ga.on("face", ({ face, head }) => {
+  if (!face) return;
+  const g = nodShake.push(performance.now(), head.noseX, head.noseY);
+  if (g === "nod") say("Yes");
+  if (g === "shake") say("No");
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const SAY = {
+    yes: ['Oui', 'Yes'], no: ['Non', 'No'], dunno: ['Je ne sais pas', "I don't know"],
+    thirst: ["J'ai soif", "I'm thirsty"], breath: ["J'ai du mal à respirer", "It's hard to breathe"],
+    cold: ["J'ai froid", "I'm cold"], hot: ["J'ai chaud", "I'm hot"], position: ['Je voudrais changer de position', "I'd like to change position"],
+    toilet: ["J'ai besoin d'aller aux toilettes", 'I need the toilet'], family: ['Je voudrais voir ma famille', "I'd like to see my family"],
+    scared: ["J'ai peur", "I'm scared"], sleep: ['Je voudrais dormir, éteignez la lumière', "I'd like to sleep, lights off please"],
+  };
+  const PLACES = [['🤕', 'Tête', 'Head'], ['🗣️', 'Gorge', 'Throat'], ['🫁', 'Poitrine', 'Chest'], ['🫃', 'Ventre', 'Belly'], ['🔙', 'Dos', 'Back'], ['💪', 'Bras', 'Arms'], ['🦵', 'Jambes', 'Legs'], ['🌐', 'Partout', 'Everywhere']];
+  const $ = (id) => document.getElementById(id);
+  const msgEl = $('msg'), whenEl = $('when'), saidEl = $('said'), logEl = $('log');
+  const LOG_KEY = 'htd-icu-log';
+  const history = JSON.parse(sessionStorage.getItem(LOG_KEY) || '[]');
+
+  const voices = () => speechSynthesis.getVoices().filter((v) => v.lang.startsWith(lang));
+  function say(text) {
+    const now = new Date();
+    msgEl.textContent = text;
+    whenEl.textContent = now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+    saidEl.classList.remove('new'); void saidEl.offsetWidth; saidEl.classList.add('new');
+    if ($('voice').checked && 'speechSynthesis' in window) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
+      u.voice = voices()[0] || null;
+      speechSynthesis.speak(u);
+    }
+    history.unshift({ t: now.getTime(), text });
+    sessionStorage.setItem(LOG_KEY, JSON.stringify(history.slice(0, 100)));
+    renderLog();
+  }
+  function renderLog() {
+    logEl.innerHTML = history.map((h) => `<li><time>${new Date(h.t).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</time><span></span></li>`).join('');
+    [...logEl.querySelectorAll('span')].forEach((s, i) => (s.textContent = history[i].text));
+  }
+  renderLog();
+  $('clear').onclick = () => { history.length = 0; sessionStorage.removeItem(LOG_KEY); renderLog(); };
+
+  function open(id) {
+    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === id));
+    if (id === 'p-write') setTimeout(() => $('text').focus(), 50);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-say],[data-open],[data-call]');
+    if (!b) return;
+    if (b.dataset.say) { say(SAY[b.dataset.say][lang === 'fr' ? 0 : 1]); open('p-home'); }
+    if (b.dataset.open) open(b.dataset.open);
+    if (b.hasAttribute('data-call')) call();
+  });
+
+  // Pain: 0..10, then where.
+  const faces = ['😀', '🙂', '🙂', '😐', '😐', '😕', '😟', '😣', '😖', '😫', '😭'];
+  $('scale').innerHTML = faces.map((f, i) => `<button class="big" data-pain="${i}" style="border-color:hsl(${120 - i * 12} 70% 45% / .7)"><span>${f}</span>${i}${i === 0 ? `<small>${t('aucune', 'none')}</small>` : i === 10 ? `<small>${t('pire', 'worst')}</small>` : ''}</button>`).join('');
+  $('where').innerHTML = PLACES.map(([e, fr, en]) => `<button class="big" data-where="${lang === 'fr' ? fr : en}"><span class="e">${e}</span>${lang === 'fr' ? fr : en}</button>`).join('');
+  let pain = 0;
+  $('scale').onclick = (e) => {
+    const b = e.target.closest('[data-pain]');
+    if (!b) return;
+    pain = Number(b.dataset.pain);
+    if (pain === 0) { say(t("Je n'ai pas mal", "I'm not in pain")); open('p-home'); } else open('p-where');
+  };
+  $('where').onclick = (e) => {
+    const b = e.target.closest('[data-where]');
+    if (!b) return;
+    say(t(`J'ai mal : ${pain}/10, ${b.dataset.where.toLowerCase()}`, `Pain ${pain}/10: ${b.dataset.where.toLowerCase()}`));
+    open('p-home');
+  };
+  $('send').onclick = () => {
+    const v = $('text').value.trim();
+    if (!v) return;
+    say(v);
+    $('text').value = '';
+    open('p-home');
+  };
+
+  // Nurse call: flashing screen and a repeating tone until someone stops it.
+  let audio, beep;
+  function call() {
+    say(t("J'appelle l'infirmière", "I'm calling the nurse"));
+    $('alarm').classList.add('on');
+    try {
+      audio = audio || new AudioContext();
+      const tone = () => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 880; g.gain.value = 0.12;
+        o.connect(g).connect(audio.destination);
+        o.start(); o.stop(audio.currentTime + 0.35);
+      };
+      tone(); clearInterval(beep); beep = setInterval(tone, 900);
+    } catch {}
+  }
+  $('stop-call').onclick = () => {
+    $('alarm').classList.remove('on');
+    clearInterval(beep);
+    history.unshift({ t: Date.now(), text: t('✅ Appel pris en charge', '✅ Call answered') });
+    renderLog();
+  };
+
+  // Selection mode: wink (default) or dwell, for people who can't close one eye.
+  document.querySelectorAll('input[name=sel]').forEach((r) => (r.onchange = () => {
+    const dwell = r.value === 'dwell' && r.checked;
+    window.ga?.setOptions({ dwellClick: dwell, dwellTime: 1500 });
+  }));
+
+  // Yes / no with the head: at least 2 swings in 1.6 s, mostly on one axis, then a pause.
+  const NodShake = {
+    s: [], last: 0,
+    push(t, x, y) {
+      this.s.push({ t, x, y });
+      while (this.s.length && t - this.s[0].t > 1600) this.s.shift();
+      if (t - this.last < 2000 || this.s.length < 10) return null;
+      // Zig-zag count: number of direction changes larger than `amp`.
+      const swings = (key) => {
+        let n = 0, dir = 0, ext = this.s[0][key];
+        for (const p of this.s) {
+          const v = p[key];
+          if (dir === 0) {
+            if (Math.abs(v - ext) > this.amp) { dir = Math.sign(v - ext); ext = v; }
+          } else if ((v - ext) * dir > 0) ext = v; // still going the same way
+          else if (Math.abs(v - ext) > this.amp) { n++; dir = -dir; ext = v; }
+        }
+        return n;
+      };
+      const range = (key) => Math.max(...this.s.map((p) => p[key])) - Math.min(...this.s.map((p) => p[key]));
+      const ny = swings('y'), nx = swings('x');
+      let g = null;
+      if (ny >= 2 && range('y') > 1.6 * range('x')) g = 'nod';
+      else if (nx >= 2 && range('x') > 1.6 * range('y')) g = 'shake';
+      if (g) { this.last = t; this.s = []; }
+      return g;
+    },
+    amp: 0.04,
+  };
+  window.ga?.on('face', ({ face, head }) => {
+    if (!face || !head || !$('nod').checked) return;
+    const g = NodShake.push(performance.now(), head.noseX, head.noseY);
+    if (g === 'nod') say(SAY.yes[lang === 'fr' ? 0 : 1]);
+    if (g === 'shake') say(SAY.no[lang === 'fr' ? 0 : 1]);
+  });
+</script>
+</body>
+</html>

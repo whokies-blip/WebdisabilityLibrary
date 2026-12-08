@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Touchless imaging in the OR · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .or { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+    .viewer { position: relative; aspect-ratio: 1; max-height: 78vh; margin: 0 auto; width: 100%; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); user-select: none; }
+    .viewer canvas { width: 100%; height: 100%; display: block; image-rendering: auto; }
+    .hud { position: absolute; font: 600 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #e6f0ff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+    .hud.tl { top: 10px; left: 12px; } .hud.tr { top: 10px; right: 12px; text-align: right; }
+    .hud.bl { bottom: 10px; left: 12px; } .hud.br { bottom: 10px; right: 12px; text-align: right; }
+    .ori { position: absolute; font: 700 15px ui-monospace, monospace; color: #ffd400; pointer-events: none; }
+    .zone { position: absolute; top: 0; bottom: 0; width: 17%; display: flex; align-items: center; justify-content: center; font-size: 34px; color: rgba(255,255,255,.35); pointer-events: none; transition: background .15s, color .15s; }
+    .zone.l { left: 0; background: linear-gradient(90deg, rgba(109,139,255,.16), transparent); }
+    .zone.r { right: 0; background: linear-gradient(270deg, rgba(109,139,255,.16), transparent); }
+    .zone.on { color: #fff; }
+    .zone.l.on { background: linear-gradient(90deg, rgba(109,139,255,.5), transparent); }
+    .zone.r.on { background: linear-gradient(270deg, rgba(109,139,255,.5), transparent); }
+    .lock { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(0,0,0,.55); font-size: 22px; font-weight: 800; pointer-events: none; }
+    .lock b { font-size: 90px; line-height: 1; }
+    .viewer.locked .lock { display: flex; }
+    .viewer.locked .zone { display: none; }
+    .toast { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); padding: 8px 16px; border-radius: 99px; background: rgba(0,0,0,.75); border: 1px solid var(--accent); font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+    .toast.on { opacity: 1; }
+    .side h3 { margin: 0 0 10px; font-size: 16px; }
+    .cmd { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+    .cmd b { font-size: 22px; line-height: 1.1; }
+    .cmd small { display: block; color: var(--muted); }
+    .side .btn { width: 100%; margin-top: 8px; justify-content: center; }
+    .lockbar { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-weight: 700; }
+    .lockbar i { flex: 1; height: 8px; border-radius: 4px; background: #1c1c22; overflow: hidden; }
+    .lockbar i span { display: block; height: 100%; width: 0; background: var(--accent); }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .or { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Imagerie au bloc, sans contact', en: 'Touchless imaging in the OR' },
+    options: { toolbar: false, keyboard: false, winkClicks: true, snapRadius: 0 },
+    mouseKeys: { fr: '<kbd>B</kbd> 1 s = verrouiller', en: '<kbd>B</kbd> 1 s = lock' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🩻 <span lang="fr">Au bloc opératoire : parcourir le scanner sans toucher l'écran</span><span lang="en">In the operating room: browse the CT scan without touching the screen</span></h1>
+    <p><span lang="fr">Ganté et stérile, le chirurgien ne peut pas toucher la souris : il doit demander à quelqu'un de faire défiler les images. Ici, il regarde vers le bord de l'image pour avancer dans les coupes, fait un clin d'œil pour zoomer ou changer de contraste, et ferme les yeux 1 seconde pour tout verrouiller pendant qu'il opère.</span><span lang="en">Gloved and sterile, the surgeon can't touch the mouse and has to ask someone to scroll through the images. Here they look at the edge of the image to move through the slices, wink to zoom or change the contrast, and close their eyes for 1 second to lock everything while operating.</span></p>
+  </div>
+
+  <div class="stage or">
+    <div class="viewer" id="viewer">
+      <canvas id="cv" width="768" height="768"></canvas>
+      <div class="zone l" id="zl">◀</div><div class="zone r" id="zr">▶</div>
+      <div class="hud tl" id="hud-tl"></div><div class="hud tr" id="hud-tr"></div>
+      <div class="hud bl" id="hud-bl"></div><div class="hud br" id="hud-br"></div>
+      <span class="ori" style="top:50%;left:6px">R</span><span class="ori" style="top:50%;right:6px">L</span><span class="ori" style="top:6px;left:50%">A</span>
+      <div class="lock"><b>🔒</b><span lang="fr">Verrouillé : fermez les yeux 1 s pour déverrouiller</span><span lang="en">Locked: close your eyes for 1 s to unlock</span></div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <aside class="card side">
+      <h3><span lang="fr">Commandes sans contact</span><span lang="en">Touchless commands</span></h3>
+      <div class="cmd"><b>◀▶</b><div><span lang="fr">Regarder le bord gauche ou droit</span><span lang="en">Look at the left or right edge</span><small><span lang="fr">coupes précédentes / suivantes, plus vite vers le bord</span><span lang="en">previous / next slices, faster near the edge</span></small></div></div>
+      <div class="cmd"><b>😉</b><div><span lang="fr">Clin d'œil droit</span><span lang="en">Right wink</span><small><span lang="fr">zoom ×2 là où l'on regarde, ou dézoom</span><span lang="en">zoom ×2 where you look, or zoom out</span></small></div></div>
+      <div class="cmd"><b>🌗</b><div><span lang="fr">Clin d'œil gauche</span><span lang="en">Left wink</span><small><span lang="fr">fenêtre suivante : tissus mous, foie, os, poumon</span><span lang="en">next window: soft tissue, liver, bone, lung</span></small></div></div>
+      <div class="cmd"><b>🔒</b><div><span lang="fr">Fermer les deux yeux 1 s</span><span lang="en">Close both eyes for 1 s</span><small><span lang="fr">verrouiller / déverrouiller (un clignement normal ne compte pas)</span><span lang="en">lock / unlock (a normal blink doesn't count)</span></small></div></div>
+      <div class="lockbar"><span>🔒</span><i><span id="lockp"></span></i></div>
+      <button class="btn" id="b-prev" data-gaze-ignore>◀ <span lang="fr">Coupe précédente</span><span lang="en">Previous slice</span></button>
+      <button class="btn" id="b-next" data-gaze-ignore><span lang="fr">Coupe suivante</span><span lang="en">Next slice</span> ▶</button>
+      <p class="hint" style="margin:10px 0 0"><span lang="fr">Les boutons et la molette sont pour l'équipe non stérile.</span><span lang="en">The buttons and the mouse wheel are for the non-sterile team.</span></p>
+    </aside>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Démo avec un scanner synthétique généré dans la page (aucune donnée de patient). Ce n'est pas un dispositif médical certifié.</span><span lang="en">⚕️ Demo with a synthetic CT scan generated in the page (no patient data). It is not a certified medical device.</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Blocs opératoires, radiologie interventionnelle, chirurgiens-dentistes, vétérinaires, laboratoires : partout où l'on travaille avec des gants.</span><span lang="en">Operating rooms, interventional radiology, dentists, vets, labs: anywhere people work with gloves on.</span></p></div>
+    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Moins d'allers-retours avec l'infirmière, pas de rupture de l'asepsie, et le chirurgien voit exactement la coupe qu'il cherche.</span><span lang="en">Fewer back-and-forths with the nurse, no break in asepsis, and the surgeon sees exactly the slice they want.</span></p></div>
+    <div class="card"><h3><span lang="fr">Intégration</span><span lang="en">Integration</span></h3><p><span lang="fr">Une couche à poser sur une visionneuse DICOM web existante (OHIF, Cornerstone…) : la bibliothèque envoie des événements, la visionneuse fait le reste.</span><span lang="en">A layer on top of an existing web DICOM viewer (OHIF, Cornerstone…): the library sends events, the viewer does the rest.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, winkClicks: true });
+await ga.start();
+
+// Look at the left or right edge of the image: scroll through the slices.
+ga.on("gaze", ({ x, y }) => {
+  const r = viewer.getBoundingClientRect();
+  const fx = (x - r.left) / r.width;                 // 0 = left edge, 1 = right edge
+  speed = fx < 0.17 ? -(0.17 - fx) / 0.17 : fx > 0.83 ? (fx - 0.83) / 0.17 : 0;
+});
+setInterval(() => { if (!locked) slice += speed * 12 / 30; }, 1000 / 30);
+
+ga.on("wink", ({ eye, x, y }) => {
+  if (locked) return;
+  if (eye === "right") toggleZoom(x, y);              // zoom where you look
+  else nextWindow();                                  // soft tissue → liver → bone → lung
+});
+
+// Both eyes closed for 1 s locks the viewer (a natural blink is ~0.2 s).
+ga.on("face", ({ blink }) => {
+  closedFor = Math.min(blink.left, blink.right) > 0.6 ? closedFor + dt : 0;
+  if (closedFor > 1) { locked = !locked; closedFor = -Infinity; }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const N = 120, SIZE = 384;
+  const WINDOWS = [
+    { fr: 'Tissus mous', en: 'Soft tissue', w: 400, l: 40 },
+    { fr: 'Foie', en: 'Liver', w: 160, l: 70 },
+    { fr: 'Os', en: 'Bone', w: 1800, l: 400 },
+    { fr: 'Poumon', en: 'Lung', w: 1500, l: -600 },
+  ];
+  let slice = 48, win = 0, zoom = 1, center = { x: 0.5, y: 0.5 }, locked = false, speed = 0;
+
+  // ---------- Synthetic CT (Hounsfield units), drawn analytically. Image left = patient's right.
+  const inE = (x, y, cx, cy, rx, ry) => rx > 0 && ry > 0 && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  const bump = (z, a, b) => (z <= a || z >= b ? 0 : Math.sin(Math.PI * (z - a) / (b - a)));
+  const rnd = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const BOWEL = Array.from({ length: 12 }, (_, i) => ({ x: -0.4 + rnd(i + 1) * 0.8, y: -0.4 + rnd(i + 31) * 0.45, r: 0.07 + rnd(i + 61) * 0.06, air: rnd(i + 91) > 0.55, z0: 0.5 + rnd(i + 7) * 0.15, z1: 0.82 + rnd(i + 13) * 0.14 }));
+  const cache = new Map();
+  function sliceHU(k) {
+    if (cache.has(k)) return cache.get(k);
+    const z = k / (N - 1);
+    const hu = new Int16Array(SIZE * SIZE);
+    const lung = Math.sqrt(Math.max(0, (0.4 - z) / 0.4));
+    const heart = bump(z, 0.06, 0.3), liver = bump(z, 0.2, 0.62), spleen = bump(z, 0.3, 0.52), stom = bump(z, 0.3, 0.5);
+    const kid = bump(z, 0.45, 0.72), lesion = bump(z, 0.38, 0.48), bladder = bump(z, 0.86, 1.05), iliac = bump(z, 0.76, 1.02);
+    const bodyRx = 0.82 + 0.04 * Math.sin(z * 3), bodyRy = 0.6;
+    for (let py = 0; py < SIZE; py++) {
+      const y = (py / SIZE) * 2 - 1;
+      for (let px = 0; px < SIZE; px++) {
+        const x = (px / SIZE) * 2 - 1;
+        let v = -1000;
+        if (inE(x, y, 0, 0.05, bodyRx, bodyRy)) {
+          v = inE(x, y, 0, 0.05, bodyRx - 0.07, bodyRy - 0.07) ? 45 : -100; // muscle inside, fat under the skin
+          if (!inE(x, y, 0, 0.05, bodyRx - 0.12, bodyRy - 0.12) && v === 45) v = 55;
+          // ribs
+          if (z < 0.62) for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) {
+            const th = Math.PI * (0.1 + i * 0.17);
+            const rx = sx * (bodyRx - 0.16) * Math.cos(th);
+            const ry = 0.05 - (bodyRy - 0.16) * Math.sin(th) * (i < 3 ? 1 : -0.6) + z * 0.05;
+            if (inE(x, y, rx, ry, 0.035, 0.025)) v = 750;
+          }
+          if (lung > 0) {
+            if (inE(x, y, -0.36, 0, 0.3 * lung + 0.04, 0.4 * lung + 0.04) || inE(x, y, 0.36, 0, 0.28 * lung + 0.04, 0.4 * lung + 0.04)) {
+              v = -850;
+              for (let i = 0; i < 9; i++) if (inE(x, y, (i < 5 ? -1 : 1) * (0.2 + rnd(i) * 0.25), -0.25 + rnd(i + 5) * 0.5, 0.018, 0.018)) v = 40;
+            }
+          }
+          if (heart > 0 && inE(x, y, 0.08, -0.08, 0.3 * heart, 0.26 * heart)) v = inE(x, y, 0.1, -0.08, 0.17 * heart, 0.14 * heart) ? 210 : 45;
+          if (liver > 0 && inE(x, y, -0.34, -0.02, 0.46 * liver, 0.42 * liver)) {
+            v = 70;
+            if (lesion > 0 && inE(x, y, -0.44, 0.04, 0.085 * lesion, 0.08 * lesion)) v = 18;
+            if (inE(x, y, -0.2, 0.08, 0.035, 0.035)) v = 160; // portal vein
+          }
+          if (spleen > 0 && inE(x, y, 0.56, 0.16, 0.14 * spleen, 0.22 * spleen)) v = 55;
+          if (stom > 0 && inE(x, y, 0.26, -0.24, 0.22 * stom, 0.15 * stom)) v = y < -0.3 ? -900 : 20;
+          if (kid > 0) for (const s of [-1, 1]) {
+            if (inE(x, y, s * 0.37, 0.24, 0.11 * kid, 0.16 * kid)) v = inE(x, y, s * 0.35, 0.24, 0.06 * kid, 0.09 * kid) ? 40 : 170;
+          }
+          for (const b of BOWEL) {
+            const f = bump(z, b.z0, b.z1);
+            if (f > 0 && inE(x, y, b.x, b.y, b.r * f, b.r * f)) v = b.air && inE(x, y, b.x, b.y - b.r * 0.3 * f, b.r * 0.5 * f, b.r * 0.4 * f) ? -900 : 30;
+          }
+          if (bladder > 0 && inE(x, y, 0, -0.1, 0.24 * bladder, 0.2 * bladder)) v = 8;
+          if (iliac > 0) for (const s of [-1, 1]) {
+            if (inE(x, y, s * 0.52, 0.2, 0.22 * iliac + 0.02, 0.1 * iliac + 0.02) && !inE(x, y, s * 0.52, 0.2, 0.17 * iliac, 0.05 * iliac)) v = 850;
+          }
+          // aorta / iliac arteries, vena cava
+          if (z < 0.84) { if (inE(x, y, 0.07, 0.27, 0.055, 0.055)) v = 240; if (inE(x, y, -0.11, 0.26, 0.06, 0.045)) v = 120; }
+          else for (const s of [-1, 1]) if (inE(x, y, s * 0.14, 0.24, 0.04, 0.04)) v = 240;
+          // spine: vertebral body, cortex, canal, spinous process, back muscles
+          if (inE(x, y, 0, 0.44, 0.13, 0.11)) v = inE(x, y, 0, 0.44, 0.11, 0.09) ? 320 : 900;
+          if (inE(x, y, 0, 0.6, 0.055, 0.045)) v = 15;
+          else if (inE(x, y, 0, 0.6, 0.085, 0.07)) v = 800;
+          if (inE(x, y, 0, 0.72, 0.03, 0.07)) v = 700;
+        }
+        // noise, like a real scanner
+        v += (rnd(px * 7.13 + py * 311.7 + k * 0.37) - 0.5) * 36;
+        hu[py * SIZE + px] = v;
+      }
+    }
+    cache.set(k, hu);
+    if (cache.size > 40) cache.delete(cache.keys().next().value);
+    return hu;
+  }
+
+  // ---------- Drawing with the window (W/L) and zoom
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const off = document.createElement('canvas'); off.width = off.height = SIZE;
+  const octx = off.getContext('2d'), img = octx.createImageData(SIZE, SIZE);
+  let drawn = '';
+  function draw() {
+    const k = Math.round(slice);
+    const key = `${k}|${win}|${zoom}|${center.x.toFixed(3)}|${center.y.toFixed(3)}`;
+    if (key === drawn) return;
+    drawn = key;
+    const hu = sliceHU(k), W = WINDOWS[win], lo = W.l - W.w / 2, d = img.data;
+    for (let i = 0; i < hu.length; i++) {
+      const g = Math.max(0, Math.min(255, ((hu[i] - lo) / W.w) * 255));
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = g; d[i * 4 + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const s = SIZE / zoom;
+    const sx = Math.max(0, Math.min(SIZE - s, center.x * SIZE - s / 2)), sy = Math.max(0, Math.min(SIZE - s, center.y * SIZE - s / 2));
+    ctx.drawImage(off, sx, sy, s, s, 0, 0, cv.width, cv.height);
+    $('hud-tl').innerHTML = `DEMO^PATIENT (${t('anonymisé', 'anonymised')})<br>${t('Scanner abdomino-pelvien', 'CT abdomen & pelvis')}<br>${t('Données synthétiques', 'Synthetic data')}`;
+    $('hud-tr').innerHTML = `${t('Coupe', 'Slice')} ${k + 1} / ${N}<br>${t('Épaisseur', 'Thickness')} 2,5 mm<br>z = ${(k * 2.5).toFixed(1)} mm`;
+    $('hud-bl').innerHTML = `W ${W.w} · L ${W.l}<br>${lang === 'fr' ? W.fr : W.en}`;
+    $('hud-br').innerHTML = `Zoom ×${zoom}`;
+  }
+  const loop = () => { draw(); requestAnimationFrame(loop); };
+  loop();
+
+  let toastT;
+  function toast(msg) {
+    $('toast').textContent = msg; $('toast').classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1200);
+  }
+  const go = (d) => { slice = Math.max(0, Math.min(N - 1, Math.round(slice) + d)); };
+  $('b-prev').onclick = () => go(-1);
+  $('b-next').onclick = () => go(1);
+  $('viewer').addEventListener('wheel', (e) => { e.preventDefault(); go(Math.sign(e.deltaY)); }, { passive: false });
+  $('viewer').addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---------- Touchless commands
+  const viewer = $('viewer');
+  window.ga?.on('gaze', ({ x, y }) => {
+    const r = viewer.getBoundingClientRect();
+    const inside = y >= r.top && y <= r.bottom && x >= r.left - 40 && x <= r.right + 40;
+    const fx = (x - r.left) / r.width;
+    speed = !inside || locked ? 0 : fx < 0.17 ? -Math.min(1, (0.17 - fx) / 0.17) : fx > 0.83 ? Math.min(1, (fx - 0.83) / 0.17) : 0;
+    $('zl').classList.toggle('on', speed < 0); $('zr').classList.toggle('on', speed > 0);
+  });
+  setInterval(() => { if (speed && !locked) slice = Math.max(0, Math.min(N - 1, slice + (0.2 + Math.abs(speed) * 0.8) * Math.sign(speed) * 14 / 30)); }, 1000 / 30);
+
+  window.ga?.on('wink', ({ eye, x, y }) => {
+    if (locked) return;
+    if (eye === 'right') {
+      const r = viewer.getBoundingClientRect();
+      if (zoom === 1) {
+        zoom = 2;
+        center = { x: Math.max(0, Math.min(1, (x - r.left) / r.width)), y: Math.max(0, Math.min(1, (y - r.top) / r.height)) };
+      } else zoom = 1;
+      toast(zoom === 1 ? t('Zoom ×1', 'Zoom ×1') : t('Zoom ×2 ici', 'Zoom ×2 here'));
+    } else {
+      win = (win + 1) % WINDOWS.length;
+      toast(`🌗 ${lang === 'fr' ? WINDOWS[win].fr : WINDOWS[win].en}`);
+    }
+  });
+
+  // Both eyes closed for 1 s: lock / unlock. A natural blink lasts about 0.1 to 0.4 s.
+  let closedSince = null, fired = false;
+  window.ga?.on('face', ({ face, blink, t: now }) => {
+    const closed = face && blink && Math.min(blink.left, blink.right) > 0.6;
+    if (!closed) { closedSince = null; fired = false; $('lockp').style.width = '0%'; return; }
+    if (closedSince === null) closedSince = now;
+    const held = (now - closedSince) / 1000;
+    $('lockp').style.width = `${Math.min(100, held * 100)}%`;
+    if (held >= 1 && !fired) {
+      fired = true;
+      locked = !locked;
+      viewer.classList.toggle('locked', locked);
+      speed = 0;
+      toast(locked ? t('🔒 Verrouillé', '🔒 Locked') : t('🔓 Déverrouillé', '🔓 Unlocked'));
+    }
+  });
+</script>
+</body>
+</html>

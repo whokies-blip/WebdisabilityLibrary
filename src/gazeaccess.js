@@ -540,7 +540,10 @@ export class GazeAccess extends Emitter {
     // Raw face data for custom gestures and apps: head rotation, position, eye openness…
     if (this._handlers.get('face')?.size) {
       const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
-      this.emit('face', { t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null });
+      this.emit('face', {
+        t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null,
+        blendshapes: f.blendshapes || null,
+      });
     }
     const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1000, 0.1) : 0;
     this._lastFrameT = t;

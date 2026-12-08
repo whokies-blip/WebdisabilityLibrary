@@ -31,8 +31,9 @@ Ou l'API, pour créer vos propres gestes :
 • ht.on("face", …) : rotation de la tête, distance à l'écran, clignements, nombre de visages
 • ht.on("gaze", …) : position du pointeur
 
-🧪 Ce qu'on peut construire (15 démos en ligne, avec leur code)
+🧪 Ce qu'on peut construire (18 démos en ligne, avec leur code)
 • VR sans casque : l'image 3D suit la position des yeux, l'écran devient une fenêtre
+• Santé : communication en réanimation, rééducation de la paralysie faciale, imagerie au bloc sans contact
 • Heatmap d'attention pour webmasters : où les visiteurs regardent vraiment, temps par zone, premier regard
 • Écran confidentiel qui se floute quand un deuxième visage apparaît
 • Coach posture et santé des yeux pour le travail sur écran
@@ -56,7 +57,7 @@ Quel est le premier produit que vous construiriez avec ? 👇
 
 📦 Une ligne pour l'essayer sur votre site :
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 Les 15 démos : https://headtrackjs.vercel.app
+🧪 Les 18 démos : https://headtrackjs.vercel.app
 💻 Le code (MIT) : https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---
@@ -82,8 +83,9 @@ Or use the API to build your own gestures:
 • ht.on("face", …): head rotation, distance to the screen, blinks, number of faces
 • ht.on("gaze", …): pointer position
 
-🧪 What you can build (15 live demos, with their code)
+🧪 What you can build (18 live demos, with their code)
 • Headset-free VR: the 3D image follows your eyes and the screen becomes a window
+• Health: an ICU communication board, facial palsy rehab, touchless imaging in the operating room
 • An attention heatmap for webmasters: where visitors really look, time per zone, first look
 • A privacy screen that blurs when a second face appears
 • A posture and eye-health coach for screen work
@@ -107,7 +109,7 @@ What's the first product you'd build with it? 👇
 
 📦 One line to try it on your site:
 <script src="https://headtrackjs.vercel.app/dist/gazeaccess.min.js" data-autoinit></script>
-🧪 The 15 demos: https://headtrackjs.vercel.app
+🧪 The 18 demos: https://headtrackjs.vercel.app
 💻 The code (MIT): https://github.com/whokies-blip/WebdisabilityLibrary
 
 ---

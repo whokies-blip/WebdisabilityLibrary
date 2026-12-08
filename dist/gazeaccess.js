@@ -902,7 +902,9 @@ var GazeAccess = (() => {
             result.faceBlendshapes?.[0]?.categories,
             result.facialTransformationMatrixes?.[0]
           );
-          this.emit("frame", { t: now, face: true, raw, blink, landmarks: lm, faceCount: result.faceLandmarks.length });
+          const blendshapes = {};
+          for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
+          this.emit("frame", { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length });
         } else {
           this.emit("frame", { t: now, face: false, faceCount: 0 });
         }
@@ -928,6 +930,12 @@ var GazeAccess = (() => {
   };
 
   // src/trackers/mouse.js
+  var EXPRESSIONS = {
+    s: ["mouthSmileLeft", "mouthSmileRight", "cheekSquintLeft", "cheekSquintRight"],
+    e: ["browOuterUpLeft", "browOuterUpRight", "browInnerUp"],
+    o: ["jawOpen"],
+    t: ["mouthStretchLeft", "mouthStretchRight", "mouthUpperUpLeft", "mouthUpperUpRight"]
+  };
   var MouseTracker = class extends Emitter {
     constructor({ jitter = 0, fps = 30 } = {}) {
       super();
@@ -952,7 +960,11 @@ var GazeAccess = (() => {
         if (e.key === "2") this.twoFaces = e.type === "keydown";
         if (e.key === "+" || e.key === "=") this.closer = e.type === "keydown";
         if (e.key === "-") this.farther = e.type === "keydown";
+        const k = e.key.toLowerCase();
+        if (EXPRESSIONS[k]) this.expr[k] = e.type === "keydown";
       };
+      this.expr = {};
+      this.level = {};
     }
     get kind() {
       return "mouse";
@@ -985,7 +997,18 @@ var GazeAccess = (() => {
       raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
       raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
       const closed = this.eyesClosed ? 1 : 0;
+      const step = 4 / this.fps;
+      const blendshapes = {};
+      for (const [k, names] of Object.entries(EXPRESSIONS)) {
+        const goal = this.expr[k] ? 0.9 : 0.02;
+        const v = this.level[k] ?? 0.02;
+        this.level[k] = v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step);
+        for (const n of names) blendshapes[n] = this.level[k];
+      }
+      blendshapes.eyeBlinkLeft = this.leftClosed ? 1 : closed;
+      blendshapes.eyeBlinkRight = this.rightClosed ? 1 : closed;
       this.emit("frame", {
+        blendshapes,
         t: performance.now(),
         face: true,
         raw,
@@ -2785,7 +2808,14 @@ var GazeAccess = (() => {
       this.preview?.update(f, this.state === "calibrating");
       if (this._handlers.get("face")?.size) {
         const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
-        this.emit("face", { t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null });
+        this.emit("face", {
+          t,
+          face: !!f.face,
+          faceCount: f.faceCount ?? (f.face ? 1 : 0),
+          head,
+          blink: f.blink || null,
+          blendshapes: f.blendshapes || null
+        });
       }
       const dt = this._lastFrameT ? Math.min((t - this._lastFrameT) / 1e3, 0.1) : 0;
       this._lastFrameT = t;

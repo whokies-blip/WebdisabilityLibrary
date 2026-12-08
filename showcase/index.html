@@ -65,6 +65,9 @@
     .demo.feature h3 { font-size: 24px; }
     .demo.feature p { font-size: 16px; max-width: 560px; }
     @media (min-width: 700px) { .demo.wide { grid-column: span 2; } }
+    .med-h { font-size: 22px; margin: 48px 0 0; }
+    .demos.med { grid-template-columns: repeat(3, 1fr); margin-top: 20px; }
+    @media (max-width: 900px) { .demos.med { grid-template-columns: 1fr; } }
     .demo .go { color: var(--accent); font-size: 14px; font-weight: 600; margin-top: 4px; }
 
     /* Features and API */
@@ -113,7 +116,7 @@
       <p class="sub"><span lang="fr">HeadTrack.js transforme n'importe quelle webcam en manette : la tête déplace le pointeur, un clin d'œil clique. Une bibliothèque JavaScript, sans installation, qui tourne entièrement dans le navigateur.</span><span lang="en">HeadTrack.js turns any webcam into a controller: the head moves the pointer, a wink clicks. A JavaScript library, nothing to install, running entirely in the browser.</span></p>
       <div class="cta">
         <a class="btn primary" href="#start"><span lang="fr">Commencer, c'est gratuit</span><span lang="en">Get started, it's free</span> →</a>
-        <a class="btn" href="#demos"><span lang="fr">Voir les 15 démos</span><span lang="en">See the 15 demos</span></a>
+        <a class="btn" href="#demos"><span lang="fr">Voir les 18 démos</span><span lang="en">See the 18 demos</span></a>
       </div>
       <div class="trust">
         <span lang="fr">0 dépendance</span><span lang="en">0 dependencies</span>
@@ -217,7 +220,7 @@ ht.<span class="tok-f">on</span>(<span class="tok-s">"face"</span>, ({ head, fac
 <section id="demos">
   <div class="wrap">
     <div class="eyebrow"><span lang="fr">Cas d'usage</span><span lang="en">Use cases</span></div>
-    <h2 class="h2"><span lang="fr">15 produits à construire avec HeadTrack.js</span><span lang="en">15 products to build with HeadTrack.js</span></h2>
+    <h2 class="h2"><span lang="fr">18 produits à construire avec HeadTrack.js</span><span lang="en">18 products to build with HeadTrack.js</span></h2>
     <p class="lead"><span lang="fr">Chaque démo est une vraie page qui utilise la bibliothèque, avec son code. Pas de webcam ? Chaque démo a un mode « souris ».</span><span lang="en">Each demo is a real page using the library, with its code. No webcam? Every demo has a “mouse” mode.</span></p>
     <div class="demos">
       <a class="demo wide feature" href="vr.html"><span class="ic">🕶</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">VR sans casque</span><span lang="en">Headset-free VR</span></h3><p><span lang="fr">L'image 3D est recalculée depuis la position de vos yeux : l'écran devient une fenêtre, les objets en sortent. Sans casque, sans appli, avec la webcam.</span><span lang="en">The 3D image is redrawn from the position of your eyes: the screen becomes a window and objects pop out. No headset, no app, just the webcam.</span></p><div class="meta"><span>Three.js</span><span>E-commerce</span><span lang="fr">Immobilier</span><span lang="en">Real estate</span><span lang="fr">Musées</span><span lang="en">Museums</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
@@ -236,6 +239,13 @@ ht.<span class="tok-f">on</span>(<span class="tok-s">"face"</span>, ({ head, fac
       <a class="demo" href="vigilance.html"><span class="ic">😴</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">Alerte somnolence</span><span lang="en">Drowsiness alert</span></h3><p><span lang="fr">Yeux fermés plus de 1,5 s : alarme. Compte les clignements lents.</span><span lang="en">Eyes closed over 1.5 s: alarm. Counts slow blinks.</span></p><div class="meta"><span lang="fr">Transport</span><span lang="en">Transport</span><span lang="fr">Salles de contrôle</span><span lang="en">Control rooms</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
       <a class="demo" href="zoom.html"><span class="ic">🔎</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">Zoom en se penchant</span><span lang="en">Lean-to-zoom</span></h3><p><span lang="fr">On se rapproche de l'écran, le texte grossit tout seul.</span><span lang="en">Lean towards the screen and the text grows by itself.</span></p><div class="meta"><span>Seniors</span><span lang="fr">Assurance</span><span lang="en">Insurance</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
       <a class="demo" href="../demo/"><span class="ic">♿</span><h3><span lang="fr">Accessibilité</span><span lang="en">Accessibility</span></h3><p><span lang="fr">Le produit d'origine : naviguer sur tout le web sans les mains (SLA, paralysie, TMS).</span><span lang="en">The original product: browse the whole web hands-free (ALS, paralysis, RSI).</span></p><div class="meta"><span lang="fr">Extension Chrome</span><span lang="en">Chrome extension</span><span lang="fr">Gratuit</span><span lang="en">Free</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
+    </div>
+    <h3 class="med-h" id="sante"><span lang="fr">🩺 Santé et médecine</span><span lang="en">🩺 Health and medicine</span></h3>
+    <p class="lead"><span lang="fr">Trois démos pour l'hôpital et la rééducation. Ce ne sont pas des dispositifs médicaux certifiés : ce sont des points de départ pour en construire.</span><span lang="en">Three demos for hospitals and rehabilitation. They are not certified medical devices: they are starting points to build one.</span></p>
+    <div class="demos med">
+      <a class="demo" href="communication.html"><span class="ic">🏥</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">Communication en réanimation</span><span lang="en">ICU communication board</span></h3><p><span lang="fr">Le patient intubé désigne ses besoins avec la tête, choisit d'un clin d'œil, dit oui ou non en hochant la tête.</span><span lang="en">A ventilated patient points at their needs with the head, chooses with a wink, nods or shakes for yes or no.</span></p><div class="meta"><span lang="fr">Hôpitaux</span><span lang="en">Hospitals</span><span lang="fr">SLA</span><span lang="en">ALS</span><span lang="fr">Soins</span><span lang="en">Care</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
+      <a class="demo" href="visage.html"><span class="ic">🪞</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">Rééducation de la paralysie faciale</span><span lang="en">Facial palsy rehab</span></h3><p><span lang="fr">Exercices devant un miroir : côté gauche et droit mesurés séparément, score de symétrie et progression.</span><span lang="en">Mirror exercises: left and right sides measured separately, a symmetry score and progress over time.</span></p><div class="meta"><span lang="fr">Kiné</span><span lang="en">Physio</span><span lang="fr">Orthophonie</span><span lang="en">Speech therapy</span><span lang="fr">AVC</span><span lang="en">Stroke</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
+      <a class="demo" href="bloc.html"><span class="ic">🩻</span><span class="new"><span lang="fr">Nouveau</span><span lang="en">New</span></span><h3><span lang="fr">Imagerie au bloc, sans contact</span><span lang="en">Touchless OR imaging</span></h3><p><span lang="fr">Le chirurgien parcourt le scanner du regard, zoome d'un clin d'œil, verrouille en fermant les yeux.</span><span lang="en">The surgeon browses the CT scan by looking, zooms with a wink, locks by closing their eyes.</span></p><div class="meta"><span lang="fr">Chirurgie</span><span lang="en">Surgery</span><span lang="fr">Radiologie</span><span lang="en">Radiology</span><span>DICOM</span></div><span class="go"><span lang="fr">Ouvrir la démo →</span><span lang="en">Open demo →</span></span></a>
     </div>
   </div>
 </section>

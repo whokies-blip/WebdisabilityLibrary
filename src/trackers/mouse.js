@@ -6,8 +6,16 @@ import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
  * try every feature without a camera. `jitter` adds noise similar to a
  * webcam eye tracker so dwell / snapping behaviour can be tuned realistically.
  * Hold "B" to simulate both eyes closed (blink), "W" a left-eye wink, "R" a right-eye wink,
- * "0" no face in front of the camera, "2" a second face, "+" / "-" moving closer / farther.
+ * "0" no face in front of the camera, "2" a second face, "+" / "-" moving closer / farther,
+ * and facial expressions (MediaPipe blendshapes, ramping up like a real face):
+ * "S" smile, "E" raised eyebrows, "O" open mouth, "T" teeth shown (lips stretched).
  */
+const EXPRESSIONS = {
+  s: ['mouthSmileLeft', 'mouthSmileRight', 'cheekSquintLeft', 'cheekSquintRight'],
+  e: ['browOuterUpLeft', 'browOuterUpRight', 'browInnerUp'],
+  o: ['jawOpen'],
+  t: ['mouthStretchLeft', 'mouthStretchRight', 'mouthUpperUpLeft', 'mouthUpperUpRight'],
+};
 export class MouseTracker extends Emitter {
   constructor({ jitter = 0, fps = 30 } = {}) {
     super();
@@ -32,7 +40,11 @@ export class MouseTracker extends Emitter {
       if (e.key === '2') this.twoFaces = e.type === 'keydown';
       if (e.key === '+' || e.key === '=') this.closer = e.type === 'keydown';
       if (e.key === '-') this.farther = e.type === 'keydown';
+      const k = e.key.toLowerCase();
+      if (EXPRESSIONS[k]) this.expr[k] = e.type === 'keydown';
     };
+    this.expr = {};
+    this.level = {};
   }
 
   get kind() {
@@ -70,7 +82,19 @@ export class MouseTracker extends Emitter {
     raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
     const closed = this.eyesClosed ? 1 : 0;
+    // Expressions reach their peak in about a quarter of a second.
+    const step = 4 / this.fps;
+    const blendshapes = {};
+    for (const [k, names] of Object.entries(EXPRESSIONS)) {
+      const goal = this.expr[k] ? 0.9 : 0.02;
+      const v = this.level[k] ?? 0.02;
+      this.level[k] = v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step);
+      for (const n of names) blendshapes[n] = this.level[k];
+    }
+    blendshapes.eyeBlinkLeft = this.leftClosed ? 1 : closed;
+    blendshapes.eyeBlinkRight = this.rightClosed ? 1 : closed;
     this.emit('frame', {
+      blendshapes,
       t: performance.now(),
       face: true,
       raw,

@@ -149,7 +149,9 @@ export class WebcamTracker extends Emitter {
           result.faceBlendshapes?.[0]?.categories,
           result.facialTransformationMatrixes?.[0],
         );
-        this.emit('frame', { t: now, face: true, raw, blink, landmarks: lm, faceCount: result.faceLandmarks.length });
+        const blendshapes = {};
+        for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
+        this.emit('frame', { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length });
       } else {
         this.emit('frame', { t: now, face: false, faceCount: 0 });
       }
