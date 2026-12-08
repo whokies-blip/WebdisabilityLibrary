@@ -1075,6 +1075,8 @@ var WebcamTracker = class extends Emitter {
       }
       this.running = true;
       this.emit("status", { state: "running" });
+      this._onVisibility ?? (this._onVisibility = () => this._schedule());
+      document.addEventListener("visibilitychange", this._onVisibility);
       this._schedule();
     } catch (err) {
       this.stop();
@@ -1096,10 +1098,39 @@ var WebcamTracker = class extends Emitter {
   _schedule() {
     if (!this.running) return;
     const v = this.video;
-    if (this.options.timerLoop || document.visibilityState === "hidden") {
-      setTimeout(() => this._tick(), 1e3 / this.options.maxFps / 2);
-    } else if (v && "requestVideoFrameCallback" in v) v.requestVideoFrameCallback(() => this._tick());
-    else requestAnimationFrame(() => this._tick());
+    const id = this._loopId = (this._loopId || 0) + 1;
+    const go = () => {
+      if (id === this._loopId) this._tick();
+    };
+    const delay = 1e3 / this.options.maxFps / 2;
+    if (this.options.timerLoop) setTimeout(go, delay);
+    else if (document.visibilityState === "hidden") this._workerTimeout(go, delay);
+    else if (v && "requestVideoFrameCallback" in v) v.requestVideoFrameCallback(go);
+    else requestAnimationFrame(go);
+  }
+  /** setTimeout run from a small worker, which background tabs do not throttle as much. */
+  _workerTimeout(fn, ms) {
+    if (this._worker === void 0) {
+      try {
+        const src = "onmessage=(e)=>setTimeout(()=>postMessage(0),e.data)";
+        const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+        this._worker = new Worker(url);
+        URL.revokeObjectURL(url);
+        this._worker.onmessage = () => {
+          const f = this._workerFn;
+          this._workerFn = null;
+          f?.();
+        };
+      } catch (e) {
+        this._worker = null;
+      }
+    }
+    if (!this._worker) {
+      setTimeout(fn, ms);
+      return;
+    }
+    this._workerFn = fn;
+    this._worker.postMessage(ms);
   }
   _tick() {
     if (!this.running) return;
@@ -1151,6 +1182,10 @@ var WebcamTracker = class extends Emitter {
   }
   stop() {
     this.running = false;
+    if (this._onVisibility) document.removeEventListener("visibilitychange", this._onVisibility);
+    this._worker?.terminate();
+    this._worker = void 0;
+    this._workerFn = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     if (this.video) {

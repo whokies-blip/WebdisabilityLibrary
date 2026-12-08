@@ -86,6 +86,7 @@
         <label><input type="checkbox" id="o-vibe" checked> <span lang="fr">Vibration (mobile)</span><span lang="en">Vibration (phone)</span></label>
         <label><input type="checkbox" id="o-notif"> <span lang="fr">Notification si l'onglet est caché</span><span lang="en">Notification when the tab is hidden</span></label>
       </div>
+      <p class="muted" id="notif-msg" style="margin:6px 0 0" hidden></p>
 
       <span class="lbl"><span lang="fr">Distance à la bouche</span><span lang="en">Distance to the mouth</span> : <b id="v-dist"></b></span>
       <input type="range" id="dist" min="0.4" max="1.4" step="0.05" value="0.8">
@@ -159,10 +160,36 @@ ga.on("hand", ({ t, hands }) => {
   }
   ['dist', 'delay', 'o-flash', 'o-vibe'].forEach((id) => ($(id).oninput = syncSettings));
   $('sound').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.sound = b.dataset.v; $('sound').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); unlockAudio(); };
+  // Notifications: the page API on computers; through a service worker where the page API
+  // is not allowed (Chrome on Android).
+  let swReg = null;
+  const notifMsg = (fr, en) => { $('notif-msg').hidden = !fr; $('notif-msg').textContent = fr ? t(fr, en) : ''; };
+  async function notify(title, body) {
+    const opts = { body, tag: 'ongles', renotify: true, icon: 'logo.svg' };
+    try { if (!swReg) { new Notification(title, opts); return true; } } catch (e) { /* fall through to the service worker */ }
+    try {
+      swReg ||= await navigator.serviceWorker.register('ongles-sw.js');
+      await navigator.serviceWorker.ready;
+      await swReg.showNotification(title, opts);
+      return true;
+    } catch (e) { return false; }
+  }
   $('o-notif').onchange = async () => {
     S.notif = $('o-notif').checked;
-    if (S.notif && 'Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
-    if (S.notif && (!('Notification' in window) || Notification.permission !== 'granted')) { S.notif = false; $('o-notif').checked = false; }
+    notifMsg();
+    if (!S.notif) return;
+    if (!('Notification' in window)) {
+      S.notif = false; $('o-notif').checked = false;
+      return notifMsg('Ce navigateur ne permet pas les notifications (sur iPhone, il faut ajouter la page à l\'écran d\'accueil).', 'This browser does not allow notifications (on iPhone, add the page to the home screen first).');
+    }
+    if (Notification.permission === 'default') await Notification.requestPermission();
+    if (Notification.permission !== 'granted') {
+      S.notif = false; $('o-notif').checked = false;
+      return notifMsg('Notifications refusées pour ce site : autorisez-les dans les réglages du navigateur (icône à gauche de l\'adresse), puis recochez.', 'Notifications are blocked for this site: allow them in the browser settings (icon left of the address), then tick again.');
+    }
+    const ok = await notify('💅 ' + t('Notifications activées', 'Notifications on'), t('Vous serez prévenu ici quand l\'onglet est caché.', 'You will be warned here when the tab is hidden.'));
+    notifMsg(ok ? 'Une notification de test vient d\'être envoyée. Si elle n\'apparaît pas, vérifiez que les notifications du navigateur sont autorisées dans les réglages du système (Mac : Réglages > Notifications ; Windows : Paramètres > Notifications).' : 'La notification n\'a pas pu être affichée par ce navigateur.',
+      ok ? 'A test notification was just sent. If it does not show, check that the browser\'s notifications are allowed in the system settings (Mac: Settings > Notifications; Windows: Settings > Notifications).' : 'This browser could not show the notification.');
   };
   $('snooze').onclick = () => { S.snoozeUntil = S.snoozeUntil > performance.now() ? 0 : performance.now() + 10 * 60000; paint(performance.now()); };
   syncSettings();
@@ -192,7 +219,7 @@ ga.on("hand", ({ t, hands }) => {
     if (S.flash) { $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 450); }
     if (S.vibe && navigator.vibrate) navigator.vibrate([120, 60, 120]);
     if (S.notif && document.visibilityState === 'hidden' && first) {
-      try { new Notification('💅 ' + t('Les ongles !', 'Your nails!'), { body: t('Main à la bouche détectée.', 'Hand at the mouth detected.'), tag: 'ongles' }); } catch (e) { /* ignore */ }
+      notify('💅 ' + t('Les ongles !', 'Your nails!'), t('Main à la bouche détectée.', 'Hand at the mouth detected.'));
     }
   }
   $('test').onclick = () => { unlockAudio(); const s = S.sound; if (s === 'off') S.sound = "beep"; raise(true); S.sound = s; alerts--; };

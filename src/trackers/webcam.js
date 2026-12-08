@@ -122,6 +122,9 @@ export class WebcamTracker extends Emitter {
       }
       this.running = true;
       this.emit('status', { state: 'running' });
+      // Switching tabs changes which clock drives the loop: restart it with the right one.
+      this._onVisibility ??= () => this._schedule();
+      document.addEventListener('visibilitychange', this._onVisibility);
       this._schedule();
     } catch (err) {
       this.stop();
@@ -149,12 +152,37 @@ export class WebcamTracker extends Emitter {
   _schedule() {
     if (!this.running) return;
     const v = this.video;
+    // One loop at a time: a callback from an older schedule (e.g. a video-frame callback that
+    // was pending when the tab was hidden) is ignored.
+    const id = (this._loopId = (this._loopId || 0) + 1);
+    const go = () => { if (id === this._loopId) this._tick(); };
+    const delay = 1000 / this.options.maxFps / 2;
     // Pages that are never rendered (e.g. a Chrome extension's offscreen document) get no
     // video-frame / animation callbacks: fall back to a timer there.
-    if (this.options.timerLoop || document.visibilityState === 'hidden') {
-      setTimeout(() => this._tick(), 1000 / this.options.maxFps / 2);
-    } else if (v && 'requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => this._tick());
-    else requestAnimationFrame(() => this._tick());
+    if (this.options.timerLoop) setTimeout(go, delay);
+    // Hidden tab: no video-frame callbacks either, and page timers are slowed down to once a
+    // second, then once a minute after 5 minutes. A worker's timer keeps a steady pace.
+    else if (document.visibilityState === 'hidden') this._workerTimeout(go, delay);
+    else if (v && 'requestVideoFrameCallback' in v) v.requestVideoFrameCallback(go);
+    else requestAnimationFrame(go);
+  }
+
+  /** setTimeout run from a small worker, which background tabs do not throttle as much. */
+  _workerTimeout(fn, ms) {
+    if (this._worker === undefined) {
+      try {
+        const src = 'onmessage=(e)=>setTimeout(()=>postMessage(0),e.data)';
+        const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        this._worker = new Worker(url);
+        URL.revokeObjectURL(url);
+        this._worker.onmessage = () => { const f = this._workerFn; this._workerFn = null; f?.(); };
+      } catch (e) {
+        this._worker = null; // blocked (e.g. by a Content-Security-Policy): plain timer
+      }
+    }
+    if (!this._worker) { setTimeout(fn, ms); return; }
+    this._workerFn = fn;
+    this._worker.postMessage(ms);
   }
 
   _tick() {
@@ -208,6 +236,10 @@ export class WebcamTracker extends Emitter {
 
   stop() {
     this.running = false;
+    if (this._onVisibility) document.removeEventListener('visibilitychange', this._onVisibility);
+    this._worker?.terminate();
+    this._worker = undefined;
+    this._workerFn = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     if (this.video) {
