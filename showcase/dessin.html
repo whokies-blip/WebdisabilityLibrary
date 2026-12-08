@@ -69,7 +69,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Écoles maternelles (apprendre à tracer les lettres), ergothérapeutes (motricité du bras et de l'épaule), animations, et tableaux blancs sans stylet.</span><span lang="en">Nursery schools (learning to trace letters), occupational therapists (arm and shoulder motor skills), events, and whiteboards without a stylus.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Le bout de l'index (point 8 de <code>hand.landmarks</code>) est lissé puis relié au point précédent. Le geste (<code>hand.gesture</code>) dit si l'on dessine, gomme ou lève le crayon.</span><span lang="en">The index tip (point 8 of <code>hand.landmarks</code>) is smoothed and joined to the previous point. The gesture (<code>hand.gesture</code>) says whether you draw, erase or lift the pencil.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Le bout de l'index (point 8 de <code>hand.landmarks</code>) est lissé par un filtre adaptatif (fort quand le doigt est lent, presque nul quand il va vite) puis relié au point précédent par une courbe. Le geste (<code>hand.gesture</code>) dit si l'on dessine, gomme ou lève le crayon.</span><span lang="en">The index tip (point 8 of <code>hand.landmarks</code>) is smoothed by an adaptive filter (strong when the finger is slow, almost none when it is fast) and joined to the previous point with a curve. The gesture (<code>hand.gesture</code>) says whether you draw, erase or lift the pencil.</span></p></div>
     <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image de la caméra n'est envoyée ni enregistrée. Seul votre dessin peut être enregistré, si vous le demandez.</span><span lang="en">No camera image is sent or recorded. Only your drawing can be saved, if you ask for it.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -167,18 +167,63 @@ ga.on("hand", ({ hands }) => {
     }
   }
 
+  // One Euro filter (Casiez et al.): strong smoothing when the finger is slow (no shaky
+  // lines), almost none when it is fast (the line keeps up with the finger).
+  function oneEuro(minCutoff = 1.5, beta = 0.006, dCutoff = 1.2) {
+    let x = null, dx = 0, tPrev = 0;
+    const a = (cut, dt) => 1 / (1 + 1 / (2 * Math.PI * cut * dt));
+    return {
+      reset() { x = null; },
+      filter(v, t) {
+        if (x === null) { x = v; tPrev = t; dx = 0; return v; }
+        const dt = Math.max(1e-3, (t - tPrev) / 1000); tPrev = t;
+        const ad = a(dCutoff, dt); dx += ad * ((v - x) / dt - dx);
+        x += a(minCutoff + beta * Math.abs(dx), dt) * (v - x);
+        return x;
+      },
+    };
+  }
+  const fx = oneEuro(), fy = oneEuro();
+  let tool = 'lift', cand = null, candSince = 0, lostAt = 0, lastMid = null;
+  // Strokes are drawn as curves through the midpoints: smooth even at 30 points a second.
+  function seg(c, w, from, ctrl, to) { c.lineWidth = w; c.beginPath(); c.moveTo(from.x, from.y); c.quadraticCurveTo(ctrl.x, ctrl.y, to.x, to.y); c.stroke(); }
+  function strokeTo(p) {
+    ictx.strokeStyle = color;
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) > 320) endStroke(); // a jump: tracking glitch
+    if (!last) { last = { ...p }; lastMid = { ...p }; ictx.fillStyle = color; ictx.beginPath(); ictx.arc(p.x, p.y, size / 2, 0, Math.PI * 2); ictx.fill(); return; }
+    const m = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
+    seg(ictx, size, lastMid, last, m); seg(tctx, 90, lastMid, last, m);
+    lastMid = m; last = { ...p };
+  }
+  function endStroke() {
+    if (last && lastMid) { ictx.strokeStyle = color; seg(ictx, size, lastMid, last, last); seg(tctx, 90, lastMid, last, last); }
+    last = null; lastMid = null;
+  }
+
   const stage = HandStage($('stage'), {
     video: 0.45,
     skeleton: false,
     onHands(hands, now) {
       const h = hands[0];
-      if (!h) { last = null; tipPt = null; state = ''; $('state').textContent = t('✋ Montrez votre main', '✋ Show your hand'); return; }
+      if (!h) {
+        // A hand lost for a frame or two (motion blur) keeps its stroke: the next point joins it.
+        lostAt ||= now;
+        if (now - lostAt > 350) { endStroke(); tool = 'lift'; cand = null; tipPt = null; fx.reset(); fy.reset(); $('state').textContent = t('✋ Montrez votre main', '✋ Show your hand'); }
+        return;
+      }
+      lostAt = 0;
       const tip = h.landmarks[8];
-      const p = { x: tip.x * IW, y: tip.y * IH };
-      pen = pen ? { x: pen.x + (p.x - pen.x) * 0.55, y: pen.y + (p.y - pen.y) * 0.55 } : p;
-      const drawing = h.extended.index && !h.extended.middle && !h.extended.ring;
-      const erasing = h.gesture === 'fist';
-      tipPt = erasing ? { x: h.x * IW, y: h.y * IH } : pen;
+      pen = { x: fx.filter(tip.x * IW, now), y: fy.filter(tip.y * IH, now) };
+      // Index out (straight, even when pointing at the camera), the other fingers not all open.
+      const pointing = (h.extended.index || h.curl.index < 0.35) && !(h.extended.middle && h.extended.ring);
+      const want = h.gesture === 'fist' ? 'erase' : pointing ? 'draw' : 'lift';
+      // Hysteresis: one misread frame does not lift the pencil or start the eraser.
+      if (want === tool) cand = null;
+      else {
+        if (cand !== want) { cand = want; candSince = now; }
+        if (now - candSince >= (want === 'draw' ? 60 : want === 'lift' ? 160 : 120)) { if (tool === 'draw') endStroke(); tool = want; cand = null; }
+      }
+      tipPt = tool === 'erase' ? { x: h.x * IW, y: h.y * IH } : pen;
       // Swatches: rest the fingertip on one for 0.6 s.
       const ui = UI.find((u) => Math.hypot(pen.x - u.x, pen.y - u.y) < u.r + 10);
       if (ui !== hover) { hover = ui; hoverSince = now; }
@@ -186,22 +231,13 @@ ga.on("hand", ({ hands }) => {
         if (hover.kind === 'color') color = hover.v; else size = hover.v;
         hoverSince = Infinity;
       }
-      if (erasing) {
+      if (tool === 'erase') {
         state = 'erase';
-        ictx.save(); ictx.globalCompositeOperation = 'destination-out';
-        ictx.beginPath(); ictx.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); ictx.fill(); ictx.restore();
-        tctx.save(); tctx.globalCompositeOperation = 'destination-out';
-        tctx.beginPath(); tctx.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); tctx.fill(); tctx.restore();
-        last = null;
-      } else if (drawing && !hover && pen.y > 110) {
+        for (const c of [ictx, tctx]) { c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(tipPt.x, tipPt.y, 60, 0, Math.PI * 2); c.fill(); c.restore(); }
+      } else if (tool === 'draw' && !hover && pen.y > 110) {
         state = 'draw';
-        ictx.strokeStyle = color; ictx.lineWidth = size;
-        if (last) {
-          ictx.beginPath(); ictx.moveTo(last.x, last.y); ictx.lineTo(pen.x, pen.y); ictx.stroke();
-          tctx.lineWidth = 90; tctx.beginPath(); tctx.moveTo(last.x, last.y); tctx.lineTo(pen.x, pen.y); tctx.stroke();
-        }
-        last = { ...pen };
-      } else { state = 'lift'; last = null; }
+        strokeTo(pen);
+      } else { state = 'lift'; endStroke(); }
       $('state').textContent = state === 'draw' ? t('☝️ Je dessine', '☝️ Drawing') : state === 'erase' ? t('✊ Je gomme', '✊ Erasing') : t('✋ Crayon levé', '✋ Pencil up');
       if (now - scoreAt > 400) { scoreAt = now; score(); }
     },

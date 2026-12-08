@@ -1034,7 +1034,12 @@ var WebcamTracker = class extends Emitter {
     });
   }
   _createHands() {
-    return this._create("HandLandmarker", { numHands: Math.max(1, Math.min(4, +this.options.hands || 1)) });
+    return this._create("HandLandmarker", {
+      numHands: Math.max(1, Math.min(4, +this.options.hands || 1)),
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.35,
+      minTrackingConfidence: 0.35
+    });
   }
   async start() {
     if (this.running) return;
@@ -1100,7 +1105,7 @@ var WebcamTracker = class extends Emitter {
     if (!this.running) return;
     const now = performance.now();
     const v = this.video;
-    if (v.readyState >= 2 && v.currentTime !== this._lastVideoTime && now - this._lastDetect >= 1e3 / this.options.maxFps) {
+    if (v.readyState >= 2 && v.currentTime !== this._lastVideoTime && now - this._lastDetect >= 1e3 / this.options.maxFps - 8) {
       this._lastVideoTime = v.currentTime;
       this._lastDetect = now;
       let result;

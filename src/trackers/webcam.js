@@ -76,7 +76,14 @@ export class WebcamTracker extends Emitter {
   }
 
   _createHands() {
-    return this._create('HandLandmarker', { numHands: Math.max(1, Math.min(4, +this.options.hands || 1)) });
+    // Lower presence / tracking thresholds than MediaPipe's 0.5: a fast-moving hand is blurred,
+    // and losing it for one frame cuts a stroke or a gesture.
+    return this._create('HandLandmarker', {
+      numHands: Math.max(1, Math.min(4, +this.options.hands || 1)),
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.35,
+      minTrackingConfidence: 0.35,
+    });
   }
 
   async start() {
@@ -154,7 +161,9 @@ export class WebcamTracker extends Emitter {
     if (!this.running) return;
     const now = performance.now();
     const v = this.video;
-    if (v.readyState >= 2 && v.currentTime !== this._lastVideoTime && now - this._lastDetect >= 1000 / this.options.maxFps) {
+    if (v.readyState >= 2 && v.currentTime !== this._lastVideoTime && now - this._lastDetect >= 1000 / this.options.maxFps - 8) {
+      // The -8 ms margin: a 30 fps camera delivers frames every ~33 ms with jitter, and a strict
+      // test would skip every other frame (15 fps in practice).
       this._lastVideoTime = v.currentTime;
       this._lastDetect = now;
       let result;
