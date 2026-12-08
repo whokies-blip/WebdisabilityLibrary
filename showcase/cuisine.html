@@ -4,120 +4,276 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hands-free recipe · HeadTrack.js</title>
+  <meta name="description" content="A kitchen robot screen you drive with a swipe of the hand: next step, previous step, without touching anything with floury fingers. Webcam only.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
-    .recipe { display: grid; grid-template-columns: 1fr; gap: 18px; position: relative; }
-    .step { min-height: 320px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 40px 120px; background: linear-gradient(160deg, #2a1c10, #111115); }
-    .step .n { color: var(--accent); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 15px; }
-    .step .em { font-size: 80px; line-height: 1.1; margin: 10px 0; }
-    .step h2 { font-size: 32px; margin: 0 0 8px; }
-    .step p { color: #d6dcef; font-size: 21px; margin: 0 auto; max-width: 640px; }
-    .dots { display: flex; justify-content: center; gap: 8px; }
-    .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
-    .dots i.on { background: var(--accent); }
-    .nav { display: flex; justify-content: space-between; gap: 14px; }
-    .nav .btn { flex: 1; }
-    .edge { position: fixed; top: 0; bottom: 0; width: 11vw; z-index: 5; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 46px; opacity: 0; transition: opacity .2s; }
-    .edge.left { left: 0; background: linear-gradient(90deg, rgba(255,212,0,.35), transparent); }
-    .edge.right { right: 0; background: linear-gradient(270deg, rgba(255,212,0,.35), transparent); }
-    .edge.on { opacity: 1; }
-    @media (max-width: 640px) { .step { padding: 26px 18px; } .step .em { font-size: 60px; } }
+    .kitchen { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 24px; align-items: start; }
+    @media (max-width: 920px) { .kitchen { grid-template-columns: 1fr; } }
+
+    /* ---- The kitchen robot, drawn in CSS ---- */
+    .counter { position: relative; padding: 28px 10px 0; border-radius: 22px; background: linear-gradient(180deg, #23262f 0%, #1a1c22 78%, #3b2f25 78%, #2b221b 100%); border: 1px solid var(--line); overflow: hidden; }
+    .robot { position: relative; width: min(100%, 560px); margin: 0 auto; }
+    .lid { width: 46%; height: 26px; margin: 0 auto; border-radius: 40px 40px 8px 8px; background: linear-gradient(180deg, #5d636e, #3a3e46); position: relative; }
+    .lid::before { content: ''; position: absolute; left: 50%; top: -16px; width: 54px; height: 20px; transform: translateX(-50%); border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, #737a86, #4a4f58); }
+    .bowl { position: relative; width: 56%; height: 120px; margin: 0 auto; clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); background: linear-gradient(90deg, #8b929c, #e6e9ee 28%, #b6bcc5 52%, #f4f6f9 70%, #8e959f); }
+    .handle { position: absolute; right: 13%; top: 40px; width: 52px; height: 84px; border: 12px solid #2e3138; border-left: 0; border-radius: 0 30px 30px 0; }
+    .body { position: relative; margin-top: -4px; border-radius: 46px 46px 26px 26px; padding: 26px 34px 30px; background: linear-gradient(180deg, #fbfbfc, #e3e5ea 60%, #cfd2d8); box-shadow: inset 0 -10px 22px rgba(0,0,0,.12), 0 24px 40px rgba(0,0,0,.45); }
+    .feet { display: flex; justify-content: space-between; width: 80%; margin: 0 auto; }
+    .feet i { width: 70px; height: 12px; border-radius: 0 0 10px 10px; background: #2a2d33; }
+
+    .screen { position: relative; border-radius: 20px; padding: 10px; background: #15171c; box-shadow: inset 0 0 0 2px #2b2f37, 0 2px 0 #fff; }
+    .lcd { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #f7f8f5; color: #1d2320; font-family: system-ui, sans-serif; }
+    .lcd .top { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: #fff; border-bottom: 1px solid #e3e6e1; font-size: 13px; font-weight: 700; color: #4a544e; }
+    .lcd .top .rname { color: #1d2320; }
+    .lcd .pdots { display: flex; gap: 5px; }
+    .lcd .pdots i { width: 8px; height: 8px; border-radius: 50%; background: #cfd5cf; }
+    .lcd .pdots i.on { background: #1f9d55; }
+    .lcd .pdots i.done { background: #8fcfaa; }
+    .pane { position: absolute; left: 0; right: 0; top: 36px; bottom: 54px; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; padding: 6px 20px; }
+    .pane .em { grid-row: span 3; font-size: clamp(44px, 7vw, 74px); line-height: 1; }
+    .pane .n { color: #1f9d55; font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; align-self: end; }
+    .pane h2 { margin: 0; font-size: clamp(18px, 2.3vw, 26px); line-height: 1.15; color: #111; }
+    .pane p { margin: 0; align-self: start; font-size: clamp(13px, 1.45vw, 16px); line-height: 1.35; color: #3c4540; }
+    .pane.in-next { animation: inNext .38s cubic-bezier(.2,.8,.2,1); }
+    .pane.in-prev { animation: inPrev .38s cubic-bezier(.2,.8,.2,1); }
+    @keyframes inNext { from { transform: translateX(60%); opacity: 0; } }
+    @keyframes inPrev { from { transform: translateX(-60%); opacity: 0; } }
+    .params { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #e3e6e1; background: #fff; }
+    .params div { display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 1px solid #e3e6e1; }
+    .params div:first-child { border-left: 0; }
+    .params small { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7a847e; }
+    .params b { font-size: 18px; font-variant-numeric: tabular-nums; color: #111; }
+    .params .off b { color: #b5bbb6; }
+    .swipe-hint { position: absolute; top: 50%; font-size: 38px; transform: translateY(-50%); opacity: 0; transition: opacity .15s; pointer-events: none; }
+    .swipe-hint.l { left: 8px; } .swipe-hint.r { right: 8px; }
+    .swipe-hint.show { opacity: .9; }
+
+    .controls { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 22px; }
+    .knob { position: relative; width: 108px; height: 108px; border-radius: 50%; padding: 7px; background: conic-gradient(#1f9d55 calc(var(--p, 0) * 1turn), #c9cdd3 0); box-shadow: 0 6px 12px rgba(0,0,0,.25); }
+    .knob::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffffff, #d9dce1 60%, #b9bdc4); box-shadow: inset 0 -4px 8px rgba(0,0,0,.18); }
+    .knob span { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #2a2f2c; font-variant-numeric: tabular-nums; }
+    .sidebtn { width: 54px; height: 54px; border-radius: 50%; border: 0; background: linear-gradient(180deg, #f2f3f5, #c9ccd2); box-shadow: 0 3px 8px rgba(0,0,0,.25); font-size: 22px; color: #333; cursor: pointer; }
+    .sidebtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .brandless { text-align: center; color: #9aa0a8; font-size: 11px; letter-spacing: .3em; margin-top: 14px; font-weight: 700; }
+
+    /* ---- Camera side ---- */
+    .side { display: flex; flex-direction: column; gap: 14px; }
+    .status { padding: 12px 16px; border-radius: 14px; background: var(--panel, #16171d); border: 1px solid var(--line); font-weight: 700; font-size: 17px; min-height: 24px; }
+    .status.hot { border-color: var(--accent); }
+    .legend { display: grid; gap: 8px; }
+    .legend div { display: flex; gap: 10px; align-items: center; color: var(--muted, #c3c8d6); }
+    .legend b { font-size: 22px; width: 30px; text-align: center; }
+    @media (max-width: 640px) {
+      .body { padding: 18px 14px 22px; border-radius: 34px 34px 22px 22px; }
+      .lcd { aspect-ratio: auto; height: 290px; }
+      .pane { grid-template-columns: 1fr; text-align: center; justify-items: center; align-content: center; gap: 4px; }
+      .pane .em { grid-row: auto; font-size: 44px; }
+      .pane .n { align-self: auto; }
+      .knob { width: 88px; height: 88px; }
+      .bowl { height: 90px; }
+    }
+    .opt { color: var(--muted, #c3c8d6); font-size: 15px; }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <script>
-  window.SHOWCASE = { title: { fr: 'Recettes mains libres', en: 'Hands-free recipes' }, options: { toolbar: false } };
+  window.SHOWCASE = {
+    title: { fr: 'Recettes mains libres', en: 'Hands-free recipes' },
+    options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'la souris simule une main ouverte au-dessus de l\'image caméra. Balayez vite vers la gauche pour l\'étape suivante, vers la droite pour revenir',
+      en: 'the mouse simulates an open hand over the camera image. Swipe fast to the left for the next step, to the right to go back',
+    },
+  };
 </script>
 <main class="wrap">
   <div class="demo-head">
     <h1>🍳 <span lang="fr">Les mains dans la pâte, la recette avance quand même</span><span lang="en">Hands in the dough, the recipe still moves on</span></h1>
-    <p><span lang="fr">En cuisine, on ne touche pas sa tablette avec les doigts pleins de farine. Ici, on tourne la tête vers la droite pour l'étape suivante, vers la gauche pour revenir.</span><span lang="en">In the kitchen, nobody touches a tablet with floury fingers. Here, turn your head to the right for the next step, to the left to go back.</span></p>
+    <p><span lang="fr">L'écran d'un robot cuiseur qu'on ne touche plus avec les doigts pleins de farine : un balayage de la main devant la caméra, et l'étape suivante s'affiche avec sa durée, sa température et sa vitesse.</span><span lang="en">A kitchen robot screen you no longer touch with floury fingers: swipe your hand in front of the camera and the next step appears, with its time, temperature and speed.</span></p>
     <div class="gestures">
-      <span>👉 <span lang="fr">Tête à droite (½ s) : étape suivante</span><span lang="en">Head right (½ s): next step</span></span>
-      <span>👈 <span lang="fr">Tête à gauche : étape précédente</span><span lang="en">Head left: previous step</span></span>
-      <span>😉 <span lang="fr">Ou clin d'œil gauche sur un bouton</span><span lang="en">Or left wink on a button</span></span>
+      <span>👈 <span lang="fr">Main ouverte vers la gauche : étape suivante</span><span lang="en">Open hand to the left: next step</span></span>
+      <span>👉 <span lang="fr">Vers la droite : étape précédente</span><span lang="en">To the right: previous step</span></span>
+      <span>✋ <span lang="fr">Pas besoin de toucher l'écran</span><span lang="en">No need to touch the screen</span></span>
     </div>
   </div>
 
-  <div class="stage recipe">
-    <div class="card step" id="step" aria-live="polite"></div>
-    <div class="dots" id="dots"></div>
-    <div class="nav">
-      <button class="btn big" id="prev">← <span lang="fr">Précédent</span><span lang="en">Previous</span></button>
-      <button class="btn big primary" id="next"><span lang="fr">Suivant</span><span lang="en">Next</span> →</button>
+  <div class="kitchen">
+    <div class="counter">
+      <div class="robot" aria-label="Robot cuiseur">
+        <div class="lid"></div>
+        <div class="bowl"></div>
+        <div class="handle"></div>
+        <div class="body">
+          <div class="screen">
+            <div class="lcd" id="lcd">
+              <div class="top"><span class="rname" id="rname"></span><span class="pdots" id="pdots"></span><span id="clock"></span></div>
+              <div class="pane" id="pane" aria-live="polite"></div>
+              <div class="params" id="params"></div>
+              <div class="swipe-hint l" id="hint-l">👈</div>
+              <div class="swipe-hint r" id="hint-r">👉</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="sidebtn" id="prev" aria-label="Étape précédente">◀</button>
+            <div class="knob" id="knob"><span id="knobtxt"></span></div>
+            <button class="sidebtn" id="next" aria-label="Étape suivante">▶</button>
+          </div>
+          <div class="brandless">HEADTRACK · CHEF</div>
+        </div>
+        <div class="feet"><i></i><i></i></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div id="stage"></div>
+      <div class="status" id="status"></div>
+      <label class="opt"><input type="checkbox" id="invert"> <span lang="fr">Inverser le sens du balayage</span><span lang="en">Reverse the swipe direction</span></label>
+      <div class="card legend">
+        <div><b>👈</b><span><span lang="fr">Main ouverte, geste rapide vers la gauche : étape suivante</span><span lang="en">Open hand, quick move to the left: next step</span></span></div>
+        <div><b>👉</b><span><span lang="fr">Vers la droite : étape précédente</span><span lang="en">To the right: previous step</span></span></div>
+        <div><b>⏱</b><span><span lang="fr">Le minuteur de l'étape démarre tout seul, la bague du bouton se remplit</span><span lang="en">The step timer starts by itself, the knob ring fills up</span></span></div>
+      </div>
     </div>
   </div>
 
   <div class="biz">
-    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Sites et apps de recettes, fabricants de robots cuiseurs et de frigos connectés, marques alimentaires.</span><span lang="en">Recipe sites and apps, makers of kitchen robots and smart fridges, food brands.</span></p></div>
-    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Widget « mode cuisine » vendu en abonnement par site, ou intégré à l'app d'un appareil.</span><span lang="en">A “cooking mode” widget sold as a subscription per site, or built into an appliance's app.</span></p></div>
-    <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also works for</span></h3><p><span lang="fr">Notices de montage, tutoriels de bricolage, mécanique, gestes médicaux, laboratoires.</span><span lang="en">Assembly manuals, DIY tutorials, car repair, medical procedures, labs.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Fabricants de robots cuiseurs, de fours et de frigos connectés, sites et apps de recettes, marques alimentaires.</span><span lang="en">Makers of kitchen robots, smart ovens and fridges, recipe sites and apps, food brands.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne la position de la paume (<code>x</code>) et le geste (<code>gesture</code>). Un balayage, c'est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s, plutôt à l'horizontale. Une pause de 0,9 s laisse la main revenir sans changer d'étape.</span><span lang="en">The <code>hand</code> event gives the palm position (<code>x</code>) and the gesture (<code>gesture</code>). A swipe is an open hand crossing a quarter of the image in under 0.4 s, mostly sideways. A 0.9 s pause lets the hand come back without changing step.</span></p></div>
+    <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also works for</span></h3><p><span lang="fr">Notices de montage, tutoriels de bricolage, mécanique, gestes médicaux, laboratoires, cuisines professionnelles.</span><span lang="en">Assembly manuals, DIY tutorials, car repair, medical procedures, labs, professional kitchens.</span></p></div>
   </div>
   <div id="code-slot"></div>
 </main>
-<div class="edge left" id="edge-l">👈</div>
-<div class="edge right" id="edge-r">👉</div>
 
 <script type="text/plain" id="snippet">
-const ga = GazeAccess.init({ toolbar: false });
+const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false });
 await ga.start();
 
-// Head held at a screen edge for 500 ms = change step.
-let side = null, since = 0, cooldown = 0;
-ga.on("gaze", ({ x, t }) => {
-  const s = x > innerWidth * 0.85 ? "right" : x < innerWidth * 0.15 ? "left" : null;
-  if (s !== side) { side = s; since = t; }
-  if (side && t - since > 500 && t > cooldown) {
-    side === "right" ? next() : previous();
-    cooldown = t + 1500;
+// An open hand crossing 22 % of the image in under 400 ms = a swipe.
+let hist = [], coolUntil = 0;
+ga.on("hand", ({ t, hands }) => {
+  const h = hands[0];
+  if (!h || h.gesture !== "open") { hist = []; return; }
+  hist.push({ t, x: h.x, y: h.y });
+  while (t - hist[0].t > 400) hist.shift();
+  const dx = h.x - hist[0].x, dy = h.y - hist[0].y;
+  if (t > coolUntil && Math.abs(dx) > 0.22 && Math.abs(dy) < Math.abs(dx) * 0.7) {
+    dx < 0 ? nextStep() : previousStep();   // x is mirrored, like the screen
+    coolUntil = t + 900; hist = [];
   }
 });
 </script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
+<script src="hands.js"></script>
 <script>
   const { t } = SC;
+  const $ = (id) => document.getElementById(id);
+  const mouseMode = window.ga?.options?.tracker === 'mouse';
+
+  // time in seconds (0 = none), temp in °C (0 = none), speed (0 = none, 'rev' = reverse)
   const steps = [
-    { em: '🧈', fr: ['Faire fondre le beurre', '100 g de beurre et 100 g de chocolat noir, au bain-marie, à feu doux.'], en: ['Melt the butter', '100 g butter and 100 g dark chocolate, in a double boiler, over low heat.'] },
-    { em: '🥚', fr: ['Battre les œufs', '3 œufs et 80 g de sucre, jusqu\'à ce que le mélange blanchisse.'], en: ['Beat the eggs', '3 eggs and 80 g sugar, until the mixture turns pale.'] },
-    { em: '🥣', fr: ['Mélanger', 'Versez le chocolat fondu sur les œufs, puis ajoutez 50 g de farine.'], en: ['Mix', 'Pour the melted chocolate onto the eggs, then add 50 g flour.'] },
-    { em: '🔥', fr: ['Cuire', 'Moule beurré, four à 180 °C, 20 minutes. Le cœur doit rester fondant.'], en: ['Bake', 'Buttered tin, oven at 180 °C, 20 minutes. The centre must stay soft.'] },
-    { em: '🍫', fr: ['Déguster !', 'Laissez tiédir 10 minutes. Bravo : pas une trace de doigt sur l\'écran.'], en: ['Enjoy!', 'Let it cool for 10 minutes. Well done: not one fingerprint on the screen.'] },
+    { em: '🍫', time: 10, temp: 0, speed: '8', fr: ['Hacher le chocolat', 'Mettez 100 g de chocolat noir en morceaux dans le bol.'], en: ['Chop the chocolate', 'Put 100 g of dark chocolate pieces in the bowl.'] },
+    { em: '🧈', time: 180, temp: 50, speed: '2', fr: ['Faire fondre', 'Ajoutez 100 g de beurre coupé en dés.'], en: ['Melt', 'Add 100 g of diced butter.'] },
+    { em: '🥚', time: 30, temp: 0, speed: '4', fr: ['Ajouter les œufs et le sucre', '3 œufs et 80 g de sucre, le mélange doit être lisse.'], en: ['Add the eggs and sugar', '3 eggs and 80 g of sugar, until smooth.'] },
+    { em: '🌾', time: 15, temp: 0, speed: '3', fr: ['Incorporer la farine', '50 g de farine et une pincée de sel. Raclez les bords du bol.'], en: ['Fold in the flour', '50 g of flour and a pinch of salt. Scrape down the sides of the bowl.'] },
+    { em: '🔥', time: 1200, temp: 180, speed: '', fr: ['Cuire au four', 'Versez dans un moule beurré, four à 180 °C. Le cœur doit rester fondant.'], en: ['Bake in the oven', 'Pour into a buttered tin, oven at 180 °C. The centre must stay soft.'] },
+    { em: '🎉', time: 0, temp: 0, speed: '', fr: ['Bon appétit !', 'Laissez tiédir 10 minutes. Pas une trace de doigt sur l\'écran.'], en: ['Enjoy!', 'Let it cool for 10 minutes. Not one fingerprint on the screen.'] },
   ];
-  let i = 0;
-  const stepEl = document.getElementById('step');
-  const dots = document.getElementById('dots');
-  dots.innerHTML = steps.map(() => '<i></i>').join('');
-  function render() {
+
+  let i = 0, timer = null;
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('rname').textContent = t('Fondant au chocolat', 'Chocolate fondant');
+  $('pdots').innerHTML = steps.map(() => '<i></i>').join('');
+
+  function render(dir = 0) {
     const s = steps[i];
     const [h, p] = s[SC.lang];
-    stepEl.innerHTML = `<span class="n">${t('Étape', 'Step')} ${i + 1} / ${steps.length}</span><div class="em">${s.em}</div><h2></h2><p></p>`;
-    stepEl.querySelector('h2').textContent = h;
-    stepEl.querySelector('p').textContent = p;
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-    stepEl.classList.remove('flash'); void stepEl.offsetWidth; stepEl.classList.add('flash');
+    const pane = $('pane');
+    pane.innerHTML = `<div class="em"></div><span class="n"></span><h2></h2><p></p>`;
+    pane.querySelector('.em').textContent = s.em;
+    pane.querySelector('.n').textContent = `${t('Étape', 'Step')} ${i + 1} / ${steps.length}`;
+    pane.querySelector('h2').textContent = h;
+    pane.querySelector('p').textContent = p;
+    pane.classList.remove('in-next', 'in-prev'); void pane.offsetWidth;
+    if (dir) pane.classList.add(dir > 0 ? 'in-next' : 'in-prev');
+    [...$('pdots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('done', k < i); });
+    const oven = i === 4;
+    $('params').innerHTML = [
+      [t('Temps', 'Time'), s.time ? fmt(s.time) : '—'],
+      [oven ? t('Four', 'Oven') : t('Température', 'Temperature'), s.temp ? `${s.temp} °C` : '—'],
+      [t('Vitesse', 'Speed'), s.speed || '—'],
+    ].map(([k, v]) => `<div class="${v === '—' ? 'off' : ''}"><small>${k}</small><b>${v}</b></div>`).join('');
+    $('prev').disabled = i === 0; $('next').disabled = i === steps.length - 1;
+    startTimer(s.time);
   }
-  const go = (d) => { i = Math.min(Math.max(i + d, 0), steps.length - 1); render(); };
-  document.getElementById('prev').onclick = () => go(-1);
-  document.getElementById('next').onclick = () => go(1);
-  render();
 
-  const edgeL = document.getElementById('edge-l');
-  const edgeR = document.getElementById('edge-r');
-  let side = null, since = 0, cooldown = 0;
-  ga?.on('gaze', ({ x, t: now }) => {
-    const s = x > innerWidth * 0.85 ? 'right' : x < innerWidth * 0.15 ? 'left' : null;
-    if (s !== side) { side = s; since = now; }
-    edgeL.classList.toggle('on', side === 'left' && now > cooldown);
-    edgeR.classList.toggle('on', side === 'right' && now > cooldown);
-    if (side && now - since > 500 && now > cooldown) {
-      go(side === 'right' ? 1 : -1);
-      cooldown = now + 1500;
+  // The step timer runs by itself; the knob ring shows its progress.
+  function startTimer(total) {
+    clearInterval(timer);
+    const knob = $('knob'), txt = $('knobtxt');
+    if (!total) { knob.style.setProperty('--p', i === steps.length - 1 ? 1 : 0); txt.textContent = i === steps.length - 1 ? '✓' : '—'; return; }
+    const t0 = performance.now();
+    const tick = () => {
+      const left = Math.max(0, total - (performance.now() - t0) / 1000);
+      knob.style.setProperty('--p', 1 - left / total);
+      txt.textContent = left > 0 ? fmt(Math.ceil(left)) : '✓';
+      const b = $('params').firstElementChild?.querySelector('b'); if (b) b.textContent = left > 0 ? fmt(Math.ceil(left)) : t('Fini', 'Done');
+      if (left <= 0) clearInterval(timer);
+    };
+    tick(); timer = setInterval(tick, 250);
+  }
+
+  function go(d) {
+    const j = Math.min(Math.max(i + d, 0), steps.length - 1);
+    if (j === i) return false;
+    i = j; render(d);
+    const hint = $(d > 0 ? 'hint-l' : 'hint-r'); hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 400);
+    return true;
+  }
+  $('prev').onclick = () => go(-1);
+  $('next').onclick = () => go(1);
+  addEventListener('keydown', (e) => { if (e.key === 'PageDown') go(1); if (e.key === 'PageUp') go(-1); });
+  const clock = () => { $('clock').textContent = new Date().toLocaleTimeString(SC.lang, { hour: '2-digit', minute: '2-digit' }); };
+  clock(); setInterval(clock, 10000);
+
+  // ---- Hand swipe -------------------------------------------------------------------------------
+  let hist = [], coolUntil = 0, lastSwipe = 0, mode = '';
+  const isOpen = (h) => h.gesture === 'open' || h.count >= 4;
+  function setStatus(m, txt) {
+    if (m === mode) return;
+    mode = m;
+    $('status').textContent = txt;
+    $('status').classList.toggle('hot', m === 'swipe');
+  }
+  function onHands(hands, now) {
+    const h = hands[0];
+    if (!h) { hist = []; return setStatus('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera')); }
+    if (!isOpen(h)) { hist = []; return setStatus('closed', t('✋ Ouvrez la main pour balayer', '✋ Open your hand to swipe')); }
+    hist.push({ t: now, x: h.x, y: h.y });
+    while (hist.length && now - hist[0].t > 400) hist.shift();
+    const dx = h.x - hist[0].x, dy = h.y - hist[0].y;
+    if (now > coolUntil && Math.abs(dx) > 0.22 && Math.abs(dy) < Math.abs(dx) * 0.7) {
+      // Moving the hand to the left pushes the step away to the left: next step.
+      const forward = (dx < 0) !== $('invert').checked;
+      const moved = go(forward ? 1 : -1);
+      lastSwipe = now; coolUntil = now + 900; hist = [];
+      mode = '';
+      return setStatus('swipe', moved
+        ? (forward ? t('👈 Étape suivante', '👈 Next step') : t('👉 Étape précédente', '👉 Previous step'))
+        : (forward ? t('🏁 Dernière étape', '🏁 Last step') : t('⏮ Première étape', '⏮ First step')));
     }
-  });
+    if (now - lastSwipe < 700) return;
+    setStatus('ready', t('✋ Prêt : balayez pour changer d\'étape', '✋ Ready: swipe to change step'));
+  }
+
+  HandStage($('stage'), { video: 0.7, onHands });
+  render();
+  setStatus('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera'));
+  window.recipe = { get step() { return i; }, get mode() { return mode; }, go };
 </script>
 </body>
 </html>
