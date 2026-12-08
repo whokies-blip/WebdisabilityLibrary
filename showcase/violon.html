@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Violin practice · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .vio { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 8px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .lbl { color: var(--muted); font-size: 14px; display: block; margin: 12px 0 6px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    select { font: inherit; background: #15151b; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; max-width: 100%; }
+    .live { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 14px; margin-top: 14px; align-items: start; }
+    .note b { font-size: 46px; line-height: 1; display: block; }
+    .note .fing { color: var(--muted); margin-top: 4px; min-height: 20px; }
+    .tuner { margin-top: 10px; }
+    .tuner .bar { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #ef4444 0 20%, #f59e0b 20% 37%, #22c55e 37% 63%, #f59e0b 63% 80%, #ef4444 80%); opacity: .35; }
+    .tuner .wrapb { position: relative; }
+    .tuner .needle { position: absolute; top: -4px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #fff; left: 50%; transition: left .08s; }
+    .tuner .cents { font-weight: 800; margin-top: 6px; min-height: 22px; }
+    .bow { margin-top: 12px; display: grid; gap: 6px; }
+    .bow .dir { font-weight: 800; font-size: 18px; min-height: 24px; }
+    .meter { height: 10px; border-radius: 5px; background: #1c1c22; overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 0; background: var(--green); transition: width .08s; }
+    svg.board { width: 118px; height: auto; display: block; }
+    .seq { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .seq span { min-width: 46px; padding: 5px 7px; text-align: center; border-radius: 10px; border: 2px solid var(--line); font-weight: 800; font-size: 14px; line-height: 1.15; }
+    .seq span small { display: block; font-weight: 600; color: var(--muted); font-size: 11px; }
+    .seq span.done { border-color: var(--green); color: var(--green); }
+    .seq span.cur { border-color: #f59e0b; color: #f59e0b; }
+    .seq span.miss { border-color: #ef4444; color: #ef4444; }
+    .msg { margin-top: 10px; font-weight: 800; font-size: 18px; min-height: 26px; color: var(--green); }
+    .msg.warn { color: #f59e0b; }
+    .beat { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--line); font-weight: 900; font-size: 20px; transition: background .05s; }
+    .beat.on { background: #f59e0b; color: #111; border-color: #f59e0b; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .kpi b { display: block; font-size: 26px; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    table.res { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    table.res th, table.res td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+    table.res th { color: var(--muted); font-weight: 600; }
+    .ok { color: var(--green); font-weight: 800; }
+    .ko { color: #ef4444; font-weight: 800; }
+    .mid { color: #f59e0b; font-weight: 800; }
+    .tips { margin: 14px 0 0; padding-left: 20px; }
+    .tips li { margin: 4px 0; }
+    #results[hidden] { display: none; }
+    @media (max-width: 900px) { .vio { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .note b { font-size: 38px; } .hide-sm { display: none; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Entraînement au violon', en: 'Violin practice' },
+    options: { hands: 2, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'déplacez la souris de gauche à droite pour tirer l\'archet, sa hauteur choisit la corde, <kbd>0</kbd> à <kbd>4</kbd> = doigt posé',
+      en: 'move the mouse left and right to draw the bow, its height picks the string, <kbd>0</kbd> to <kbd>4</kbd> = finger down',
+    },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎻 <span lang="fr">S'entraîner au violon devant sa webcam</span><span lang="en">Practise the violin in front of your webcam</span></h1>
+    <p><span lang="fr">Deux façons de travailler. <b>Sans violon</b> : la main droite tire un archet imaginaire (sa hauteur choisit la corde), la main gauche montre le doigt posé (0 à 4) ; on apprend le doigté et les changements de corde. <b>Avec son vrai violon</b> : le micro mesure la justesse de chaque note, au centième de demi-ton, et la caméra suit le bras de l'archet (direction, vitesse, régularité, trajectoire). Gammes, morceaux et exercice d'archet au métronome, avec un bilan à la fin.</span><span lang="en">Two ways to practise. <b>Without a violin</b>: the right hand draws an imaginary bow (its height picks the string), the left hand shows the finger down (0 to 4); you learn fingering and string crossings. <b>With your real violin</b>: the microphone measures the intonation of each note, to the cent, and the camera follows the bow arm (direction, speed, evenness, path). Scales, tunes and a bowing exercise with a metronome, with a report at the end.</span></p>
+  </div>
+
+  <div class="stage vio" data-gaze-ignore>
+    <div id="stage"></div>
+    <div class="card">
+      <span class="lbl" style="margin-top:0"><span lang="fr">Instrument</span><span lang="en">Instrument</span></span>
+      <span class="seg" id="mode"><button data-v="air" class="on">🙌 <span lang="fr">Violon dans l'air</span><span lang="en">Air violin</span></button><button data-v="real">🎻 <span lang="fr">Mon vrai violon</span><span lang="en">My real violin</span></button></span>
+      <div class="row" style="margin-top:10px">
+        <button class="btn blue" id="audio">🔊 <span lang="fr">Activer le son</span><span lang="en">Turn the sound on</span></button>
+        <button class="btn" id="ref" title="">🔈 <span lang="fr">Écouter la note</span><span lang="en">Hear the note</span></button>
+      </div>
+      <span class="lbl"><span lang="fr">Exercice</span><span lang="en">Exercise</span></span>
+      <div class="row">
+        <select id="ex"></select>
+        <button class="btn blue" id="go">▶ <span lang="fr">Commencer</span><span lang="en">Start</span></button>
+      </div>
+      <div class="row" id="bpmrow" style="margin-top:8px" hidden>
+        <span class="muted"><span lang="fr">Tempo</span><span lang="en">Tempo</span></span>
+        <span class="seg" id="bpm"><button data-v="50">50</button><button data-v="60" class="on">60</button><button data-v="80">80</button></span>
+        <span class="beat" id="beat">·</span>
+      </div>
+
+      <div class="live">
+        <div>
+          <div class="note"><b id="note">–</b><div class="fing" id="fing"></div></div>
+          <div class="tuner" id="tuner" hidden>
+            <div class="wrapb"><div class="bar"></div><div class="needle" id="needle"></div></div>
+            <div class="cents" id="cents"></div>
+          </div>
+          <div class="bow">
+            <div class="dir" id="dir"></div>
+            <div class="meter" title="vitesse"><i id="speed"></i></div>
+            <div class="muted" id="bowinfo"></div>
+          </div>
+        </div>
+        <svg class="board" id="board" viewBox="0 0 120 300" aria-label="Touche du violon"></svg>
+      </div>
+      <div class="seq" id="seq"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+
+  <section class="card" id="results" hidden style="margin-top:18px">
+    <h2 style="margin-top:0">📋 <span lang="fr">Bilan de l'exercice</span><span lang="en">Exercise report</span> · <span id="r-title"></span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div style="overflow-x:auto"><table class="res" id="rtable"></table></div>
+    <ul class="tips" id="tips"></ul>
+  </section>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Écoles de musique et conservatoires (devoirs entre deux cours, avec un bilan à montrer au professeur), cours à distance, élèves débutants qui découvrent le doigté avant d'avoir l'instrument, musicothérapie.</span><span lang="en">Music schools (homework between lessons, with a report to show the teacher), remote lessons, beginners learning the fingering before they have an instrument, music therapy.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Les mains viennent de l'événement <code>hand</code> : la vitesse horizontale de la main droite fait l'archet, sa hauteur la corde, <code>hand.count</code> de la main gauche le doigt. Avec un vrai violon, la hauteur de la note est mesurée par autocorrélation du son du micro (Web Audio API).</span><span lang="en">The hands come from the <code>hand</code> event: the horizontal speed of the right hand is the bow, its height the string, <code>hand.count</code> of the left hand the finger. With a real violin, the pitch is measured by autocorrelation of the microphone sound (Web Audio API).</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Ni l'image ni le son ne sont envoyés ou enregistrés : tout est analysé dans le navigateur.</span><span lang="en">Neither image nor sound is sent or recorded: everything is analysed in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 2, trackFace: false, toolbar: false, showCursor: false });
+await ga.start();
+
+// Strings of the violin, from the bow hand's height: G (high) … E (low).
+const STRINGS = [55, 62, 69, 76];                // MIDI: G3 D4 A4 E5
+const FINGER = [0, 2, 4, 5, 7];                  // semitones above the open string
+let last = null;
+
+ga.on("hand", ({ t, hands }) => {
+  const bow = hands.find((h) => h.side === "right");
+  const left = hands.find((h) => h.side === "left") || bow;
+  if (!bow) return;
+  const speed = last ? Math.abs(bow.x - last.x) / ((t - last.t) / 1000) : 0;  // widths / s
+  last = { t, x: bow.x };
+  const string = Math.min(3, Math.max(0, Math.floor((bow.y - 0.18) / 0.17)));
+  const midi = STRINGS[string] + FINGER[Math.min(4, left.count)];
+  play(midi, Math.min(1, speed / 0.6));         // your synth: pitch + bow pressure
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const FR = ['Do', 'Do♯', 'Ré', 'Ré♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+  const EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const nameOf = (m) => (lang === 'fr' ? FR : EN)[((m % 12) + 12) % 12] + (lang === 'fr' ? '' : Math.floor(m / 12) - 1);
+  const hzOf = (m) => 440 * 2 ** ((m - 69) / 12);
+
+  // ---- The violin: 4 strings, first position (major pattern: 1 = tone, 2 = major third, 3 = fourth, 4 = fifth) ----
+  const STR = [
+    { id: 'G', midi: 55, fr: 'Sol', en: 'G' },
+    { id: 'D', midi: 62, fr: 'Ré', en: 'D' },
+    { id: 'A', midi: 69, fr: 'La', en: 'A' },
+    { id: 'E', midi: 76, fr: 'Mi', en: 'E' },
+  ];
+  const OFF = [0, 2, 4, 5, 7];
+  const strName = (s) => t('corde de ' + STR[s].fr, STR[s].en + ' string');
+  const midiOf = (s, f) => STR[s].midi + OFF[f];
+  /** A note → string and finger in first position (open strings preferred to the 4th finger). */
+  function fingering(m) {
+    for (let s = 3; s >= 0; s--) { const i = OFF.indexOf(m - STR[s].midi); if (i >= 0) return { s, f: i }; }
+    return null;
+  }
+  const P = (code) => code.split(' ').map((c) => ({ s: 'GDAE'.indexOf(c[0]), f: +c[1] }));
+
+  const EXERCISES = [
+    { id: 'free', fr: '🎶 Jeu libre', en: '🎶 Free play' },
+    { id: 'open', fr: '① Cordes à vide', en: '① Open strings', notes: P('G0 D0 A0 E0 A0 D0 G0 D0 A0 E0') },
+    { id: 'scaleD', fr: '② Gamme de Ré majeur', en: '② D major scale', notes: P('D0 D1 D2 D3 A0 A1 A2 A3 A3 A2 A1 A0 D3 D2 D1 D0') },
+    { id: 'scaleA', fr: '③ Gamme de La majeur', en: '③ A major scale', notes: P('A0 A1 A2 A3 E0 E1 E2 E3 E3 E2 E1 E0 A3 A2 A1 A0') },
+    { id: 'moon', fr: '④ Au clair de la lune', en: '④ Au clair de la lune', notes: P('D0 D0 D0 D1 D2 D1 D0 D2 D1 D1 D0') },
+    { id: 'jacques', fr: '⑤ Frère Jacques', en: '⑤ Frère Jacques', notes: P('D0 D1 D2 D0 D0 D1 D2 D0 D2 D3 A0 D2 D3 A0') },
+    { id: 'joy', fr: '⑥ Ode à la joie (Beethoven)', en: '⑥ Ode to Joy (Beethoven)', notes: P('D2 D2 D3 A0 A0 D3 D2 D1 D0 D0 D1 D2 D2 D1 D1') },
+    { id: 'rhythm', fr: '⑦ Archet au métronome (16 temps)', en: '⑦ Bowing with a metronome (16 beats)', rhythm: 16 },
+  ];
+  $('ex').innerHTML = EXERCISES.map((e) => `<option value="${e.id}">${t(e.fr, e.en)}</option>`).join('');
+
+  // ---- State ----
+  let mode = 'air', bpm = 60;
+  const live = { midi: null, s: null, f: null, vol: 0, cents: null, hz: 0, played: false };
+  let ex = null; // the running exercise
+
+  // ---- Fingerboard drawing (seen by the player: G on the left, nut at the top) ----
+  const SX = [24, 48, 72, 96];
+  const posY = (f) => 26 + 520 * (1 - 2 ** (-OFF[f] / 12)); // real spacing of the finger positions
+  function board() {
+    const target = ex && ex.notes && ex.notes[ex.i];
+    let h = `<rect x="10" y="20" width="100" height="270" rx="10" fill="#2a1d14" stroke="#5b4330"/>`;
+    h += `<rect x="10" y="16" width="100" height="8" rx="3" fill="#e9dfc9"/>`;
+    for (let f = 1; f <= 4; f++) h += `<line x1="12" x2="108" y1="${posY(f)}" y2="${posY(f)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 3"/><text x="114" y="${posY(f) + 4}" fill="#8b8b99" font-size="9" text-anchor="end" dx="5">${f}</text>`;
+    SX.forEach((x, s) => {
+      const on = live.played && live.s === s;
+      h += `<line x1="${x}" x2="${x}" y1="20" y2="290" stroke="${on ? '#fff' : '#c9c2b4'}" stroke-width="${on ? 3 : 1.2 + (3 - s) * 0.4}"/>`;
+      h += `<text x="${x}" y="12" fill="#8b8b99" font-size="10" font-weight="700" text-anchor="middle">${lang === 'fr' ? STR[s].fr : STR[s].en}</text>`;
+    });
+    const dot = (s, f, fill, stroke) => {
+      const y = f ? posY(f) - 9 : 30;
+      return f ? `<circle cx="${SX[s]}" cy="${y}" r="8" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`
+        : `<circle cx="${SX[s]}" cy="${y}" r="7" fill="none" stroke="${stroke}" stroke-width="3"/>`;
+    };
+    if (target) h += dot(target.s, target.f, 'rgba(245,158,11,.25)', '#f59e0b');
+    if (live.s !== null && live.f !== null && live.played) h += dot(live.s, live.f, live.f ? '#6d8bff' : 'none', '#6d8bff');
+    $('board').innerHTML = h;
+  }
+
+  // ---- Sound: a small bowed-string synth, the metronome, the reference note ----
+  let audio = null, syn = null;
+  function ensureAudio() {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    return audio;
+  }
+  function buildSynth() {
+    const a = ensureAudio();
+    if (syn) return;
+    const out = a.createGain(); out.gain.value = 0;
+    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+    const body = a.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 2800; body.Q.value = 1.2; body.gain.value = 7;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.6;
+    hp.connect(body).connect(lp).connect(out).connect(a.destination);
+    const oscs = [0, 7].map((det) => { const o = a.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; const g = a.createGain(); g.gain.value = 0.32; o.connect(g).connect(hp); o.start(); return o; });
+    const lfo = a.createOscillator(), depth = a.createGain(); lfo.frequency.value = 5.8; depth.gain.value = 0;
+    lfo.connect(depth); oscs.forEach((o) => depth.connect(o.detune)); lfo.start();
+    // Bow noise (rosin).
+    const nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const noise = a.createBufferSource(); noise.buffer = nb; noise.loop = true;
+    const nf = a.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 3200; nf.Q.value = 0.8;
+    const ng = a.createGain(); ng.gain.value = 0; noise.connect(nf).connect(ng).connect(a.destination); noise.start();
+    syn = { out, oscs, depth, ng, since: 0, midi: null };
+  }
+  function synth(now) {
+    if (!syn || mode !== 'air') return;
+    const a = audio, at = a.currentTime;
+    const vol = live.played ? live.vol : 0;
+    syn.out.gain.setTargetAtTime(vol * 0.32, at, 0.03);
+    syn.ng.gain.setTargetAtTime(vol * 0.012, at, 0.03);
+    if (live.midi !== null) {
+      if (live.midi !== syn.midi) { syn.midi = live.midi; syn.since = now; syn.depth.gain.setTargetAtTime(0, at, 0.01); }
+      syn.oscs.forEach((o) => o.frequency.setTargetAtTime(hzOf(live.midi), at, 0.008));
+      if (now - syn.since > 350 && vol > 0.1) syn.depth.gain.setTargetAtTime(11, at, 0.15); // vibrato on a held note
+    }
+  }
+  function silence() { if (syn) { syn.out.gain.setTargetAtTime(0, audio.currentTime, 0.03); syn.ng.gain.setTargetAtTime(0, audio.currentTime, 0.03); } }
+  function tone(hz, dur = 1, vol = 0.18) {
+    const a = ensureAudio(), at = a.currentTime;
+    const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = hz; o2.frequency.value = hz; lp.type = 'lowpass'; lp.frequency.value = 3000;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.06); g.gain.setValueAtTime(vol, at + dur - 0.1); g.gain.linearRampToValueAtTime(0, at + dur);
+    o.connect(lp); o2.connect(lp); lp.connect(g).connect(a.destination); o.start(at); o2.start(at); o.stop(at + dur + 0.05); o2.stop(at + dur + 0.05);
+  }
+  function click(whenPerf, strong) {
+    if (!audio) return;
+    const at = audio.currentTime + Math.max(0, (whenPerf - performance.now()) / 1000);
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = strong ? 1600 : 1000;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.35, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.08);
+  }
+
+  // ---- Microphone: pitch by normalised autocorrelation (McLeod-style) ----
+  let mic = null, simHz = null;
+  const pitchHist = [];
+  async function startMic() {
+    const a = ensureAudio();
+    if (mic) return true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const src = a.createMediaStreamSource(stream);
+      const an = a.createAnalyser(); an.fftSize = 2048; src.connect(an);
+      mic = { an, buf: new Float32Array(an.fftSize) };
+      return true;
+    } catch (e) {
+      $('msg').className = 'msg warn';
+      $('msg').textContent = t('Micro refusé ou absent : le mode « vrai violon » a besoin du micro.', 'Microphone refused or missing: "real violin" mode needs it.');
+      return false;
+    }
+  }
+  function detectPitch(buf, sr) {
+    const n = buf.length;
+    let mean = 0; for (let i = 0; i < n; i++) mean += buf[i]; mean /= n;
+    let rms = 0; for (let i = 0; i < n; i++) { buf[i] -= mean; rms += buf[i] * buf[i]; }
+    rms = Math.sqrt(rms / n);
+    if (rms < 0.012) return null;
+    const minLag = Math.floor(sr / 1500), maxLag = Math.min(n >> 1, Math.ceil(sr / 180));
+    const nsdf = new Float32Array(maxLag + 2);
+    for (let lag = minLag; lag <= maxLag + 1; lag++) {
+      let ac = 0, m = 0;
+      for (let i = 0; i + lag < n; i++) { ac += buf[i] * buf[i + lag]; m += buf[i] * buf[i] + buf[i + lag] * buf[i + lag]; }
+      nsdf[lag] = m ? (2 * ac) / m : 0;
+    }
+    // Peaks after the first dip below zero; take the first one close to the best.
+    let lag = minLag; while (lag < maxLag && nsdf[lag] > 0) lag++;
+    const peaks = [];
+    for (; lag < maxLag; lag++) if (nsdf[lag] > 0 && nsdf[lag] >= nsdf[lag - 1] && nsdf[lag] > nsdf[lag + 1]) peaks.push(lag);
+    if (!peaks.length) return null;
+    const best = Math.max(...peaks.map((p) => nsdf[p]));
+    if (best < 0.75) return null;
+    const p = peaks.find((q) => nsdf[q] >= 0.9 * best);
+    const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1];
+    const shift = (a - c) / (2 * (a - 2 * b + c) || 1);
+    return { hz: sr / (p + shift), clarity: b, rms };
+  }
+  function listen() {
+    if (mode !== 'real') return null;
+    let hz = null;
+    if (simHz) hz = simHz * (1 + (Math.random() - 0.5) * 0.002);
+    else if (mic) {
+      mic.an.getFloatTimeDomainData(mic.buf);
+      const r = detectPitch(mic.buf, audio.sampleRate);
+      hz = r && r.hz;
+    }
+    if (!mic && !simHz) return null;
+    // Median of the last 5 readings against octave slips and noise.
+    pitchHist.push(hz);
+    if (pitchHist.length > 5) pitchHist.shift();
+    const v = pitchHist.filter(Boolean).sort((x, y) => x - y);
+    if (v.length < 3 || !hz) return null;
+    return v[v.length >> 1];
+  }
+
+  // ---- Bow: speed, direction and strokes of the right hand ----
+  const bow = { vx: 0, last: null, dir: 0, stroke: null, strokes: [], starts: [], still: 0, trail: [] };
+  const ASP = 3 / 4; // the image height in widths (4:3 camera)
+  function closeStroke(now) {
+    const s = bow.stroke; bow.stroke = null;
+    if (!s || s.pts.length < 4) return;
+    const p0 = s.pts[0], p1 = s.pts[s.pts.length - 1];
+    const len = Math.abs(p1.x - p0.x);
+    if (len < 0.05) return;
+    // Straightness: rms distance of the path to its best-fit line, relative to its length.
+    const n = s.pts.length; let mx = 0, my = 0; s.pts.forEach((p) => { mx += p.x; my += p.y * ASP; }); mx /= n; my /= n;
+    let sxx = 0, sxy = 0; s.pts.forEach((p) => { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y * ASP - my); });
+    const k = sxx ? sxy / sxx : 0;
+    let dev = 0; s.pts.forEach((p) => { dev += ((p.y * ASP - my) - k * (p.x - mx)) ** 2 / (1 + k * k); });
+    dev = Math.sqrt(dev / n);
+    const sp = s.speeds.filter((v) => v > 0.04);
+    const m = sp.reduce((a, b) => a + b, 0) / (sp.length || 1);
+    const sd = Math.sqrt(sp.reduce((a, b) => a + (b - m) ** 2, 0) / (sp.length || 1));
+    bow.strokes.push({ dir: s.dir, t0: s.t0, t1: now, len, dur: now - s.t0, speed: m, even: Math.max(0, Math.min(100, 100 * (1 - sd / (m || 1)))), straight: Math.max(0, Math.min(100, 100 * (1 - (dev / len) * 4))), angle: Math.atan(Math.abs(k)) * 180 / Math.PI });
+    if (bow.strokes.length > 400) bow.strokes.shift();
+  }
+  function bowStep(h, now) {
+    if (!h) { bow.last = null; bow.vx *= 0.5; if (bow.stroke) closeStroke(now); bow.dir = 0; return; }
+    if (bow.last && now > bow.last.t) {
+      const dt = (now - bow.last.t) / 1000;
+      const raw = (h.x - bow.last.x) / dt;
+      bow.vx = bow.vx * 0.55 + raw * 0.45;
+    }
+    bow.last = { t: now, x: h.x, y: h.y };
+    bow.trail.push({ t: now, x: h.x, y: h.y }); while (bow.trail.length && now - bow.trail[0].t > 1200) bow.trail.shift();
+    const sp = Math.abs(bow.vx);
+    const dir = sp > 0.07 ? Math.sign(bow.vx) : 0;
+    if (dir && dir !== bow.dir) {
+      // A new stroke: from rest, or a change of direction.
+      if (bow.stroke) closeStroke(now);
+      bow.stroke = { dir, t0: now, pts: [], speeds: [] };
+      bow.starts.push({ t: now, dir });
+      if (bow.starts.length > 400) bow.starts.shift();
+      bow.dir = dir; bow.still = 0;
+    } else if (!dir && bow.dir) {
+      bow.still ||= now;
+      if (now - bow.still > 250) { closeStroke(now); bow.dir = 0; bow.still = 0; }
+    } else bow.still = 0;
+    if (bow.stroke) { bow.stroke.pts.push({ x: h.x, y: h.y }); bow.stroke.speeds.push(sp); }
+  }
+  // Moving right on the mirrored screen = the person's right hand moving out to their right: a down-bow.
+  const dirLabel = (d) => d > 0 ? t('⬇ Tiré', '⬇ Down-bow') : d < 0 ? t('⬆ Poussé', '⬆ Up-bow') : '';
+
+  // ---- String from the bow hand's height, with hysteresis ----
+  const TOP = 0.16, BOT = 0.88, LANE = (BOT - TOP) / 4;
+  let laneNow = 2;
+  function laneOf(y) {
+    const raw = (y - TOP) / LANE;
+    const c = Math.max(0, Math.min(3, Math.floor(raw)));
+    if (c !== laneNow) { const into = raw - c; if ((c > laneNow && into > 0.12) || (c < laneNow && into < 0.88) || Math.abs(c - laneNow) > 1) laneNow = c; }
+    return laneNow;
+  }
+  let fingerNow = 0, fingerCand = 0, fingerSince = 0;
+  function fingerOf(h, now) {
+    const c = Math.min(4, h ? h.count : 0);
+    if (c !== fingerCand) { fingerCand = c; fingerSince = now; }
+    if (now - fingerSince > 110) fingerNow = fingerCand;
+    return fingerNow;
+  }
+
+  // ---- Every camera frame ----
+  let lastHandT = 0;
+  const stage = HandStage($('stage'), {
+    video: 0.55,
+    onHands(hands, now) {
+      lastHandT = now;
+      const right = hands.find((h) => h.side === 'right') || (hands.length === 1 ? hands[0] : null);
+      const left = hands.find((h) => h !== right) || (hands.length === 1 ? hands[0] : null);
+      bowStep(right, now);
+      if (mode === 'air') {
+        if (right) {
+          live.s = laneOf(right.y);
+          live.f = fingerOf(left, now);
+          live.midi = midiOf(live.s, live.f);
+        }
+        live.vol = right ? Math.max(0, Math.min(1, (Math.abs(bow.vx) - 0.05) / 0.55)) : 0;
+        live.played = live.vol > 0.06;
+        synth(now);
+      }
+      tick(now);
+    },
+    under(ctx, hands, box) {
+      const W = box.W, fs = Math.round(Math.max(13 * Math.min(2, devicePixelRatio || 1), W / 50));
+      ctx.font = `700 ${fs}px system-ui`; ctx.textBaseline = 'middle';
+      const target = ex && ex.notes && ex.notes[ex.i];
+      if (mode === 'air') {
+        for (let s = 0; s < 4; s++) {
+          const y0 = box.oy + (TOP + s * LANE) * box.h, y1 = y0 + LANE * box.h, yc = (y0 + y1) / 2;
+          const isT = target && target.s === s, isC = live.s === s;
+          ctx.fillStyle = isT ? 'rgba(245,158,11,.20)' : isC ? 'rgba(109,139,255,.18)' : s % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.06)';
+          ctx.fillRect(0, y0, W, y1 - y0);
+          // The string itself, vibrating when bowed.
+          const vib = isC && live.played ? live.vol * LANE * box.h * 0.12 : 0;
+          ctx.beginPath(); ctx.lineWidth = Math.max(1.5, W / 500) * (1 + (3 - s) * 0.35);
+          ctx.strokeStyle = isC && live.played ? '#fff' : 'rgba(233,223,201,.55)';
+          for (let x = 0; x <= W; x += W / 60) ctx.lineTo(x, yc + Math.sin(x / W * Math.PI) * vib * Math.sin(performance.now() / 18 + x));
+          ctx.stroke();
+          ctx.fillStyle = isT ? '#f59e0b' : 'rgba(255,255,255,.75)';
+          ctx.fillText(lang === 'fr' ? STR[s].fr : STR[s].en, 10, y0 + fs * 0.9);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.7)';
+        ctx.fillText(t('Bras de l\'archet : gardez un trait droit et régulier', 'Bow arm: keep a straight, even stroke'), 10, fs * 1.2);
+      }
+      // Trail of the bow hand: shows how straight the stroke is.
+      if (bow.trail.length > 1) {
+        ctx.lineWidth = Math.max(2, W / 260); ctx.lineCap = 'round';
+        for (let i = 1; i < bow.trail.length; i++) {
+          const a = box.px(bow.trail[i - 1]), b = box.px(bow.trail[i]);
+          ctx.strokeStyle = `rgba(245,158,11,${i / bow.trail.length * 0.8})`;
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+      }
+    },
+    draw(ctx, hands, box) {
+      const right = hands.find((h) => h.side === 'right') || (hands.length === 1 ? hands[0] : null);
+      const W = box.W;
+      if (right) {
+        // The bow: a long stick through the right hand.
+        const [x, y] = box.px(right);
+        const L = W * 0.42;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#6b3f1f'; ctx.lineWidth = Math.max(4, W / 140);
+        ctx.beginPath(); ctx.moveTo(x - L * 0.25, y - W * 0.012); ctx.lineTo(x + L * 0.75, y - W * 0.018); ctx.stroke();
+        ctx.strokeStyle = 'rgba(245,240,225,.9)'; ctx.lineWidth = Math.max(2, W / 320);
+        ctx.beginPath(); ctx.moveTo(x - L * 0.25, y + W * 0.004); ctx.lineTo(x + L * 0.75, y); ctx.stroke();
+      }
+      if (mode === 'air') {
+        const left = hands.find((h) => h !== right) || (hands.length === 1 ? hands[0] : null);
+        if (left) {
+          const [x, y] = box.px(left);
+          const r = W / 26;
+          ctx.fillStyle = '#6d8bff'; ctx.beginPath(); ctx.arc(x, y - W * 0.1, r, 0, 7); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * 1.2)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(live.f ?? 0), x, y - W * 0.1); ctx.textAlign = 'start';
+        }
+      }
+    },
+  });
+
+  // ---- Live display + exercise logic, once per frame (camera or microphone) ----
+  function tick(now) {
+    if (mode === 'real') {
+      const hz = listen();
+      if (hz) {
+        const mf = 69 + 12 * Math.log2(hz / 440);
+        live.midi = Math.round(mf); live.cents = Math.round((mf - live.midi) * 100); live.hz = hz;
+        const fg = fingering(live.midi);
+        live.s = fg ? fg.s : null; live.f = fg ? fg.f : null; live.played = true; live.vol = 1;
+      } else { live.played = false; live.cents = null; live.vol = 0; }
+    }
+    exerciseStep(now);
+    paint();
+  }
+  // Without a camera frame (real violin, camera off) the microphone still drives the loop.
+  (function loop() {
+    const now = performance.now();
+    if (mode === 'real' && now - lastHandT > 120) { bowStep(null, now); tick(now); stage.render(); }
+    else if (ex && ex.rhythm && now - lastHandT > 120) { exerciseStep(now); paint(); }
+    requestAnimationFrame(loop);
+  })();
+
+  function paint() {
+    const target = ex && ex.notes && ex.notes[ex.i];
+    if (live.played && live.midi !== null) {
+      $('note').textContent = nameOf(live.midi);
+      $('fing').textContent = live.s !== null ? `${strName(live.s)} · ${live.f ? t('doigt ' + live.f, 'finger ' + live.f) : t('à vide', 'open')}` : t('hors 1re position', 'outside 1st position');
+    } else {
+      $('note').textContent = '–';
+      $('fing').textContent = mode === 'air' ? t('Tirez l\'archet pour jouer', 'Draw the bow to play') : (mic || simHz ? t('Jouez une note…', 'Play a note…') : t('Activez le micro', 'Turn the microphone on'));
+    }
+    $('tuner').hidden = mode !== 'real';
+    if (mode === 'real') {
+      const c = live.cents;
+      $('needle').style.left = c === null ? '50%' : `${50 + Math.max(-50, Math.min(50, c))}%`;
+      $('needle').style.opacity = c === null ? 0.3 : 1;
+      const tgtC = target && live.played ? Math.round((69 + 12 * Math.log2(live.hz / 440) - midiOf(target.s, target.f)) * 100) : c;
+      const show = target && live.played ? tgtC : c;
+      $('cents').className = 'cents ' + (show === null ? '' : Math.abs(show) <= 10 ? 'ok' : Math.abs(show) <= 25 ? 'mid' : 'ko');
+      $('cents').textContent = show === null ? '' : (target && Math.abs(show) > 60)
+        ? t('Pas la bonne note', 'Not the right note')
+        : `${show > 0 ? '+' : ''}${show} c · ${Math.abs(show) <= 10 ? t('juste', 'in tune') : show > 0 ? t('trop haut', 'too high') : t('trop bas', 'too low')}`;
+    }
+    const sp = Math.abs(bow.vx);
+    $('dir').textContent = bow.dir ? dirLabel(bow.dir) : (performance.now() - lastHandT < 500 ? t('Archet immobile', 'Bow still') : '');
+    $('speed').style.width = `${Math.min(100, sp / 0.8 * 100)}%`;
+    const last = bow.strokes.slice(-6);
+    $('bowinfo').textContent = last.length ? t(
+      `Derniers coups d'archet : trajectoire ${avg(last, 'straight')} % droite, vitesse ${avg(last, 'even')} % régulière`,
+      `Last strokes: path ${avg(last, 'straight')}% straight, speed ${avg(last, 'even')}% even`) : '';
+    board();
+  }
+  const avg = (a, k) => Math.round(a.reduce((s, x) => s + x[k], 0) / (a.length || 1));
+
+  // ---- Exercises ----
+  const HOLD = 450;     // ms on the right note to validate it
+  function start(id) {
+    const def = EXERCISES.find((e) => e.id === (id || $('ex').value));
+    $('ex').value = def.id;
+    $('results').hidden = true;
+    $('bpmrow').hidden = !def.rhythm;
+    if (def.id === 'free') { ex = null; seq(); $('msg').textContent = ''; return; }
+    const now = performance.now();
+    bow.strokes.length = 0; bow.starts.length = 0;
+    if (def.rhythm) {
+      const period = 60000 / bpm;
+      ex = { def, rhythm: true, period, t0: now + 4 * period, beats: def.rhythm, startedAt: now, lastBeat: -99, sCount: bow.strokes.length };
+      for (let b = 0; b < 4 + def.rhythm; b++) click(now + b * period, b % 4 === 0);
+    } else {
+      ex = { def, notes: def.notes, i: 0, startedAt: now, rec: def.notes.map(() => ({ t0: null, t1: null, wrong: 0, cents: [], strokes: 0 })), onT: 0, wrongT: 0, wrongMidi: null };
+      ex.rec[0].t0 = now;
+    }
+    $('msg').className = 'msg';
+    seq();
+  }
+  function exerciseStep(now) {
+    if (!ex) return;
+    if (ex.rhythm) return rhythmStep(now);
+    const target = ex.notes[ex.i]; if (!target) return;
+    const r = ex.rec[ex.i];
+    const tm = midiOf(target.s, target.f);
+    let good;
+    if (mode === 'real') good = live.played && live.hz && Math.abs(69 + 12 * Math.log2(live.hz / 440) - tm) * 100 <= 30;
+    else good = live.played && live.midi === tm && live.s === target.s;
+    if (good) {
+      if (mode === 'real') r.cents.push((69 + 12 * Math.log2(live.hz / 440) - tm) * 100);
+      ex.onT ||= now;
+      ex.wrongT = 0;
+      if (now - ex.onT >= HOLD) {
+        r.t1 = now; r.strokes = bow.starts.filter((s) => s.t >= r.t0 && s.t <= now).length;
+        ex.grace = { midi: tm, until: now + 700 }; // the note just validated may ring on a little
+        ex.i++; ex.onT = 0;
+        if (ex.i >= ex.notes.length) return finish(now);
+        ex.rec[ex.i].t0 = now;
+        seq();
+      }
+    } else {
+      ex.onT = 0;
+      // A different note held for 300 ms counts as a wrong note (once per note played).
+      const ringing = ex.grace && live.midi === ex.grace.midi && now < ex.grace.until;
+      if (live.played && live.midi !== null && live.midi !== tm && !ringing) {
+        if (ex.wrongMidi !== live.midi) { ex.wrongMidi = live.midi; ex.wrongT = now; ex.wrongCounted = false; }
+        if (!ex.wrongCounted && now - ex.wrongT > 350) { r.wrong++; ex.wrongCounted = true; seq(); }
+      } else ex.wrongMidi = null;
+    }
+  }
+  function rhythmStep(now) {
+    const k = Math.floor((now - ex.t0) / ex.period); // beat index (negative = count-in)
+    if (k !== ex.lastBeat) {
+      ex.lastBeat = k;
+      $('beat').classList.add('on'); setTimeout(() => $('beat').classList.remove('on'), 120);
+      $('beat').textContent = k < 0 ? String(-k) : k < ex.beats ? String(k + 1) : '✓';
+      if (k >= 0 && k < ex.beats) seq();
+    }
+    if (now > ex.t0 + (ex.beats - 0.5) * ex.period + 450) finish(now);
+  }
+  function seq() {
+    if (!ex) { $('seq').innerHTML = ''; return; }
+    if (ex.rhythm) {
+      const k = ex.lastBeat;
+      $('seq').innerHTML = Array.from({ length: ex.beats }, (_, b) => `<span class="${b < k ? 'done' : b === k ? 'cur' : ''}">${b % 2 ? '⬆' : '⬇'}<small>${b + 1}</small></span>`).join('');
+      $('msg').textContent = k < 0 ? t('Préparez l\'archet… on commence par un tiré', 'Get ready… start with a down-bow') : t('Changez de sens à chaque temps', 'Change direction on every beat');
+      return;
+    }
+    $('seq').innerHTML = ex.notes.map((n, i) => {
+      const r = ex.rec[i];
+      const cls = i < ex.i ? 'done' : i === ex.i ? (r.wrong ? 'cur miss' : 'cur') : '';
+      return `<span class="${cls}">${nameOf(midiOf(n.s, n.f)).replace(/\d+$/, '')}<small>${lang === 'fr' ? STR[n.s].fr : STR[n.s].en} ${n.f || '○'}</small></span>`;
+    }).join('');
+    const n = ex.notes[ex.i];
+    $('msg').textContent = n ? t(`Jouez ${nameOf(midiOf(n.s, n.f))} : ${strName(n.s)}, ${n.f ? 'doigt ' + n.f : 'à vide'}`, `Play ${nameOf(midiOf(n.s, n.f))}: ${strName(n.s)}, ${n.f ? 'finger ' + n.f : 'open'}`) : '';
+  }
+
+  // ---- Report ----
+  const history = [];
+  function finish(now) {
+    const e = ex; ex = null;
+    const res = { id: e.def.id, title: t(e.def.fr, e.def.en), mode, at: new Date().toISOString(), durMs: Math.round(now - e.startedAt) };
+    const strokes = bow.strokes.filter((s) => s.t0 >= e.startedAt);
+    res.bow = strokes.length ? {
+      strokes: strokes.length,
+      down: strokes.filter((s) => s.dir > 0).length, up: strokes.filter((s) => s.dir < 0).length,
+      straight: avg(strokes, 'straight'), even: avg(strokes, 'even'),
+      lenDown: +(strokes.filter((s) => s.dir > 0).reduce((a, s) => a + s.len, 0) / (strokes.filter((s) => s.dir > 0).length || 1)).toFixed(2),
+      lenUp: +(strokes.filter((s) => s.dir < 0).reduce((a, s) => a + s.len, 0) / (strokes.filter((s) => s.dir < 0).length || 1)).toFixed(2),
+    } : null;
+    if (e.rhythm) {
+      // Each beat expects a stroke to start (down on odd beats, up on even ones).
+      const starts = bow.starts.filter((s) => s.t >= e.t0 - e.period / 2);
+      res.beats = Array.from({ length: e.beats }, (_, b) => {
+        const bt = e.t0 + b * e.period;
+        let best = null; for (const s of starts) if (Math.abs(s.t - bt) <= Math.min(400, e.period * 0.45) && (!best || Math.abs(s.t - bt) < Math.abs(best.t - bt))) best = s;
+        return best ? { b: b + 1, off: Math.round(best.t - bt), dirOk: best.dir === (b % 2 ? -1 : 1) } : { b: b + 1, off: null, dirOk: false };
+      });
+      const hit = res.beats.filter((x) => x.off !== null);
+      res.inTime = Math.round(100 * hit.filter((x) => Math.abs(x.off) <= 150).length / e.beats);
+      res.meanAbs = hit.length ? Math.round(hit.reduce((a, x) => a + Math.abs(x.off), 0) / hit.length) : null;
+      res.bias = hit.length ? Math.round(hit.reduce((a, x) => a + x.off, 0) / hit.length) : null;
+      res.dirOk = Math.round(100 * res.beats.filter((x) => x.dirOk).length / e.beats);
+    } else {
+      res.notes = e.notes.map((n, i) => {
+        const r = e.rec[i];
+        const c = r.cents;
+        const m = c.length ? c.reduce((a, b) => a + b, 0) / c.length : null;
+        const sd = c.length ? Math.sqrt(c.reduce((a, b) => a + (b - m) ** 2, 0) / c.length) : null;
+        return { note: nameOf(midiOf(n.s, n.f)), string: STR[n.s].id, finger: n.f, ms: r.t1 && r.t0 ? Math.round(r.t1 - r.t0) : null, wrong: r.wrong, cents: m === null ? null : Math.round(m), sd: sd === null ? null : Math.round(sd), strokes: r.strokes };
+      });
+      res.firstTry = Math.round(100 * res.notes.filter((x) => !x.wrong).length / res.notes.length);
+      res.medianMs = median(res.notes.map((x) => x.ms).filter((x) => x !== null));
+      if (mode === 'real') {
+        const cs = res.notes.filter((x) => x.cents !== null);
+        res.meanCents = cs.length ? Math.round(cs.reduce((a, x) => a + Math.abs(x.cents), 0) / cs.length) : null;
+        res.inTune = cs.length ? Math.round(100 * cs.filter((x) => Math.abs(x.cents) <= 10).length / cs.length) : null;
+      }
+    }
+    history.unshift(res);
+    window.violin.results = res;
+    report(res);
+    seq(); $('seq').innerHTML = ''; $('bpmrow').hidden = true;
+    $('msg').className = 'msg';
+    $('msg').textContent = t('🎉 Exercice terminé ! Le bilan est en dessous.', '🎉 Exercise complete! The report is below.');
+  }
+  const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const sec = (ms) => ms === null ? '–' : (ms / 1000).toFixed(1).replace('.', lang === 'fr' ? ',' : '.') + ' s';
+  function report(r) {
+    $('r-title').textContent = r.title + (r.mode === 'real' ? t(' · vrai violon', ' · real violin') : t(' · violon dans l\'air', ' · air violin'));
+    const tips = [];
+    const b = r.bow;
+    if (r.beats) {
+      $('kpis').innerHTML = kpi(`${r.inTime} %`, t('temps pris à ±150 ms', 'beats within ±150 ms'))
+        + kpi(r.meanAbs === null ? '–' : `${r.meanAbs} ms`, t('écart moyen au temps', 'mean offset from the beat'))
+        + kpi(r.bias === null ? '–' : `${r.bias > 0 ? '+' : ''}${r.bias} ms`, t('tendance (+ = en retard)', 'tendency (+ = late)'))
+        + kpi(`${r.dirOk} %`, t('sens tiré / poussé corrects', 'down / up bows right'));
+      $('rtable').innerHTML = `<tr><th>${t('Temps', 'Beat')}</th><th>${t('Attendu', 'Expected')}</th><th>${t('Écart', 'Offset')}</th><th>${t('Sens', 'Direction')}</th></tr>` + r.beats.map((x) =>
+        `<tr><td>${x.b}</td><td>${x.b % 2 ? t('⬇ tiré', '⬇ down') : t('⬆ poussé', '⬆ up')}</td><td class="${x.off === null ? 'ko' : Math.abs(x.off) <= 150 ? 'ok' : 'mid'}">${x.off === null ? t('manqué', 'missed') : (x.off > 0 ? '+' : '') + x.off + ' ms'}</td><td class="${x.dirOk ? 'ok' : 'ko'}">${x.dirOk ? '✓' : '✗'}</td></tr>`).join('');
+      if (r.bias !== null && r.bias > 60) tips.push(t('Vous changez de sens un peu après le clic : anticipez le changement d\'archet.', 'You change direction a little after the click: anticipate the bow change.'));
+      if (r.bias !== null && r.bias < -60) tips.push(t('Vous êtes en avance sur le clic : utilisez toute la durée du temps, archet plus lent.', 'You are ahead of the click: use the whole beat, slower bow.'));
+    } else {
+      const real = r.mode === 'real';
+      $('kpis').innerHTML = kpi(`${r.notes.length}`, t('notes jouées', 'notes played'))
+        + kpi(`${r.firstTry} %`, t('notes trouvées du premier coup', 'notes found first time'))
+        + kpi(sec(r.medianMs), t('temps médian pour trouver la note', 'median time to find the note'))
+        + (real ? kpi(r.meanCents === null ? '–' : `±${r.meanCents} c`, t(`justesse moyenne · ${r.inTune} % à ±10 c`, `mean intonation · ${r.inTune}% within ±10 c`))
+          : kpi(sec(r.durMs), t('durée de l\'exercice', 'exercise time')));
+      $('rtable').innerHTML = `<tr><th>#</th><th>Note</th><th>${t('Doigté', 'Fingering')}</th><th>${t('Trouvée en', 'Found in')}</th><th>${t('Fausses notes', 'Wrong notes')}</th>${real ? `<th>${t('Justesse', 'Intonation')}</th>` : ''}<th class="hide-sm">${t('Coups d\'archet', 'Bow strokes')}</th></tr>` + r.notes.map((x, i) =>
+        `<tr><td>${i + 1}</td><td><b>${x.note}</b></td><td>${lang === 'fr' ? STR['GDAE'.indexOf(x.string)].fr : x.string} · ${x.finger || t('à vide', 'open')}</td><td>${sec(x.ms)}</td><td class="${x.wrong ? 'ko' : 'ok'}">${x.wrong || '✓'}</td>${real ? `<td class="${x.cents === null ? '' : Math.abs(x.cents) <= 10 ? 'ok' : Math.abs(x.cents) <= 25 ? 'mid' : 'ko'}">${x.cents === null ? '–' : `${x.cents > 0 ? '+' : ''}${x.cents} c ±${x.sd}`}</td>` : ''}<td class="hide-sm">${x.strokes}</td></tr>`).join('');
+      // Teaching tips from the data.
+      const worst = [...r.notes].sort((a, b2) => (b2.wrong - a.wrong) || ((b2.ms || 0) - (a.ms || 0)))[0];
+      if (worst && (worst.wrong || worst.ms > 2500)) tips.push(t(`Note la plus difficile : ${worst.note} (corde de ${STR['GDAE'.indexOf(worst.string)].fr}, ${worst.finger ? 'doigt ' + worst.finger : 'à vide'}). Travaillez-la seule, lentement.`, `Hardest note: ${worst.note} (${worst.string} string, ${worst.finger ? 'finger ' + worst.finger : 'open'}). Practise it alone, slowly.`));
+      if (real) {
+        const f3 = r.notes.filter((x) => x.finger === 3 && x.cents !== null);
+        const f2 = r.notes.filter((x) => x.finger === 2 && x.cents !== null);
+        const m3 = f3.length ? f3.reduce((a, x) => a + x.cents, 0) / f3.length : 0, m2 = f2.length ? f2.reduce((a, x) => a + x.cents, 0) / f2.length : 0;
+        if (m2 < -12) tips.push(t('Le 2e doigt est souvent trop bas : rapprochez-le du 3e (tierce majeure).', 'The 2nd finger is often flat: bring it closer to the 3rd (major third).'));
+        if (m3 > 12) tips.push(t('Le 3e doigt est souvent trop haut : vérifiez-le avec la corde à vide voisine (octave / quarte).', 'The 3rd finger is often sharp: check it against the next open string.'));
+        if (r.inTune !== null && r.inTune >= 80) tips.push(t('Très bonne justesse : passez au tempo supérieur ou au morceau suivant.', 'Very good intonation: move on to a faster tempo or the next tune.'));
+      }
+    }
+    if (b) {
+      $('kpis').insertAdjacentHTML('beforeend', kpi(`${b.straight} %`, t('trajectoire d\'archet droite', 'straight bow path')) + kpi(`${b.even} %`, t('vitesse d\'archet régulière', 'even bow speed'))
+        + kpi(`${b.down} / ${b.up}`, t('tirés / poussés', 'down / up bows')) + kpi(`${b.lenDown} / ${b.lenUp}`, t('longueur tiré / poussé (largeurs d\'écran)', 'down / up length (screen widths)')));
+      if (b.straight < 70) tips.push(t('L\'archet ne suit pas une ligne droite : gardez-le parallèle au chevalet, le poignet souple.', 'The bow path is not straight: keep it parallel to the bridge, wrist relaxed.'));
+      if (b.even < 60) tips.push(t('La vitesse de l\'archet varie beaucoup dans un même coup : visez une vitesse constante pour un son égal.', 'The bow speed changes a lot within a stroke: aim for a constant speed for an even sound.'));
+      if (b.lenUp && b.lenDown && Math.abs(b.lenDown - b.lenUp) / Math.max(b.lenDown, b.lenUp) > 0.35) tips.push(t('Tirés et poussés n\'ont pas la même longueur : partagez l\'archet de façon égale.', 'Down and up bows are not the same length: share the bow evenly.'));
+    }
+    if (!tips.length) tips.push(t('Rien à signaler : bravo ! Essayez l\'exercice suivant.', 'Nothing to report: well done! Try the next exercise.'));
+    $('tips').innerHTML = tips.map((x) => `<li>${x}</li>`).join('');
+    $('results').hidden = false;
+  }
+
+  // ---- Controls ----
+  function setMode(m) {
+    mode = m;
+    $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === m));
+    $('audio').innerHTML = m === 'air' ? t('🔊 Activer le son', '🔊 Turn the sound on') : (mic ? t('🎤 Micro actif', '🎤 Microphone on') : t('🎤 Activer le micro', '🎤 Turn the microphone on'));
+    live.played = false; live.midi = null; live.s = null; live.cents = null;
+    if (m === 'real') silence();
+    paint(); stage.render();
+  }
+  $('mode').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
+  $('bpm').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bpm = +b.dataset.v; $('bpm').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+  $('audio').onclick = async () => {
+    if (mode === 'air') { buildSynth(); $('audio').textContent = t('🔊 Son activé', '🔊 Sound on'); }
+    else if (await startMic()) { $('audio').textContent = t('🎤 Micro actif', '🎤 Microphone on'); $('msg').className = 'msg'; $('msg').textContent = t('Jouez une note : sa justesse s\'affiche.', 'Play a note: its intonation shows.'); }
+  };
+  $('ref').onclick = () => {
+    const n = ex && ex.notes && ex.notes[ex.i];
+    tone(hzOf(n ? midiOf(n.s, n.f) : live.midi ?? 69), 1.1);
+  };
+  $('go').onclick = () => { ensureAudio(); if (mode === 'air') buildSynth(); start(); };
+  $('ex').onchange = () => { $('bpmrow').hidden = !EXERCISES.find((e) => e.id === $('ex').value).rhythm; };
+
+  window.violin = {
+    get mode() { return mode; }, setMode, start, get live() { return live; }, get bow() { return bow; }, get ex() { return ex; },
+    results: null, history, detectPitch, simTone(hz) { simHz = hz; }, setBpm(v) { bpm = v; },
+  };
+  setMode('air');
+  seq();
+</script>
+</body>
+</html>
