@@ -165,10 +165,10 @@ ga.on("hand", ({ t, hands }) => {
   let swReg = null;
   const notifMsg = (fr, en) => { $('notif-msg').hidden = !fr; $('notif-msg').textContent = fr ? t(fr, en) : ''; };
   async function notify(title, body) {
-    const opts = { body, tag: 'ongles', renotify: true, icon: 'logo.svg' };
+    const opts = { body, tag: 'ongles', renotify: true, icon: 'logo.svg', data: { url: location.pathname } };
     try { if (!swReg) { new Notification(title, opts); return true; } } catch (e) { /* fall through to the service worker */ }
     try {
-      swReg ||= await navigator.serviceWorker.register('ongles-sw.js');
+      swReg ||= await navigator.serviceWorker.register('alert-sw.js');
       await navigator.serviceWorker.ready;
       await swReg.showNotification(title, opts);
       return true;
