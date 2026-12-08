@@ -51,6 +51,9 @@ export const STRINGS = {
     calCancel: 'Cancel',
     calAutoAccept: (s) => `Continuing automatically in ${s} s`,
     notCalibrated: 'Calibration required',
+    previewNoFace: 'No face',
+    previewHide: 'Hide the camera',
+    previewShow: 'Show the camera',
   },
   fr: {
     launcher: 'Contrôle tête & yeux',
@@ -104,6 +107,9 @@ export const STRINGS = {
     calCancel: 'Annuler',
     calAutoAccept: (s) => `Suite automatique dans ${s} s`,
     notCalibrated: 'Calibration nécessaire',
+    previewNoFace: 'Aucun visage',
+    previewHide: 'Masquer la caméra',
+    previewShow: 'Afficher la caméra',
   },
 };
 

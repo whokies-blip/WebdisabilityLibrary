@@ -1127,6 +1127,20 @@ var CSS = `
   .kbd .rows, .kbd .row { gap: 4px; }
   .key.site { font-size: 11px; } .key.site .ic { font-size: 18px; }
 }
+.cam { position: fixed; width: 184px; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; pointer-events: auto; touch-action: none;
+  cursor: grab; background: #000; border: 3px solid #555; box-shadow: 0 6px 22px rgba(0,0,0,.45); transition: border-color .2s; }
+.cam.bottom-left { left: 16px; bottom: 16px; } .cam.bottom-right { right: 16px; bottom: 16px; }
+.cam.top-left { left: 16px; top: 72px; } .cam.top-right { right: 16px; top: 72px; }
+.cam.found { border-color: #2ecc71; } .cam.lost { border-color: #ff5b5b; } .cam.hidden { display: none; }
+.cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cam video { object-fit: cover; transform: scaleX(-1); }
+.cam-tag { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 700; }
+.cam-tag:empty { display: none; }
+.cam-fold { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border-radius: 8px; border: 0; background: rgba(0,0,0,.6); color: #fff; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+.cam.folded { width: 44px; height: 44px; aspect-ratio: auto; border-radius: 12px; }
+.cam.folded video, .cam.folded canvas, .cam.folded .cam-tag { display: none; }
+.cam.folded .cam-fold { inset: 5px; width: auto; height: auto; background: none; font-size: 20px; }
+@media (max-width: 600px) { .cam:not(.folded) { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .hl, .dot, .dot .outer { transition: none; } .kbd .preview .caret { animation: none; } }
 `;
 
@@ -1181,7 +1195,10 @@ var STRINGS = {
     calEyeMode: "Use eye tracking",
     calCancel: "Cancel",
     calAutoAccept: (s) => `Continuing automatically in ${s} s`,
-    notCalibrated: "Calibration required"
+    notCalibrated: "Calibration required",
+    previewNoFace: "No face",
+    previewHide: "Hide the camera",
+    previewShow: "Show the camera"
   },
   fr: {
     launcher: "Contr\xF4le t\xEAte & yeux",
@@ -1232,7 +1249,10 @@ var STRINGS = {
     calEyeMode: "Suivi des yeux",
     calCancel: "Annuler",
     calAutoAccept: (s) => `Suite automatique dans ${s} s`,
-    notCalibrated: "Calibration n\xE9cessaire"
+    notCalibrated: "Calibration n\xE9cessaire",
+    previewNoFace: "Aucun visage",
+    previewHide: "Masquer la cam\xE9ra",
+    previewShow: "Afficher la cam\xE9ra"
   }
 };
 function getStrings(lang, overrides = {}) {
@@ -2022,6 +2042,189 @@ var Calibration = class {
   }
 };
 
+// src/ui/preview.js
+var SPOTS = ["bottom-left", "bottom-right", "top-left", "top-right"];
+var OUTLINE = [
+  10,
+  338,
+  297,
+  332,
+  284,
+  251,
+  389,
+  356,
+  454,
+  323,
+  361,
+  288,
+  397,
+  365,
+  379,
+  378,
+  400,
+  377,
+  152,
+  148,
+  176,
+  149,
+  150,
+  136,
+  172,
+  58,
+  132,
+  93,
+  234,
+  127,
+  162,
+  21,
+  54,
+  103,
+  67,
+  109,
+  33,
+  160,
+  158,
+  133,
+  153,
+  144,
+  362,
+  385,
+  387,
+  263,
+  373,
+  380,
+  70,
+  63,
+  105,
+  66,
+  107,
+  336,
+  296,
+  334,
+  293,
+  300,
+  168,
+  6,
+  197,
+  195,
+  5,
+  61,
+  40,
+  37,
+  0,
+  267,
+  270,
+  291,
+  321,
+  314,
+  17,
+  84,
+  91,
+  468,
+  473
+];
+var CameraPreview = class {
+  /**
+   * @param {object} o
+   * @param {HTMLElement} o.container element of the library's shadow root
+   * @param {MediaStream} o.stream camera stream
+   * @param {string|boolean} [o.position] one of SPOTS (true = bottom-left)
+   * @param {number} [o.bottomOffset] extra space at the bottom (e.g. above the launcher button)
+   * @param {object} o.strings { previewNoFace, previewHide, previewShow }
+   */
+  constructor({ container, stream, position = true, bottomOffset = 0, strings }) {
+    this.strings = strings;
+    const spot = SPOTS.includes(position) ? position : "bottom-left";
+    const box = document.createElement("div");
+    box.className = `cam ${spot}`;
+    if (spot.startsWith("bottom")) box.style.bottom = `${16 + bottomOffset}px`;
+    box.innerHTML = `<video muted playsinline autoplay></video><canvas></canvas>
+      <span class="cam-tag"></span>
+      <button class="cam-fold" type="button" aria-label="${strings.previewHide}" title="${strings.previewHide}">\u2013</button>`;
+    container.append(box);
+    this.box = box;
+    this.video = box.querySelector("video");
+    this.canvas = box.querySelector("canvas");
+    this.tag = box.querySelector(".cam-tag");
+    this.video.srcObject = stream;
+    this.video.play?.().catch(() => {
+    });
+    const fold = box.querySelector(".cam-fold");
+    fold.onclick = (e) => {
+      e.stopPropagation();
+      const folded = box.classList.toggle("folded");
+      fold.textContent = folded ? "\u{1F4F7}" : "\u2013";
+      fold.title = fold.ariaLabel = folded ? strings.previewShow : strings.previewHide;
+    };
+    this._drag(box);
+  }
+  /** Drag with a mouse or a finger (the helper can move it out of the way). */
+  _drag(box) {
+    let start = null;
+    box.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".cam-fold")) return;
+      const r = box.getBoundingClientRect();
+      start = { x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId };
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const x = Math.min(innerWidth - box.offsetWidth, Math.max(0, e.clientX - start.x));
+      const y = Math.min(innerHeight - box.offsetHeight, Math.max(0, e.clientY - start.y));
+      Object.assign(box.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto" });
+    });
+    const end = () => start = null;
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+  }
+  /** Called with every tracker frame. */
+  update(frame, hidden = false) {
+    this.box.classList.toggle("hidden", hidden);
+    if (hidden || this.box.classList.contains("folded")) return;
+    const found = !!frame.face;
+    this.box.classList.toggle("found", found);
+    this.box.classList.toggle("lost", !found);
+    const n = frame.faceCount || 0;
+    this.tag.textContent = !found ? this.strings.previewNoFace : n > 1 ? `\u{1F465} ${n}` : "";
+    const c = this.canvas;
+    const w = this.box.clientWidth;
+    const h2 = this.box.clientHeight;
+    if (c.width !== w * 2) {
+      c.width = w * 2;
+      c.height = h2 * 2;
+    }
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    const lm = frame.landmarks;
+    if (!lm) return;
+    const vw = this.video.videoWidth || 640;
+    const vh = this.video.videoHeight || 480;
+    const s = Math.max(c.width / vw, c.height / vh);
+    const ox = (c.width - vw * s) / 2;
+    const oy = (c.height - vh * s) / 2;
+    const px = (p) => [c.width - (ox + p.x * vw * s), oy + p.y * vh * s];
+    ctx.fillStyle = "rgba(120, 220, 255, 0.85)";
+    for (const i of OUTLINE) {
+      const p = lm[i];
+      if (!p) continue;
+      const [x, y] = px(p);
+      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
+    const nose = lm[1];
+    if (nose) {
+      const [x, y] = px(nose);
+      ctx.fillStyle = "#ffd400";
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  destroy() {
+    this.video.srcObject = null;
+    this.box.remove();
+  }
+};
+
 // src/gazeaccess.js
 var DEFAULTS = {
   /** 'webcam' | 'mouse' (simulated gaze for testing) | a custom tracker object */
@@ -2110,6 +2313,8 @@ var DEFAULTS = {
   mediapipe: {},
   /** How many faces the camera looks for (more than 1 only to know if someone else is watching). */
   maxFaces: 1,
+  /** Show a small mirrored camera preview so people can see their head: true or 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'. */
+  cameraPreview: false,
   /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
   mouseJitter: 0
 };
@@ -2181,6 +2386,7 @@ var GazeAccess = class extends Emitter {
       throw err;
     }
     this._hideToast();
+    this._syncPreview();
     this.calibration = new Calibration({
       container: this.root,
       strings: this.strings,
@@ -2290,6 +2496,11 @@ var GazeAccess = class extends Emitter {
     if ("keyboardLayout" in patch) this.keyboard?.setLayout(this.options.keyboardLayout);
     if ("toolbarPosition" in patch && this.toolbarEl) this.toolbarEl.className = `toolbar ${this.options.toolbarPosition}`;
     if ("toolbar" in patch || "showCursor" in patch) this._render();
+    if ("cameraPreview" in patch) {
+      this.preview?.destroy();
+      this.preview = null;
+      this._syncPreview();
+    }
     this._save();
     if ("inputMode" in patch) {
       this._render();
@@ -2315,7 +2526,27 @@ var GazeAccess = class extends Emitter {
     if (t === "mouse") return new MouseTracker({ jitter: this.options.mouseJitter });
     return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
   }
+  /** Create or remove the camera preview to match the cameraPreview option. */
+  _syncPreview() {
+    const want = this.options.cameraPreview && this.tracker?.stream && this.root;
+    if (!want) {
+      this.preview?.destroy();
+      this.preview = null;
+      return;
+    }
+    if (this.preview) return;
+    const bottom = String(this.options.cameraPreview).startsWith("top") ? 0 : this.options.launcher ? 64 : 0;
+    this.preview = new CameraPreview({
+      container: this.root,
+      stream: this.tracker.stream,
+      position: this.options.cameraPreview,
+      bottomOffset: bottom,
+      strings: this.strings
+    });
+  }
   _teardownTracker() {
+    this.preview?.destroy();
+    this.preview = null;
     this._offFrame?.();
     this._offStatus?.();
     this.tracker?.stop();
@@ -2504,6 +2735,7 @@ var GazeAccess = class extends Emitter {
   }
   _onFrame(f) {
     const t = f.t;
+    this.preview?.update(f, this.state === "calibrating");
     if (this._handlers.get("face")?.size) {
       const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
       this.emit("face", { t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null });

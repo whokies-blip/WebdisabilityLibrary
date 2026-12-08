@@ -12,6 +12,11 @@ const types = {
 };
 
 createServer(async (req, res) => {
+  // Vercel Web Analytics only exists once deployed: serve an empty script locally.
+  if (req.url.startsWith('/_vercel/insights/')) {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end('');
+    return;
+  }
   // Demo API (same handlers as the Vercel functions in api/).
   const api = req.url.match(/^\/api\/captcha\/(challenge|verify)(?:\?|$)/);
   if (api) {

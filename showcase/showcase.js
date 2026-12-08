@@ -52,6 +52,7 @@
     resumeAcrossPages: false,
     hotkeys: false,
     mouseJitter: 2,
+    cameraPreview: 'bottom-left', // so people see their head (webcam only)
     ...page.options,
   });
   window.ga = ga;

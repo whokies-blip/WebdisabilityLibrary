@@ -11,6 +11,7 @@ import { getStrings } from './ui/i18n.js';
 import { GazeKeyboard } from './ui/keyboard.js';
 import { OptionPicker } from './ui/picker.js';
 import { Calibration, CancelledError } from './ui/calibration.js';
+import { CameraPreview } from './ui/preview.js';
 
 export const DEFAULTS = {
   /** 'webcam' | 'mouse' (simulated gaze for testing) | a custom tracker object */
@@ -99,6 +100,8 @@ export const DEFAULTS = {
   mediapipe: {},
   /** How many faces the camera looks for (more than 1 only to know if someone else is watching). */
   maxFaces: 1,
+  /** Show a small mirrored camera preview so people can see their head: true or 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'. */
+  cameraPreview: false,
   /** Noise (px) added by the mouse tracker, to mimic a real eye tracker. */
   mouseJitter: 0,
 };
@@ -161,6 +164,7 @@ export class GazeAccess extends Emitter {
       throw err;
     }
     this._hideToast();
+    this._syncPreview();
     this.calibration = new Calibration({
       container: this.root,
       strings: this.strings,
@@ -278,6 +282,11 @@ export class GazeAccess extends Emitter {
     if ('keyboardLayout' in patch) this.keyboard?.setLayout(this.options.keyboardLayout);
     if ('toolbarPosition' in patch && this.toolbarEl) this.toolbarEl.className = `toolbar ${this.options.toolbarPosition}`;
     if ('toolbar' in patch || 'showCursor' in patch) this._render();
+    if ('cameraPreview' in patch) {
+      this.preview?.destroy();
+      this.preview = null;
+      this._syncPreview();
+    }
     this._save();
     if ('inputMode' in patch) {
       this._render();
@@ -305,7 +314,28 @@ export class GazeAccess extends Emitter {
     return new WebcamTracker({ ...this.options.mediapipe, numFaces: this.options.maxFaces });
   }
 
+  /** Create or remove the camera preview to match the cameraPreview option. */
+  _syncPreview() {
+    const want = this.options.cameraPreview && this.tracker?.stream && this.root;
+    if (!want) {
+      this.preview?.destroy();
+      this.preview = null;
+      return;
+    }
+    if (this.preview) return;
+    const bottom = String(this.options.cameraPreview).startsWith('top') ? 0 : this.options.launcher ? 64 : 0;
+    this.preview = new CameraPreview({
+      container: this.root,
+      stream: this.tracker.stream,
+      position: this.options.cameraPreview,
+      bottomOffset: bottom,
+      strings: this.strings,
+    });
+  }
+
   _teardownTracker() {
+    this.preview?.destroy();
+    this.preview = null;
     this._offFrame?.();
     this._offStatus?.();
     this.tracker?.stop();
@@ -506,6 +536,7 @@ export class GazeAccess extends Emitter {
 
   _onFrame(f) {
     const t = f.t;
+    this.preview?.update(f, this.state === 'calibrating');
     // Raw face data for custom gestures and apps: head rotation, position, eye openness…
     if (this._handlers.get('face')?.size) {
       const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;

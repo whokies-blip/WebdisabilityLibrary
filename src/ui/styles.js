@@ -164,5 +164,19 @@ export const CSS = `
   .kbd .rows, .kbd .row { gap: 4px; }
   .key.site { font-size: 11px; } .key.site .ic { font-size: 18px; }
 }
+.cam { position: fixed; width: 184px; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; pointer-events: auto; touch-action: none;
+  cursor: grab; background: #000; border: 3px solid #555; box-shadow: 0 6px 22px rgba(0,0,0,.45); transition: border-color .2s; }
+.cam.bottom-left { left: 16px; bottom: 16px; } .cam.bottom-right { right: 16px; bottom: 16px; }
+.cam.top-left { left: 16px; top: 72px; } .cam.top-right { right: 16px; top: 72px; }
+.cam.found { border-color: #2ecc71; } .cam.lost { border-color: #ff5b5b; } .cam.hidden { display: none; }
+.cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cam video { object-fit: cover; transform: scaleX(-1); }
+.cam-tag { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 700; }
+.cam-tag:empty { display: none; }
+.cam-fold { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border-radius: 8px; border: 0; background: rgba(0,0,0,.6); color: #fff; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+.cam.folded { width: 44px; height: 44px; aspect-ratio: auto; border-radius: 12px; }
+.cam.folded video, .cam.folded canvas, .cam.folded .cam-tag { display: none; }
+.cam.folded .cam-fold { inset: 5px; width: auto; height: auto; background: none; font-size: 20px; }
+@media (max-width: 600px) { .cam:not(.folded) { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .hl, .dot, .dot .outer { transition: none; } .kbd .preview .caret { animation: none; } }
 `;

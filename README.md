@@ -157,6 +157,7 @@ The [15 demos above](#what-you-can-build-15-live-demos) are all built on these e
 | `winkClicks` | `true` | Left-eye wink = left click, right-eye wink = right click |
 | `winkSwapEyes` | `false` | Swap left / right if the camera reports them reversed |
 | `winkMs` | `1000` | How long the wink must last (ms) |
+| `cameraPreview` | `false` | Show a small mirrored webcam preview so people see their head (`true`, or `'bottom-left'`, `'bottom-right'`, `'top-left'`, `'top-right'`); it can be dragged and folded |
 | `maxFaces` | `1` | Faces to look for; set `2` to know (`faceCount`) when someone else is looking |
 | `blinkClick` | `false` | Close both eyes 0.4–1.5 s to click |
 | `edgeScroll` | `false` | Scroll when looking at the top or bottom edge |

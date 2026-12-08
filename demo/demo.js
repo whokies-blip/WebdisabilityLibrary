@@ -13,6 +13,7 @@
     tracker: prefs.tracker || 'webcam',
     lang: prefs.lang || navigator.language,
     mouseJitter: prefs.mouseJitter ?? 18,
+    cameraPreview: true,
   });
   window.ga = ga;
   // The demo always starts with head movement (no calibration) unless eye tracking was chosen
