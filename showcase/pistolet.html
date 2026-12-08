@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Finger-gun shooting gallery · HeadTrack.js</title>
-  <meta name="description" content="A fairground shooting gallery played with your hand: aim with your index, drop your thumb to shoot, close your fist to reload. Webcam only.">
+  <meta name="description" content="A fairground shooting gallery played with your hand: aim with your index and middle fingers, press your thumb down onto them to shoot, close your fist to reload. Webcam only.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
@@ -56,10 +56,10 @@
 <main class="wrap">
   <div class="demo-head">
     <h1>🔫 <span lang="fr">Le stand de tir, avec le doigt pour pistolet</span><span lang="en">The shooting gallery, with your finger as the gun</span></h1>
-    <p><span lang="fr">Faites un pistolet avec la main : l'index vise, le pouce levé est le chien. Abaissez le pouce pour tirer, fermez le poing pour recharger. Ballons, bouteilles, cibles qui défilent et étoile dorée : 60 secondes pour faire le meilleur score, sans toucher aux panneaux « NON ».</span><span lang="en">Make a gun with your hand: the index aims, the raised thumb is the hammer. Drop your thumb to shoot, close your fist to reload. Balloons, bottles, moving targets and a golden star: 60 seconds for the best score, without hitting the "NO" signs.</span></p>
+    <p><span lang="fr">Faites un pistolet avec la main : l'index et le majeur tendus visent, le pouce levé est le chien. Abaissez le pouce sur l'index et le majeur pour tirer, fermez le poing pour recharger. Ballons, bouteilles, cibles qui défilent et étoile dorée : 60 secondes pour faire le meilleur score, sans toucher aux panneaux « NON ».</span><span lang="en">Make a gun with your hand: the stretched index and middle fingers aim, the raised thumb is the hammer. Press your thumb down onto them to shoot, close your fist to reload. Balloons, bottles, moving targets and a golden star: 60 seconds for the best score, without hitting the "NO" signs.</span></p>
     <div class="gestures">
-      <span>👉 <span lang="fr">Index tendu, pouce levé : viser</span><span lang="en">Index out, thumb up: aim</span></span>
-      <span>👇 <span lang="fr">Pouce qui s'abaisse : tirer</span><span lang="en">Thumb drops: shoot</span></span>
+      <span>✌️ <span lang="fr">Index et majeur tendus, pouce levé : viser</span><span lang="en">Index and middle out, thumb up: aim</span></span>
+      <span>👇 <span lang="fr">Pouce abaissé sur l'index et le majeur : tirer</span><span lang="en">Thumb pressed onto index and middle: shoot</span></span>
       <span>✊ <span lang="fr">Poing : recharger</span><span lang="en">Fist: reload</span></span>
     </div>
   </div>
@@ -76,7 +76,7 @@
       <div class="count" id="count" hidden></div>
       <div class="over" id="over">
         <h2 id="o-title"><span lang="fr">À vous de tirer !</span><span lang="en">Your shot!</span></h2>
-        <p id="o-text"><span lang="fr">Montrez la main de profil à la caméra, index tendu vers l'écran et pouce levé. Six balles par chargeur.</span><span lang="en">Show your hand side-on to the camera, index pointing at the screen and thumb up. Six bullets per clip.</span></p>
+        <p id="o-text"><span lang="fr">Montrez la main de profil à la caméra, index et majeur tendus vers l'écran, pouce levé. Six balles par chargeur.</span><span lang="en">Show your hand side-on to the camera, index and middle fingers pointing at the screen, thumb up. Six bullets per clip.</span></p>
         <div id="o-name" hidden><input id="name" maxlength="16" placeholder="Votre prénom"></div>
         <button class="btn big primary" id="play">▶ <span lang="fr">Jouer</span><span lang="en">Play</span></button>
       </div>
@@ -114,7 +114,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Stands de salon et fan zones, jeux de marque en vitrine, rééducation de la main (extension de l'index, mobilité du pouce) présentée comme un jeu.</span><span lang="en">Trade-show booths and fan zones, branded games in shop windows, hand rehab (index extension, thumb mobility) presented as a game.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne les doigts tendus (<code>extended</code>). Pistolet = index tendu, majeur, annulaire et auriculaire pliés. Le bout de l'index (<code>landmarks[8]</code>) vise ; quand <code>extended.thumb</code> passe de vrai à faux, c'est le coup de feu. Le tir part de l'endroit visé 0,1 s plus tôt, pour que le geste du pouce ne dévie pas la balle.</span><span lang="en">The <code>hand</code> event gives the stretched fingers (<code>extended</code>). Gun = index out, middle, ring and little fingers folded. The index tip (<code>landmarks[8]</code>) aims; when <code>extended.thumb</code> goes from true to false, that's the shot. The shot uses the aim from 0.1 s earlier, so the thumb movement doesn't throw the bullet off.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne les doigts tendus (<code>extended</code>). Pistolet = index et majeur tendus, annulaire et auriculaire pliés. Le point entre les bouts de l'index et du majeur (<code>landmarks[8]</code> et <code>[12]</code>) vise ; quand le bout du pouce (<code>[4]</code>) vient toucher la base de l'index ou du majeur, c'est le coup de feu. Le tir part de l'endroit visé 0,1 s plus tôt, pour que le geste du pouce ne dévie pas la balle.</span><span lang="en">The <code>hand</code> event gives the stretched fingers (<code>extended</code>). Gun = index and middle out, ring and little fingers folded. The point between the index and middle tips (<code>landmarks[8]</code> and <code>[12]</code>) aims; when the thumb tip (<code>[4]</code>) touches the base of the index or middle finger, that's the shot. The shot uses the aim from 0.1 s earlier, so the thumb movement doesn't throw the bullet off.</span></p></div>
     <div class="card"><h3><span lang="fr">Accessibilité</span><span lang="en">Accessibility</span></h3><p><span lang="fr">Le pouce ne bouge pas bien ? Le mode « Recul » tire d'un petit coup de poignet vers le haut, et le mode « Auto » tire tout seul quand on reste 0,6 s sur une cible.</span><span lang="en">Thumb doesn't move well? "Recoil" mode shoots with a small upward flick of the wrist, and "Auto" mode shoots by itself when you stay on a target for 0.6 s.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -125,16 +125,20 @@ const ga = GazeAccess.init({ hands: 1, trackFace: false, toolbar: false, showCur
 await ga.start();
 
 let cocked = false;
+// Distance from the thumb tip to the base of the index / middle finger, in palm lengths
+// (distToSegment: point-to-segment distance in 3D, see this page's source).
+const thumbGap = (L, size) => Math.min(...[[5, 6], [9, 10]].map(([a, b]) => distToSegment(L[4], L[a], L[b]))) / size;
 ga.on("hand", ({ hands }) => {
   const h = hands[0];
   if (!h) return;
-  const { thumb, index, middle, ring, pinky } = h.extended;
   if (h.gesture === "fist") return reload();
-  const gun = index && !middle && !ring && !pinky;
-  if (!gun) return (cocked = false);
-  aimAt(h.landmarks[8]);                 // index tip, 0..1 of the (mirrored) camera image
-  if (thumb) cocked = true;              // thumb up: hammer cocked
-  else if (cocked) { cocked = false; shoot(); }   // thumb dropped: bang
+  const { index, middle, ring, pinky } = h.extended;
+  if (!(index && middle && !ring && !pinky)) return (cocked = false);   // two-finger gun
+  const L = h.landmarks;
+  aimAt({ x: (L[8].x + L[12].x) / 2, y: (L[8].y + L[12].y) / 2 });     // between the two tips
+  const gap = thumbGap(L, h.size);
+  if (gap > 0.55) cocked = true;                       // thumb up: hammer cocked
+  else if (cocked && gap < 0.38) { cocked = false; shoot(); }   // thumb down on the fingers: bang
 });
 </script>
 <script src="../dist/gazeaccess.js"></script>
@@ -257,7 +261,15 @@ ga.on("hand", ({ hands }) => {
   const toGame = (p) => ({ x: ((p.x - 0.5) * GAIN + 0.5) * W, y: ((p.y - 0.5) * GAIN + 0.5) * H });
   let fireMode = 'thumb', cocked = 0, thumbDown = 0, fistSince = 0, lastShot = 0, lastHand = 0, dwell = null;
   const aimHist = [], tipHist = [];
-  const isGun = (h) => h.extended.index && !h.extended.middle && !h.extended.ring && !h.extended.pinky;
+  const isGun = (h) => h.extended.index && h.extended.middle && !h.extended.ring && !h.extended.pinky;
+  // Thumb tip to the base (first bone) of the index or middle finger, in palm lengths (3D).
+  function segDist(p, a, b) {
+    const d = [b.x - a.x, b.y - a.y, (b.z || 0) - (a.z || 0)], v = [p.x - a.x, p.y - a.y, (p.z || 0) - (a.z || 0)];
+    const k = Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)));
+    return Math.hypot(v[0] - k * d[0], v[1] - k * d[1], v[2] - k * d[2]);
+  }
+  const thumbGap = (h) => { const L = h.landmarks; return Math.min(segDist(L[4], L[5], L[6]), segDist(L[4], L[9], L[10])) / (h.size || 1); };
+  const GAP_UP = 0.55, GAP_DOWN = 0.38;
   function aimAgo(ms) { const now = performance.now(); for (let i = aimHist.length - 1; i >= 0; i--) if (now - aimHist[i].t >= ms) return aimHist[i]; return aimHist[0] || G.aim; }
   function setPose(txt) { $('pose').textContent = txt; }
 
@@ -274,19 +286,21 @@ ga.on("hand", ({ hands }) => {
     }
     fistSince = 0;
     // Aim: the index tip (the palm in mouse mode, which follows the mouse).
-    const tip = h.landmarks[8];
+    const L8 = h.landmarks[8], L12 = h.landmarks[12], tip = { x: (L8.x + L12.x) / 2, y: (L8.y + L12.y) / 2 };
     const q = mouseMode && mousePos ? mousePos : toGame(tip);
     const k = Math.min(1, 0.35 + Math.hypot(q.x - G.aim.x, q.y - G.aim.y) / 160); // faster = less smoothing
     G.aim = { x: G.aim.x + (q.x - G.aim.x) * k, y: G.aim.y + (q.y - G.aim.y) * k };
     G.aim.x = Math.max(0, Math.min(W, G.aim.x)); G.aim.y = Math.max(0, Math.min(H, G.aim.y));
     aimHist.push({ t: now, x: G.aim.x, y: G.aim.y }); while (aimHist.length && now - aimHist[0].t > 500) aimHist.shift();
-    if (!isGun(h)) { cocked = 0; dwell = null; return setPose(mouseMode ? t('🖱 Visez avec la souris', '🖱 Aim with the mouse') : t('👉 Faites un pistolet : index tendu, autres doigts pliés', '👉 Make a gun: index out, other fingers folded')); }
+    if (!isGun(h)) { cocked = 0; dwell = null; return setPose(mouseMode ? t('🖱 Visez avec la souris', '🖱 Aim with the mouse') : t('✌️ Faites un pistolet : index et majeur tendus, autres doigts pliés', '✌️ Make a gun: index and middle out, other fingers folded')); }
 
     if (fireMode === 'thumb') {
-      // Thumb up for 2 frames cocks the hammer; thumb down for 1 frame fires.
-      if (h.extended.thumb) { cocked++; thumbDown = 0; }
-      else { thumbDown++; if (cocked >= 2 && thumbDown >= 1) { cocked = 0; fire(aimAgo(100)); } }
-      setPose(h.extended.thumb ? t('👉 Armé : abaissez le pouce', '👉 Cocked: drop your thumb') : t('👉 Levez le pouce pour armer', '👉 Raise your thumb to cock'));
+      // Thumb away from the fingers for 2 frames cocks the hammer; thumb pressed onto the
+      // index or middle finger fires (with some hysteresis, so a shaky thumb fires once).
+      const gap = thumbGap(h);
+      if (gap > GAP_UP) { cocked++; }
+      else if (gap < GAP_DOWN && cocked >= 2) { cocked = 0; fire(aimAgo(100)); }
+      setPose(gap > GAP_UP ? t('✌️ Armé : abaissez le pouce sur l\'index et le majeur', '✌️ Cocked: press your thumb onto index and middle') : t('✌️ Levez le pouce pour armer', '✌️ Raise your thumb to cock'));
     } else if (fireMode === 'flick') {
       // A quick upward flick of the index tip (recoil) fires, from where it aimed before.
       tipHist.push({ t: now, y: tip.y }); while (tipHist.length && now - tipHist[0].t > 180) tipHist.shift();
@@ -324,7 +338,7 @@ ga.on("hand", ({ hands }) => {
   });
   function fireHelp() {
     $('firehelp').textContent = {
-      thumb: t('Pouce levé = armé, pouce abaissé = tir. Le plus naturel.', 'Thumb up = cocked, thumb down = shot. The most natural.'),
+      thumb: t('Pouce levé = armé, pouce abaissé sur l\'index et le majeur = tir. Le plus naturel.', 'Thumb up = cocked, thumb pressed onto index and middle = shot. The most natural.'),
       flick: t('Un petit coup de poignet vers le haut, comme le recul d\'un pistolet. Pour ceux dont le pouce bouge mal.', 'A small upward wrist flick, like a gun\'s recoil. For those whose thumb moves poorly.'),
       dwell: t('Le tir part seul après 0,6 s sur une cible (jamais sur un panneau NON). Pour viser sans aucun autre geste.', 'Shoots by itself after 0.6 s on a target (never on a NO sign). To aim with no other gesture.'),
     }[fireMode];
