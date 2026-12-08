@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spatial neglect · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 8px 14px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .bar .sp { flex: 1; }
+    .bar .clock { font-weight: 800; font-size: 20px; min-width: 70px; text-align: right; }
+    .field { position: relative; height: min(62vh, 600px); min-height: 380px; border-radius: 18px; background: #f7f6f0; border: 1px solid var(--line); overflow: hidden; user-select: none; }
+    .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .it { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; font-size: 30px; line-height: 1; border-radius: 50%; color: #8a8a96; transition: transform .15s; }
+    .it.tg { color: #e8a400; font-size: 36px; }
+    .it.big { width: 96px; height: 96px; margin: -48px 0 0 -48px; font-size: 76px; }
+    .it.hover { background: conic-gradient(rgba(109,139,255,.55) calc(var(--p, 0) * 1%), transparent 0); }
+    .it.done { color: #16a34a; }
+    .it.done::after { content: ''; position: absolute; inset: 4px; border: 4px solid #16a34a; border-radius: 50%; }
+    .it.wrong::after { content: '✕'; position: absolute; color: #dc2626; font-size: 34px; font-weight: 800; }
+    .it.missed { animation: miss 1s infinite alternate; }
+    .it.missed::after { content: ''; position: absolute; inset: -4px; border: 4px dashed #dc2626; border-radius: 50%; }
+    @keyframes miss { to { transform: scale(1.15); } }
+    .finish { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 10px 22px; border-radius: 99px; background: #1f2937; color: #fff; font-weight: 800; font-size: 18px; }
+    .finish.hover { background: linear-gradient(90deg, #16a34a calc(var(--p, 0) * 1%), #1f2937 0); }
+    .over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(247,246,240,.94); color: #111; text-align: center; padding: 24px; font-size: 20px; }
+    .over h3 { margin: 0 0 8px; font-size: 26px; }
+    .cue { position: absolute; top: 0; bottom: 0; width: 16px; background: #f59e0b; opacity: 0; }
+    .cue.l { left: 0; } .cue.r { right: 0; }
+    .cue.on { animation: cue .5s infinite alternate; }
+    @keyframes cue { from { opacity: .2; } to { opacity: .95; } }
+    .mid { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed rgba(0,0,0,.12); }
+    .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .big-n { font-size: 40px; font-weight: 800; }
+    .lr { display: flex; gap: 18px; }
+    .lr div { flex: 1; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .hist { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin-top: 8px; }
+    .hist i { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+    .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .coc { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #f87171, #26262d 40%, #26262d 60%, #f87171); margin: 14px 0 4px; }
+    .coc i { position: absolute; top: -5px; width: 6px; height: 24px; margin-left: -3px; border-radius: 3px; background: #fff; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .results { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Héminégligence', en: 'Spatial neglect' },
+    options: { toolbar: false, winkClicks: false, keyboard: false, smoothing: 0.7 },
+    mouseKeys: { fr: 'pointez une étoile avec la souris et restez dessus', en: 'point at a star with the mouse and stay on it' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>⭐ <span lang="fr">Héminégligence : explorer tout l'espace, côté oublié compris</span><span lang="en">Spatial neglect: exploring all of space, the forgotten side included</span></h1>
+    <p><span lang="fr">Après un AVC de l'hémisphère droit, beaucoup de patients ignorent sans s'en rendre compte tout ce qui se trouve à leur gauche. On le repère avec un test de barrage (trouver toutes les étoiles) et on le rééduque en entraînant le regard à aller vers ce côté. Ici, le patient pointe avec la tête, même s'il ne peut pas utiliser sa main. La page montre les zones oubliées et le chemin d'exploration.</span><span lang="en">After a stroke in the right hemisphere, many patients ignore everything on their left without realising it. It is spotted with a cancellation test (find all the stars) and retrained by teaching the gaze to go to that side. Here the patient points with the head, even if they cannot use their hand. The page shows the forgotten areas and the exploration path.</span></p>
+  </div>
+
+  <div class="stage" data-gaze-ignore>
+    <div class="bar">
+      <span class="seg" id="mode"><button data-v="test" class="on">🔍 <span lang="fr">Test des étoiles</span><span lang="en">Star test</span></button><button data-v="train">🎯 <span lang="fr">Entraînement</span><span lang="en">Training</span></button></span>
+      <span class="seg" id="side" title=""><button data-v="l" class="on">⬅ <span lang="fr">Travailler la gauche</span><span lang="en">Work on the left</span></button><button data-v="r"><span lang="fr">la droite</span><span lang="en">the right</span> ➡</button></span>
+      <span class="sp"></span>
+      <button class="btn" id="example">📋 <span lang="fr">Exemple de résultat (fictif)</span><span lang="en">Example result (made up)</span></button>
+      <span class="clock" id="clock"></span>
+    </div>
+    <div class="field" id="field">
+      <div class="mid"></div>
+      <span class="cue l" id="cue-l"></span><span class="cue r" id="cue-r"></span>
+      <canvas id="path"></canvas>
+      <div id="items"></div>
+      <div class="over" id="over"></div>
+    </div>
+
+    <div class="results">
+      <div class="card">
+        <h3 style="margin-top:0"><span lang="fr">Étoiles trouvées</span><span lang="en">Stars found</span></h3>
+        <div class="lr">
+          <div><div class="muted"><span lang="fr">À gauche</span><span lang="en">On the left</span></div><div class="big-n" id="r-l">–</div></div>
+          <div><div class="muted"><span lang="fr">À droite</span><span lang="en">On the right</span></div><div class="big-n" id="r-r">–</div></div>
+        </div>
+        <div class="muted" id="r-extra"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0" id="r2-title"><span lang="fr">Centre de barrage</span><span lang="en">Centre of cancellation</span></h3>
+        <div class="big-n" id="r-coc">–</div>
+        <div class="coc"><i id="coc-i" style="left:50%"></i></div>
+        <div class="axis"><span>−1 <span lang="fr">gauche</span><span lang="en">left</span></span><span>0</span><span><span lang="fr">droite</span><span lang="en">right</span> +1</span></div>
+        <p class="muted" id="r-coc-txt"><span lang="fr">Position moyenne des étoiles trouvées. Proche de 0 : exploration équilibrée.</span><span lang="en">Average position of the stars found. Close to 0: balanced exploration.</span></p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0"><span lang="fr">Où le regard est allé</span><span lang="en">Where the gaze went</span></h3>
+        <div class="hist" id="hist"></div>
+        <div class="axis"><span><span lang="fr">gauche</span><span lang="en">left</span></span><span><span lang="fr">droite</span><span lang="en">right</span></span></div>
+        <p class="muted"><span lang="fr">Temps passé dans chaque bande verticale de l'écran.</span><span lang="en">Time spent in each vertical band of the screen.</span></p>
+      </div>
+    </div>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Outil d'entraînement et de suivi, pas un diagnostic ni un dispositif médical certifié. Le centre de barrage s'inspire d'une mesure utilisée en recherche ; l'interprétation revient à l'équipe soignante (ergothérapeute, orthoptiste, neuropsychologue).</span><span lang="en">⚕️ A training and follow-up tool, not a diagnosis or a certified medical device. The centre of cancellation follows a measure used in research; interpretation is for the care team (occupational therapist, orthoptist, neuropsychologist).</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Services de neurologie et de rééducation après AVC, ergothérapeutes, orthoptistes et neuropsychologues, en séance ou à la maison.</span><span lang="en">Neurology and post-stroke rehab departments, occupational therapists, orthoptists and neuropsychologists, in session or at home.</span></p></div>
+    <div class="card"><h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3><p><span lang="fr">Les étoiles trouvées et oubliées de chaque côté, le centre de barrage, le temps passé par zone de l'écran, et en entraînement le temps pour trouver une cible selon son côté.</span><span lang="en">Stars found and missed on each side, the centre of cancellation, the time spent per screen area, and in training the time to find a target depending on its side.</span></p></div>
+    <div class="card"><h3><span lang="fr">Sans la main</span><span lang="en">No hand needed</span></h3><p><span lang="fr">La tête sert de pointeur : il suffit de rester sur une étoile. Le test reste possible pour un patient dont le bras est paralysé.</span><span lang="en">The head is the pointer: just stay on a star. The test stays possible for a patient whose arm is paralysed.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ winkClicks: false, toolbar: false });
+await ga.start();
+
+// Point at a star with the head and stay on it for 0.6 s to tick it.
+let over = null, since = 0;
+ga.on("gaze", ({ x, y, t }) => {
+  const el = document.elementsFromPoint(x, y).find((e) => e.classList.contains("star"));
+  if (el !== over) { over = el; since = t; }
+  if (el && !el.classList.contains("done") && t - since > 600) el.classList.add("done");
+  path.push({ x, y });                  // to draw where the gaze went
+});
+
+// Centre of cancellation: average horizontal position of the stars found (-1 left … +1 right).
+const coc = found.reduce((a, s) => a + s.x, 0) / found.length;
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const DWELL = 600, FINISH_DWELL = 1500, TEST_MAX = 180, TRAIN_N = 16;
+  const SHAPES = ['●', '▲', '■', '◆', '✚', '✿'];
+  let mode = 'test', side = 'l', phase = 'idle';
+  let items = [], path = [], bands = new Array(12).fill(0), startAt = 0, lastT = 0;
+  let hover = null, hoverSince = 0;
+  let trainN = 0, trainShownAt = 0, trainRes = [], cueTimer = 0, audio;
+
+  for (const id of ['mode', 'side']) {
+    $(id).onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (id === 'mode') mode = b.dataset.v; else side = b.dataset.v;
+      intro();
+    };
+  }
+
+  function beep(f, pan = 0, d = 0.12) {
+    try {
+      audio ??= new AudioContext();
+      const o = audio.createOscillator(), g = audio.createGain(), p = audio.createStereoPanner?.();
+      o.frequency.value = f; g.gain.value = 0.09;
+      if (p) { p.pan.value = pan; o.connect(g).connect(p).connect(audio.destination); } else o.connect(g).connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + d);
+    } catch {}
+  }
+
+  // ---- Screens ----
+  function intro() {
+    phase = 'idle';
+    clear();
+    $('clock').textContent = '';
+    const test = mode === 'test';
+    $('over').hidden = false;
+    $('over').innerHTML = `<div><h3>${test ? t('Trouvez toutes les étoiles ★', 'Find all the stars ★') : t('Attrapez l\'étoile, où qu\'elle soit', 'Catch the star, wherever it is')}</h3>
+      <p>${test
+        ? t('Pointez chaque étoile avec la tête et restez dessus un instant : elle est entourée en vert. Ignorez les autres formes. Quand vous pensez avoir tout trouvé, restez sur « J\'ai fini ».', 'Point at each star with your head and stay on it for a moment: it gets a green circle. Ignore the other shapes. When you think you found them all, stay on "I\'m done".')
+        : t(`Une étoile apparaît à la fois, plus souvent du côté ${side === 'l' ? 'gauche' : 'droit'}. Si elle n'est pas trouvée en 4 secondes, un repère clignote et un son vient de son côté.`, `One star appears at a time, more often on the ${side === 'l' ? 'left' : 'right'}. If it is not found within 4 seconds, a marker flashes and a sound comes from its side.`)}</p>
+      <button class="btn blue big" id="start" style="min-height:64px">▶ ${t('Commencer', 'Start')}</button></div>`;
+    $('start').onclick = () => (test ? startTest() : startTrain());
+  }
+  function clear() {
+    $('items').innerHTML = '';
+    items = []; path = []; bands.fill(0); hover = null;
+    $('cue-l').classList.remove('on'); $('cue-r').classList.remove('on');
+    drawPath();
+  }
+  function addItem(x, y, target, cls = '') {
+    const el = document.createElement('span');
+    el.className = `it ${target ? 'tg' : ''} ${cls}`;
+    el.textContent = target ? '★' : SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    el.style.left = `${x * 100}%`; el.style.top = `${y * 100}%`;
+    $('items').append(el);
+    const it = { el, x, y, target, done: false, wrong: false };
+    items.push(it);
+    return it;
+  }
+
+  // ---- Star test (cancellation) ----
+  // 12 x 7 grid: 3 stars per column on 10 columns (15 left, 15 right), the rest are other shapes.
+  function startTest() {
+    clear();
+    $('over').hidden = true;
+    const COLS = 12, ROWS = 7;
+    for (let c = 0; c < COLS; c++) {
+      const rows = [...Array(ROWS).keys()].sort(() => Math.random() - 0.5);
+      const stars = c === 0 || c === COLS - 1 ? 2 : 3;
+      rows.forEach((r, i) => {
+        if (r === ROWS - 1 && (c === 5 || c === 6)) return; // room for the "I'm done" button
+        // Jitter inside the cell, kept away from the edges and from the neighbours.
+        const x = 0.03 + (c + 0.5 + (Math.random() - 0.5) * 0.4) / COLS * 0.94;
+        const y = 0.07 + (r + 0.5 + (Math.random() - 0.5) * 0.3) / ROWS * 0.8;
+        addItem(x, y, i < stars);
+      });
+    }
+    const fin = document.createElement('span');
+    fin.className = 'finish'; fin.textContent = t('✓ J\'ai fini', '✓ I\'m done');
+    $('items').append(fin);
+    items.push({ el: fin, finish: true, x: 0.5, y: 0.95 });
+    phase = 'test'; startAt = lastT = performance.now();
+    results();
+  }
+  function endTest() {
+    phase = 'done';
+    for (const it of items) if (it.target && !it.done) it.el.classList.add('missed');
+    items.find((i) => i.finish)?.el.remove();
+    beep(880, 0, 0.3);
+    drawPath(true);
+    results(true);
+  }
+
+  // ---- Training ----
+  function startTrain() {
+    clear();
+    $('over').hidden = true;
+    trainN = 0; trainRes = [];
+    phase = 'train'; startAt = lastT = performance.now();
+    nextStar();
+    results();
+  }
+  function nextStar() {
+    for (const it of items) it.el.remove();
+    items = [];
+    if (trainN >= TRAIN_N) { phase = 'done'; beep(880, 0, 0.3); results(true); drawPath(true); return; }
+    const onWorked = Math.random() < 0.7;
+    const left = side === 'l' ? onWorked : !onWorked;
+    const x = left ? 0.05 + Math.random() * 0.38 : 0.57 + Math.random() * 0.38;
+    addItem(x, 0.1 + Math.random() * 0.8, true, 'big');
+    trainShownAt = performance.now();
+    clearTimeout(cueTimer);
+    cueTimer = setTimeout(() => {
+      if (phase !== 'train') return;
+      $(left ? 'cue-l' : 'cue-r').classList.add('on');
+      beep(700, left ? -1 : 1, 0.25);
+      items[0] && (items[0].cued = true);
+    }, 4000);
+  }
+
+  // ---- Pointing: stay on an item to select it ----
+  window.ga?.on('gaze', ({ x, y, t: now }) => {
+    if (phase !== 'test' && phase !== 'train') return;
+    const r = $('field').getBoundingClientRect();
+    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) {
+      path.push({ x: fx, y: fy });
+      bands[Math.min(bands.length - 1, Math.floor(fx * bands.length))] += dt;
+    }
+    // The nearest item under the pointer.
+    let best = null, bd = Infinity;
+    for (const it of items) {
+      if (it.done || it.wrong) continue;
+      const er = it.el.getBoundingClientRect();
+      const d = Math.hypot(x - (er.left + er.width / 2), y - (er.top + er.height / 2));
+      const reach = it.finish ? Math.max(er.width, er.height) / 2 + 10 : er.width / 2 + 12;
+      if (d < reach && d < bd) { bd = d; best = it; }
+    }
+    if (best !== hover) {
+      hover?.el.classList.remove('hover');
+      hover = best; hoverSince = now;
+      best?.el.classList.add('hover');
+    }
+    if (hover) {
+      const need = hover.finish ? FINISH_DWELL : DWELL;
+      const p = Math.min(1, (now - hoverSince) / need);
+      hover.el.style.setProperty('--p', p * 100);
+      if (p >= 1) select(hover, now);
+    }
+    if (phase === 'test') {
+      const left = TEST_MAX - (now - startAt) / 1000;
+      $('clock').textContent = `${Math.floor(left / 60)}:${String(Math.max(0, Math.floor(left % 60))).padStart(2, '0')}`;
+      if (left <= 0) endTest();
+    }
+    if (path.length % 15 === 0) drawPath();
+  });
+  function select(it, now) {
+    it.el.classList.remove('hover');
+    hover = null;
+    if (it.finish) { endTest(); return; }
+    if (phase === 'train') {
+      it.done = true;
+      it.el.classList.add('done');
+      trainRes.push({ left: it.x < 0.5, ms: now - trainShownAt, cued: !!it.cued });
+      $('cue-l').classList.remove('on'); $('cue-r').classList.remove('on');
+      beep(1000, (it.x - 0.5) * 2);
+      trainN++;
+      results();
+      setTimeout(nextStar, 600);
+      return;
+    }
+    if (it.target) { it.done = true; it.el.classList.add('done'); beep(1000, (it.x - 0.5) * 2, 0.08); }
+    else { it.wrong = true; it.el.classList.add('wrong'); beep(300, 0, 0.12); }
+    results();
+    if (items.every((i) => !i.target || i.done)) endTest();
+  }
+
+  // ---- Results ----
+  function results(final = false) {
+    const max = Math.max(...bands, 0.001);
+    $('hist').innerHTML = bands.map((b) => `<i style="height:${(b / max) * 100}%"></i>`).join('');
+    if (mode === 'train') {
+      const L = trainRes.filter((r) => r.left), R = trainRes.filter((r) => !r.left);
+      const avg = (a) => (a.length ? `${(a.reduce((s, r) => s + r.ms, 0) / a.length / 1000).toFixed(1).replace('.', lang === 'fr' ? ',' : '.')} s` : '–');
+      $('r-l').textContent = avg(L); $('r-r').textContent = avg(R);
+      $('r-extra').textContent = t(`Temps moyen pour trouver l'étoile. ${trainN} / ${TRAIN_N} étoiles, ${trainRes.filter((r) => r.cued).length} avec repère.`, `Average time to find the star. ${trainN} / ${TRAIN_N} stars, ${trainRes.filter((r) => r.cued).length} with a cue.`);
+      $('r-coc').textContent = '–'; $('coc-i').style.left = '50%';
+      return;
+    }
+    const stars = items.filter((i) => i.target);
+    const L = stars.filter((s) => s.x < 0.5), R = stars.filter((s) => s.x >= 0.5);
+    const found = stars.filter((s) => s.done);
+    $('r-l').textContent = `${L.filter((s) => s.done).length} / ${L.length}`;
+    $('r-r').textContent = `${R.filter((s) => s.done).length} / ${R.length}`;
+    const wrong = items.filter((i) => i.wrong).length;
+    $('r-extra').textContent = t(`${wrong} autre${wrong > 1 ? 's' : ''} forme${wrong > 1 ? 's' : ''} pointée${wrong > 1 ? 's' : ''} par erreur`, `${wrong} other shape${wrong > 1 ? 's' : ''} picked by mistake`);
+    if (!found.length) { $('r-coc').textContent = '–'; $('coc-i').style.left = '50%'; return; }
+    // Centre of cancellation: mean position of the stars found (-1 … +1), minus that of all stars.
+    const m = (a) => a.reduce((s, i) => s + (i.x - 0.5) * 2, 0) / a.length;
+    const coc = m(found) - m(stars);
+    $('r-coc').textContent = (coc >= 0 ? '+' : '') + coc.toFixed(2).replace('.', lang === 'fr' ? ',' : '.');
+    $('coc-i').style.left = `${(coc + 1) * 50}%`;
+    if (final) {
+      $('r-coc').style.color = Math.abs(coc) > 0.08 ? 'var(--red)' : 'var(--green)';
+      $('r-coc-txt').textContent = Math.abs(coc) > 0.08
+        ? t(`Les étoiles trouvées sont surtout à ${coc > 0 ? 'droite' : 'gauche'} : le côté ${coc > 0 ? 'gauche' : 'droit'} a été moins exploré.`, `The stars found are mostly on the ${coc > 0 ? 'right' : 'left'}: the ${coc > 0 ? 'left' : 'right'} side was explored less.`)
+        : t('Exploration équilibrée entre la gauche et la droite.', 'Balanced exploration between left and right.');
+    } else $('r-coc').style.color = '';
+  }
+
+  // ---- Exploration path ----
+  function drawPath(full = false) {
+    const c = $('path'), r = c.getBoundingClientRect();
+    c.width = r.width * 2; c.height = r.height * 2;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    if (!full || path.length < 2) return;
+    x.strokeStyle = 'rgba(109,139,255,.45)'; x.lineWidth = 4; x.lineJoin = 'round';
+    x.beginPath();
+    path.forEach((p, i) => (i ? x.lineTo(p.x * c.width, p.y * c.height) : x.moveTo(p.x * c.width, p.y * c.height)));
+    x.stroke();
+  }
+
+  // ---- Example: a typical left neglect ----
+  $('example').onclick = () => {
+    mode = 'test';
+    $('mode').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'test'));
+    startTest();
+    phase = 'done';
+    for (const it of items) if (it.target && (it.x > 0.42 || (it.x > 0.25 && Math.random() < 0.45))) { it.done = true; it.el.classList.add('done'); }
+    path = [];
+    let px = 0.7, py = 0.4;
+    for (let i = 0; i < 400; i++) { px = Math.min(0.97, Math.max(0.22, px + (Math.random() - 0.5) * 0.08 + (0.68 - px) * 0.03)); py = Math.min(0.95, Math.max(0.05, py + (Math.random() - 0.5) * 0.1)); path.push({ x: px, y: py }); bands[Math.floor(px * bands.length)] += 0.25; }
+    endTest();
+    $('clock').textContent = t('exemple', 'example');
+  };
+
+  intro();
+  results();
+</script>
+</body>
+</html>

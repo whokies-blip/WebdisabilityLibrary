@@ -4,6 +4,7 @@ import { GazeModel } from './core/model.js';
 import { TargetFinder, isEditable } from './core/targets.js';
 import { headCenterFrom, headToScreen, RAW_INDEX, RAW_KEYS } from './core/features.js';
 import { WinkDetector } from './core/wink.js';
+import { PoseReader } from './core/pose.js';
 import { WebcamTracker } from './trackers/webcam.js';
 import { MouseTracker } from './trackers/mouse.js';
 import { CSS } from './ui/styles.js';
@@ -129,6 +130,7 @@ export class GazeAccess extends Emitter {
     this._faceLostSince = null;
     this._cooldownUntil = 0;
     this._lastFrameT = 0;
+    this._pose = new PoseReader();
     this._built = false;
     const saved = this.options.persist ? this._load() : null;
     if (saved?.model) {
@@ -540,8 +542,13 @@ export class GazeAccess extends Emitter {
     // Raw face data for custom gestures and apps: head rotation, position, eye openness…
     if (this._handlers.get('face')?.size) {
       const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
+      // Head angles in degrees, from the person's point of view (see core/pose.js).
+      const v = this.tracker?.video;
+      const pose = head
+        ? this._pose.read(head, f.landmarks, v?.videoWidth ? v.videoWidth / v.videoHeight : 4 / 3, this.tracker?.kind === 'mouse')
+        : null;
       this.emit('face', {
-        t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, blink: f.blink || null,
+        t, face: !!f.face, faceCount: f.faceCount ?? (f.face ? 1 : 0), head, pose, blink: f.blink || null,
         blendshapes: f.blendshapes || null,
       });
     }

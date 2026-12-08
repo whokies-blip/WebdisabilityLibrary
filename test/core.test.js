@@ -176,3 +176,23 @@ test('address bar: typed text becomes a URL or a search', async () => {
   assert.equal(toUrl('javascript://x%0aalert(1)'), 'https://www.google.com/search?q=javascript%3A%2F%2Fx%250aalert(1)');
   assert.equal(toUrl('  '), null);
 });
+
+test('PoseReader: degrees from the person point of view, direction learnt from the nose', async () => {
+  const { PoseReader } = await import('../src/core/pose.js');
+  // A camera whose matrix yaw has the "wrong" sign: + when the person turns right.
+  const p = new PoseReader();
+  let last;
+  for (let i = 0; i < 200; i++) {
+    const a = Math.sin(i / 10) * 0.5; // person's right when > 0
+    last = p.read({ yaw: a, pitch: 0, noseX: -a * 0.8, noseY: 0.4 }, null);
+  }
+  const a = Math.sin(199 / 10) * 0.5;
+  assert.ok(Math.abs(last.yaw - a * 180 / Math.PI) < 1, `yaw ${last.yaw}`);
+  // Roll from the eye corners: right eye (image left) lower = tilt to the right.
+  const lm = [];
+  lm[33] = { x: 0.4, y: 0.55 };
+  lm[263] = { x: 0.6, y: 0.45 };
+  assert.ok(Math.abs(p.read({ yaw: 0, pitch: 0, noseX: 0, noseY: 0.4 }, lm, 1).roll - 26.6) < 0.5);
+  // Mouse: pointer on the right of the screen = person's right.
+  assert.ok(p.read({ noseX: 0.9, noseY: 0.5 }, null, 1, true).yaw > 50);
+});

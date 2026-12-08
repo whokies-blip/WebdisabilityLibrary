@@ -40,6 +40,11 @@ export class MouseTracker extends Emitter {
       if (e.key === '2') this.twoFaces = e.type === 'keydown';
       if (e.key === '+' || e.key === '=') this.closer = e.type === 'keydown';
       if (e.key === '-') this.farther = e.type === 'keydown';
+      // Arrow keys: tilt the head (roll), the right ear towards the right shoulder with →.
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        this.tilt = e.type === 'keydown' ? (e.key === 'ArrowRight' ? 1 : -1) : 0;
+        e.preventDefault?.();
+      }
       const k = e.key.toLowerCase();
       if (EXPRESSIONS[k]) this.expr[k] = e.type === 'keydown';
     };
@@ -80,6 +85,10 @@ export class MouseTracker extends Emitter {
     raw[RAW_INDEX.noseY] = y / innerHeight;
     raw[RAW_INDEX.rOpen] = this.eyesClosed || this.rightClosed ? 0.02 : 0.3;
     raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
+    // Roll reaches about 35° in half a second.
+    const goalRoll = (this.tilt || 0) * 0.6;
+    this.roll = (this.roll || 0) + Math.max(-0.04, Math.min(0.04, goalRoll - (this.roll || 0)));
+    raw[RAW_INDEX.roll] = this.roll;
     raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
     const closed = this.eyesClosed ? 1 : 0;
     // Expressions reach their peak in about a quarter of a second.

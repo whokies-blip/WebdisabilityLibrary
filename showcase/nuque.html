@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neck mobility · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .neck { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .dials { display: grid; grid-template-columns: 1fr 0.62fr 1fr; gap: 12px; align-items: end; }
+    .dial { text-align: center; }
+    .dial svg { width: 100%; display: block; }
+    .dial h4 { margin: 6px 0 0; font-size: 15px; }
+    .dial .v { font-size: 30px; font-weight: 800; }
+    .ins { margin-top: 16px; padding: 18px; border-radius: 16px; background: #15151b; border: 1px solid var(--line); font-size: 24px; font-weight: 800; min-height: 64px; display: flex; align-items: center; gap: 14px; }
+    .ins .n { flex: none; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .ins.ok { border-color: var(--green); }
+    .ins.lost { border-color: var(--red); }
+    table.res { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.res td, table.res th { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.res th { color: var(--muted); font-weight: 600; }
+    table.res tr.cur td { background: rgba(109,139,255,.12); }
+    table.res .meter { position: relative; height: 10px; border-radius: 5px; background: #1c1c22; min-width: 90px; overflow: hidden; }
+    table.res .meter i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+    .sum { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+    .sum div { display: grid; }
+    .sum b { font-size: 30px; }
+    .sum span { color: var(--muted); font-size: 14px; }
+    .chart { width: 100%; height: 200px; margin-top: 6px; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+    .legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .opt { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .neck { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Mobilité de la nuque', en: 'Neck mobility' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false },
+    mouseKeys: { fr: 'la souris tourne (gauche / droite) et lève ou baisse la tête, <kbd>←</kbd> <kbd>→</kbd> penchent la tête', en: 'the mouse turns (left / right) and raises or lowers the head, <kbd>←</kbd> <kbd>→</kbd> tilt the head' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🧭 <span lang="fr">Nuque : mesurer l'amplitude des mouvements, en degrés</span><span lang="en">Neck: measure the range of motion, in degrees</span></h1>
+    <p><span lang="fr">Après un torticolis, un coup du lapin ou en cas de douleurs cervicales, le kiné mesure jusqu'où la tête tourne, se lève, se baisse et se penche. Ici, la webcam fait ces 6 mesures en une minute, avec des consignes à voix haute (on ne voit pas l'écran quand la tête est tournée), puis suit les progrès de séance en séance.</span><span lang="en">After a stiff neck, whiplash or with neck pain, the physiotherapist measures how far the head turns, rises, lowers and tilts. Here the webcam takes these 6 measurements in a minute, with spoken instructions (you cannot see the screen with your head turned), then tracks progress from one session to the next.</span></p>
+  </div>
+
+  <div class="stage neck" data-gaze-ignore>
+    <div class="card">
+      <div class="dials">
+        <div class="dial"><svg id="d-yaw" viewBox="0 0 200 118"></svg><div class="v" id="v-yaw">0°</div><h4><span lang="fr">Rotation (vue du dessus)</span><span lang="en">Rotation (seen from above)</span></h4></div>
+        <div class="dial"><svg id="d-pitch" viewBox="0 0 118 200"></svg><div class="v" id="v-pitch">0°</div><h4><span lang="fr">Lever / baisser</span><span lang="en">Up / down</span></h4></div>
+        <div class="dial"><svg id="d-roll" viewBox="0 0 200 118"></svg><div class="v" id="v-roll">0°</div><h4><span lang="fr">Inclinaison (vue de face)</span><span lang="en">Tilt (seen from the front)</span></h4></div>
+      </div>
+      <div class="ins" id="ins"><span class="n" id="ins-n"></span><span id="ins-t">…</span></div>
+      <div class="row">
+        <button class="btn" id="zero">⊙ <span lang="fr">Remettre à zéro</span><span lang="en">Reset to zero</span></button>
+        <button class="btn" id="restart">↻ <span lang="fr">Recommencer la mesure</span><span lang="en">Measure again</span></button>
+        <label class="opt"><input type="checkbox" id="speak" checked> 🔊 <span lang="fr">Consignes à voix haute</span><span lang="en">Spoken instructions</span></label>
+        <label class="opt"><input type="checkbox" id="swap"> <span lang="fr">Inverser gauche et droite</span><span lang="en">Swap left and right</span></label>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <table class="res"><thead><tr><th><span lang="fr">Mouvement</span><span lang="en">Movement</span></th><th><span lang="fr">Mesuré</span><span lang="en">Measured</span></th><th><span lang="fr">Normal ≈</span><span lang="en">Normal ≈</span></th><th></th></tr></thead><tbody id="tbody"></tbody></table>
+        <div class="sum">
+          <div><b id="s-rot">–</b><span><span lang="fr">rotation totale</span><span lang="en">total rotation</span></span></div>
+          <div><b id="s-sym">–</b><span><span lang="fr">symétrie gauche / droite</span><span lang="en">left / right symmetry</span></span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0"><span lang="fr">Progression</span><span lang="en">Progress</span></h3>
+        <svg class="chart" id="chart" viewBox="0 0 400 200" preserveAspectRatio="none"></svg>
+        <div class="legend"><span><i style="background:#6d8bff"></i><span lang="fr">Rotation</span><span lang="en">Rotation</span></span><span><i style="background:#34d399"></i><span lang="fr">Lever + baisser</span><span lang="en">Up + down</span></span><span><i style="background:#f59e0b"></i><span lang="fr">Inclinaison</span><span lang="en">Tilt</span></span></div>
+        <div class="row">
+          <button class="btn" id="demo-hist">📈 <span lang="fr">Exemple sur 4 semaines (fictif)</span><span lang="en">4-week example (made up)</span></button>
+          <button class="btn" id="clear-hist">🗑 <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Outil de suivi, pas un diagnostic ni un dispositif médical certifié. La webcam mesure bien jusqu'à environ 60° : au-delà, le visage n'est plus assez visible. Ne forcez jamais dans la douleur et suivez l'avis de votre professionnel de santé.</span><span lang="en">⚕️ A follow-up tool, not a diagnosis or a certified medical device. The webcam measures well up to about 60°: beyond that, the face is no longer visible enough. Never push into pain and follow your health professional's advice.</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Kinésithérapeutes et ostéopathes (bilan en cabinet ou en téléconsultation), médecine du travail, et patients qui font leurs exercices à la maison.</span><span lang="en">Physiotherapists and osteopaths (in the practice or by video call), occupational health, and patients doing their exercises at home.</span></p></div>
+    <div class="card"><h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3><p><span lang="fr">Les angles de la tête donnés par <code>pose</code> (rotation, lever / baisser, inclinaison), par rapport à la position de départ, et le maximum atteint dans chacune des 6 directions.</span><span lang="en">The head angles given by <code>pose</code> (rotation, up / down, tilt), relative to the starting position, and the maximum reached in each of the 6 directions.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image n'est envoyée ni enregistrée. Seuls les angles restent dans le navigateur.</span><span lang="en">No image is sent or recorded. Only the angles stay in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ga.start();
+
+// pose: head angles in degrees, from the person's point of view.
+// yaw > 0 = turned to their right, pitch > 0 = chin up, roll > 0 = right ear towards the shoulder.
+let zero = null;
+const max = { right: 0, left: 0 };
+ga.on("face", ({ face, pose }) => {
+  if (!face) return;
+  zero ??= pose;                        // the starting position is 0°
+  const yaw = pose.yaw - zero.yaw;
+  max.right = Math.max(max.right, yaw);
+  max.left = Math.max(max.left, -yaw);
+  show(`Right ${max.right.toFixed(0)}°, left ${max.left.toFixed(0)}°`);
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const store = JSON.parse(localStorage.getItem('htd-showcase') || '{}');
+  const mouse = !!store.mouse;
+  // The 6 movements of a neck assessment. Normal values: usual adult ranges, rounded.
+  const STEPS = [
+    { id: 'rotR', axis: 'yaw', dir: 1, norm: 70, fr: 'Rotation droite', en: 'Right rotation', sayFr: 'Tournez lentement la tête vers la droite, le plus loin possible sans douleur, puis revenez face à l\'écran.', sayEn: 'Slowly turn your head to the right, as far as you can without pain, then come back facing the screen.' },
+    { id: 'rotL', axis: 'yaw', dir: -1, norm: 70, fr: 'Rotation gauche', en: 'Left rotation', sayFr: 'Maintenant, tournez la tête vers la gauche, puis revenez.', sayEn: 'Now turn your head to the left, then come back.' },
+    { id: 'ext', axis: 'pitch', dir: 1, norm: 60, fr: 'Extension (lever)', en: 'Extension (up)', sayFr: 'Levez le menton vers le plafond, puis revenez.', sayEn: 'Raise your chin towards the ceiling, then come back.' },
+    { id: 'flex', axis: 'pitch', dir: -1, norm: 50, fr: 'Flexion (baisser)', en: 'Flexion (down)', sayFr: 'Baissez le menton vers la poitrine, puis revenez.', sayEn: 'Lower your chin towards your chest, then come back.' },
+    { id: 'tiltR', axis: 'roll', dir: 1, norm: 45, fr: 'Inclinaison droite', en: 'Right tilt', sayFr: 'Penchez l\'oreille droite vers l\'épaule droite, sans tourner la tête, puis revenez.', sayEn: 'Bring your right ear towards your right shoulder, without turning, then come back.' },
+    { id: 'tiltL', axis: 'roll', dir: -1, norm: 45, fr: 'Inclinaison gauche', en: 'Left tilt', sayFr: 'Penchez l\'oreille gauche vers l\'épaule gauche, puis revenez.', sayEn: 'Bring your left ear towards your left shoulder, then come back.' },
+  ];
+  const HIST_KEY = 'htd-neck';
+  let hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+  let zero = null, zeroBuf = [], step = 0, res = {}, peak = 0, out = false, lostAt = 0;
+  const cur = { yaw: 0, pitch: 0, roll: 0 };
+  const name = (s) => (lang === 'fr' ? s.fr : s.en);
+
+  function say(text) {
+    if (!$('speak').checked || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'fr' ? 'fr-FR' : 'en-GB';
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+  let audio;
+  function beep(f = 880) {
+    try {
+      audio ??= new AudioContext();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = f; g.gain.value = 0.08;
+      o.connect(g).connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + 0.15);
+    } catch {}
+  }
+
+  function instruct(text, n = '', cls = '') {
+    $('ins-t').textContent = text;
+    $('ins-n').textContent = n;
+    $('ins').className = 'ins ' + cls;
+  }
+  function begin() {
+    if (step >= STEPS.length) return;
+    const s = STEPS[step];
+    instruct(lang === 'fr' ? s.sayFr : s.sayEn, `${step + 1} / ${STEPS.length}`);
+    say(lang === 'fr' ? s.sayFr : s.sayEn);
+    render();
+  }
+  function resetZero() {
+    zero = mouse ? { yaw: 0, pitch: 0, roll: 0 } : null;
+    zeroBuf = [];
+    if (!zero) instruct(t('Regardez droit devant l\'écran, sans bouger…', 'Look straight at the screen, keep still…'), '⊙');
+    else begin();
+  }
+  function restart() {
+    step = 0; res = {}; peak = 0; out = false;
+    if (zero) begin(); else resetZero();
+    render();
+  }
+  $('zero').onclick = resetZero;
+  $('restart').onclick = restart;
+
+  // ---- Dials -------------------------------------------------------------------------------
+  // A dial is a half circle around a base direction; the needle is drawn at the real angle.
+  const P = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+  function arc(cx, cy, r, a, b) {
+    if (Math.abs(b - a) < 0.5) return '';
+    const [x1, y1] = P(cx, cy, r, a), [x2, y2] = P(cx, cy, r, b);
+    return `M${x1},${y1} A${r},${r} 0 0 ${b > a ? 1 : 0} ${x2},${y2}`;
+  }
+  // base: screen angle of 0° (-90 = up, 0 = right); sense: +1 if a positive value turns clockwise.
+  function dial(svg, { cx, cy, base, sense, value, maxPos, maxNeg, normPos, normNeg, labels }) {
+    const A = (v) => base + sense * Math.max(-90, Math.min(90, v));
+    const R = 78;
+    let s = `<path d="${arc(cx, cy, R, A(-90 * sense) , A(90 * sense))}" stroke="#26262d" stroke-width="14" fill="none"/>`;
+    s += `<path d="${arc(cx, cy, R, Math.min(A(0), A(maxPos)), Math.max(A(0), A(maxPos)))}" stroke="#6d8bff" stroke-width="14" fill="none" opacity=".75"/>`;
+    s += `<path d="${arc(cx, cy, R, Math.min(A(0), A(-maxNeg)), Math.max(A(0), A(-maxNeg)))}" stroke="#f59e0b" stroke-width="14" fill="none" opacity=".75"/>`;
+    for (const v of [normPos, -normNeg]) {
+      const [x1, y1] = P(cx, cy, R - 11, A(v)), [x2, y2] = P(cx, cy, R + 11, A(v));
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a1a1aa" stroke-width="2" stroke-dasharray="3 2"/>`;
+    }
+    const [nx, ny] = P(cx, cy, R - 4, A(value));
+    s += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="#fff"/>`;
+    const [lx1, ly1] = P(cx, cy, R + 4, A(-90 * 1)), [lx2, ly2] = P(cx, cy, R + 4, A(90));
+    s += `<text x="${lx1}" y="${ly1}" font-size="11" fill="#a1a1aa" text-anchor="middle" dy="${base === 0 ? 0 : 12}">${labels[0]}</text>`;
+    s += `<text x="${lx2}" y="${ly2}" font-size="11" fill="#a1a1aa" text-anchor="middle" dy="${base === 0 ? 10 : 12}">${labels[1]}</text>`;
+    svg.innerHTML = s;
+  }
+  const best = (id) => Math.max(res[id] || 0, STEPS[step]?.id === id ? peak : 0);
+  function drawDials() {
+    const L = t('G', 'L'), Rt = t('D', 'R');
+    dial($('d-yaw'), { cx: 100, cy: 100, base: -90, sense: 1, value: cur.yaw, maxPos: best('rotR'), maxNeg: best('rotL'), normPos: 70, normNeg: 70, labels: [L, Rt] });
+    dial($('d-pitch'), { cx: 18, cy: 100, base: 0, sense: -1, value: cur.pitch, maxPos: best('ext'), maxNeg: best('flex'), normPos: 60, normNeg: 50, labels: ['', ''] });
+    dial($('d-roll'), { cx: 100, cy: 100, base: -90, sense: 1, value: cur.roll, maxPos: best('tiltR'), maxNeg: best('tiltL'), normPos: 45, normNeg: 45, labels: [L, Rt] });
+    const deg = (v, pos, neg) => `${Math.abs(Math.round(v))}° ${Math.round(v) === 0 ? '' : v > 0 ? pos : neg}`;
+    $('v-yaw').textContent = deg(cur.yaw, Rt, L);
+    $('v-pitch').textContent = deg(cur.pitch, '↑', '↓');
+    $('v-roll').textContent = deg(cur.roll, Rt, L);
+  }
+
+  function render() {
+    $('tbody').innerHTML = STEPS.map((s, i) => {
+      const v = best(s.id);
+      const has = res[s.id] !== undefined || (i === step && peak > 0);
+      return `<tr class="${i === step ? 'cur' : ''}"><td>${name(s)}</td><td><b>${has ? Math.round(v) + '°' : '–'}</b></td><td>${s.norm}°</td><td><div class="meter"><i style="width:${Math.min(100, v / s.norm * 100)}%"></i></div></td></tr>`;
+    }).join('');
+    const r = res.rotR, l = res.rotL;
+    $('s-rot').textContent = r !== undefined && l !== undefined ? `${Math.round(r + l)}°` : '–';
+    const sym = r !== undefined && l !== undefined && Math.max(r, l) > 0 ? Math.min(r, l) / Math.max(r, l) : null;
+    $('s-sym').textContent = sym === null ? '–' : `${Math.round(sym * 100)} %`;
+    $('s-sym').style.color = sym === null ? '' : sym > 0.85 ? 'var(--green)' : sym > 0.65 ? 'var(--accent)' : 'var(--red)';
+  }
+
+  function finish() {
+    instruct(t('✅ Mesure terminée. Séance enregistrée.', '✅ Measurement done. Session saved.'), '', 'ok');
+    say(t('Mesure terminée, bravo.', 'Measurement done, well done.'));
+    hist.push({ d: Date.now(), ...res });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    chart();
+  }
+
+  // ---- Live measurement ------------------------------------------------------------------------
+  window.ga?.on('face', ({ face, pose }) => {
+    const now = performance.now();
+    if (!face || !pose) {
+      if (zero && step < STEPS.length && now - lostAt > 400) instruct(t('Visage perdu : revenez un peu vers l\'écran', 'Face lost: turn back a little towards the screen'), `${step + 1} / ${STEPS.length}`, 'lost');
+      lostAt = lostAt || now;
+      return;
+    }
+    if (lostAt && zero && step < STEPS.length) { lostAt = 0; const s = STEPS[step]; instruct(lang === 'fr' ? s.sayFr : s.sayEn, `${step + 1} / ${STEPS.length}`); }
+    lostAt = 0;
+    if (!zero) {
+      zeroBuf.push(pose);
+      if (zeroBuf.length >= 20) {
+        zero = { yaw: 0, pitch: 0, roll: 0 };
+        for (const k of Object.keys(zero)) zero[k] = zeroBuf.reduce((a, p) => a + p[k], 0) / zeroBuf.length;
+        beep(660);
+        begin();
+      }
+      return;
+    }
+    const flip = $('swap').checked ? -1 : 1;
+    const rel = { yaw: (pose.yaw - zero.yaw) * flip, pitch: pose.pitch - zero.pitch, roll: (pose.roll - zero.roll) * flip };
+    for (const k of Object.keys(cur)) cur[k] = cur[k] * 0.5 + rel[k] * 0.5;
+    if (step < STEPS.length) {
+      const s = STEPS[step];
+      const v = cur[s.axis] * s.dir;
+      if (v > peak) { peak = v; if (out) render(); }
+      if (!out && v > 15) out = true;
+      if (out && v < 7) {
+        res[s.id] = Math.round(peak);
+        beep();
+        step++; peak = 0; out = false;
+        if (step < STEPS.length) begin(); else { render(); finish(); }
+      }
+    }
+    drawDials();
+  });
+
+  // ---- History chart ---------------------------------------------------------------------------
+  function chart() {
+    const pts = hist.slice(-20);
+    const W = 400, H = 200, PAD = 28, MAX = 160;
+    let out = '';
+    for (const v of [40, 80, 120, 160]) {
+      const y = H - PAD - v / MAX * (H - 2 * PAD);
+      out += `<line x1="${PAD}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="#26262d"/><text x="2" y="${y + 4}" font-size="11" fill="#a1a1aa">${v}°</text>`;
+    }
+    if (pts.length) {
+      const xs = (i) => PAD + (pts.length === 1 ? (W - PAD) / 2 : (i * (W - PAD - 16)) / (pts.length - 1));
+      const ys = (v) => H - PAD - Math.min(MAX, v) / MAX * (H - 2 * PAD);
+      const series = [
+        ['#6d8bff', (p) => (p.rotR || 0) + (p.rotL || 0)],
+        ['#34d399', (p) => (p.ext || 0) + (p.flex || 0)],
+        ['#f59e0b', (p) => (p.tiltR || 0) + (p.tiltL || 0)],
+      ];
+      for (const [c, f] of series) {
+        out += `<polyline fill="none" stroke="${c}" stroke-width="3" points="${pts.map((p, i) => `${xs(i)},${ys(f(p))}`).join(' ')}"/>`;
+        out += pts.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(f(p))}" r="3.5" fill="${c}"/>`).join('');
+      }
+      const fd = (d) => new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+      out += `<text x="${PAD}" y="${H - 6}" font-size="11" fill="#a1a1aa">${fd(pts[0].d)}</text><text x="${W - 6}" y="${H - 6}" font-size="11" fill="#a1a1aa" text-anchor="end">${fd(pts[pts.length - 1].d)}</text>`;
+    } else {
+      out += `<text x="${W / 2}" y="${H / 2}" font-size="13" fill="#a1a1aa" text-anchor="middle">${t('Faites les 6 mouvements pour enregistrer une séance', 'Do the 6 movements to save a session')}</text>`;
+    }
+    $('chart').innerHTML = out;
+  }
+  $('demo-hist').onclick = () => {
+    const day = 86400000, now = Date.now();
+    hist = [];
+    for (let i = 0; i < 10; i++) {
+      const k = i / 9, n = () => (Math.random() - 0.5) * 4;
+      hist.push({ d: now - (28 - i * 3) * day, rotR: 38 + 26 * k + n(), rotL: 55 + 12 * k + n(), ext: 30 + 20 * k + n(), flex: 32 + 12 * k + n(), tiltR: 18 + 16 * k + n(), tiltL: 26 + 12 * k + n(), demo: true });
+    }
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    chart();
+  };
+  $('clear-hist').onclick = () => { hist = []; localStorage.setItem(HIST_KEY, '[]'); chart(); };
+  $('swap').onchange = () => render();
+
+  resetZero();
+  if (!zero) instruct(t('Cliquez sur ▶ Démarrer, puis regardez droit devant l\'écran', 'Click ▶ Start, then look straight at the screen'), '⊙');
+  render();
+  drawDials();
+  chart();
+</script>
+</body>
+</html>

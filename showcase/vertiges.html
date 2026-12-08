@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vestibular rehab · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .vest { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .target { position: relative; height: 330px; border-radius: 18px; background: #f5f3ea; color: #111; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); }
+    .target .letter { font: 800 150px/1 Georgia, 'Times New Roman', serif; letter-spacing: 2px; }
+    .target .beat { position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #6d8bff; opacity: .2; transition: opacity .12s; }
+    .target .beat.l { left: 18px; } .target .beat.r { right: 18px; }
+    .target .beat.u { left: 50%; top: 18px; margin: 0 0 0 -11px; } .target .beat.d { left: 50%; top: auto; bottom: 18px; margin: 0 0 0 -11px; }
+    .target .beat.on { opacity: 1; }
+    .target .over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(245,243,234,.92); font-size: 22px; font-weight: 800; text-align: center; padding: 20px; }
+    .target .over b { display: block; font-size: 90px; }
+    .target .time { position: absolute; right: 14px; bottom: 10px; font-weight: 800; font-size: 20px; color: #555; }
+    .fb { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: #15151b; border: 1px solid var(--line); font-size: 22px; font-weight: 800; min-height: 30px; }
+    .fb.good { border-color: var(--green); color: var(--green); }
+    .fb.warn { border-color: #f59e0b; color: #f59e0b; }
+    canvas.trace { width: 100%; height: 150px; display: block; border-radius: 12px; background: #0c0c10; margin-top: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi { background: #15151b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .kpi b { display: block; font-size: 28px; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    .set { display: grid; gap: 12px; margin-top: 14px; }
+    .set label { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 7px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .rate { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin-top: 10px; }
+    .rate button { font: inherit; font-weight: 800; padding: 10px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+    table.res { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    table.res td, table.res th { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.res th { color: var(--muted); font-weight: 600; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .warn-med { margin-top: 18px; font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+    @media (max-width: 900px) { .vest { grid-template-columns: 1fr; } .set label { grid-template-columns: 1fr; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Rééducation des vertiges', en: 'Vestibular rehab' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false },
+    mouseKeys: { fr: 'bougez la souris de gauche à droite (ou de haut en bas) en rythme', en: 'move the mouse left and right (or up and down) in time' },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🌀 <span lang="fr">Vertiges : l'exercice de stabilisation du regard, mesuré</span><span lang="en">Dizziness: the gaze stabilisation exercise, measured</span></h1>
+    <p><span lang="fr">En rééducation vestibulaire, on fixe une lettre en tournant la tête de gauche à droite, de plus en plus vite, sans que la lettre devienne floue. Cet exercice (appelé « VOR x1 ») est souvent mal fait à la maison : trop lent, pas assez ample. Ici, un métronome donne le rythme et la webcam vérifie la vitesse et l'amplitude de chaque mouvement.</span><span lang="en">In vestibular rehab, you keep your eyes on a letter while turning your head left and right, faster and faster, without the letter getting blurred. This exercise ("VOR x1") is often done badly at home: too slow, not wide enough. Here a metronome gives the pace and the webcam checks the speed and range of each movement.</span></p>
+  </div>
+
+  <div class="stage vest" data-gaze-ignore>
+    <div>
+      <div class="target" id="target">
+        <span class="beat l" id="b1"></span><span class="beat r" id="b2"></span>
+        <span class="letter" id="letter">K</span>
+        <span class="time" id="time"></span>
+        <div class="over" id="over"><div><span lang="fr">Gardez les yeux sur la lettre et lisez-la à voix haute.</span><span lang="en">Keep your eyes on the letter and read it aloud.</span><br><button class="btn blue" id="go" style="margin-top:16px">▶ <span lang="fr">Commencer l'exercice</span><span lang="en">Start the exercise</span></button></div></div>
+      </div>
+      <div class="fb" id="fb">…</div>
+      <canvas class="trace" id="trace" width="1200" height="300"></canvas>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="kpis">
+          <div class="kpi"><b id="k-hz">–</b><span><span lang="fr">mouvements / s (cible <i id="k-goal"></i>)</span><span lang="en">moves / s (goal <i id="k-goal-en"></i>)</span></span></div>
+          <div class="kpi"><b id="k-amp">–</b><span><span lang="fr">amplitude (cible ±15°)</span><span lang="en">range (goal ±15°)</span></span></div>
+          <div class="kpi"><b id="k-ok">–</b><span><span lang="fr">mouvements dans le rythme</span><span lang="en">moves in time</span></span></div>
+        </div>
+        <div class="set">
+          <label><span lang="fr">Direction</span><span lang="en">Direction</span><span class="seg" id="dir"><button data-v="h" class="on">↔ <span lang="fr">Gauche-droite</span><span lang="en">Left-right</span></button><button data-v="v">↕ <span lang="fr">Haut-bas</span><span lang="en">Up-down</span></button></span><span></span></label>
+          <label><span lang="fr">Rythme</span><span lang="en">Pace</span><input type="range" id="bpm" min="60" max="180" step="10" value="90"><b id="bpm-v"></b></label>
+          <label><span lang="fr">Durée</span><span lang="en">Duration</span><span class="seg" id="dur"><button data-v="30" class="on">30 s</button><button data-v="60">60 s</button><button data-v="90">90 s</button></span><span></span></label>
+          <label><span lang="fr">Métronome</span><span lang="en">Metronome</span><span class="seg" id="snd"><button data-v="1" class="on">🔊 <span lang="fr">Son</span><span lang="en">Sound</span></button><button data-v="0">🔇</button></span><span></span></label>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px" id="rating" hidden>
+        <h3 style="margin:0"><span lang="fr">Vertiges ressentis pendant l'exercice ?</span><span lang="en">How dizzy did you feel during the exercise?</span></h3>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:14px"><span lang="fr">0 = aucun, 10 = très fort. Il est normal d'en ressentir un peu : c'est ce qui fait progresser.</span><span lang="en">0 = none, 10 = very strong. Feeling a little is normal: it is what drives progress.</span></p>
+        <div class="rate" id="rate"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0"><span lang="fr">Séances</span><span lang="en">Sessions</span></h3>
+        <table class="res"><thead><tr><th>Date</th><th><span lang="fr">Rythme</span><span lang="en">Pace</span></th><th><span lang="fr">Ampl.</span><span lang="en">Range</span></th><th><span lang="fr">En rythme</span><span lang="en">In time</span></th><th><span lang="fr">Vertiges</span><span lang="en">Dizzy</span></th></tr></thead><tbody id="tbody"></tbody></table>
+        <div class="row">
+          <button class="btn" id="demo-hist">📈 <span lang="fr">Exemple (fictif)</span><span lang="en">Example (made up)</span></button>
+          <button class="btn" id="clear-hist">🗑 <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="warn-med"><span lang="fr">⚕️ Outil d'entraînement, pas un diagnostic ni un dispositif médical certifié. Faites cet exercice assis, uniquement s'il vous a été prescrit, et arrêtez si les vertiges deviennent trop forts. Le rythme et la durée se règlent avec votre kiné vestibulaire.</span><span lang="en">⚕️ A training tool, not a diagnosis or a certified medical device. Do this exercise seated, only if it was prescribed to you, and stop if the dizziness gets too strong. Pace and duration are set with your vestibular physiotherapist.</span></p>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Kinésithérapeutes vestibulaires, services ORL, et patients souffrant de névrite vestibulaire, de vertiges après une commotion, ou de déséquilibre chez la personne âgée.</span><span lang="en">Vestibular physiotherapists, ENT departments, and patients with vestibular neuritis, dizziness after a concussion, or balance problems in older age.</span></p></div>
+    <div class="card"><h3><span lang="fr">Ce qui est mesuré</span><span lang="en">What is measured</span></h3><p><span lang="fr">Chaque aller-retour de la tête (angles <code>pose</code>) : sa durée par rapport au métronome, son amplitude, et le nombre de mouvements faits dans le bon rythme. Le patient note ensuite ses vertiges de 0 à 10.</span><span lang="en">Each head turn (<code>pose</code> angles): its duration against the metronome, its range, and how many moves were in time. The patient then rates the dizziness from 0 to 10.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></h3><p><span lang="fr">Aucune image n'est envoyée ni enregistrée. Seuls les résultats restent dans le navigateur.</span><span lang="en">No image is sent or recorded. Only the results stay in the browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ showCursor: false, winkClicks: false, toolbar: false });
+await ga.start();
+
+// Each change of direction of the head ends one movement.
+const beat = 60 / 90;                  // metronome: 90 beats per minute, one movement per beat
+let dir = 1, extreme = 0, extremeAt = 0, lastTurn = 0;
+ga.on("face", ({ face, pose, t }) => {
+  if (!face) return;
+  const v = pose.yaw;                  // degrees, > 0 = turned to the right
+  if (dir * (v - extreme) > 0) { extreme = v; extremeAt = t; }   // still going the same way
+  else if (dir * (extreme - v) > 4) {  // it turned back: one movement is done
+    const seconds = (extremeAt - lastTurn) / 1000;
+    const inTime = Math.abs(seconds - beat) / beat < 0.25;
+    count(inTime, Math.abs(extreme));
+    dir = -dir; lastTurn = extremeAt; extreme = v;
+  }
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const LETTERS = 'ABCDEFHKLMNPRSTUVXZ';
+  const HIST_KEY = 'htd-vestib';
+  let hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+  const cfg = { dir: 'h', dur: 30, snd: true };
+  let phase = 'idle'; // idle | count | run | rate
+  let startAt = 0, moves = [], trace = [], center = null;
+  let sgn = 0, ext = null, extAt = 0, prevEnd = null, lastLetter = 0;
+
+  // ---- Settings ----
+  for (const id of ['dir', 'dur', 'snd']) {
+    $(id).onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b || phase === 'run') return;
+      $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      cfg[id] = id === 'dur' ? +b.dataset.v : id === 'snd' ? b.dataset.v === '1' : b.dataset.v;
+      if (id === 'dir') { $('b1').className = 'beat ' + (cfg.dir === 'h' ? 'l' : 'u'); $('b2').className = 'beat ' + (cfg.dir === 'h' ? 'r' : 'd'); }
+    };
+  }
+  const bpm = () => +$('bpm').value;
+  const showBpm = () => {
+    const hz = (bpm() / 60).toFixed(1).replace('.', lang === 'fr' ? ',' : '.');
+    $('bpm-v').textContent = `${bpm()} / min`;
+    $('k-goal').textContent = $('k-goal-en').textContent = hz;
+  };
+  $('bpm').oninput = showBpm;
+
+  // ---- Metronome: a click from the side to turn towards (stereo) ----
+  let audio, nextBeat = 0, beatN = 0, metroTimer;
+  function click(side, when) {
+    if (!cfg.snd) return;
+    const o = audio.createOscillator(), g = audio.createGain(), p = audio.createStereoPanner?.();
+    o.frequency.value = side ? 1000 : 800;
+    g.gain.setValueAtTime(0.12, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.07);
+    if (p) { p.pan.value = cfg.dir === 'h' ? (side ? 1 : -1) : 0; o.connect(g).connect(p).connect(audio.destination); }
+    else o.connect(g).connect(audio.destination);
+    o.start(when); o.stop(when + 0.08);
+  }
+  function metronome() {
+    const beat = 60 / bpm();
+    while (nextBeat < audio.currentTime + 0.15) {
+      const side = beatN % 2;
+      click(side, nextBeat);
+      const delay = Math.max(0, (nextBeat - audio.currentTime) * 1000);
+      setTimeout(() => { $('b1').classList.toggle('on', !side); $('b2').classList.toggle('on', !!side); }, delay);
+      nextBeat += beat; beatN++;
+    }
+  }
+  function beep(f, d = 0.15) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; g.gain.value = 0.1;
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+  }
+
+  // ---- Exercise ----
+  function feedback(text, cls = '') { $('fb').textContent = text; $('fb').className = 'fb ' + cls; }
+  $('go').onclick = () => {
+    if (window.ga?.state !== 'running') { feedback(t('Démarrez d\'abord la caméra (▶ Démarrer, en haut)', 'Start the camera first (▶ Start, at the top)'), 'warn'); return; }
+    audio ??= new AudioContext();
+    audio.resume?.();
+    phase = 'count'; moves = []; trace = []; center = null; ext = null; sgn = 0;
+    $('rating').hidden = true;
+    let n = 3;
+    const tick = () => {
+      if (n === 0) {
+        $('over').hidden = true;
+        phase = 'run'; startAt = performance.now(); extAt = startAt;
+        nextBeat = audio.currentTime + 0.05; beatN = 0;
+        metroTimer = setInterval(metronome, 50);
+        feedback(t('Tournez la tête à chaque clic, les yeux sur la lettre', 'Turn your head on each click, eyes on the letter'));
+        return;
+      }
+      $('over').innerHTML = `<div><b>${n}</b>${t('Les yeux sur la lettre…', 'Eyes on the letter…')}</div>`;
+      beep(600, 0.1); n--; setTimeout(tick, 1000);
+    };
+    $('over').hidden = false; tick();
+  };
+  function stop() {
+    phase = 'rate';
+    clearInterval(metroTimer);
+    $('b1').classList.remove('on'); $('b2').classList.remove('on');
+    beep(880, 0.3);
+    $('over').hidden = false;
+    $('over').innerHTML = `<div>✅ ${t('Terminé ! Notez vos vertiges à droite.', 'Done! Rate your dizziness on the right.')}<br><button class="btn blue" id="again" style="margin-top:16px">↻ ${t('Refaire', 'Again')}</button></div>`;
+    $('again').onclick = () => $('go').onclick();
+    $('rating').hidden = false;
+    $('time').textContent = '';
+  }
+  $('rate').innerHTML = Array.from({ length: 11 }, (_, i) => `<button data-v="${i}" style="border-color:hsl(${120 - i * 12} 60% 45%)">${i}</button>`).join('');
+  $('rate').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b || phase !== 'rate') return;
+    const s = stats();
+    hist.push({ d: Date.now(), dir: cfg.dir, bpm: bpm(), dur: cfg.dur, ...s, dizzy: +b.dataset.v });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    $('rating').hidden = true;
+    phase = 'idle';
+    table();
+    feedback(+b.dataset.v <= 3 && s.ok >= 0.7 ? t('Séance enregistrée. Bien réussi : vous pourrez augmenter un peu le rythme.', 'Session saved. Well done: you can raise the pace a little.') : t('Séance enregistrée.', 'Session saved.'), 'good');
+  };
+
+  function stats() {
+    const beat = 60 / bpm();
+    const real = moves.filter((m) => m.amp >= 4);
+    if (!real.length) return { hz: 0, amp: 0, ok: 0, n: 0 };
+    const dur = real.reduce((a, m) => a + m.dur, 0) / real.length;
+    return {
+      n: real.length,
+      hz: 1 / dur,
+      amp: real.reduce((a, m) => a + m.amp, 0) / real.length,
+      ok: real.filter((m) => Math.abs(m.dur - beat) / beat < 0.25 && m.amp >= 8).length / Math.max(real.length, Math.floor(cfg.dur / beat * 0.9)),
+    };
+  }
+  const f1 = (v) => v.toFixed(1).replace('.', lang === 'fr' ? ',' : '.');
+  function kpis() {
+    const s = stats();
+    $('k-hz').textContent = s.n ? f1(s.hz) : '–';
+    $('k-amp').textContent = s.n ? `±${Math.round(s.amp)}°` : '–';
+    $('k-ok').textContent = s.n ? `${Math.round(s.ok * 100)} %` : '–';
+  }
+
+  // ---- Movement detection: a movement ends where the head changes direction ----
+  window.ga?.on('face', ({ face, pose, t: now }) => {
+    if (phase !== 'run' && phase !== 'count') return;
+    if (!face || !pose) { if (phase === 'run') feedback(t('Visage perdu : restez face à la caméra', 'Face lost: stay facing the camera'), 'warn'); return; }
+    const raw = cfg.dir === 'h' ? pose.yaw : pose.pitch;
+    center = center === null ? raw : center + (raw - center) * 0.01; // slow drift of the resting position
+    const v = raw - center;
+    if (phase !== 'run') return;
+    trace.push({ t: now, v });
+    if (ext === null) { ext = v; extAt = now; prevEnd = { t: now, v }; }
+    if (sgn === 0) {
+      // First movement: wait until the head clearly goes one way.
+      if (Math.abs(v - ext) > 4) { sgn = Math.sign(v - ext); prevEnd = { t: extAt, v: ext }; ext = v; extAt = now; }
+    } else if (sgn * (v - ext) > 0) {
+      ext = v; extAt = now; // still going the same way: a new extreme
+    } else if (sgn * (ext - v) > 4) {
+      // It turned back: one movement (from the previous extreme to this one) is done.
+      moves.push({ dur: (extAt - prevEnd.t) / 1000, amp: Math.abs(ext - prevEnd.v) / 2 });
+      prevEnd = { t: extAt, v: ext };
+      sgn = -sgn; ext = v; extAt = now;
+      coach();
+    }
+    const left = cfg.dur - (now - startAt) / 1000;
+    $('time').textContent = `${Math.ceil(Math.max(0, left))} s`;
+    if (now - lastLetter > 2500) { lastLetter = now; let l; do l = LETTERS[Math.floor(Math.random() * LETTERS.length)]; while (l === $('letter').textContent); $('letter').textContent = l; }
+    if (left <= 0) stop();
+  });
+  function coach() {
+    const recent = moves.slice(-4);
+    kpis();
+    if (recent.length < 3) return;
+    const beat = 60 / bpm();
+    const dur = recent.reduce((a, m) => a + m.dur, 0) / recent.length;
+    const amp = recent.reduce((a, m) => a + m.amp, 0) / recent.length;
+    if (amp < 8) feedback(t('↔ Tournez un peu plus la tête', '↔ Turn your head a little more'), 'warn');
+    else if (amp > 35) feedback(t('Moins large : ±15 à 20° suffisent', 'Smaller: ±15 to 20° is enough'), 'warn');
+    else if (dur > beat * 1.25) feedback(t('⏩ Un peu plus vite, suivez le clic', '⏩ A little faster, follow the click'), 'warn');
+    else if (dur < beat * 0.75) feedback(t('⏪ Un peu plus lentement', '⏪ A little slower'), 'warn');
+    else feedback(t('👍 Parfait, gardez ce rythme', '👍 Perfect, keep this pace'), 'good');
+  }
+
+  // ---- Live trace of the last 6 seconds ----
+  function draw() {
+    const c = $('trace'), x = c.getContext('2d');
+    const W = c.width, H = c.height, now = performance.now(), span = 6000, scale = H / 2 / 40;
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(52,211,153,.08)';
+    x.fillRect(0, H / 2 - 20 * scale, W, 40 * scale);
+    x.strokeStyle = '#26262d'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.stroke();
+    x.fillStyle = '#a1a1aa'; x.font = '22px system-ui';
+    x.fillText(cfg.dir === 'h' ? t('droite', 'right') : t('haut', 'up'), 10, 26);
+    x.fillText(cfg.dir === 'h' ? t('gauche', 'left') : t('bas', 'down'), 10, H - 10);
+    const pts = trace.filter((p) => now - p.t < span);
+    if (pts.length > 1) {
+      x.strokeStyle = '#6d8bff'; x.lineWidth = 4; x.beginPath();
+      pts.forEach((p, i) => { const px = W - (now - p.t) / span * W, py = H / 2 - p.v * scale; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+      x.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function table() {
+    const rows = hist.slice(-8).reverse();
+    $('tbody').innerHTML = rows.length ? rows.map((h) => `<tr><td>${new Date(h.d).toLocaleDateString(lang, { day: 'numeric', month: 'short' })} ${h.dir === 'h' ? '↔' : '↕'}</td><td>${h.bpm}/min</td><td>±${Math.round(h.amp)}°</td><td>${Math.round(h.ok * 100)} %</td><td><b style="color:hsl(${120 - h.dizzy * 12} 60% 55%)">${h.dizzy}/10</b></td></tr>`).join('')
+      : `<tr><td colspan="5" style="color:var(--muted)">${t('Aucune séance pour l\'instant', 'No session yet')}</td></tr>`;
+  }
+  $('demo-hist').onclick = () => {
+    const day = 86400000, now = Date.now();
+    hist = [];
+    for (let i = 0; i < 8; i++) hist.push({ d: now - (21 - i * 3) * day, dir: i % 3 === 2 ? 'v' : 'h', bpm: 70 + i * 10, dur: 60, amp: 14 + Math.random() * 6, ok: Math.min(0.95, 0.55 + i * 0.05), dizzy: Math.max(1, 7 - i), hz: (70 + i * 10) / 60, n: 50, demo: true });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    table();
+  };
+  $('clear-hist').onclick = () => { hist = []; localStorage.setItem(HIST_KEY, '[]'); table(); };
+
+  showBpm();
+  table();
+  feedback(t('Asseyez-vous à environ 60 cm de l\'écran, la lettre à hauteur des yeux.', 'Sit about 60 cm from the screen, the letter at eye level.'));
+  draw();
+</script>
+</body>
+</html>

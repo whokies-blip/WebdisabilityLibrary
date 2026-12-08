@@ -773,6 +773,58 @@ var GazeAccess = (() => {
     }
   };
 
+  // src/core/pose.js
+  var DEG = 180 / Math.PI;
+  var AXES = ["yaw", "pitch"];
+  var PoseReader = class {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.sign = { yaw: -1, pitch: -1 };
+      this.acc = { yaw: 0, pitch: 0 };
+      this.mean = null;
+    }
+    /**
+     * @param {object} head raw features by name (see RAW_KEYS)
+     * @param {Array<{x:number,y:number}>} [landmarks] face landmarks (normalised image coordinates)
+     * @param {number} [aspect] video width / height
+     * @param {boolean} [mouse] mouse simulation: the pointer stands for the head
+     * @returns {{yaw:number, pitch:number, roll:number}}
+     */
+    read(head, landmarks, aspect = 4 / 3, mouse = false) {
+      if (mouse) {
+        return {
+          yaw: round((head.noseX - 0.5) * 2 * 80),
+          pitch: round((0.5 - head.noseY) * 2 * 60),
+          roll: round((head.roll || 0) * DEG)
+        };
+      }
+      const mat = { yaw: head.yaw, pitch: head.pitch };
+      const geo = { yaw: -head.noseX, pitch: -head.noseY };
+      if (!this.mean) this.mean = { mat: { ...mat }, geo: { ...geo } };
+      for (const k of AXES) {
+        const dm = mat[k] - this.mean.mat[k];
+        const dg = geo[k] - this.mean.geo[k];
+        this.mean.mat[k] += (mat[k] - this.mean.mat[k]) * 0.05;
+        this.mean.geo[k] += (geo[k] - this.mean.geo[k]) * 0.05;
+        this.acc[k] = this.acc[k] * 0.99 + dm * dg;
+        if (Math.abs(this.acc[k]) > 0.02) this.sign[k] = Math.sign(this.acc[k]);
+      }
+      let roll;
+      const r = landmarks?.[33];
+      const l = landmarks?.[263];
+      if (r && l) roll = -Math.atan2(l.y - r.y, (l.x - r.x) * aspect) * DEG;
+      else roll = (head.roll || 0) * DEG;
+      return {
+        yaw: round(this.sign.yaw * mat.yaw * DEG),
+        pitch: round(this.sign.pitch * mat.pitch * DEG),
+        roll: round(roll)
+      };
+    }
+  };
+  var round = (v) => Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
+
   // src/trackers/webcam.js
   var MP_VERSION = "0.10.21";
   var DEFAULT_ASSETS = {
@@ -960,6 +1012,10 @@ var GazeAccess = (() => {
         if (e.key === "2") this.twoFaces = e.type === "keydown";
         if (e.key === "+" || e.key === "=") this.closer = e.type === "keydown";
         if (e.key === "-") this.farther = e.type === "keydown";
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          this.tilt = e.type === "keydown" ? e.key === "ArrowRight" ? 1 : -1 : 0;
+          e.preventDefault?.();
+        }
         const k = e.key.toLowerCase();
         if (EXPRESSIONS[k]) this.expr[k] = e.type === "keydown";
       };
@@ -995,6 +1051,9 @@ var GazeAccess = (() => {
       raw[RAW_INDEX.noseY] = y / innerHeight;
       raw[RAW_INDEX.rOpen] = this.eyesClosed || this.rightClosed ? 0.02 : 0.3;
       raw[RAW_INDEX.lOpen] = this.eyesClosed || this.leftClosed ? 0.02 : 0.3;
+      const goalRoll = (this.tilt || 0) * 0.6;
+      this.roll = (this.roll || 0) + Math.max(-0.04, Math.min(0.04, goalRoll - (this.roll || 0)));
+      raw[RAW_INDEX.roll] = this.roll;
       raw[RAW_INDEX.faceScale] = this.closer ? 0.24 : this.farther ? 0.1 : 0.15;
       const closed = this.eyesClosed ? 1 : 0;
       const step = 4 / this.fps;
@@ -2424,6 +2483,7 @@ var GazeAccess = (() => {
       this._faceLostSince = null;
       this._cooldownUntil = 0;
       this._lastFrameT = 0;
+      this._pose = new PoseReader();
       this._built = false;
       const saved = this.options.persist ? this._load() : null;
       if (saved?.model) {
@@ -2808,11 +2868,14 @@ var GazeAccess = (() => {
       this.preview?.update(f, this.state === "calibrating");
       if (this._handlers.get("face")?.size) {
         const head = f.raw ? Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]])) : null;
+        const v = this.tracker?.video;
+        const pose = head ? this._pose.read(head, f.landmarks, v?.videoWidth ? v.videoWidth / v.videoHeight : 4 / 3, this.tracker?.kind === "mouse") : null;
         this.emit("face", {
           t,
           face: !!f.face,
           faceCount: f.faceCount ?? (f.face ? 1 : 0),
           head,
+          pose,
           blink: f.blink || null,
           blendshapes: f.blendshapes || null
         });
