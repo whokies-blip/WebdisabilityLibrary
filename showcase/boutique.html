@@ -406,6 +406,7 @@
         <div class="gauges" id="gauges" style="margin-top:12px"></div>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="recal">🎯 <span lang="fr">Recalibrer le visage neutre</span><span lang="en">Recalibrate the neutral face</span></button>
+          <label class="muted" style="display:flex;gap:6px;align-items:center"><span lang="fr">Sensibilité</span><span lang="en">Sensitivity</span> <select id="sens" class="pselect" style="background:#16161c;color:var(--ink);border-color:var(--line)"></select></label>
         </div>
         <p class="muted" style="margin:10px 0 6px"><span lang="fr">Simuler une réaction (démo sans caméra, ou pour présenter) :</span><span lang="en">Simulate a reaction (demo without a camera, or to present):</span></p>
         <div class="sim" id="sim"></div>
@@ -443,7 +444,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce et bornes en magasin (recommandation selon la réaction réelle plutôt que les clics), tests produits et études consommateurs (mesurer la réaction à un packaging, un prix, une pub), équipes UX qui veulent voir où les clients décrochent.</span><span lang="en">E-commerce and in-store kiosks (recommendations from the real reaction rather than clicks), product tests and consumer studies (measuring the reaction to a package, a price, an ad), UX teams who want to see where customers drop off.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,6 s pour compter. L'événement <code>gaze</code> donne le point regardé à l'écran (suivi de la tête) : 0,45 s sur la même carte et elle devient le produit regardé.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.6 s to count. The <code>gaze</code> event gives the point looked at on screen (head tracking): 0.45 s on the same card and it becomes the product being looked at.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,35 s pour compter ; la sensibilité se règle dans le panneau. L'événement <code>gaze</code> donne le point regardé à l'écran (suivi de la tête) : 0,45 s sur la même carte et elle devient le produit regardé.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.35 s to count; the sensitivity can be set in the panel. The <code>gaze</code> event gives the point looked at on screen (head tracking): 0.45 s on the same card and it becomes the product being looked at.</span></p></div>
     <div class="card"><h3><span lang="fr">Confidentialité et loi</span><span lang="en">Privacy and law</span></h3><p><span lang="fr">Aucune image ne sort du navigateur : seul le JSON (identifiant, produit, réaction) pourrait être envoyé. Le règlement européen sur l'IA impose d'informer les personnes exposées à un système qui reconnaît les émotions ; une vraie boutique doit demander l'accord du client et garder un bouton pour tout couper.</span><span lang="en">No image leaves the browser: only the JSON (ID, product, reaction) could be sent. The EU AI Act requires people exposed to an emotion recognition system to be informed; a real shop must ask for the customer's consent and keep a button to switch it all off.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -621,7 +622,11 @@ function send(FACE_GESTURE) {
   let base = null, cal = null; // neutral face
   const isMouse = () => ga?.tracker?.kind === 'mouse';
   function recalibrate() { base = null; cal = { until: performance.now() + 2000, n: 0, sum: {} }; }
+  const SENS = { low: 0.75, normal: 1, high: 1.35 };
+  let sens = localStorage.getItem('htd-boutique-sens') || 'normal';
   $('recal').onclick = recalibrate;
+  $('sens').innerHTML = [['low', t('Faible (expressions marquées)', 'Low (clear expressions)')], ['normal', t('Normale', 'Normal')], ['high', t('Forte (expressions légères)', 'High (subtle expressions)')]].map(([v, l]) => `<option value="${v}" ${v === sens ? 'selected' : ''}>${l}</option>`).join('');
+  $('sens').onchange = () => { sens = $('sens').value; localStorage.setItem('htd-boutique-sens', sens); addLog(t(`Sensibilité : ${$('sens').selectedOptions[0].text}`, `Sensitivity: ${$('sens').selectedOptions[0].text}`)); };
 
   function features(f) {
     const b = f.blendshapes || {};
@@ -644,25 +649,28 @@ function send(FACE_GESTURE) {
   function score(x, now) {
     const d = (k) => Math.max(0, x[k] - (base?.[k] || 0));
     const lean = base ? x.scale / (base.scale || x.scale) : 1;
-    const away = isMouse() ? 0 : clamp((Math.abs(x.yaw) - 20) / 14) + clamp((-x.pitch - 22) / 12);
+    const away = isMouse() ? 0 : clamp((Math.abs(x.yaw) - 14) / 10) + clamp((-x.pitch - 14) / 10);
     const yawn = clamp((d('jaw') - 0.45) / 0.3) * clamp(d('blink') / 0.4 + 0.3);
     return {
-      CURIEUX: clamp((d('browUp') - 0.12) / 0.3) * 0.75 + clamp((d('eyeWide') - 0.1) / 0.3) * 0.25 + clamp((d('smile') - 0.2) / 0.4) * 0.3,
-      DEGOUTE: clamp((d('sneer') * 1.2 + d('upperLip') + d('browDown') * 0.4 + d('frown') * 0.4 - 0.15) / 0.45),
+      CURIEUX: clamp((d('browUp') - 0.04) / 0.18) + clamp((d('eyeWide') - 0.05) / 0.2) * 0.35 + clamp((d('smile') - 0.1) / 0.3) * 0.35,
+      DEGOUTE: clamp((d('sneer') * 1.3 + d('upperLip') + d('browDown') * 0.4 + d('frown') * 0.5 - 0.05) / 0.25),
       PAS_INTERESSE: clamp(Math.max(away, yawn)),
-      CHERCHE_PLUS_INFO: clamp(Math.max(clamp((lean - 1.08) / 0.2), clamp((d('squint') - 0.15) / 0.3) * (0.6 + clamp(d('browDown') / 0.3) * 0.4))),
+      CHERCHE_PLUS_INFO: clamp(Math.max(clamp((lean - 1.04) / 0.12), clamp((d('squint') - 0.06) / 0.2) * (0.75 + clamp(d('browDown') / 0.2) * 0.25) * (1 - clamp(d('smile') / 0.3)) /* a smile also squints the eyes: not a search for info */)),
     };
   }
 
   // Live state of the classifier.
   const live = { scores: Object.fromEntries(KEYS.map((k) => [k, 0])), cand: 'NEUTRE', candSince: 0, state: 'NEUTRE', since: performance.now(), conf: 0, noFace: 0 };
   let simUntil = 0, simG = null;
-  const HOLD = 600;
+  const HOLD = 350; // a reaction must last 0.35 s
+  const TH = 0.42;  // score needed to count
   function classify(sc, now) {
-    for (const k of KEYS) live.scores[k] = live.scores[k] * 0.6 + sc[k] * 0.4; // smoothing
+    for (const k of KEYS) live.scores[k] = live.scores[k] * 0.45 + clamp(sc[k] * (simUntil > now ? 1 : SENS[sens])) * 0.55; // light smoothing, with the sensitivity
     let best = 'NEUTRE', v = 0;
     for (const k of KEYS) if (live.scores[k] > v) { v = live.scores[k]; best = k; }
-    if (v < 0.5) best = 'NEUTRE';
+    if (v < TH) best = 'NEUTRE';
+    // Hysteresis: a reaction holds while its score stays above 70 % of the threshold (no flicker).
+    if (best === 'NEUTRE' && live.state !== 'NEUTRE' && live.scores[live.state] >= TH * 0.7) best = live.state;
     if (best !== live.cand) { live.cand = best; live.candSince = now; }
     if (best !== live.state && now - live.candSince >= HOLD) {
       live.state = best; live.since = now; live.conf = v;
@@ -695,7 +703,7 @@ function send(FACE_GESTURE) {
     classify(score(x, now), now);
     paintPanel();
   });
-  // Simulation buttons: the reaction is held for 1.6 s (enough to pass the 0.6 s threshold).
+  // Simulation buttons: the reaction is held for 1.6 s (enough to pass the 0.35 s threshold).
   $('sim').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     simG = b.dataset.g; simUntil = performance.now() + 1600;
