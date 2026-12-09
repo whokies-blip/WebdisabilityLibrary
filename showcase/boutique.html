@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop that reads reactions · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .shop { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .store { background: #f7f5f1; color: #1d1b19; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); transition: font-size .3s; }
+    .store.big-text { font-size: 17px; }
+    .snav { display: flex; align-items: center; gap: 16px; padding: 14px 20px; background: #fff; border-bottom: 1px solid #e8e3da; flex-wrap: wrap; }
+    .snav .logo { font-weight: 900; font-size: 20px; letter-spacing: -.02em; }
+    .snav .logo i { font-style: normal; color: #d9480f; }
+    .snav .cats { display: flex; gap: 12px; color: #6b645b; font-size: 14px; flex-wrap: wrap; }
+    .snav .cats span.on { color: #1d1b19; font-weight: 800; }
+    .snav .cart { margin-left: auto; font-weight: 800; }
+    .sbanner { padding: 9px 20px; font-size: 14px; font-weight: 700; background: #fff4e6; color: #8a4b08; border-bottom: 1px solid #f1e2cc; min-height: 20px; transition: background .3s; }
+    .sbanner.cur { background: #e7f5ff; color: #1c5d8f; }
+    .sbanner.dis { background: #fff0f0; color: #a61e1e; }
+    .sbanner.bored { background: #f3f0ff; color: #5f3dc4; }
+    .sbanner.info { background: #ebfbee; color: #2b8a3e; }
+    .sbody { padding: 18px 20px 22px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: center; background: #fff; border-radius: 16px; padding: 18px; border: 1px solid #ece6dc; transition: transform .35s, opacity .35s, box-shadow .35s, filter .35s; position: relative; }
+    .hero.zoom { transform: scale(1.015); box-shadow: 0 14px 40px rgba(28, 93, 143, .18); }
+    .hero.reject { opacity: .25; filter: grayscale(1); transform: translateX(-30px) rotate(-1deg); }
+    .hero.enter { animation: enter .45s ease; }
+    @keyframes enter { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+    .pic { aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; font-size: clamp(64px, 9vw, 120px); position: relative; overflow: hidden; }
+    .pic small { position: absolute; left: 10px; top: 10px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.85); color: #1d1b19; padding: 3px 8px; border-radius: 999px; }
+    .hero h2 { margin: 0 0 4px; font-size: 26px; color: #1d1b19; }
+    .hero .brand { color: #8a8178; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+    .hero .price { font-size: 26px; font-weight: 900; margin: 8px 0; }
+    .hero .stars { color: #e8590c; font-size: 14px; }
+    .hero .desc { color: #4b453f; margin: 8px 0 12px; }
+    .store .btn2 { font: inherit; font-weight: 800; border: 0; border-radius: 12px; padding: 11px 18px; cursor: pointer; background: #1d1b19; color: #fff; }
+    .store .btn2.ghost { background: #fff; color: #1d1b19; border: 1px solid #d6cfc4; }
+    .store .btn2.pulse { animation: pulse 1.4s ease infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,72,15,.5); } 50% { box-shadow: 0 0 0 8px rgba(217,72,15,0); } }
+    .hrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .swatches { display: flex; gap: 6px; margin: 6px 0 10px; }
+    .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d6cfc4; }
+    .nav2 { position: absolute; right: 14px; top: 14px; display: flex; gap: 6px; }
+    .nav2 button { font: inherit; border: 1px solid #d6cfc4; background: #fff; border-radius: 10px; width: 34px; height: 34px; cursor: pointer; }
+    .infobox { margin-top: 14px; background: #fff; border: 1px solid #ece6dc; border-radius: 16px; padding: 0 18px; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .5s, opacity .4s, padding .4s; }
+    .infobox.open { max-height: 1400px; opacity: 1; padding: 16px 18px; }
+    .infobox h3 { margin: 0 0 8px; font-size: 17px; color: #1d1b19; }
+    .infobox table { width: 100%; border-collapse: collapse; font-size: .92em; }
+    .infobox td, .infobox th { padding: 6px 8px; border-bottom: 1px solid #f0ebe3; text-align: left; color: #1d1b19; }
+    .infobox th { color: #8a8178; font-weight: 600; }
+    .ig { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .review { font-size: .92em; color: #4b453f; border-left: 3px solid #e8590c; padding-left: 10px; margin: 8px 0; }
+    .section-t { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 0 10px; gap: 10px; flex-wrap: wrap; }
+    .section-t h3 { margin: 0; font-size: 18px; color: #1d1b19; }
+    .section-t span { color: #8a8178; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid.discover { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pc { background: #fff; border: 1px solid #ece6dc; border-radius: 14px; padding: 10px; cursor: pointer; transition: transform .25s, box-shadow .25s; display: flex; flex-direction: column; gap: 4px; }
+    .pc:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+    .pc .pic { font-size: 46px; border-radius: 10px; }
+    .grid.discover .pc .pic { font-size: 64px; }
+    .pc b { font-size: 14px; color: #1d1b19; line-height: 1.2; }
+    .pc .pp { font-weight: 800; color: #1d1b19; }
+    .pc .why { font-size: 11px; color: #1c5d8f; background: #e7f5ff; border-radius: 6px; padding: 2px 6px; align-self: flex-start; }
+    .grid.discover .pc .desc2 { display: none; }
+    .pc .desc2 { font-size: 12px; color: #6b645b; }
+    .similar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .hidden-note { font-size: 13px; color: #a61e1e; }
+    /* Analysis panel */
+    .panel { position: sticky; top: 70px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+    .panel .card { min-width: 0; }
+    .panel .card { padding: 14px 16px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    .cam { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #0b0b0f; }
+    .cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .cam .big { position: absolute; left: 10px; bottom: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(0,0,0,.72); font-weight: 900; font-size: 18px; }
+    .cam .face { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; }
+    .cam .face small { position: absolute; top: 10px; left: 12px; font-size: 12px; color: var(--muted); }
+    .cam .cal { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; font-weight: 700; background: rgba(0,0,0,.45); }
+    .gauges { display: grid; gap: 7px; }
+    .gauge { display: grid; grid-template-columns: 132px minmax(0, 1fr) 38px; gap: 8px; align-items: center; font-size: 13px; }
+    .gauge .bar { height: 10px; background: #1c1c22; border-radius: 0 5px 5px 0; overflow: hidden; }
+    .gauge .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .12s; border-radius: 0 4px 4px 0; }
+    .gauge.win { font-weight: 800; }
+    .gauge.win .bar i { background: var(--green); }
+    .gauge span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    pre.json { margin: 0; background: #0b0b0f; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; overflow-x: auto; white-space: pre; }
+    pre.json .k { color: #93c5fd; } pre.json .s { color: #86efac; } pre.json .n { color: #fcd34d; }
+    .stream { max-height: 190px; overflow: auto; font: 11.5px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #0b0b0f; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .stream div { white-space: pre-wrap; word-break: break-all; padding: 2px 0; border-bottom: 1px solid #16161c; }
+    .stream div:first-child { color: #fff; }
+    .stream div:not(:first-child) { color: #8b8b99; }
+    .log { margin: 0; padding: 0; list-style: none; font-size: 13px; max-height: 200px; overflow: auto; }
+    .log li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+    .log li time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+    .aff { display: grid; gap: 5px; font-size: 13px; }
+    .aff div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 30px; gap: 8px; align-items: center; }
+    .aff .zero { position: relative; height: 10px; background: #1c1c22; border-radius: 5px; }
+    .aff .zero::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.35); }
+    .aff .zero i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+    .aff span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sim { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sim button { font: inherit; font-size: 13px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+    .sim button:hover { border-color: var(--accent); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .switch { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 700; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 980px) { .shop { grid-template-columns: minmax(0, 1fr); } .panel { position: static; } }
+    @media (max-width: 640px) {
+      .hero { grid-template-columns: minmax(0, 1fr); }
+      .grid, .grid.discover { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .similar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ig { grid-template-columns: minmax(0, 1fr); }
+      .snav .cats { display: none; }
+      .gauge { grid-template-columns: 112px minmax(0, 1fr) 34px; }
+    }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Boutique qui lit les réactions', en: 'Shop that reads reactions' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeys: {
+      fr: 'maintenez <kbd>E</kbd> = sourcils levés (curieux), <kbd>T</kbd> = lèvre retroussée (dégoûté), <kbd>+</kbd> = se rapprocher (cherche plus d\'info), <kbd>0</kbd> = visage absent (pas intéressé) ; ou les boutons « Simuler »',
+      en: 'hold <kbd>E</kbd> = raised brows (curious), <kbd>T</kbd> = raised upper lip (disgusted), <kbd>+</kbd> = lean in (wants more info), <kbd>0</kbd> = no face (not interested); or the "Simulate" buttons',
+    },
+  };
+</script>
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🛍️ <span lang="fr">Une boutique en ligne qui s'adapte aux réactions du visage</span><span lang="en">An online shop that adapts to facial reactions</span></h1>
+    <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
+  </div>
+
+  <div class="shop" data-gaze-ignore>
+    <!-- ======= The shop ======= -->
+    <div class="store" id="store">
+      <div class="snav">
+        <span class="logo">nova<i>.</i>store</span>
+        <span class="cats" id="cats"></span>
+        <span class="cart">🛒 <span id="cart">0</span></span>
+      </div>
+      <div class="sbanner" id="sbanner"></div>
+      <div class="sbody">
+        <div class="hero" id="hero"></div>
+        <div class="infobox" id="infobox"></div>
+        <div id="similar-wrap" hidden>
+          <div class="section-t"><h3 id="similar-t"></h3><span lang="fr">parce que ce produit vous a rendu curieux</span><span lang="en">because this product made you curious</span></div>
+          <div class="similar" id="similar"></div>
+        </div>
+        <div class="section-t"><h3 id="grid-t"></h3><span id="grid-note"></span></div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </div>
+
+    <!-- ======= Live analysis ======= -->
+    <div class="panel">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0">🎥 <span lang="fr">Analyse en direct</span><span lang="en">Live analysis</span></h3>
+          <label class="switch"><input type="checkbox" id="adapt" checked> <span lang="fr">Adapter la boutique</span><span lang="en">Adapt the shop</span></label>
+        </div>
+        <div class="cam"><video id="video" muted playsinline autoplay></video><div class="face" id="simface" hidden><small></small><span>😐</span></div><div class="cal" id="cal"></div><div class="big" id="bigstate">–</div></div>
+        <div class="gauges" id="gauges" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="recal">🎯 <span lang="fr">Recalibrer le visage neutre</span><span lang="en">Recalibrate the neutral face</span></button>
+        </div>
+        <p class="muted" style="margin:10px 0 6px"><span lang="fr">Simuler une réaction (démo sans caméra, ou pour présenter) :</span><span lang="en">Simulate a reaction (demo without a camera, or to present):</span></p>
+        <div class="sim" id="sim"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">{ } <span lang="fr">Événement JSON</span><span lang="en">JSON event</span></h3><button class="btn" id="copy">📋 <span lang="fr">Copier le flux</span><span lang="en">Copy the stream</span></button></div>
+        <pre class="json" id="json">{}</pre>
+        <p class="muted" style="margin:10px 0 6px"><span lang="fr">Flux (un événement par changement de réaction ou de produit, plus le plus récent en haut) :</span><span lang="en">Stream (one event per change of reaction or product, newest first):</span></p>
+        <div class="stream" id="stream"></div>
+      </div>
+      <div class="card">
+        <h3>🧩 <span lang="fr">Adaptations de la boutique</span><span lang="en">Shop adaptations</span></h3>
+        <ul class="log" id="adlog"></ul>
+      </div>
+      <div class="card">
+        <h3>📊 <span lang="fr">Profil d'affinité de la session</span><span lang="en">Session affinity profile</span></h3>
+        <div class="aff" id="aff"></div>
+        <p class="muted" style="margin:8px 0 0"><span lang="fr">Il trie les produits : + quand le client est curieux, − quand il est dégoûté ou pas intéressé.</span><span lang="en">It sorts the products: + when the customer is curious, − when disgusted or not interested.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce et bornes en magasin (recommandation selon la réaction réelle plutôt que les clics), tests produits et études consommateurs (mesurer la réaction à un packaging, un prix, une pub), équipes UX qui veulent voir où les clients décrochent.</span><span lang="en">E-commerce and in-store kiosks (recommendations from the real reaction rather than clicks), product tests and consumer studies (measuring the reaction to a package, a price, an ad), UX teams who want to see where customers drop off.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,6 s pour compter.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.6 s to count.</span></p></div>
+    <div class="card"><h3><span lang="fr">Confidentialité et loi</span><span lang="en">Privacy and law</span></h3><p><span lang="fr">Aucune image ne sort du navigateur : seul le JSON (identifiant, produit, réaction) pourrait être envoyé. Le règlement européen sur l'IA impose d'informer les personnes exposées à un système qui reconnaît les émotions ; une vraie boutique doit demander l'accord du client et garder un bouton pour tout couper.</span><span lang="en">No image leaves the browser: only the JSON (ID, product, reaction) could be sent. The EU AI Act requires people exposed to an emotion recognition system to be informed; a real shop must ask for the customer's consent and keep a button to switch it all off.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, winkClicks: false });
+await ga.start();
+
+const CUSTOMER = "CUST-48213";
+let product = "P-1004";                         // the product on screen
+const avg = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;
+
+ga.on("face", ({ face, pose, head, blendshapes: b }) => {
+  if (!face || !b) return send("PAS_INTERESSE");
+  const scores = {
+    CURIEUX: Math.max(b.browInnerUp, avg(b, "browOuterUpLeft", "browOuterUpRight")),
+    DEGOUTE: avg(b, "noseSneerLeft", "noseSneerRight") + avg(b, "mouthUpperUpLeft", "mouthUpperUpRight"),
+    PAS_INTERESSE: Math.abs(pose.yaw) / 35,                       // looking away
+    CHERCHE_PLUS_INFO: avg(b, "eyeSquintLeft", "eyeSquintRight") + (head.faceScale > 0.2 ? 0.6 : 0),
+  };
+  const [gesture, score] = Object.entries(scores).sort((x, y) => y[1] - x[1])[0];
+  send(score > 0.5 ? gesture : "NEUTRE");
+});
+
+function send(FACE_GESTURE) {
+  const event = { ID_CUSTOMER: CUSTOMER, ID_PRODUCT: product, FACE_GESTURE, TIMESTAMP: new Date().toISOString() };
+  // fetch("/api/reactions", { method: "POST", body: JSON.stringify(event) });
+  adaptShop(event);                             // your rules: similar products, hide, show specs…
+}
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const ga = window.ga;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ================= Catalogue (fictional) =================
+  const CATS = {
+    audio: { fr: 'Audio', en: 'Audio', bg: 'linear-gradient(135deg,#dbe4ff,#f3f0ff)' },
+    watch: { fr: 'Montres', en: 'Watches', bg: 'linear-gradient(135deg,#fff3bf,#ffe8cc)' },
+    shoes: { fr: 'Sneakers', en: 'Sneakers', bg: 'linear-gradient(135deg,#d3f9d8,#e6fcf5)' },
+    bag: { fr: 'Sacs', en: 'Bags', bg: 'linear-gradient(135deg,#ffe3e3,#fff0f6)' },
+    home: { fr: 'Maison', en: 'Home', bg: 'linear-gradient(135deg,#e3fafc,#e7f5ff)' },
+    beauty: { fr: 'Beauté', en: 'Beauty', bg: 'linear-gradient(135deg,#f3d9fa,#fff0f6)' },
+  };
+  const STYLES = { tech: { fr: 'Tech', en: 'Tech' }, classic: { fr: 'Classique', en: 'Classic' }, sport: { fr: 'Sport', en: 'Sport' }, eco: { fr: 'Éco', en: 'Eco' } };
+  const P = (id, cat, style, emoji, fr, en, price, rating, brand, colors, specs) => ({ id, cat, style, emoji, fr, en, price, rating, brand, colors, specs });
+  const PRODUCTS = [
+    P('P-1001', 'audio', 'tech', '🎧', 'Casque Aria ANC', 'Aria ANC headphones', 249, 4.6, 'Sonika', ['#1d1b19', '#e9ecef', '#364fc7'], { 'Autonomie': '40 h', 'Réduction de bruit': 'Active, 3 modes', 'Poids': '254 g', 'Bluetooth': '5.3, multipoint' }),
+    P('P-1002', 'audio', 'sport', '🎵', 'Écouteurs Run+', 'Run+ earbuds', 89, 4.3, 'Sonika', ['#2b8a3e', '#1d1b19'], { 'Autonomie': '8 h + 24 h boîtier', 'Étanchéité': 'IPX5', 'Poids': '5 g / écouteur', 'Bluetooth': '5.2' }),
+    P('P-1003', 'audio', 'classic', '📻', 'Enceinte Rétro 60', 'Retro 60 speaker', 159, 4.5, 'Maison Ondes', ['#8a5a44', '#f1e4d3'], { 'Puissance': '30 W', 'Autonomie': '16 h', 'Bois': 'Noyer', 'Radio': 'FM + DAB+' }),
+    P('P-1004', 'watch', 'tech', '⌚', 'Montre Pulse 3', 'Pulse 3 watch', 299, 4.4, 'Kronos', ['#1d1b19', '#adb5bd', '#e64980'], { 'Écran': 'AMOLED 1,4"', 'Autonomie': '7 jours', 'GPS': 'Double fréquence', 'Étanchéité': '5 ATM' }),
+    P('P-1005', 'watch', 'classic', '🕰️', 'Montre Héritage', 'Heritage watch', 420, 4.8, 'Atelier Brun', ['#c0a062', '#1d1b19'], { 'Mouvement': 'Automatique', 'Boîtier': 'Acier 39 mm', 'Verre': 'Saphir', 'Bracelet': 'Cuir italien' }),
+    P('P-1006', 'watch', 'eco', '🌿', 'Montre Solaire Bois', 'Solar wood watch', 139, 4.2, 'Verdure', ['#a9744f', '#2f9e44'], { 'Énergie': 'Solaire', 'Boîtier': 'Bois d’érable', 'Bracelet': 'Liège', 'Étanchéité': '3 ATM' }),
+    P('P-1007', 'shoes', 'sport', '👟', 'Sneakers Volt', 'Volt sneakers', 129, 4.5, 'Stride', ['#f8f9fa', '#fab005', '#1d1b19'], { 'Drop': '8 mm', 'Poids': '240 g', 'Semelle': 'Mousse réactive', 'Usage': 'Running route' }),
+    P('P-1008', 'shoes', 'eco', '🥾', 'Baskets Recyclées', 'Recycled trainers', 109, 4.1, 'Verdure', ['#e9ecef', '#495057'], { 'Matière': '80 % recyclée', 'Semelle': 'Caoutchouc naturel', 'Fabrication': 'Portugal', 'Poids': '310 g' }),
+    P('P-1009', 'shoes', 'classic', '👞', 'Derbies Cuir', 'Leather derbies', 179, 4.6, 'Atelier Brun', ['#5c3d2e', '#1d1b19'], { 'Cuir': 'Pleine fleur', 'Semelle': 'Cousue Goodyear', 'Doublure': 'Cuir', 'Fabrication': 'France' }),
+    P('P-1010', 'bag', 'classic', '👜', 'Sac Cabas Milano', 'Milano tote', 219, 4.7, 'Atelier Brun', ['#7b4b2a', '#1d1b19', '#f1e4d3'], { 'Volume': '18 L', 'Cuir': 'Grainé', 'Poches': '4 intérieures', 'Fermeture': 'Aimantée' }),
+    P('P-1011', 'bag', 'sport', '🎒', 'Sac à dos Trail 22', 'Trail 22 backpack', 99, 4.4, 'Stride', ['#1c7ed6', '#1d1b19'], { 'Volume': '22 L', 'Poids': '680 g', 'Dos': 'Ventilé', 'Imperméable': 'Oui' }),
+    P('P-1012', 'bag', 'eco', '🛍️', 'Tote Lin Bio', 'Organic linen tote', 39, 4.2, 'Verdure', ['#e6d5b8', '#2f9e44'], { 'Matière': 'Lin biologique', 'Volume': '14 L', 'Lavable': '30 °C', 'Fabrication': 'France' }),
+    P('P-1013', 'home', 'tech', '☕', 'Machine Espresso Duo', 'Duo espresso machine', 349, 4.5, 'Caffè Nova', ['#1d1b19', '#adb5bd'], { 'Pression': '15 bars', 'Broyeur': 'Intégré, 12 réglages', 'Réservoir': '1,8 L', 'Mousseur': 'Vapeur' }),
+    P('P-1014', 'home', 'eco', '🪴', 'Jardin d’intérieur', 'Indoor garden', 129, 4.3, 'Verdure', ['#f8f9fa', '#2f9e44'], { 'Capsules': '9 plantes', 'Lumière': 'LED spectre complet', 'Réservoir': '4 L', 'Appli': 'Oui' }),
+    P('P-1015', 'home', 'classic', '🕯️', 'Coffret Bougies Atelier', 'Atelier candle set', 49, 4.6, 'Maison Ondes', ['#f1e4d3', '#c0a062'], { 'Cire': 'Soja et colza', 'Durée': '3 × 40 h', 'Parfums': 'Figue, bois, ambre', 'Mèche': 'Coton' }),
+    P('P-1016', 'beauty', 'eco', '🧴', 'Sérum Botanique', 'Botanical serum', 45, 4.4, 'Flore', ['#fff3bf'], { 'Contenance': '30 ml', 'Actifs': 'Niacinamide 5 %', 'Peaux': 'Toutes', 'Vegan': 'Oui' }),
+    P('P-1017', 'beauty', 'tech', '💆', 'Brosse Sonique Visage', 'Sonic face brush', 119, 4.0, 'Flore', ['#f3d9fa', '#e9ecef'], { 'Vibrations': '8 000 / min', 'Autonomie': '120 utilisations', 'Étanchéité': 'IPX7', 'Tête': 'Silicone' }),
+    P('P-1018', 'beauty', 'classic', '🌹', 'Eau de Parfum Rose', 'Rose eau de parfum', 89, 4.7, 'Maison Ondes', ['#ffdeeb'], { 'Contenance': '50 ml', 'Notes': 'Rose, poivre, musc', 'Tenue': '8 h', 'Flacon': 'Verre recyclé' }),
+  ];
+  const specKey = (k) => lang === 'fr' ? k : ({ 'Autonomie': 'Battery', 'Réduction de bruit': 'Noise cancelling', 'Poids': 'Weight', 'Étanchéité': 'Water resistance', 'Puissance': 'Power', 'Bois': 'Wood', 'Écran': 'Screen', 'Mouvement': 'Movement', 'Boîtier': 'Case', 'Verre': 'Glass', 'Bracelet': 'Strap', 'Énergie': 'Power source', 'Drop': 'Drop', 'Semelle': 'Sole', 'Usage': 'Use', 'Matière': 'Material', 'Fabrication': 'Made in', 'Cuir': 'Leather', 'Doublure': 'Lining', 'Volume': 'Volume', 'Poches': 'Pockets', 'Fermeture': 'Closure', 'Dos': 'Back', 'Imperméable': 'Waterproof', 'Lavable': 'Washable', 'Pression': 'Pressure', 'Broyeur': 'Grinder', 'Réservoir': 'Tank', 'Mousseur': 'Frother', 'Capsules': 'Pods', 'Lumière': 'Light', 'Appli': 'App', 'Cire': 'Wax', 'Durée': 'Burn time', 'Parfums': 'Scents', 'Mèche': 'Wick', 'Contenance': 'Size', 'Actifs': 'Actives', 'Peaux': 'Skin types', 'Vegan': 'Vegan', 'Vibrations': 'Vibrations', 'Tête': 'Head', 'Notes': 'Notes', 'Tenue': 'Lasts', 'Flacon': 'Bottle', 'Radio': 'Radio', 'GPS': 'GPS', 'Bluetooth': 'Bluetooth' }[k] || k);
+  const pname = (p) => t(p.fr, p.en);
+  const byId = (id) => PRODUCTS.find((p) => p.id === id);
+  const euro = (v) => lang === 'fr' ? `${v} €` : `€${v}`;
+  const stars = (r) => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r)) + ` ${r.toFixed(1)}`;
+
+  // ================= Session state =================
+  const CUSTOMER = sessionStorage.getItem('htd-cust') || `CUST-${String(Math.floor(10000 + Math.random() * 90000))}`;
+  sessionStorage.setItem('htd-cust', CUSTOMER);
+  const aff = { cat: Object.fromEntries(Object.keys(CATS).map((k) => [k, 0])), style: Object.fromEntries(Object.keys(STYLES).map((k) => [k, 0])) };
+  const hiddenIds = new Set(), seen = new Set();
+  const reasons = {}; // product id -> reason shown on its card
+  let current = PRODUCTS[3]; // Montre Pulse 3
+  let cart = 0;
+  let infoOpen = false, discover = false, similarFor = null;
+  const events = [];
+
+  // ================= Reactions =================
+  const G = {
+    CURIEUX: { fr: 'Curieux', en: 'Curious', emoji: '🤩', cls: 'cur' },
+    DEGOUTE: { fr: 'Dégoûté', en: 'Disgusted', emoji: '🤢', cls: 'dis' },
+    PAS_INTERESSE: { fr: 'Pas intéressé', en: 'Not interested', emoji: '😑', cls: 'bored' },
+    CHERCHE_PLUS_INFO: { fr: 'Cherche plus d\'info', en: 'Wants more info', emoji: '🧐', cls: 'info' },
+    NEUTRE: { fr: 'Neutre', en: 'Neutral', emoji: '😐', cls: '' },
+  };
+  const KEYS = ['CURIEUX', 'DEGOUTE', 'PAS_INTERESSE', 'CHERCHE_PLUS_INFO'];
+  const gname = (g) => t(G[g].fr, G[g].en);
+  $('gauges').innerHTML = KEYS.map((k) => `<div class="gauge" id="g-${k}"><span>${G[k].emoji} ${gname(k)}</span><span class="bar"><i></i></span><span>0</span></div>`).join('');
+  $('sim').innerHTML = KEYS.map((k) => `<button data-g="${k}">${G[k].emoji} ${gname(k)}</button>`).join('');
+
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const avg2 = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;
+  let base = null, cal = null; // neutral face
+  const isMouse = () => ga?.tracker?.kind === 'mouse';
+  function recalibrate() { base = null; cal = { until: performance.now() + 2000, n: 0, sum: {} }; }
+  $('recal').onclick = recalibrate;
+
+  function features(f) {
+    const b = f.blendshapes || {};
+    return {
+      browUp: Math.max(b.browInnerUp || 0, avg2(b, 'browOuterUpLeft', 'browOuterUpRight')),
+      eyeWide: avg2(b, 'eyeWideLeft', 'eyeWideRight'),
+      smile: avg2(b, 'mouthSmileLeft', 'mouthSmileRight'),
+      sneer: avg2(b, 'noseSneerLeft', 'noseSneerRight'),
+      upperLip: avg2(b, 'mouthUpperUpLeft', 'mouthUpperUpRight'),
+      frown: avg2(b, 'mouthFrownLeft', 'mouthFrownRight'),
+      browDown: avg2(b, 'browDownLeft', 'browDownRight'),
+      squint: avg2(b, 'eyeSquintLeft', 'eyeSquintRight'),
+      blink: avg2(b, 'eyeBlinkLeft', 'eyeBlinkRight'),
+      jaw: b.jawOpen || 0,
+      scale: f.head?.faceScale || 0.15,
+      yaw: f.pose?.yaw || 0, pitch: f.pose?.pitch || 0,
+    };
+  }
+  /** Scores 0..1 for each reaction, relative to the person's neutral face. */
+  function score(x, now) {
+    const d = (k) => Math.max(0, x[k] - (base?.[k] || 0));
+    const lean = base ? x.scale / (base.scale || x.scale) : 1;
+    const away = isMouse() ? 0 : clamp((Math.abs(x.yaw) - 20) / 14) + clamp((-x.pitch - 22) / 12);
+    const yawn = clamp((d('jaw') - 0.45) / 0.3) * clamp(d('blink') / 0.4 + 0.3);
+    return {
+      CURIEUX: clamp((d('browUp') - 0.12) / 0.3) * 0.75 + clamp((d('eyeWide') - 0.1) / 0.3) * 0.25 + clamp((d('smile') - 0.2) / 0.4) * 0.3,
+      DEGOUTE: clamp((d('sneer') * 1.2 + d('upperLip') + d('browDown') * 0.4 + d('frown') * 0.4 - 0.15) / 0.45),
+      PAS_INTERESSE: clamp(Math.max(away, yawn)),
+      CHERCHE_PLUS_INFO: clamp(Math.max(clamp((lean - 1.08) / 0.2), clamp((d('squint') - 0.15) / 0.3) * (0.6 + clamp(d('browDown') / 0.3) * 0.4))),
+    };
+  }
+
+  // Live state of the classifier.
+  const live = { scores: Object.fromEntries(KEYS.map((k) => [k, 0])), cand: 'NEUTRE', candSince: 0, state: 'NEUTRE', since: performance.now(), conf: 0, noFace: 0 };
+  let simUntil = 0, simG = null;
+  const HOLD = 600;
+  function classify(sc, now) {
+    for (const k of KEYS) live.scores[k] = live.scores[k] * 0.6 + sc[k] * 0.4; // smoothing
+    let best = 'NEUTRE', v = 0;
+    for (const k of KEYS) if (live.scores[k] > v) { v = live.scores[k]; best = k; }
+    if (v < 0.5) best = 'NEUTRE';
+    if (best !== live.cand) { live.cand = best; live.candSince = now; }
+    if (best !== live.state && now - live.candSince >= HOLD) {
+      live.state = best; live.since = now; live.conf = v;
+      emit(best, v, 'reaction');
+    }
+    if (best === live.state) live.conf = v;
+  }
+
+  ga?.on('face', (f) => {
+    const now = performance.now();
+    if (now < simUntil) { const sc = Object.fromEntries(KEYS.map((k) => [k, k === simG ? 0.95 : 0])); classify(sc, now); return paintPanel(); }
+    if (!f.face) {
+      // No face for 2 s: the customer left or looks elsewhere.
+      live.noFace ||= now;
+      if (now - live.noFace > 2000 && base) classify({ CURIEUX: 0, DEGOUTE: 0, PAS_INTERESSE: 1, CHERCHE_PLUS_INFO: 0 }, now);
+      $('cal').hidden = !!base; if (!base) $('cal').textContent = t('🙂 Placez votre visage face à la caméra', '🙂 Face the camera');
+      return paintPanel();
+    }
+    live.noFace = 0;
+    const x = features(f);
+    if (!base) {
+      cal ||= { until: now + 2000, n: 0, sum: {} };
+      for (const k in x) cal.sum[k] = (cal.sum[k] || 0) + x[k];
+      cal.n++;
+      $('cal').hidden = false;
+      $('cal').textContent = t(`🎯 Calibration : gardez un visage neutre… ${Math.ceil((cal.until - now) / 1000)}`, `🎯 Calibration: keep a neutral face… ${Math.ceil((cal.until - now) / 1000)}`);
+      if (now >= cal.until && cal.n > 10) { base = Object.fromEntries(Object.entries(cal.sum).map(([k, v]) => [k, v / cal.n])); cal = null; $('cal').hidden = true; addLog(t('Visage neutre calibré', 'Neutral face calibrated')); }
+      return paintPanel();
+    }
+    classify(score(x, now), now);
+    paintPanel();
+  });
+  // Simulation buttons: the reaction is held for 1.6 s (enough to pass the 0.6 s threshold).
+  $('sim').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    simG = b.dataset.g; simUntil = performance.now() + 1600;
+    if (!ga || ga.state === 'idle') simLoop();
+  };
+  // Without any tracker running, the buttons still drive the classifier.
+  function simLoop() {
+    const now = performance.now();
+    const sc = Object.fromEntries(KEYS.map((k) => [k, now < simUntil && k === simG ? 0.95 : 0]));
+    classify(sc, now); paintPanel();
+    if (now < simUntil + 1500 && (!ga || ga.state === 'idle')) requestAnimationFrame(simLoop);
+  }
+
+  // ================= JSON events =================
+  function emit(gesture, conf, why) {
+    const ev = { ID_CUSTOMER: CUSTOMER, ID_PRODUCT: current.id, FACE_GESTURE: gesture, CONFIDENCE: +conf.toFixed(2), TIMESTAMP: new Date().toISOString() };
+    events.unshift(ev); if (events.length > 200) events.pop();
+    $('json').innerHTML = pretty(ev);
+    $('stream').innerHTML = events.slice(0, 40).map((e) => `<div>${esc(JSON.stringify({ ID_CUSTOMER: e.ID_CUSTOMER, ID_PRODUCT: e.ID_PRODUCT, FACE_GESTURE: e.FACE_GESTURE }))}</div>`).join('');
+    window.dispatchEvent(new CustomEvent('face-reaction', { detail: ev }));
+    if (why === 'reaction') adapt(ev);
+  }
+  function pretty(o) {
+    return '{\n' + Object.entries(o).map(([k, v]) => `  <span class="k">"${k}"</span>: ${typeof v === 'number' ? `<span class="n">${v}</span>` : `<span class="s">"${esc(v)}"</span>`}`).join(',\n') + '\n}';
+  }
+  $('copy').onclick = () => { navigator.clipboard?.writeText(JSON.stringify(events.slice().reverse(), null, 2)); $('copy').textContent = t('✓ Copié', '✓ Copied'); setTimeout(() => ($('copy').innerHTML = t('📋 Copier le flux', '📋 Copy the stream')), 1500); };
+
+  // ================= Shop adaptation rules =================
+  const clock = () => new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function addLog(msg) { $('adlog').insertAdjacentHTML('afterbegin', `<li><time>${clock()}</time>${msg}</li>`); while ($('adlog').children.length > 30) $('adlog').lastChild.remove(); }
+  const catName = (c) => t(CATS[c].fr, CATS[c].en), styleName = (s) => t(STYLES[s].fr, STYLES[s].en);
+  const bump = (p, dc, ds) => { aff.cat[p.cat] = Math.max(-6, Math.min(6, aff.cat[p.cat] + dc)); aff.style[p.style] = Math.max(-6, Math.min(6, aff.style[p.style] + ds)); };
+  const rank = (p) => aff.cat[p.cat] * 1.0 + aff.style[p.style] * 0.7 + p.rating * 0.2 - (seen.has(p.id) ? 0.6 : 0);
+  let boredTimer = null;
+
+  function adapt(ev) {
+    clearTimeout(boredTimer);
+    const g = ev.FACE_GESTURE, p = current;
+    if (!$('adapt').checked) { return; }
+    banner(g);
+    const hero = $('hero');
+    hero.classList.remove('zoom');
+    $('buy')?.classList.remove('pulse');
+    if (g === 'CURIEUX') {
+      bump(p, 2, 1);
+      hero.classList.add('zoom'); $('buy')?.classList.add('pulse');
+      similarFor = p.id;
+      PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).forEach((q) => (reasons[q.id] = t(`Vous étiez curieux devant ${pname(p)}`, `You were curious about ${pname(p)}`)));
+      discover = false;
+      addLog(t(`🤩 Curieux sur <b>${esc(pname(p))}</b> → produit mis en avant, bouton d'achat animé, 3 produits similaires, « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> → product highlighted, buy button animated, 3 similar products, "${catName(p.cat)}" +2`));
+    } else if (g === 'DEGOUTE') {
+      bump(p, -3, -2);
+      const gone = PRODUCTS.filter((q) => q.id !== p.id && q.cat === p.cat && q.style === p.style || q.id === p.id);
+      gone.forEach((q) => hiddenIds.add(q.id));
+      similarFor = null; infoOpen = false;
+      hero.classList.add('reject');
+      const next = pick((q) => q.cat !== p.cat && q.style !== p.style);
+      addLog(t(`🤢 Dégoûté par <b>${esc(pname(p))}</b> → produit retiré, « ${catName(p.cat)} » −3, style « ${styleName(p.style)} » −2, on passe à <b>${esc(pname(next))}</b>`, `🤢 Disgusted by <b>${esc(pname(p))}</b> → product removed, "${catName(p.cat)}" −3, "${styleName(p.style)}" style −2, moving to <b>${esc(pname(next))}</b>`));
+      setTimeout(() => show(next), 700);
+    } else if (g === 'PAS_INTERESSE') {
+      bump(p, -1, 0);
+      discover = true; similarFor = null; infoOpen = false;
+      addLog(t(`😑 Pas intéressé par <b>${esc(pname(p))}</b> → vitrine « découverte » (moins de texte, plus d'images, autres catégories), changement de produit dans 1,5 s`, `😑 Not interested in <b>${esc(pname(p))}</b> → "discovery" showcase (less text, bigger pictures, other categories), product change in 1.5 s`));
+      boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') show(pick((q) => q.cat !== p.cat)); }, 1500);
+    } else if (g === 'CHERCHE_PLUS_INFO') {
+      bump(p, 1, 0);
+      infoOpen = true; discover = false;
+      addLog(t(`🧐 Cherche plus d'info sur <b>${esc(pname(p))}</b> → fiche technique, avis, comparatif et texte agrandi`, `🧐 Wants more info on <b>${esc(pname(p))}</b> → specs, reviews, comparison and bigger text`));
+    }
+    render();
+  }
+  /** Best ranked product among those that match, not hidden, not the current one. */
+  function pick(filter) {
+    const pool = PRODUCTS.filter((q) => q.id !== current.id && !hiddenIds.has(q.id));
+    const f = pool.filter(filter);
+    return (f.length ? f : pool).sort((a, b) => rank(b) - rank(a))[0] || PRODUCTS[0];
+  }
+  function banner(g) {
+    const m = {
+      CURIEUX: t('🤩 Ça vous plaît ? Voici des produits de la même famille.', '🤩 Like it? Here are products from the same family.'),
+      DEGOUTE: t('🤢 Pas pour vous : on vous montre autre chose.', '🤢 Not for you: here is something else.'),
+      PAS_INTERESSE: t('😑 Rien ne vous retient ? Place à la découverte.', '😑 Nothing grabbing you? Time to discover.'),
+      CHERCHE_PLUS_INFO: t('🧐 Toutes les infos : caractéristiques, avis, comparatif.', '🧐 All the details: specs, reviews, comparison.'),
+      NEUTRE: t('Livraison offerte dès 50 € · Retours gratuits 30 jours', 'Free delivery from €50 · Free 30-day returns'),
+    }[g];
+    $('sbanner').className = 'sbanner ' + (G[g].cls || '');
+    $('sbanner').textContent = m;
+  }
+
+  // ================= Rendering =================
+  function show(p) {
+    if (!p) return;
+    current = p; seen.add(p.id);
+    if (similarFor && similarFor !== p.id) similarFor = null;
+    $('hero').classList.remove('reject', 'zoom');
+    $('hero').classList.remove('enter'); void $('hero').offsetWidth; $('hero').classList.add('enter');
+    render();
+    emit(live.state, live.conf || 0, 'product'); // the product on screen changed: new event
+  }
+  const pic = (p, label) => `<div class="pic" style="background:${CATS[p.cat].bg}">${label ? `<small>${esc(label)}</small>` : ''}${p.emoji}</div>`;
+  function render() {
+    const p = current;
+    $('cats').innerHTML = Object.keys(CATS).map((c) => `<span class="${c === p.cat ? 'on' : ''}">${catName(c)}</span>`).join('');
+    $('store').classList.toggle('big-text', infoOpen && $('adapt').checked);
+    $('hero').innerHTML = `${pic(p, `${catName(p.cat)} · ${styleName(p.style)}`)}
+      <div>
+        <div class="brand">${esc(p.brand)} · ${p.id}</div>
+        <h2>${esc(pname(p))}</h2>
+        <div class="stars">${stars(p.rating)} · ${Math.round(p.rating * 37)} ${t('avis', 'reviews')}</div>
+        <div class="price">${euro(p.price)}</div>
+        <div class="swatches">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+        ${discover ? '' : `<p class="desc">${esc(t(`${pname(p)} de ${p.brand} : ${Object.entries(p.specs).slice(0, 2).map(([k, v]) => `${k.toLowerCase()} ${v}`).join(', ')}.`, `${pname(p)} by ${p.brand}: ${Object.entries(p.specs).slice(0, 2).map(([k, v]) => `${specKey(k).toLowerCase()} ${v}`).join(', ')}.`))}</p>`}
+        <div class="hrow"><button class="btn2" id="buy">${t('Ajouter au panier', 'Add to cart')}</button><button class="btn2 ghost" id="more">${infoOpen ? t('Moins de détails', 'Fewer details') : t('Plus de détails', 'More details')}</button></div>
+      </div>
+      <div class="nav2"><button id="prev" aria-label="${t('Produit précédent', 'Previous product')}">‹</button><button id="next" aria-label="${t('Produit suivant', 'Next product')}">›</button></div>`;
+    if (live.state === 'CURIEUX' && $('adapt').checked) { $('hero').classList.add('zoom'); $('buy').classList.add('pulse'); }
+    $('buy').onclick = () => { cart++; $('cart').textContent = cart; bump(p, 1, 1); addLog(t(`🛒 <b>${esc(pname(p))}</b> ajouté au panier`, `🛒 <b>${esc(pname(p))}</b> added to cart`)); paintAff(); };
+    $('more').onclick = () => { infoOpen = !infoOpen; render(); };
+    $('prev').onclick = () => { const i = PRODUCTS.indexOf(p); show(PRODUCTS[(i + PRODUCTS.length - 1) % PRODUCTS.length]); };
+    $('next').onclick = () => { const i = PRODUCTS.indexOf(p); show(PRODUCTS[(i + 1) % PRODUCTS.length]); };
+
+    // Details: specs, reviews, comparison.
+    $('infobox').classList.toggle('open', infoOpen);
+    if (infoOpen) {
+      const rivals = PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).slice(0, 2);
+      const keys = Object.keys(p.specs);
+      $('infobox').innerHTML = `<div class="ig"><div><h3>📋 ${t('Caractéristiques', 'Specifications')}</h3><table>${keys.map((k) => `<tr><th>${esc(specKey(k))}</th><td>${esc(p.specs[k])}</td></tr>`).join('')}<tr><th>${t('Garantie', 'Warranty')}</th><td>${t('2 ans', '2 years')}</td></tr><tr><th>${t('Livraison', 'Delivery')}</th><td>${t('48 h, offerte', '48 h, free')}</td></tr></table></div>
+        <div><h3>💬 ${t('Avis clients', 'Customer reviews')}</h3>
+          <div class="review">★★★★★ ${t('« Exactement ce que je cherchais, finitions impeccables. »', '"Exactly what I was looking for, flawless finish."')}</div>
+          <div class="review">★★★★☆ ${t('« Très bon rapport qualité-prix, livraison rapide. »', '"Great value for money, fast delivery."')}</div>
+          <div class="review">★★★★☆ ${t('« Je recommande, un peu cher mais durable. »', '"I recommend it, a bit pricey but durable."')}</div></div></div>
+        ${rivals.length ? `<h3 style="margin-top:14px">⚖️ ${t('Comparatif', 'Comparison')}</h3><div style="overflow-x:auto"><table><tr><th></th><th>${esc(pname(p))}</th>${rivals.map((r) => `<th>${esc(pname(r))}</th>`).join('')}</tr>
+          <tr><th>${t('Prix', 'Price')}</th><td><b>${euro(p.price)}</b></td>${rivals.map((r) => `<td>${euro(r.price)}</td>`).join('')}</tr>
+          <tr><th>${t('Note', 'Rating')}</th><td>${p.rating}</td>${rivals.map((r) => `<td>${r.rating}</td>`).join('')}</tr>
+          <tr><th>Style</th><td>${styleName(p.style)}</td>${rivals.map((r) => `<td>${styleName(r.style)}</td>`).join('')}</tr></table></div>` : ''}
+        <p style="margin:12px 0 0"><button class="btn2 ghost" onclick="this.textContent='${t('💬 Un conseiller vous répond dans 1 min', '💬 An adviser will answer in 1 min')}'">💬 ${t('Poser une question à un conseiller', 'Ask an adviser')}</button></p>`;
+    }
+
+    // Similar products (curious).
+    const sim = similarFor === p.id ? PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id && !hiddenIds.has(q.id)) : [];
+    $('similar-wrap').hidden = !sim.length;
+    $('similar-t').textContent = t(`Dans la même famille : ${catName(p.cat)}`, `Same family: ${catName(p.cat)}`);
+    $('similar').innerHTML = sim.slice(0, 3).map((q) => card(q, true)).join('');
+
+    // The grid: ranked by the affinity profile; "discovery" = one product per category, big pictures.
+    let list = PRODUCTS.filter((q) => q.id !== p.id && !hiddenIds.has(q.id)).sort((a, b) => rank(b) - rank(a));
+    if (discover && $('adapt').checked) { const one = {}; list = list.filter((q) => q.cat !== p.cat && !one[q.cat] && (one[q.cat] = 1)); }
+    list = list.slice(0, discover ? 6 : 8);
+    $('grid').className = 'grid' + (discover && $('adapt').checked ? ' discover' : '');
+    $('grid-t').textContent = discover && $('adapt').checked ? t('🔭 Découvrez autre chose', '🔭 Discover something else') : t('✨ Sélectionné pour vous', '✨ Picked for you');
+    $('grid-note').innerHTML = hiddenIds.size ? `<span class="hidden-note">${t(`${hiddenIds.size} produit${hiddenIds.size > 1 ? 's' : ''} masqué${hiddenIds.size > 1 ? 's' : ''} après une réaction négative`, `${hiddenIds.size} product${hiddenIds.size > 1 ? 's' : ''} hidden after a negative reaction`)}</span>` : t('trié selon vos réactions', 'sorted by your reactions');
+    $('grid').innerHTML = list.map((q) => card(q)).join('');
+    document.querySelectorAll('.pc').forEach((el) => (el.onclick = () => { show(byId(el.dataset.id)); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    paintAff();
+  }
+  function card(q, small) {
+    return `<div class="pc" data-id="${q.id}">${pic(q)}<b>${esc(pname(q))}</b><span class="desc2">${esc(q.brand)} · ${styleName(q.style)}</span><span class="pp">${euro(q.price)}</span>${!small && reasons[q.id] && $('adapt').checked ? `<span class="why">${esc(reasons[q.id])}</span>` : ''}</div>`;
+  }
+  function paintAff() {
+    const row = (label, v) => `<div><span>${label}</span><span class="zero"><i style="${v >= 0 ? `left:50%;width:${(v / 6) * 50}%;background:var(--green)` : `right:50%;width:${(-v / 6) * 50}%;background:#ef4444`}"></i></span><span>${v > 0 ? '+' : ''}${v}</span></div>`;
+    $('aff').innerHTML = Object.keys(CATS).map((c) => row(catName(c), aff.cat[c])).join('') + '<div style="height:4px"></div>' + Object.keys(STYLES).map((s) => row(styleName(s), aff.style[s])).join('');
+  }
+  let lastPanel = 0;
+  function paintPanel() {
+    const now = performance.now();
+    if (now - lastPanel < 80) return; lastPanel = now;
+    for (const k of KEYS) {
+      const el = $('g-' + k); const v = live.scores[k];
+      el.querySelector('i').style.width = `${Math.round(v * 100)}%`;
+      el.lastElementChild.textContent = Math.round(v * 100);
+      el.classList.toggle('win', live.state === k);
+    }
+    $('bigstate').textContent = `${G[live.state].emoji} ${gname(live.state)}`;
+    // No camera image (mouse simulation, or camera off): a face shows the reaction instead.
+    const noVideo = !$('video').srcObject || $('video').hidden;
+    $('simface').hidden = !noVideo;
+    if (noVideo) { $('simface').lastElementChild.textContent = G[live.state].emoji; $('simface').firstElementChild.textContent = ga?.tracker?.kind === 'mouse' ? t('Simulation souris : pas d\'image caméra', 'Mouse simulation: no camera image') : t('Caméra arrêtée', 'Camera off'); }
+  }
+  $('adapt').onchange = () => { addLog($('adapt').checked ? t('Personnalisation par le visage activée', 'Face-based personalisation on') : t('Personnalisation coupée : la boutique reste fixe (les réactions sont toujours affichées)', 'Personalisation off: the shop stays fixed (reactions still shown)')); render(); };
+
+  // Camera preview in the panel.
+  ga?.on('state', ({ state }) => {
+    const s = ga.tracker?.stream;
+    if (state === 'running' && s) { $('video').srcObject = s; $('video').hidden = false; }
+    if (state === 'idle') { $('video').srcObject = null; }
+    if (state === 'running' && !base) recalibrate();
+  });
+  if (ga?.tracker?.kind === 'mouse') $('video').hidden = true;
+
+  banner('NEUTRE');
+  seen.add(current.id);
+  render();
+  emit('NEUTRE', 0, 'start');
+  paintPanel();
+  $('cal').hidden = true;
+
+  window.boutique = { events, aff, live, get current() { return current; }, hidden: hiddenIds, simulate(g) { simG = g; simUntil = performance.now() + 1600; if (!ga || ga.state === 'idle') simLoop(); }, show: (id) => show(byId(id)), get base() { return base; } };
+</script>
+</body>
+</html>
