@@ -981,7 +981,7 @@ function send(FACE_GESTURE) {
   function experience(g, p, snap) {
     const target = view === 'plp' ? cardEl(p.id) : $('hero');
     if (g !== 'NEUTRE') bubble(target, G[g].emoji);
-    if (g !== 'CHERCHE_PLUS_INFO') $('assist').hidden = true;
+    if (g !== 'CHERCHE_PLUS_INFO' && g !== 'NEUTRE') $('assist').hidden = true; // relaxing the face does not dismiss the adviser
     if (g === 'CURIEUX') {
       setMood('cur');
       const fresh = !couponOn(p);
