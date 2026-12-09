@@ -72,11 +72,14 @@
     .vtabs button { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: transparent; color: #6b645b; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
     .vtabs button.on { background: #fff; color: #1d1b19; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
     .plp { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; }
+    .plp .pc { overflow: hidden; }
+    #plp-note { display: block; height: 20px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .plp .pc { position: relative; transition: transform .3s, box-shadow .3s, opacity .45s, outline-color .2s; outline: 3px solid transparent; outline-offset: 2px; }
     .plp .pc.focus { outline-color: #1c7ed6; }
     .plp .pc .look { position: absolute; top: 16px; left: 16px; font-size: 11px; font-weight: 800; background: #1c7ed6; color: #fff; border-radius: 999px; padding: 2px 8px; opacity: 0; transition: opacity .2s; }
     .plp .pc.focus .look { opacity: 1; }
-    .plp .pc.hot { box-shadow: 0 0 0 3px #e8590c, 0 12px 30px rgba(232,89,12,.25); transform: translateY(-3px); }
+    .plp .pc.hot { box-shadow: 0 0 0 3px #e8590c, 0 12px 30px rgba(232,89,12,.25); }
+    .plp .pc:hover { transform: none; }
     .plp .pc.dim { opacity: .35; filter: grayscale(.8); }
     .plp .pc.out { opacity: 0; transform: scale(.85) rotate(-2deg); }
     .plp .pc.wide { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 14px; align-content: start; }
@@ -275,13 +278,56 @@
     .plp .pc.focus { box-shadow: 0 0 0 calc(var(--cur) * 8px) rgba(232, 89, 12, .35), 0 0 0 calc(var(--inf) * 8px) rgba(43, 138, 62, .35), 0 0 0 calc(var(--dis) * 8px) rgba(201, 42, 42, .3); }
     .store.mood-cur { background: #fff1e4; } .store.mood-dis { background: #eef0f3; } .store.mood-bored { background: #f2eeff; } .store.mood-info { background: #e9f7ee; }
     .store.mood-cur .snav2, .store.mood-cur .snav { background: #fff8f1; }
-    .moodpill { margin-left: auto; font-size: 12.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: #1d1b19; color: #fff; animation: pop .4s ease; }
+    .snav2 { position: relative; padding-right: 190px; }
+    .moodpill { position: absolute; right: 16px; top: 50%; margin-top: -14px; white-space: nowrap; font-size: 12.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: #1d1b19; color: #fff; animation: pop .4s ease; }
     .store.mood-cur .moodpill { background: #e8590c; } .store.mood-dis .moodpill { background: #495057; } .store.mood-bored .moodpill { background: #7048e8; } .store.mood-info .moodpill { background: #2b8a3e; }
     @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-    .store.expert { font-size: 16.5px; }
-    .pc .specs { display: none; font-size: 11.5px; color: #1f5131; background: #e3f6e8; border-radius: 6px; padding: 3px 6px; }
+    .store.expert #pdp-view { font-size: 16.5px; }
+    /* Stable cards in the list: same height for all, overlays inside the picture (nothing pushes anything). */
+    .plp { grid-auto-rows: 1fr; }
+    .plp .pc { overflow: hidden; }
+    .plp .pc .brand2 { display: block; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
+    .plp .pc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
+    .plp .pc .pp, .plp .pc .stars { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plp .pc .meta2 { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+    .plp .pc .eye { display: block; min-height: 15px; }
+    .plp .pc .pp { display: block; height: 26px; line-height: 26px; }
+    .plp .pc .stars, .plp .pc .meta2, .plp .pc .brand2 { height: 18px; line-height: 18px; }
+    /* Nothing above the grid changes height either. */
+    .sbanner { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .toolbar #plp-note { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .toolbar > div { min-width: 0; flex: 1 1 260px; }
+    /* Messages float over the list without stealing the mouse from the cards below (except their buttons). */
+    @media (max-width: 640px) { .snav2 { padding-right: 20px; } .moodpill { top: auto; bottom: -14px; margin-top: 0; z-index: 3; } }
+    .xtoast { pointer-events: none; } .xtoast button, .xtoast [data-go] { pointer-events: auto; }
+    .pic .ov { position: absolute; left: 6px; right: 6px; bottom: 6px; display: grid; gap: 4px; z-index: 1; }
+    .pic .ov .why { font-size: 10.5px; line-height: 1.25; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .pc .specs { display: none; font-size: 10.5px; line-height: 1.25; text-align: left; color: #1f5131; background: #e3f6e8; border-radius: 6px; padding: 3px 6px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
     .store.expert .pc .specs { display: block; animation: pop .35s ease; }
-    .store.discovering .plp .pc .desc2, .store.discovering .plp .pc .stars, .store.discovering .plp .pc .meta2, .store.discovering .plp .pc .why { display: none; }
+    .store.expert .pc .ov .why { display: none; }
+    .plp .pc.ghost { display: grid; place-items: center; align-content: center; gap: 6px; background: repeating-linear-gradient(45deg, #faf8f4, #faf8f4 8px, #f3efe8 8px, #f3efe8 16px); color: #8a8178; font-size: 13px; text-align: center; cursor: default; animation: pop .4s ease; }
+    .plp .pc.ghost span { font-size: 32px; }
+    /* Strip of fixed height above the list: recommendations change here, the grid below never moves. */
+    .rail { height: 196px; margin-bottom: 14px; background: #fff; border: 1px solid #ece6dc; border-radius: 16px; padding: 10px 12px; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+    .rail .rh { display: flex; gap: 10px; align-items: baseline; white-space: nowrap; overflow: hidden; font-size: 13px; color: #1d1b19; }
+    .rail .rt { font-size: 15.5px; }
+    .rail .fy { background: #f7f5f1; border-radius: 999px; padding: 2px 10px; }
+    .rail .fyx { color: #a61e1e; } .rail .fyw { color: #8a8178; font-size: 12px; }
+    .rrow { display: flex; gap: 10px; overflow: hidden; min-height: 0; }
+    .rrow.swap { animation: railin .45s ease; }
+    @keyframes railin { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    .rtile { flex: 0 0 118px; display: grid; grid-template-rows: 92px auto auto; gap: 3px; text-align: left; border: 1px solid #ece6dc; background: #fff; border-radius: 12px; padding: 6px; cursor: pointer; font: inherit; color: #1d1b19; }
+    .rtile .ri { display: grid; place-items: center; font-size: 42px; border-radius: 9px; }
+    .rtile .rn { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rtile .rp { font-size: 11.5px; color: #6b645b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rrow .dtrack { width: 100%; }
+    .rrow .dtile { width: 150px; height: 140px; }
+    .rrow .dtile span { font-size: 46px; }
+    .pop { position: absolute; z-index: 7; width: 300px; background: #fff; color: #1d1b19; border: 2px solid #2b8a3e; border-radius: 14px; padding: 12px 14px; box-shadow: 0 18px 40px rgba(0,0,0,.22); font-size: 13px; animation: slidein .35s cubic-bezier(.2,.8,.2,1); }
+    .pop .ph { display: flex; justify-content: space-between; gap: 8px; }
+    .pop .ph button { border: 0; background: none; cursor: pointer; }
+    .pop p { margin: 6px 0; color: #4b453f; } .pop .rv { font-size: 12px; }
+    .store.discovering .plp .pc .desc2, .store.discovering .plp .pc .stars, .store.discovering .plp .pc .meta2, .store.discovering .plp .pc .why { visibility: hidden; }
     .store.discovering .plp .pc .pic { font-size: 64px; }
     .cpn { color: #c92a2a; }
     .toastwrap { position: sticky; top: 64px; height: 0; z-index: 9; }
@@ -299,13 +345,6 @@
     .assist .ah button { border: 0; background: none; cursor: pointer; font-size: 14px; }
     .assist p { margin: 6px 0; } .assist ul { margin: 0 0 6px; padding-left: 18px; }
     .assist .row .btn2 { font-size: 13px; padding: 8px 11px; }
-    .foryou { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; color: #1d1b19; min-height: 0; }
-    .foryou:empty { display: none; }
-    .foryou .fy { background: #fff; border: 1px solid #ece6dc; border-radius: 999px; padding: 6px 12px; animation: pop .4s ease; }
-    .foryou .fyx { color: #a61e1e; font-size: 13px; } .foryou .fyw { color: #8a8178; font-size: 12.5px; }
-    .disco { margin-bottom: 14px; }
-    .disco:empty { display: none; }
-    .disco .dh { font-weight: 800; font-size: 18px; color: #5f3dc4; margin-bottom: 8px; animation: pop .4s ease; }
     .dtrack { overflow: hidden; border-radius: 16px; }
     .dmove { display: flex; gap: 12px; width: max-content; animation: marquee 26s linear infinite; }
     .dtrack:hover .dmove { animation-play-state: paused; }
@@ -356,8 +395,7 @@
         <div class="toastwrap"><div class="xtoast" id="xtoast" hidden></div></div>
         <div class="crumbs" id="crumbs"><span></span></div>
         <div id="plp-view">
-          <div id="foryou" class="foryou"></div>
-          <div id="disco" class="disco"></div>
+          <div class="rail" id="rail"><div class="rh" id="foryou"></div><div class="rrow" id="disco"></div></div>
           <div class="plpwrap">
             <aside class="filters" id="filters"></aside>
             <div class="plpmain">
@@ -392,6 +430,7 @@
         </div>
         <div class="fbot"><span>💳 Visa · Mastercard · CB · PayPal · Apple Pay</span><span><span lang="fr">Mentions légales · CGV · Confidentialité · Cookies</span><span lang="en">Legal notice · Terms · Privacy · Cookies</span></span></div>
       </footer>
+      <div class="pop" id="pop" hidden></div>
       <canvas class="heat" id="heat"></canvas>
       <div class="gdot" id="gdot" hidden></div>
     </div>
@@ -739,13 +778,15 @@ function send(FACE_GESTURE) {
   const catName = (c) => t(CATS[c].fr, CATS[c].en), styleName = (s) => t(STYLES[s].fr, STYLES[s].en);
   const bump = (p, dc, ds) => { aff.cat[p.cat] = Math.max(-6, Math.min(6, aff.cat[p.cat] + dc)); aff.style[p.style] = Math.max(-6, Math.min(6, aff.style[p.style] + ds)); };
   const rank = (p) => aff.cat[p.cat] * 1.0 + aff.style[p.style] * 0.7 + p.rating * 0.2 + Math.min(1, (att[p.id] || 0) / 4000) * 0.8 - (view === 'pdp' && seen.has(p.id) ? 0.6 : 0);
-  let boredTimer = null;
+  let boredTimer = null, reactN = 0;
+  const pdpCache = { key: '' };
 
   function adapt(ev) {
     clearTimeout(boredTimer);
     const g = ev.FACE_GESTURE, p = current;
     if (!$('adapt').checked) { return; }
-    const snap = { hidden: new Set(hiddenIds), aff: { cat: { ...aff.cat }, style: { ...aff.style } }, order: plp.order ? [...plp.order] : (plp.lastIds || '').split(',').filter(Boolean) };
+    reactN++;
+    const snap = { hidden: new Set(hiddenIds), aff: { cat: { ...aff.cat }, style: { ...aff.style } }, order: plp.order ? [...plp.order] : [] };
     banner(g);
     if (view === 'plp') { adaptPLP(g, p); return experience(g, p, snap); }
     const hero = $('hero');
@@ -780,37 +821,73 @@ function send(FACE_GESTURE) {
     render();
     experience(g, p, snap);
   }
-  /** Product list page: the reaction applies to the product being looked at. */
+  /** Product list page: the reaction applies to the hovered product. Rule: while the customer is on
+   *  the list, no card changes place or size. A card that must go is replaced in its own slot;
+   *  recommendations go to the fixed-height strip above the list; details open in a bubble. */
   function adaptPLP(g, p) {
     const el = cardEl(p.id);
     if (g === 'CURIEUX') {
       bump(p, 2, 1);
       PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).forEach((q) => (reasons[q.id] = t(`Comme ${pname(p)}, qui vous a intéressé`, `Like ${pname(p)}, which caught your interest`)));
-      plp.pin = p.id; plp.diverse = false; plp.order = null; plp.wide = plp.wide === p.id ? p.id : null;
-      addLog(t(`🤩 Curieux devant <b>${esc(pname(p))}</b> (liste) → le produit reste sous vos yeux, ses ${catName(p.cat).toLowerCase()} similaires viennent se ranger juste après lui, « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> (list) → the product stays under your eyes, similar ${catName(p.cat).toLowerCase()} line up right after it, "${catName(p.cat)}" +2`));
+      plp.rail = { kind: 'cur', id: p.id }; plp.hot = p.id;
+      addLog(t(`🤩 Curieux devant <b>${esc(pname(p))}</b> (liste) → mis en avant sur place, ses ${catName(p.cat).toLowerCase()} similaires dans la bande « Comme… », « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> (list) → highlighted in place, similar ${catName(p.cat).toLowerCase()} in the "Like…" strip, "${catName(p.cat)}" +2`));
       render();
     } else if (g === 'DEGOUTE') {
       bump(p, -3, -2);
-      const gone = PRODUCTS.filter((q) => q.id === p.id || (q.cat === p.cat && q.style === p.style));
-      gone.forEach((q) => { hiddenIds.add(q.id); cardEl(q.id)?.classList.add('out'); });
-      if (plp.pin === p.id) plp.pin = null;
-      if (plp.wide === p.id) plp.wide = null;
-      plp.order = null;
-      addLog(t(`🤢 Dégoûté par <b>${esc(pname(p))}</b> (liste) → retiré de la liste avec les produits du même genre, remplacé par d'autres catégories`, `🤢 Disgusted by <b>${esc(pname(p))}</b> (list) → removed from the list with products of the same kind, replaced by other categories`));
-      setTimeout(render, 550);
+      const gone = PRODUCTS.filter((q) => q.id === p.id || (q.cat === p.cat && q.style === p.style)).map((q) => q.id);
+      gone.forEach((id) => { hiddenIds.add(id); cardEl(id)?.classList.add('out'); });
+      if (plp.hot === p.id) plp.hot = null;
+      hidePop();
+      plp.rail = { kind: 'dis', id: p.id };
+      addLog(t(`🤢 Dégoûté par <b>${esc(pname(p))}</b> (liste) → remplacé sur place, ainsi que les produits du même genre ; rien d'autre ne bouge`, `🤢 Disgusted by <b>${esc(pname(p))}</b> (list) → replaced in place, along with products of the same kind; nothing else moves`));
+      setTimeout(() => { swapSlots(gone, (q) => q.cat !== p.cat && q.style !== p.style); render(); }, 450);
     } else if (g === 'PAS_INTERESSE') {
       bump(p, -1, 0);
       el?.classList.add('dim');
-      plp.wide = null; // discovery: no detailed card
-      addLog(t(`😑 Pas intéressé par <b>${esc(pname(p))}</b> (liste) → produit grisé ; dans 1,2 s la liste mélange les catégories et « ${catName(p.cat)} » passe en dernier`, `😑 Not interested in <b>${esc(pname(p))}</b> (list) → product greyed out; in 1.2 s the list mixes categories and "${catName(p.cat)}" goes last`));
-      boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') { plp.diverse = true; plp.boredCat = p.cat; plp.pin = null; plp.order = null; render(); } }, 1200);
+      hidePop();
+      plp.rail = { kind: 'bored', cat: p.cat };
+      addLog(t(`😑 Pas intéressé par <b>${esc(pname(p))}</b> (liste) → produit grisé, remplacé sur place dans 1,2 s par une autre catégorie ; d'autres univers dans la bande du haut`, `😑 Not interested in <b>${esc(pname(p))}</b> (list) → greyed out, replaced in place in 1.2 s by another category; other worlds in the top strip`));
+      render();
+      boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') { swapSlots([p.id], (q) => q.cat !== p.cat); render(); } }, 1200);
     } else if (g === 'CHERCHE_PLUS_INFO') {
       bump(p, 1, 0);
-      plp.wide = p.id; // same order: the card just opens in place
-      addLog(t(`🧐 Cherche plus d'info sur <b>${esc(pname(p))}</b> (liste) → la carte s'élargit sur place : caractéristiques, avis, comparaison`, `🧐 Wants more info on <b>${esc(pname(p))}</b> (list) → the card widens in place: specs, reviews, comparison`));
+      plp.rail = { kind: 'info', id: p.id };
+      addLog(t(`🧐 Cherche plus d'info sur <b>${esc(pname(p))}</b> (liste) → bulle de détails par-dessus la carte (caractéristiques, avis, comparaison), sans rien déplacer`, `🧐 Wants more info on <b>${esc(pname(p))}</b> (list) → details bubble over the card (specs, reviews, comparison), nothing moves`));
       render();
+      showPop(p);
     }
   }
+  /** Replaces products in their own slots (same place in the grid), with the best ranked products not shown yet. */
+  function swapSlots(outIds, prefer) {
+    if (!plp.order) return;
+    const shown = plp.order.slice(0, limit);
+    for (const id of outIds) {
+      const i = shown.indexOf(id); if (i < 0) continue;
+      const pool = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && matches(q) && !shown.includes(q.id)).sort((a, b) => rank(b) - rank(a));
+      const pick = pool.find(prefer) || pool[0];
+      if (!pick) continue; // no product left: the slot stays, as a "removed" tile
+      const j = plp.order.indexOf(pick.id); if (j > -1) plp.order.splice(j, 1);
+      plp.order[i] = pick.id; shown[i] = pick.id;
+      if (!hiddenIds.has(id)) plp.order.push(id); // not interested: it goes to the end, still available
+    }
+  }
+  // Details bubble, over the list (it does not push any card).
+  function showPop(p) {
+    const el = cardEl(p.id), pop = $('pop');
+    if (!el) return;
+    const rival = PRODUCTS.find((r) => r.cat === p.cat && r.id !== p.id && !hiddenIds.has(r.id));
+    const [rv] = reviewsOf(p);
+    pop.innerHTML = `<div class="ph"><b>🧐 ${esc(pname(p))}</b><button data-x aria-label="${t('Fermer', 'Close')}">✕</button></div><p>${esc(t(...p.desc))}</p>
+      <table class="mini">${Object.entries(p.specs).map(([k, v]) => `<tr><th>${esc(specKey(k))}</th><td>${esc(v)}</td></tr>`).join('')}${rival ? `<tr><th>${t('vs', 'vs')} ${esc(pname(rival))}</th><td>${euro(rival.price)} · ${rival.rating}★</td></tr>` : ''}</table>
+      <p class="rv">${'★'.repeat(rv[0])} « ${esc(t(rv[2], rv[3]))} » — ${rv[1]}</p><button class="btn2" data-full style="width:100%">${t('Voir la fiche complète', 'See the full page')}</button>`;
+    pop.dataset.id = p.id; pop.hidden = false;
+    const sr = $('store').getBoundingClientRect(), r = el.getBoundingClientRect(), w = 300;
+    let left = r.right - sr.left + 10;
+    if (left + w > sr.width - 8) left = r.left - sr.left - w - 10;
+    pop.style.left = `${Math.max(8, left)}px`; pop.style.top = `${r.top - sr.top}px`;
+    pop.onclick = (e) => { if (e.target.closest('[data-x]')) hidePop(); if (e.target.closest('[data-full]')) { hidePop(); current = p; infoOpen = true; setView('pdp'); } };
+  }
+  function hidePop() { $('pop').hidden = true; $('pop').dataset.id = ''; }
   const cardEl = (id) => document.querySelector(`#plpgrid .pc[data-id="${id}"]`);
 
   // ================= Mouse: which product the customer is interested in =================
@@ -842,6 +919,7 @@ function send(FACE_GESTURE) {
   }
   function setFocus(id) {
     focusId = id;
+    if ($('pop').dataset.id && $('pop').dataset.id !== id) hidePop();
     document.querySelectorAll('#plpgrid .pc.focus').forEach((e) => e.classList.remove('focus'));
     cardEl(id)?.classList.add('focus');
     if (current.id !== id) { current = byId(id); seen.add(id); emit(live.state, live.conf || 0, 'gaze'); }
@@ -981,12 +1059,12 @@ function send(FACE_GESTURE) {
   function experience(g, p, snap) {
     const target = view === 'plp' ? cardEl(p.id) : $('hero');
     if (g !== 'NEUTRE') bubble(target, G[g].emoji);
-    if (g !== 'CHERCHE_PLUS_INFO' && g !== 'NEUTRE') $('assist').hidden = true; // relaxing the face does not dismiss the adviser
+    if (g !== 'CHERCHE_PLUS_INFO' && g !== 'NEUTRE') { $('assist').hidden = true; hidePop(); } // relaxing the face does not dismiss the adviser
     if (g === 'CURIEUX') {
       setMood('cur');
       const fresh = !couponOn(p);
       if (fresh) coupons[p.id] = Date.now() + 10 * 60000;
-      const msg = () => t(`🎁 <b>${esc(pname(p))}</b> vous plaît ? <b>−10 %</b> rien que pour vous pendant <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Les produits de la même famille arrivent à côté.`, `🎁 Like <b>${esc(pname(p))}</b>? <b>10% off</b> just for you for <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Products from the same family are moving next to it.`);
+      const msg = () => t(`🎁 <b>${esc(pname(p))}</b> vous plaît ? <b>−10 %</b> rien que pour vous pendant <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Ses semblables sont dans la bande « Comme… » en haut de la liste.`, `🎁 Like <b>${esc(pname(p))}</b>? <b>10% off</b> just for you for <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Similar products are in the "Like…" strip at the top of the list.`);
       toast(msg(), [[t('🛒 Ajouter avec −10 %', '🛒 Add with 10% off'), () => addToCart(p)]], 9000);
       clearInterval(couponTick); couponTick = setInterval(() => { const cd = $('xtoast').querySelector('.cd'); if (cd) cd.textContent = mmss(coupons[p.id] - Date.now()); }, 1000);
       if (fresh) addLog(t(`🎁 Offre −10 % de 10 min sur <b>${esc(pname(p))}</b>`, `🎁 10% offer for 10 min on <b>${esc(pname(p))}</b>`));
@@ -999,14 +1077,14 @@ function send(FACE_GESTURE) {
           removed.forEach((id) => hiddenIds.delete(id));
           Object.assign(aff.cat, snap.aff.cat); Object.assign(aff.style, snap.aff.style);
           // Back exactly as it was: same order, products in their old places.
-          plp.order = snap.order.length ? [...snap.order, ...PRODUCTS.map((q) => q.id).filter((id) => !snap.order.includes(id))] : null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
+          plp.order = snap.order.length ? [...snap.order] : null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
         }]]);
     } else if (g === 'PAS_INTERESSE') {
       setMood('bored');
-      toast(t('🔭 Rien ne vous retient ? On change d\'air : plus d\'images, moins de texte, d\'autres univers.', '🔭 Nothing grabbing you? Let\'s change things up: more pictures, less text, other worlds.'));
+      toast(t('🔭 Rien ne vous retient ? On change d\'air : le produit est remplacé sur place, et d\'autres univers défilent en haut de la liste.', '🔭 Nothing grabbing you? Let\'s change things up: the product is replaced in place, and other worlds scroll at the top of the list.'));
     } else if (g === 'CHERCHE_PLUS_INFO') {
       setMood('info');
-      toast(t('🧐 Mode expert : caractéristiques sur chaque produit, texte plus grand, et un conseiller pour vous.', '🧐 Expert mode: specs on every product, bigger text, and an adviser for you.'));
+      toast(t('🧐 Mode expert : détails du produit dans une bulle, caractéristiques sur chaque carte, et un conseiller pour vous.', '🧐 Expert mode: product details in a bubble, specs on every card, and an adviser for you.'));
       showAssist(p);
       render();
     }
@@ -1039,17 +1117,33 @@ function send(FACE_GESTURE) {
     });
   }
   /** "For you" line and the discovery carousel, at the top of the list. */
-  function paintForYou(adaptOn) {
+  function paintRail(adaptOn) {
     const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
     const low = (o) => Object.entries(o).filter(([, v]) => v <= -2).map(([k]) => k);
     const [tc, tv] = top(aff.cat), [ts, sv] = top(aff.style);
     const avoid = [...low(aff.cat).map(catName), ...low(aff.style).map(styleName)];
     const look = Math.round(Object.values(att).reduce((s, v) => s + v, 0) / 1000);
-    $('foryou').innerHTML = adaptOn && (tv > 0 || avoid.length) ? `<span class="fy">✨ ${t('Votre vitrine', 'Your showcase')} : <b>${tv > 0 ? catName(tc) : t('tout', 'everything')}${sv > 0 ? ' · ' + styleName(ts) : ''}</b></span>${avoid.length ? `<span class="fyx">${t('évité', 'avoided')} : ${avoid.map(esc).join(', ')}</span>` : ''}<span class="fyw">${t(`d'après vos réactions et ${look} s de survol`, `from your reactions and ${look} s of hovering`)}</span>` : '';
-    const show = adaptOn && plp.diverse;
-    if (!show) { $('disco').innerHTML = ''; return; }
-    const one = {}; const tiles = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && q.cat !== plp.boredCat).sort((a, b) => rank(b) - rank(a)).filter((q) => !one[q.cat] && (one[q.cat] = 1));
-    $('disco').innerHTML = `<div class="dh">🔭 ${t('Et si vous essayiez autre chose ?', 'How about something else?')}</div><div class="dtrack"><div class="dmove">${[...tiles, ...tiles].map((q) => `<button class="dtile" data-go="${q.id}" style="background:${CATS[q.cat].bg}"><span>${q.emoji}</span><b>${catName(q.cat)}</b><small>${esc(pname(q))} · ${euro(priceOf(q))}</small></button>`).join('')}</div></div>`;
+    const r = adaptOn ? plp.rail || { kind: 'top' } : { kind: 'top' }, p = r.id && byId(r.id);
+    const avail = (f) => PRODUCTS.filter((q) => !hiddenIds.has(q.id) && f(q)).sort((a, b) => rank(b) - rank(a));
+    const K = {
+      top: [t('✨ Sélection pour vous', '✨ Picked for you'), avail(() => true)],
+      cur: [t(`🤩 Comme ${pname(p || current)}`, `🤩 Like ${pname(p || current)}`), p && avail((q) => q.id !== p.id && (q.cat === p.cat || q.style === p.style)).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat))],
+      dis: [t(`🧹 Plutôt que ${pname(p || current)}, essayez`, `🧹 Instead of ${pname(p || current)}, try`), p && avail((q) => q.cat !== p.cat && q.style !== p.style)],
+      info: [t(`🧐 À comparer avec ${pname(p || current)}`, `🧐 To compare with ${pname(p || current)}`), p && avail((q) => q.cat === p.cat && q.id !== p.id).concat(avail((q) => q.style === p.style && q.cat !== p.cat))],
+      bored: [t('🔭 Et si vous essayiez autre chose ?', '🔭 How about something else?'), (() => { const one = {}; return avail((q) => q.cat !== r.cat).filter((q) => !one[q.cat] && (one[q.cat] = 1)); })()],
+    };
+    const [title, list] = K[r.kind] || K.top;
+    $('foryou').innerHTML = `<b class="rt">${esc(title)}</b>${adaptOn && (tv > 0 || avoid.length) ? `<span class="fy">${t('Votre vitrine', 'Your showcase')} : <b>${tv > 0 ? catName(tc) : t('tout', 'everything')}${sv > 0 ? ' · ' + styleName(ts) : ''}</b></span>${avoid.length ? `<span class="fyx">${t('évité', 'avoided')} : ${avoid.map(esc).join(', ')}</span>` : ''}<span class="fyw">${t(`d'après vos réactions et ${look} s de survol`, `from your reactions and ${look} s of hovering`)}</span>` : ''}`;
+    const tiles = (list || []).slice(0, 6);
+    const key = r.kind + (r.id || r.cat || '') + tiles.map((q) => q.id).join();
+    if ($('disco').dataset.key === key) return; // unchanged: no flicker
+    $('disco').dataset.key = key;
+    if (r.kind === 'bored') {
+      $('disco').innerHTML = `<div class="dtrack"><div class="dmove">${[...tiles, ...tiles].map((q) => `<button class="dtile" data-go="${q.id}" style="background:${CATS[q.cat].bg}"><span>${q.emoji}</span><b>${catName(q.cat)}</b><small>${esc(pname(q))} · ${euro(priceOf(q))}</small></button>`).join('')}</div></div>`;
+    } else {
+      $('disco').innerHTML = tiles.map((q) => `<button class="rtile" data-go="${q.id}"><span class="ri" style="background:${CATS[q.cat].bg}">${q.emoji}</span><span class="rn">${esc(pname(q))}</span><span class="rp">${r.kind === 'info' ? esc(Object.values(q.specs)[0]) + ' · ' : ''}${euro(priceOf(q))}</span></button>`).join('');
+    }
+    $('disco').classList.remove('swap'); void $('disco').offsetWidth; $('disco').classList.add('swap');
     $('disco').querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { current = byId(b.dataset.go); setView('pdp'); }));
   }
 
@@ -1072,8 +1166,8 @@ function send(FACE_GESTURE) {
     emit(live.state, live.conf || 0, 'product'); // the product on screen changed: new event
   }
   const ANG = ['', 'transform:rotate(-14deg) scale(.86)', 'transform:scale(1.5) translate(9%,7%)', 'transform:scaleX(-1) rotate(9deg) scale(.95)'];
-  const pic = (p, label, angle = 0, alt = false) => `<div class="pic" style="background:${CATS[p.cat].bg}">${label ? `<small>${esc(label)}</small>` : ''}<span class="shadow"></span><span class="main" style="${ANG[angle]}">${p.emoji}</span>${alt ? `<span class="alt"><span style="${ANG[1]}">${p.emoji}</span></span>` : ''}</div>`;
-  const priceHTML = (q) => couponOn(q) ? `<span class="cpn">${euro(priceOf(q))}</span><span class="old">${euro(q.price)}</span><span class="off">−10 % 🎁</span>` : `${euro(q.price)}${q.old ? `<span class="old">${euro(q.old)}</span><span class="off">−${Math.round((1 - q.price / q.old) * 100)} %</span>` : ''}`;
+  const pic = (p, label, angle = 0, alt = false, extra = '') => `<div class="pic" style="background:${CATS[p.cat].bg}">${extra}${label ? `<small>${esc(label)}</small>` : ''}<span class="shadow"></span><span class="main" style="${ANG[angle]}">${p.emoji}</span>${alt ? `<span class="alt"><span style="${ANG[1]}">${p.emoji}</span></span>` : ''}</div>`;
+  const priceHTML = (q) => couponOn(q) ? `<span class="cpn">🎁 ${euro(priceOf(q))}</span><span class="old">${euro(q.price)}</span><span class="off">−10 %</span>` : `${euro(q.price)}${q.old ? `<span class="old">${euro(q.old)}</span><span class="off">−${Math.round((1 - q.price / q.old) * 100)} %</span>` : ''}`;
   const badgeHTML = (q) => q.badge ? `<span class="badge ${q.badge}">${t(...BADGES[q.badge])}</span>` : '';
   const heartHTML = (q) => `<button class="heart" data-wish="${q.id}" aria-label="${t('Ajouter aux favoris', 'Add to wishlist')}">${wish.has(q.id) ? '♥' : '♡'}</button>`;
 
@@ -1111,6 +1205,7 @@ function send(FACE_GESTURE) {
   // ---- Views ----
   function setView(v) {
     view = v;
+    hidePop();
     heat.a?.fill(0);
     plp.order = null;
     document.querySelectorAll('#vtabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
@@ -1169,76 +1264,59 @@ function send(FACE_GESTURE) {
     plp.order = null; render();
   };
 
+  function computeOrder(adaptOn, reco) {
+    const list = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && matches(q));
+    if (!reco) list.sort({ asc: (a, b) => a.price - b.price, desc: (a, b) => b.price - a.price, rating: (a, b) => b.rating - a.rating, new: (a, b) => (b.badge === 'new') - (a.badge === 'new') || b.id.localeCompare(a.id) }[sort]);
+    else if (adaptOn) list.sort((a, b) => rank(b) - rank(a));
+    return list.map((q) => q.id);
+  }
   function renderPLP() {
     const adaptOn = $('adapt').checked, reco = sort === 'reco';
-    if (plp.order) plp.prevOrder = plp.order;
-    else if (plp.lastIds) plp.prevOrder = plp.lastIds.split(',');
-    let ids = plp.order && adaptOn && reco ? plp.order.filter((id) => !hiddenIds.has(id)) : null;
-    if (!ids) {
-      let list = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && matches(q));
-      if (!reco) {
-        const cmp = { asc: (a, b) => a.price - b.price, desc: (a, b) => b.price - a.price, rating: (a, b) => b.rating - a.rating, new: (a, b) => (b.badge === 'new') - (a.badge === 'new') || b.id.localeCompare(a.id) }[sort];
-        list.sort(cmp);
-      } else if (adaptOn) {
-        list.sort((a, b) => rank(b) - rank(a));
-        if (plp.diverse) {
-          // Not interested: one product per category in turn, the rejected category last.
-          const byCat = {}; list.forEach((q) => (byCat[q.cat] ||= []).push(q));
-          const cats = Object.keys(byCat).sort((a, b) => (a === plp.boredCat) - (b === plp.boredCat) || aff.cat[b] - aff.cat[a]);
-          const out = []; while (out.length < list.length) for (const c of cats) if (byCat[c].length) out.push(byCat[c].shift());
-          list = out;
-        }
-        if (plp.pin && !hiddenIds.has(plp.pin) && list.some((q) => q.id === plp.pin)) {
-          // Curious: the product stays exactly where the customer is looking; its family comes
-          // right after it, and the other products keep their order (only the minimum moves).
-          const pin = byId(plp.pin);
-          const prev = (plp.prevOrder || []).filter((id) => list.some((q) => q.id === id));
-          const base = prev.length ? [...prev.map(byId), ...list.filter((q) => !prev.includes(q.id))] : list;
-          const at = Math.max(0, base.findIndex((q) => q.id === pin.id));
-          const fam = list.filter((q) => q.cat === pin.cat && q.id !== pin.id);
-          const rest = base.filter((q) => q.id !== pin.id && !fam.includes(q));
-          list = [...rest.slice(0, at), pin, ...fam, ...rest.slice(at)];
-        }
-      }
-      ids = list.map((q) => q.id);
-      if (adaptOn && reco) plp.order = ids;
-    }
-    const total = ids.length;
-    // A wide card takes 2 places: keep the last row full.
-    const wideIn = adaptOn && plp.wide && ids.indexOf(plp.wide) > -1 && ids.indexOf(plp.wide) < limit;
-    ids = ids.slice(0, wideIn ? limit - 1 : limit);
+    if (!plp.order) plp.order = computeOrder(adaptOn, reco);
+    let ids = plp.order;
+    const total = ids.filter((id) => !hiddenIds.has(id)).length;
+    ids = ids.slice(0, limit);
     $('plp-t').textContent = F.cats.size === 1 ? catName([...F.cats][0]) : F.promo ? t('Promotions', 'Sale') : t('Tous les produits', 'All products');
     $('plp-note').innerHTML = `${t(`${total} produit${total > 1 ? 's' : ''}`, `${total} product${total > 1 ? 's' : ''}`)} · ` + (hiddenIds.size ? `<span class="hidden-note">${t(`${hiddenIds.size} masqué${hiddenIds.size > 1 ? 's' : ''} après une réaction négative`, `${hiddenIds.size} hidden after a negative reaction`)}</span>` : (!reco ? t('tri manuel', 'manual sort') : adaptOn ? t('trié selon ce que vous survolez et vos réactions', 'sorted by what you hover and your reactions') : t('ordre fixe (personnalisation coupée)', 'fixed order (personalisation off)')));
     renderFilters(); renderChips();
     if (!plp.order || plp.lastIds !== ids.join()) plp.settleUntil = performance.now() + 1000;
     plp.lastIds = ids.join();
-    paintForYou(adaptOn);
+    paintRail(adaptOn);
     const anchorId = focusId && ids.includes(focusId) ? focusId : null;
     const anchorTop = anchorId ? cardEl(anchorId)?.getBoundingClientRect().top : null;
-    flip($('plpgrid'), () => { $('plpgrid').innerHTML = ids.length ? ids.map((id) => plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`;
+    flip($('plpgrid'), () => { $('plpgrid').innerHTML = ids.length ? ids.map((id) => hiddenIds.has(id) ? `<div class="pc ghost"><span>🧹</span><small>${t('Retiré selon vos réactions', 'Removed after your reactions')}</small></div>` : plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`;
+      lockRows();
       // The card being looked at must not move on screen: scroll by however much the layout shifted.
       const now = anchorTop != null ? cardEl(anchorId)?.getBoundingClientRect().top : null;
       if (now != null && Math.abs(now - anchorTop) > 1) window.scrollBy({ top: now - anchorTop, behavior: 'instant' });
     });
-    $('plpmore').innerHTML = total > ids.length ? `<button class="btn2 ghost" id="morebtn">${t(`Voir plus de produits (${total - ids.length})`, `Show more products (${total - ids.length})`)}</button>` : total ? t(`Vous avez vu les ${total} produits`, `You have seen all ${total} products`) : '';
+    const shownN = ids.filter((id) => !hiddenIds.has(id)).length;
+    $('plpmore').innerHTML = total > shownN ? `<button class="btn2 ghost" id="morebtn">${t(`Voir plus de produits (${total - shownN})`, `Show more products (${total - shownN})`)}</button>` : total ? t(`Vous avez vu les ${total} produits`, `You have seen all ${total} products`) : '';
     if ($('morebtn')) $('morebtn').onclick = () => { limit += 6; renderPLP(); };
-    $('plpgrid').querySelectorAll('.pc').forEach((el) => (el.onclick = () => { current = byId(el.dataset.id); infoOpen = false; similarFor = null; discover = false; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    $('plpgrid').querySelectorAll('.pc[data-id]').forEach((el) => (el.onclick = () => { current = byId(el.dataset.id); infoOpen = false; similarFor = null; discover = false; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     paintAtt(true);
   }
+  // Every row of the list keeps one fixed height (measured once per width), so no card can grow or push the others.
+  function lockRows() {
+    const g = $('plpgrid'), w = g.clientWidth;
+    if (!(plp.rowH && plp.rowW === w)) {
+      g.style.gridAutoRows = 'auto';
+      const h = Math.max(0, ...[...g.querySelectorAll('.pc[data-id]')].map((c) => c.offsetHeight));
+      if (!h) return;
+      plp.rowH = h + 8; plp.rowW = w;
+    }
+    g.style.gridAutoRows = plp.rowH + 'px';
+  }
+  window.addEventListener('resize', () => { if (view === 'plp') lockRows(); });
   function plpCard(q, adaptOn) {
-    const cls = [q.id === focusId && 'focus', adaptOn && q.id === plp.wide && 'wide', adaptOn && q.id === plp.pin && live.state === 'CURIEUX' && 'hot'].filter(Boolean).join(' ');
-    const wide = adaptOn && q.id === plp.wide;
-    const rival = wide && PRODUCTS.find((r) => r.cat === q.cat && r.id !== q.id && !hiddenIds.has(r.id));
-    const [rv] = reviewsOf(q);
-    return `<div class="pc ${cls}" data-id="${q.id}">${badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true)}<span class="look">🖱 ${t('survolé', 'hovered')}</span>
-      <span class="desc2" style="display:block;text-transform:uppercase;letter-spacing:.05em;font-size:10.5px">${esc(q.brand)}</span>
+    const cls = [q.id === focusId && 'focus', adaptOn && q.id === plp.hot && live.state === 'CURIEUX' && 'hot'].filter(Boolean).join(' ');
+    const ov = `<span class="ov">${adaptOn && reasons[q.id] ? `<span class="why">${esc(reasons[q.id])}</span>` : ''}<span class="specs">${Object.entries(q.specs).slice(0, 2).map(([k, v]) => `${esc(specKey(k))} : ${esc(v)}`).join(' · ')}</span></span>`;
+    return `<div class="pc ${cls}" data-id="${q.id}">${badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true, ov)}<span class="look">🖱 ${t('survolé', 'hovered')}</span>
+      <span class="desc2 brand2">${esc(q.brand)}</span>
       <b>${esc(pname(q))}</b>
       <span class="stars">${stars(q.rating)} <span style="color:#8a8178">(${q.reviews})</span></span>
       <span class="pp">${priceHTML(q)}</span>
       <span class="meta2"><span class="dots">${q.colors.map((c) => `<i style="background:${c}" title="${esc(colorName(c))}"></i>`).join('')}</span>${q.low ? `<span class="low">${t(`Plus que ${q.low} en stock`, `Only ${q.low} left`)}</span>` : `<span>🚚 ${t('Livré demain', 'Next-day delivery')}</span>`}</span>
-      ${adaptOn && reasons[q.id] ? `<span class="why">${esc(reasons[q.id])}</span>` : ''}
-      ${wide ? '' : `<span class="specs">${Object.entries(q.specs).slice(0, 2).map(([k, v]) => `${esc(specKey(k))} : ${esc(v)}`).join(' · ')}</span>`}
-      ${wide ? `<span class="desc2" style="display:block;color:#4b453f">${esc(t(...q.desc))}</span><table class="mini">${Object.entries(q.specs).map(([k, v]) => `<tr><th>${esc(specKey(k))}</th><td>${esc(v)}</td></tr>`).join('')}${rival ? `<tr><th>${t('vs', 'vs')} ${esc(pname(rival))}</th><td>${euro(rival.price)} · ${rival.rating}★</td></tr>` : ''}</table><span class="desc2" style="display:block">${'★'.repeat(rv[0])} « ${esc(t(rv[2], rv[3]))} » — ${rv[1]}</span>` : ''}
       <button class="add" data-add="${q.id}">${q.variants ? t('Choisir', 'Choose') : t('Ajouter', 'Add')}</button>
       <span class="att"><i></i></span><span class="eye"></span></div>`;
   }
@@ -1319,15 +1397,21 @@ function send(FACE_GESTURE) {
     $('similar').innerHTML = sim.slice(0, 3).map((q) => card(q, true)).join('');
 
     // Frequently bought together: two products from other categories, best ranked.
-    const fb = PRODUCTS.filter((q) => q.cat !== p.cat && !hiddenIds.has(q.id)).sort((a, b) => rank(b) - rank(a)).slice(0, 2);
+    const pkey = `${p.id}|${reactN}|${hiddenIds.size}|${discover}|${$('adapt').checked}`;
+    if (pdpCache.key !== pkey) {
+      pdpCache.key = pkey;
+      pdpCache.fb = PRODUCTS.filter((q) => q.cat !== p.cat && !hiddenIds.has(q.id)).sort((a, b) => rank(b) - rank(a)).slice(0, 2).map((q) => q.id);
+      let l = PRODUCTS.filter((q) => q.id !== p.id && !hiddenIds.has(q.id)).sort((a, b) => rank(b) - rank(a));
+      if (discover && $('adapt').checked) { const one = {}; l = l.filter((q) => q.cat !== p.cat && !one[q.cat] && (one[q.cat] = 1)); }
+      pdpCache.list = l.slice(0, discover ? 6 : 8).map((q) => q.id);
+    }
+    const fb = pdpCache.fb.map(byId);
     const fbTotal = [p, ...fb].reduce((s, q) => s + q.price, 0);
     $('fbt').innerHTML = discover && $('adapt').checked ? '' : `<div class="fbt"><h3>🧺 ${t('Souvent achetés ensemble', 'Frequently bought together')}</h3><div class="row3">${[p, ...fb].map((q, i) => `${i ? '<span class="plus">+</span>' : ''}<span class="it">${pic(q)}<span>${esc(pname(q))}<br><b>${euro(q.price)}</b></span></span>`).join('')}<span class="sum">${t('Les 3 pour', 'All 3 for')}<b>${euro(Math.round(fbTotal * 0.95))}</b><span style="text-decoration:line-through;color:#8a8178">${euro(fbTotal)}</span><br><button class="btn2" id="fbtadd" style="margin-top:6px">${t('Ajouter les 3', 'Add all 3')}</button></span></div></div>`;
     if ($('fbtadd')) $('fbtadd').onclick = () => [p, ...fb].forEach((q) => addToCart(q));
 
     // The grid: ranked by the affinity profile; "discovery" = one product per category, big pictures.
-    let list = PRODUCTS.filter((q) => q.id !== p.id && !hiddenIds.has(q.id)).sort((a, b) => rank(b) - rank(a));
-    if (discover && $('adapt').checked) { const one = {}; list = list.filter((q) => q.cat !== p.cat && !one[q.cat] && (one[q.cat] = 1)); }
-    list = list.slice(0, discover ? 6 : 8);
+    const list = pdpCache.list.map(byId);
     $('grid').className = 'grid' + (discover && $('adapt').checked ? ' discover' : '');
     $('grid-t').textContent = discover && $('adapt').checked ? t('🔭 Découvrez autre chose', '🔭 Discover something else') : t('✨ Sélectionné pour vous', '✨ Picked for you');
     $('grid-note').innerHTML = hiddenIds.size ? `<span class="hidden-note">${t(`${hiddenIds.size} produit${hiddenIds.size > 1 ? 's' : ''} masqué${hiddenIds.size > 1 ? 's' : ''} après une réaction négative`, `${hiddenIds.size} product${hiddenIds.size > 1 ? 's' : ''} hidden after a negative reaction`)}</span>` : t('trié selon vos réactions', 'sorted by your reactions');
