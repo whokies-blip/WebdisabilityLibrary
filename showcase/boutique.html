@@ -268,6 +268,50 @@
       .fbt .sum { margin-left: 0; text-align: left; }
     }
     .pic .main, .pic .alt span { display: inline-block; }
+    /* ===== Experience: live response, moods, messages ===== */
+    .store { --cur: 0; --dis: 0; --bor: 0; --inf: 0; transition: background-color .6s; }
+    .plp .pc.focus .pic, #hero .gal > .pic { transition: transform .15s linear, filter .15s linear; transform: scale(calc(1 + var(--cur) * .08)); filter: grayscale(calc(var(--dis) * .85 + var(--bor) * .45)) saturate(calc(1 + var(--cur) * .6)) blur(calc(var(--bor) * 1.2px)); }
+    .plp .pc.focus { box-shadow: 0 0 0 calc(var(--cur) * 8px) rgba(232, 89, 12, .35), 0 0 0 calc(var(--inf) * 8px) rgba(43, 138, 62, .35), 0 0 0 calc(var(--dis) * 8px) rgba(201, 42, 42, .3); }
+    .store.mood-cur { background: #fff1e4; } .store.mood-dis { background: #eef0f3; } .store.mood-bored { background: #f2eeff; } .store.mood-info { background: #e9f7ee; }
+    .store.mood-cur .snav2, .store.mood-cur .snav { background: #fff8f1; }
+    .moodpill { margin-left: auto; font-size: 12.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: #1d1b19; color: #fff; animation: pop .4s ease; }
+    .store.mood-cur .moodpill { background: #e8590c; } .store.mood-dis .moodpill { background: #495057; } .store.mood-bored .moodpill { background: #7048e8; } .store.mood-info .moodpill { background: #2b8a3e; }
+    @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+    .store.expert { font-size: 16.5px; }
+    .pc .specs { display: none; font-size: 11.5px; color: #1f5131; background: #e3f6e8; border-radius: 6px; padding: 3px 6px; }
+    .store.expert .pc .specs { display: block; animation: pop .35s ease; }
+    .store.discovering .plp .pc .desc2, .store.discovering .plp .pc .stars, .store.discovering .plp .pc .meta2, .store.discovering .plp .pc .why { display: none; }
+    .store.discovering .plp .pc .pic { font-size: 64px; }
+    .cpn { color: #c92a2a; }
+    .toastwrap { position: sticky; top: 64px; height: 0; z-index: 9; }
+    .xtoast { position: absolute; right: 0; top: 6px; width: min(420px, 100%); background: #1d1b19; color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 16px 40px rgba(0,0,0,.28); font-size: 14px; display: grid; gap: 8px; }
+    .xtoast.in { animation: slidein .45s cubic-bezier(.2,.8,.2,1); }
+    @keyframes slidein { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .xtoast .ta { display: flex; gap: 6px; justify-content: flex-end; }
+    .xtoast button { font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 9px; padding: 6px 10px; cursor: pointer; background: #fff; color: #1d1b19; }
+    .xtoast button[data-x] { background: transparent; color: #cfc8bd; }
+    .rbubble { position: absolute; left: 50%; top: 30%; z-index: 4; font-size: 54px; pointer-events: none; animation: rb 1.3s ease forwards; }
+    @keyframes rb { 0% { transform: translate(-50%, 10px) scale(.4); opacity: 0; } 25% { transform: translate(-50%, -10px) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -60px) scale(1); opacity: 0; } }
+    .assistwrap { position: sticky; bottom: 14px; height: 0; z-index: 9; }
+    .assist { position: absolute; right: 0; bottom: 0; width: min(330px, 100%); background: #fff; color: #1d1b19; border: 2px solid #2b8a3e; border-radius: 16px; padding: 12px 14px; box-shadow: 0 18px 40px rgba(0,0,0,.22); font-size: 13.5px; animation: slidein .45s cubic-bezier(.2,.8,.2,1); }
+    .assist .ah { display: flex; justify-content: space-between; font-weight: 800; color: #2b8a3e; }
+    .assist .ah button { border: 0; background: none; cursor: pointer; font-size: 14px; }
+    .assist p { margin: 6px 0; } .assist ul { margin: 0 0 6px; padding-left: 18px; }
+    .assist .row .btn2 { font-size: 13px; padding: 8px 11px; }
+    .foryou { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; color: #1d1b19; min-height: 0; }
+    .foryou:empty { display: none; }
+    .foryou .fy { background: #fff; border: 1px solid #ece6dc; border-radius: 999px; padding: 6px 12px; animation: pop .4s ease; }
+    .foryou .fyx { color: #a61e1e; font-size: 13px; } .foryou .fyw { color: #8a8178; font-size: 12.5px; }
+    .disco { margin-bottom: 14px; }
+    .disco:empty { display: none; }
+    .disco .dh { font-weight: 800; font-size: 18px; color: #5f3dc4; margin-bottom: 8px; animation: pop .4s ease; }
+    .dtrack { overflow: hidden; border-radius: 16px; }
+    .dmove { display: flex; gap: 12px; width: max-content; animation: marquee 26s linear infinite; }
+    .dtrack:hover .dmove { animation-play-state: paused; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+    .dtile { width: 190px; height: 170px; border: 0; border-radius: 16px; display: grid; place-items: center; align-content: center; gap: 4px; cursor: pointer; font: inherit; color: #1d1b19; }
+    .dtile span { font-size: 62px; } .dtile b { font-size: 15px; } .dtile small { font-size: 12px; color: #4b453f; }
+    @media (prefers-reduced-motion: reduce) { .dmove { animation: none; } .rbubble { display: none; } }
     .hero { align-items: start; }
     .pc .badge { max-width: calc(100% - 70px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
@@ -288,7 +332,7 @@
 <main class="wrap">
   <div class="demo-head">
     <h1>🛍️ <span lang="fr">Une boutique en ligne qui s'adapte aux réactions du visage</span><span lang="en">An online shop that adapts to facial reactions</span></h1>
-    <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Sur la <b>liste produits</b>, la direction de la tête indique quel produit est regardé : la carte de chaleur montre où va l'attention, et la réaction s'applique au produit regardé. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. On the <b>product list</b>, the head direction tells which product is being looked at: the heatmap shows where attention goes, and the reaction applies to the product being looked at. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
+    <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Le produit regardé réagit en direct à votre visage, la boutique change d'ambiance à chaque réaction (envie, tri, découverte, expert) et un message explique chaque changement, avec un bouton pour l'annuler. Sur la <b>liste produits</b>, la direction de la tête indique quel produit est regardé : la carte de chaleur montre où va l'attention, et la réaction s'applique au produit regardé. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. The product being looked at responds live to your face, the shop changes mood with each reaction (desire, clean-up, discovery, expert) and a message explains each change, with a button to undo it. On the <b>product list</b>, the head direction tells which product is being looked at: the heatmap shows where attention goes, and the reaction applies to the product being looked at. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
   </div>
 
   <div class="shop" data-gaze-ignore>
@@ -304,12 +348,15 @@
           <button class="ico cartbtn" id="cartbtn">🛒<small><b id="cart">0</b> · <span id="carttotal"></span></small></button>
         </span>
       </div>
-      <div class="snav2"><span class="vtabs" id="vtabs"><button data-v="plp">🗂 <span lang="fr">Liste produits</span><span lang="en">Product list</span></button><button data-v="pdp">🧾 <span lang="fr">Fiche produit</span><span lang="en">Product page</span></button></span><span class="cats" id="cats"></span></div>
+      <div class="snav2"><span class="vtabs" id="vtabs"><button data-v="plp">🗂 <span lang="fr">Liste produits</span><span lang="en">Product list</span></button><button data-v="pdp">🧾 <span lang="fr">Fiche produit</span><span lang="en">Product page</span></button></span><span class="cats" id="cats"></span><span class="moodpill" id="moodpill" hidden></span></div>
       <div class="sbanner" id="sbanner"></div>
       <div class="minicart" id="minicart" hidden></div>
       <div class="sbody">
-        <div class="crumbs" id="crumbs"></div>
+        <div class="toastwrap"><div class="xtoast" id="xtoast" hidden></div></div>
+        <div class="crumbs" id="crumbs"><span></span></div>
         <div id="plp-view">
+          <div id="foryou" class="foryou"></div>
+          <div id="disco" class="disco"></div>
           <div class="plpwrap">
             <aside class="filters" id="filters"></aside>
             <div class="plpmain">
@@ -333,6 +380,7 @@
           <div class="grid" id="grid"></div>
           <div id="recent"></div>
         </div>
+        <div class="assistwrap"><div class="assist" id="assist" hidden></div></div>
       </div>
       <footer class="sfoot">
         <div class="fcols">
@@ -688,8 +736,9 @@ function send(FACE_GESTURE) {
     clearTimeout(boredTimer);
     const g = ev.FACE_GESTURE, p = current;
     if (!$('adapt').checked) { return; }
+    const snap = { hidden: new Set(hiddenIds), aff: { cat: { ...aff.cat }, style: { ...aff.style } } };
     banner(g);
-    if (view === 'plp') return adaptPLP(g, p);
+    if (view === 'plp') { adaptPLP(g, p); return experience(g, p, snap); }
     const hero = $('hero');
     hero.classList.remove('zoom');
     $('buy')?.classList.remove('pulse');
@@ -720,6 +769,7 @@ function send(FACE_GESTURE) {
       addLog(t(`🧐 Cherche plus d'info sur <b>${esc(pname(p))}</b> → fiche technique, avis, comparatif et texte agrandi`, `🧐 Wants more info on <b>${esc(pname(p))}</b> → specs, reviews, comparison and bigger text`));
     }
     render();
+    experience(g, p, snap);
   }
   /** Product list page: the reaction applies to the product being looked at. */
   function adaptPLP(g, p) {
@@ -742,7 +792,7 @@ function send(FACE_GESTURE) {
     } else if (g === 'PAS_INTERESSE') {
       bump(p, -1, 0);
       el?.classList.add('dim');
-      if (plp.wide === p.id) plp.wide = null;
+      plp.wide = null; // discovery: no detailed card
       addLog(t(`😑 Pas intéressé par <b>${esc(pname(p))}</b> (liste) → produit grisé ; dans 1,2 s la liste mélange les catégories et « ${catName(p.cat)} » passe en dernier`, `😑 Not interested in <b>${esc(pname(p))}</b> (list) → product greyed out; in 1.2 s the list mixes categories and "${catName(p.cat)}" goes last`));
       boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') { plp.diverse = true; plp.boredCat = p.cat; plp.pin = null; plp.order = null; render(); } }, 1200);
     } else if (g === 'CHERCHE_PLUS_INFO') {
@@ -874,6 +924,120 @@ function send(FACE_GESTURE) {
     $('sbanner').textContent = m;
   }
 
+  // ================= Experience: make each reaction felt =================
+  // 1) live: the product being looked at follows the face, frame by frame (CSS variables --cur, --dis, --bor, --inf);
+  // 2) mood: the whole shop changes colour and mode for 20 s; 3) a message explains the change, with an action;
+  // 4) a gift (curious), an adviser (more info), a discovery carousel (bored), an undo (disgusted).
+  const coupons = {}; // product id -> end time of the −10 % offer
+  const couponOn = (q) => coupons[q.id] > Date.now();
+  const priceOf = (q) => (couponOn(q) ? Math.round(q.price * 0.9) : q.price);
+  let moodTimer = null, toastTimer = null, mood = null;
+  function setMood(m) {
+    mood = m;
+    const st = $('store');
+    st.classList.remove('mood-cur', 'mood-dis', 'mood-bored', 'mood-info', 'expert', 'discovering');
+    if (m) st.classList.add('mood-' + m);
+    if (m === 'info') st.classList.add('expert');
+    if (m === 'bored') st.classList.add('discovering');
+    clearTimeout(moodTimer);
+    if (m) moodTimer = setTimeout(() => { setMood(null); paintMood(); }, 20000);
+    paintMood();
+  }
+  function paintMood() {
+    const M = { cur: ['🤩 Mode envie', '🤩 Desire mode'], dis: ['🧹 Mode tri', '🧹 Clean-up mode'], bored: ['🔭 Mode découverte', '🔭 Discovery mode'], info: ['🧐 Mode expert', '🧐 Expert mode'] };
+    $('moodpill').hidden = !mood;
+    if (mood) $('moodpill').textContent = t(...M[mood]);
+  }
+  function toast(html, actions = [], ms = 6500) {
+    const el = $('xtoast');
+    el.innerHTML = `<div>${html}</div><div class="ta">${actions.map(([label], i) => `<button data-i="${i}">${label}</button>`).join('')}<button data-x aria-label="${t('Fermer', 'Close')}">✕</button></div>`;
+    el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) actions[+b.dataset.i][1](); el.hidden = true; };
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), ms);
+  }
+  function bubble(target, emoji) {
+    if (!target) return;
+    const b = document.createElement('span');
+    b.className = 'rbubble'; b.textContent = emoji;
+    target.appendChild(b); setTimeout(() => b.remove(), 1300);
+  }
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  let couponTick = null;
+
+  function experience(g, p, snap) {
+    const target = view === 'plp' ? cardEl(p.id) : $('hero');
+    if (g !== 'NEUTRE') bubble(target, G[g].emoji);
+    if (g !== 'CHERCHE_PLUS_INFO') $('assist').hidden = true;
+    if (g === 'CURIEUX') {
+      setMood('cur');
+      const fresh = !couponOn(p);
+      if (fresh) coupons[p.id] = Date.now() + 10 * 60000;
+      const msg = () => t(`🎁 <b>${esc(pname(p))}</b> vous plaît ? <b>−10 %</b> rien que pour vous pendant <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Les produits de la même famille arrivent à côté.`, `🎁 Like <b>${esc(pname(p))}</b>? <b>10% off</b> just for you for <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Products from the same family are moving next to it.`);
+      toast(msg(), [[t('🛒 Ajouter avec −10 %', '🛒 Add with 10% off'), () => addToCart(p)]], 9000);
+      clearInterval(couponTick); couponTick = setInterval(() => { const cd = $('xtoast').querySelector('.cd'); if (cd) cd.textContent = mmss(coupons[p.id] - Date.now()); }, 1000);
+      if (fresh) addLog(t(`🎁 Offre −10 % de 10 min sur <b>${esc(pname(p))}</b>`, `🎁 10% offer for 10 min on <b>${esc(pname(p))}</b>`));
+      render();
+    } else if (g === 'DEGOUTE') {
+      setMood('dis');
+      const removed = [...hiddenIds].filter((id) => !snap.hidden.has(id));
+      toast(t(`🧹 Pas votre style : <b>${removed.length}</b> produit${removed.length > 1 ? 's' : ''} qui ressembl${removed.length > 1 ? 'ent' : 'e'} à <b>${esc(pname(p))}</b> ${removed.length > 1 ? 'ont' : 'a'} été retiré${removed.length > 1 ? 's' : ''}.`, `🧹 Not your style: <b>${removed.length}</b> product${removed.length > 1 ? 's' : ''} like <b>${esc(pname(p))}</b> removed.`),
+        [[t('↺ Annuler', '↺ Undo'), () => {
+          removed.forEach((id) => hiddenIds.delete(id));
+          Object.assign(aff.cat, snap.aff.cat); Object.assign(aff.style, snap.aff.style);
+          plp.order = null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
+        }]]);
+    } else if (g === 'PAS_INTERESSE') {
+      setMood('bored');
+      toast(t('🔭 Rien ne vous retient ? On change d\'air : plus d\'images, moins de texte, d\'autres univers.', '🔭 Nothing grabbing you? Let\'s change things up: more pictures, less text, other worlds.'));
+    } else if (g === 'CHERCHE_PLUS_INFO') {
+      setMood('info');
+      toast(t('🧐 Mode expert : caractéristiques sur chaque produit, texte plus grand, et un conseiller pour vous.', '🧐 Expert mode: specs on every product, bigger text, and an adviser for you.'));
+      showAssist(p);
+      render();
+    }
+  }
+  function showAssist(p) {
+    const rival = PRODUCTS.find((r) => r.cat === p.cat && r.id !== p.id && !hiddenIds.has(r.id));
+    const pts = Object.entries(p.specs).slice(0, 3);
+    $('assist').innerHTML = `<div class="ah"><span>💬 ${t('Léa, conseillère nova', 'Léa, nova adviser')}</span><button data-x aria-label="${t('Fermer', 'Close')}">✕</button></div>
+      <p>${t(`Vous regardez <b>${esc(pname(p))}</b> de près. Les 3 points à retenir :`, `You are taking a close look at <b>${esc(pname(p))}</b>. The 3 key points:`)}</p>
+      <ul>${pts.map(([k, v]) => `<li><b>${esc(specKey(k))}</b> : ${esc(v)}</li>`).join('')}<li>${t('Note', 'Rating')} <b>${p.rating}/5</b> ${t('sur', 'from')} ${p.reviews} ${t('avis', 'reviews')}</li></ul>
+      ${rival ? `<p>${t(`Face à <b>${esc(pname(rival))}</b> (${euro(rival.price)}) : ${p.price > rival.price ? 'plus cher, mais' : 'moins cher, et'} ${p.rating >= rival.rating ? 'mieux noté' : 'un peu moins bien noté'}.`, `Against <b>${esc(pname(rival))}</b> (${euro(rival.price)}): ${p.price > rival.price ? 'pricier, but' : 'cheaper, and'} ${p.rating >= rival.rating ? 'better rated' : 'slightly lower rated'}.`)}</p>` : ''}
+      <div class="row"><button class="btn2" data-full>${t('Voir la fiche complète', 'See the full page')}</button><button class="btn2 ghost" data-ask>${t('Poser une question', 'Ask a question')}</button></div>`;
+    $('assist').hidden = false;
+    $('assist').onclick = (e) => {
+      if (e.target.closest('[data-x]')) $('assist').hidden = true;
+      if (e.target.closest('[data-full]')) { $('assist').hidden = true; current = p; infoOpen = true; if (view !== 'pdp') setView('pdp'); else render(); }
+      if (e.target.closest('[data-ask]')) e.target.closest('[data-ask]').textContent = t('✓ Léa vous répond dans 1 min', '✓ Léa will answer in 1 min');
+    };
+  }
+  /** Cards glide to their new place instead of jumping (FLIP). */
+  function flip(container, update) {
+    const before = new Map([...container.querySelectorAll('[data-id]')].map((e) => [e.dataset.id, e.getBoundingClientRect()]));
+    update();
+    if (!before.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    container.querySelectorAll('[data-id]').forEach((e) => {
+      const b = before.get(e.dataset.id), a = e.getBoundingClientRect();
+      if (!b) { e.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+      const dx = b.left - a.left, dy = b.top - a.top;
+      if (Math.abs(dx) + Math.abs(dy) > 2) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+  /** "For you" line and the discovery carousel, at the top of the list. */
+  function paintForYou(adaptOn) {
+    const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+    const low = (o) => Object.entries(o).filter(([, v]) => v <= -2).map(([k]) => k);
+    const [tc, tv] = top(aff.cat), [ts, sv] = top(aff.style);
+    const avoid = [...low(aff.cat).map(catName), ...low(aff.style).map(styleName)];
+    const look = Math.round(Object.values(att).reduce((s, v) => s + v, 0) / 1000);
+    $('foryou').innerHTML = adaptOn && (tv > 0 || avoid.length) ? `<span class="fy">✨ ${t('Votre vitrine', 'Your showcase')} : <b>${tv > 0 ? catName(tc) : t('tout', 'everything')}${sv > 0 ? ' · ' + styleName(ts) : ''}</b></span>${avoid.length ? `<span class="fyx">${t('évité', 'avoided')} : ${avoid.map(esc).join(', ')}</span>` : ''}<span class="fyw">${t(`d'après vos réactions et ${look} s de regard`, `from your reactions and ${look} s of looking`)}</span>` : '';
+    const show = adaptOn && plp.diverse;
+    if (!show) { $('disco').innerHTML = ''; return; }
+    const one = {}; const tiles = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && q.cat !== plp.boredCat).sort((a, b) => rank(b) - rank(a)).filter((q) => !one[q.cat] && (one[q.cat] = 1));
+    $('disco').innerHTML = `<div class="dh">🔭 ${t('Et si vous essayiez autre chose ?', 'How about something else?')}</div><div class="dtrack"><div class="dmove">${[...tiles, ...tiles].map((q) => `<button class="dtile" data-go="${q.id}" style="background:${CATS[q.cat].bg}"><span>${q.emoji}</span><b>${catName(q.cat)}</b><small>${esc(pname(q))} · ${euro(priceOf(q))}</small></button>`).join('')}</div></div>`;
+    $('disco').querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { current = byId(b.dataset.go); setView('pdp'); }));
+  }
+
   // ================= Rendering =================
   const F = { cats: new Set(), styles: new Set(), max: 450, rating: 0, promo: false, q: '' };
   let sort = 'reco', limit = 12, galleryIdx = 0, selColor = 0, selVar = null, qty = 1;
@@ -894,7 +1058,7 @@ function send(FACE_GESTURE) {
   }
   const ANG = ['', 'transform:rotate(-14deg) scale(.86)', 'transform:scale(1.5) translate(9%,7%)', 'transform:scaleX(-1) rotate(9deg) scale(.95)'];
   const pic = (p, label, angle = 0, alt = false) => `<div class="pic" style="background:${CATS[p.cat].bg}">${label ? `<small>${esc(label)}</small>` : ''}<span class="shadow"></span><span class="main" style="${ANG[angle]}">${p.emoji}</span>${alt ? `<span class="alt"><span style="${ANG[1]}">${p.emoji}</span></span>` : ''}</div>`;
-  const priceHTML = (q) => `${euro(q.price)}${q.old ? `<span class="old">${euro(q.old)}</span><span class="off">−${Math.round((1 - q.price / q.old) * 100)} %</span>` : ''}`;
+  const priceHTML = (q) => couponOn(q) ? `<span class="cpn">${euro(priceOf(q))}</span><span class="old">${euro(q.price)}</span><span class="off">−10 % 🎁</span>` : `${euro(q.price)}${q.old ? `<span class="old">${euro(q.old)}</span><span class="off">−${Math.round((1 - q.price / q.old) * 100)} %</span>` : ''}`;
   const badgeHTML = (q) => q.badge ? `<span class="badge ${q.badge}">${t(...BADGES[q.badge])}</span>` : '';
   const heartHTML = (q) => `<button class="heart" data-wish="${q.id}" aria-label="${t('Ajouter aux favoris', 'Add to wishlist')}">${wish.has(q.id) ? '♥' : '♡'}</button>`;
 
@@ -902,7 +1066,7 @@ function send(FACE_GESTURE) {
   function addToCart(p, n = 1, variant = null) {
     const extra = variant && p.variants?.extra?.[variant] || 0;
     const it = cartItems.find((x) => x.id === p.id && x.variant === variant);
-    if (it) it.qty += n; else cartItems.push({ id: p.id, qty: n, variant, price: p.price + extra });
+    if (it) it.qty += n; else cartItems.push({ id: p.id, qty: n, variant, price: priceOf(p) + extra });
     cart = cartItems.reduce((s, x) => s + x.qty, 0);
     bump(p, 1, 1);
     addLog(t(`🛒 <b>${esc(pname(p))}</b> ajouté au panier`, `🛒 <b>${esc(pname(p))}</b> added to cart`));
@@ -1026,7 +1190,8 @@ function send(FACE_GESTURE) {
     renderFilters(); renderChips();
     if (!plp.order || plp.lastIds !== ids.join()) plp.settleUntil = performance.now() + 1000;
     plp.lastIds = ids.join();
-    $('plpgrid').innerHTML = ids.length ? ids.map((id) => plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`;
+    paintForYou(adaptOn);
+    flip($('plpgrid'), () => $('plpgrid').innerHTML = ids.length ? ids.map((id) => plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`);
     $('plpmore').innerHTML = total > ids.length ? `<button class="btn2 ghost" id="morebtn">${t(`Voir plus de produits (${total - ids.length})`, `Show more products (${total - ids.length})`)}</button>` : total ? t(`Vous avez vu les ${total} produits`, `You have seen all ${total} products`) : '';
     if ($('morebtn')) $('morebtn').onclick = () => { limit += 6; renderPLP(); };
     $('plpgrid').querySelectorAll('.pc').forEach((el) => (el.onclick = () => { current = byId(el.dataset.id); infoOpen = false; similarFor = null; discover = false; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
@@ -1044,6 +1209,7 @@ function send(FACE_GESTURE) {
       <span class="pp">${priceHTML(q)}</span>
       <span class="meta2"><span class="dots">${q.colors.map((c) => `<i style="background:${c}" title="${esc(colorName(c))}"></i>`).join('')}</span>${q.low ? `<span class="low">${t(`Plus que ${q.low} en stock`, `Only ${q.low} left`)}</span>` : `<span>🚚 ${t('Livré demain', 'Next-day delivery')}</span>`}</span>
       ${adaptOn && reasons[q.id] ? `<span class="why">${esc(reasons[q.id])}</span>` : ''}
+      ${wide ? '' : `<span class="specs">${Object.entries(q.specs).slice(0, 2).map(([k, v]) => `${esc(specKey(k))} : ${esc(v)}`).join(' · ')}</span>`}
       ${wide ? `<span class="desc2" style="display:block;color:#4b453f">${esc(t(...q.desc))}</span><table class="mini">${Object.entries(q.specs).map(([k, v]) => `<tr><th>${esc(specKey(k))}</th><td>${esc(v)}</td></tr>`).join('')}${rival ? `<tr><th>${t('vs', 'vs')} ${esc(pname(rival))}</th><td>${euro(rival.price)} · ${rival.rating}★</td></tr>` : ''}</table><span class="desc2" style="display:block">${'★'.repeat(rv[0])} « ${esc(t(rv[2], rv[3]))} » — ${rv[1]}</span>` : ''}
       <button class="add" data-add="${q.id}">${q.variants ? t('Choisir', 'Choose') : t('Ajouter', 'Add')}</button>
       <span class="att"><i></i></span><span class="eye"></span></div>`;
@@ -1071,7 +1237,7 @@ function send(FACE_GESTURE) {
         <div class="brand">${esc(p.brand)} · ${p.id}</div>
         <h2>${esc(pname(p))}</h2>
         <div class="stars">${stars(p.rating)} · <a style="color:inherit;cursor:pointer;text-decoration:underline" id="toreviews">${p.reviews} ${t('avis', 'reviews')}</a>${p.badge ? ` · <b>${t(...BADGES[p.badge])}</b>` : ''}</div>
-        <div class="price">${euro(unit)}${p.old ? `<span class="old">${euro(p.old)}</span><span class="off">−${Math.round((1 - p.price / p.old) * 100)} %</span>` : ''}<small>${t(`TVA incluse · ou 3 × ${euro(Math.ceil(unit / 3))} sans frais`, `VAT included · or 3 × ${euro(Math.ceil(unit / 3))} interest-free`)}</small></div>
+        <div class="price">${couponOn(p) ? `<span class="cpn">${euro(Math.round(unit * 0.9))}</span><span class="old">${euro(unit)}</span><span class="off">−10 % 🎁</span>` : euro(unit)}${!couponOn(p) && p.old ? `<span class="old">${euro(p.old)}</span><span class="off">−${Math.round((1 - p.price / p.old) * 100)} %</span>` : ''}<small>${t(`TVA incluse · ou 3 × ${euro(Math.ceil(unit / 3))} sans frais`, `VAT included · or 3 × ${euro(Math.ceil(unit / 3))} interest-free`)}</small></div>
         ${discover ? '' : `<p class="desc">${esc(t(...p.desc))}</p>`}
         <div class="opt">${t('Couleur', 'Colour')} : <b>${esc(colorName(p.colors[selColor] || p.colors[0]))}</b></div>
         <div class="swatches">${p.colors.map((c, i) => `<button data-col="${i}" class="${i === selColor ? 'on' : ''}" style="background:${c}" aria-label="${esc(colorName(c))}"></button>`).join('')}</div>
@@ -1163,6 +1329,14 @@ function send(FACE_GESTURE) {
       el.classList.toggle('win', live.state === k);
     }
     $('bigstate').textContent = `${G[live.state].emoji} ${gname(live.state)}`;
+    // Live: the product being looked at follows the face (see the CSS variables on .store).
+    const on = $('adapt').checked, st = $('store').style;
+    st.setProperty('--cur', on ? live.scores.CURIEUX.toFixed(2) : 0);
+    st.setProperty('--dis', on ? live.scores.DEGOUTE.toFixed(2) : 0);
+    st.setProperty('--bor', on ? live.scores.PAS_INTERESSE.toFixed(2) : 0);
+    st.setProperty('--inf', on ? live.scores.CHERCHE_PLUS_INFO.toFixed(2) : 0);
+    const lk = view === 'plp' && focusId ? cardEl(focusId)?.querySelector('.look') : null;
+    if (lk) { let bk = null, bv = 0.2; for (const k of KEYS) if (live.scores[k] > bv) { bv = live.scores[k]; bk = k; } lk.textContent = bk ? `👁 ${G[bk].emoji} ${Math.round(bv * 100)} %` : `👁 ${t('regardé', 'looked at')}`; }
     // No camera image (mouse simulation, or camera off): a face shows the reaction instead.
     const noVideo = !$('video').srcObject || $('video').hidden;
     $('simface').hidden = !noVideo;
