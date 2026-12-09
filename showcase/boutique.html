@@ -89,6 +89,7 @@
     .pc .att i { display: block; height: 100%; width: 0; background: #1c7ed6; border-radius: 0 2px 2px 0; transition: width .25s; }
     .pc .eye { font-size: 11px; color: #6b645b; font-variant-numeric: tabular-nums; }
     canvas.heat { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .gdot { display: none !important; } /* the real mouse cursor is visible: no extra marker */
     .gdot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid #1c7ed6; background: rgba(28,126,214,.12); pointer-events: none; z-index: 6; transition: left .08s linear, top .08s linear; left: -100px; top: -100px; }
     .attlist { display: grid; gap: 6px; font-size: 13px; }
     .attlist div { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px 22px; gap: 8px; align-items: center; }
@@ -324,15 +325,15 @@
     title: { fr: 'Boutique qui lit les réactions', en: 'Shop that reads reactions' },
     options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeys: {
-      fr: 'maintenez <kbd>E</kbd> = sourcils levés (curieux), <kbd>T</kbd> = lèvre retroussée (dégoûté), <kbd>+</kbd> = se rapprocher (cherche plus d\'info), <kbd>0</kbd> = visage absent (pas intéressé) ; la souris joue le regard ; ou les boutons « Simuler »',
-      en: 'hold <kbd>E</kbd> = raised brows (curious), <kbd>T</kbd> = raised upper lip (disgusted), <kbd>+</kbd> = lean in (wants more info), <kbd>0</kbd> = no face (not interested); the mouse acts as the gaze; or the "Simulate" buttons',
+      fr: 'maintenez <kbd>E</kbd> = sourcils levés (curieux), <kbd>T</kbd> = lèvre retroussée (dégoûté), <kbd>+</kbd> = se rapprocher (cherche plus d\'info), <kbd>0</kbd> = visage absent (pas intéressé) ; la souris montre le produit qui vous intéresse ; ou les boutons « Simuler »',
+      en: 'hold <kbd>E</kbd> = raised brows (curious), <kbd>T</kbd> = raised upper lip (disgusted), <kbd>+</kbd> = lean in (wants more info), <kbd>0</kbd> = no face (not interested); the mouse points at the product that interests you; or the "Simulate" buttons',
     },
   };
 </script>
 <main class="wrap">
   <div class="demo-head">
     <h1>🛍️ <span lang="fr">Une boutique en ligne qui s'adapte aux réactions du visage</span><span lang="en">An online shop that adapts to facial reactions</span></h1>
-    <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Le produit regardé réagit en direct à votre visage, la boutique change d'ambiance à chaque réaction (envie, tri, découverte, expert) et un message explique chaque changement, avec un bouton pour l'annuler. Sur la <b>liste produits</b>, la direction de la tête indique quel produit est regardé : la carte de chaleur montre où va l'attention, et la réaction s'applique au produit regardé. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. The product being looked at responds live to your face, the shop changes mood with each reaction (desire, clean-up, discovery, expert) and a message explains each change, with a button to undo it. On the <b>product list</b>, the head direction tells which product is being looked at: the heatmap shows where attention goes, and the reaction applies to the product being looked at. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
+    <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Le produit survolé réagit en direct à votre visage, la boutique change d'ambiance à chaque réaction (envie, tri, découverte, expert) et un message explique chaque changement, avec un bouton pour l'annuler. Sur la <b>liste produits</b>, la souris indique quel produit intéresse le client : la carte de chaleur montre où elle passe, et la réaction s'applique au produit survolé. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. The product under the mouse responds live to your face, the shop changes mood with each reaction (desire, clean-up, discovery, expert) and a message explains each change, with a button to undo it. On the <b>product list</b>, the mouse tells which product the customer is interested in: the heatmap shows where it goes, and the reaction applies to the product under the mouse. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
   </div>
 
   <div class="shop" data-gaze-ignore>
@@ -419,16 +420,16 @@
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
-          <h3 style="margin:0">👁 <span lang="fr">Attention : quel produit est regardé</span><span lang="en">Attention: which product is looked at</span></h3>
+          <h3 style="margin:0">🖱 <span lang="fr">Attention : quel produit est survolé</span><span lang="en">Attention: which product is hovered</span></h3>
         </div>
         <div class="row" style="margin-bottom:10px">
           <label class="switch"><input type="checkbox" id="heaton" checked> <span lang="fr">Carte de chaleur</span><span lang="en">Heatmap</span></label>
           <button class="btn" id="heatreset">↺ <span lang="fr">Effacer</span><span lang="en">Clear</span></button>
-          <span class="heatkey"><span lang="fr">peu</span><span lang="en">little</span><i></i><span lang="fr">beaucoup regardé</span><span lang="en">looked at a lot</span></span>
+          <span class="heatkey"><span lang="fr">peu</span><span lang="en">little</span><i></i><span lang="fr">beaucoup survolé</span><span lang="en">hovered a lot</span></span>
         </div>
         <p class="muted" style="margin:0 0 8px" id="focusline"></p>
         <div class="attlist" id="attlist"></div>
-        <p class="muted" style="margin:8px 0 0"><span lang="fr">Temps de regard par produit, et la dernière réaction du client devant lui. Un produit regardé 3 s sans réaction négative compte comme un intérêt discret.</span><span lang="en">Looking time per product, and the customer's last reaction to it. A product looked at for 3 s with no negative reaction counts as quiet interest.</span></p>
+        <p class="muted" style="margin:8px 0 0"><span lang="fr">Temps de survol à la souris par produit, et la dernière réaction du client devant lui. Un produit survolé 3 s sans réaction négative compte comme un intérêt discret.</span><span lang="en">Mouse hover time per product, and the customer's last reaction to it. A product hovered for 3 s with no negative reaction counts as quiet interest.</span></p>
       </div>
       <div class="card">
         <h3>🧩 <span lang="fr">Adaptations de la boutique</span><span lang="en">Shop adaptations</span></h3>
@@ -444,7 +445,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce et bornes en magasin (recommandation selon la réaction réelle plutôt que les clics), tests produits et études consommateurs (mesurer la réaction à un packaging, un prix, une pub), équipes UX qui veulent voir où les clients décrochent.</span><span lang="en">E-commerce and in-store kiosks (recommendations from the real reaction rather than clicks), product tests and consumer studies (measuring the reaction to a package, a price, an ad), UX teams who want to see where customers drop off.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,35 s pour compter ; la sensibilité se règle dans le panneau. L'événement <code>gaze</code> donne le point regardé à l'écran (suivi de la tête) : 0,45 s sur la même carte et elle devient le produit regardé.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.35 s to count; the sensitivity can be set in the panel. The <code>gaze</code> event gives the point looked at on screen (head tracking): 0.45 s on the same card and it becomes the product being looked at.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,35 s pour compter ; la sensibilité se règle dans le panneau. La souris indique le produit qui intéresse le client : 0,45 s sur la même carte et elle devient le produit survolé (la caméra ne sert qu'aux expressions).</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.35 s to count; the sensitivity can be set in the panel. The mouse tells which product the customer is interested in: 0.45 s on the same card and it becomes the hovered product (the camera is only used for expressions).</span></p></div>
     <div class="card"><h3><span lang="fr">Confidentialité et loi</span><span lang="en">Privacy and law</span></h3><p><span lang="fr">Aucune image ne sort du navigateur : seul le JSON (identifiant, produit, réaction) pourrait être envoyé. Le règlement européen sur l'IA impose d'informer les personnes exposées à un système qui reconnaît les émotions ; une vraie boutique doit demander l'accord du client et garder un bouton pour tout couper.</span><span lang="en">No image leaves the browser: only the JSON (ID, product, reaction) could be sent. The EU AI Act requires people exposed to an emotion recognition system to be informed; a real shop must ask for the customer's consent and keep a button to switch it all off.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -455,11 +456,11 @@ const ga = GazeAccess.init({ toolbar: false, showCursor: false, winkClicks: fals
 await ga.start();
 
 const CUSTOMER = "CUST-48213";
-let product = "P-1004";                         // the product being looked at
+let product = "P-1004";                         // the product under the mouse
 const avg = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;
 
-ga.on("gaze", ({ x, y }) => {                   // where the customer looks
-  const card = document.elementFromPoint(x, y)?.closest("[data-id]");
+addEventListener("pointermove", (e) => {      // the mouse shows which product
+  const card = e.target.closest?.("[data-id]");
   if (card) product = card.dataset.id;          // (the demo waits 0.45 s on the same card)
 });
 
@@ -719,7 +720,7 @@ function send(FACE_GESTURE) {
 
   // ================= JSON events =================
   function emit(gesture, conf, why) {
-    const ev = { ID_CUSTOMER: CUSTOMER, ID_PRODUCT: current.id, FACE_GESTURE: gesture, CONFIDENCE: +conf.toFixed(2), VIEW: view === 'plp' ? 'PRODUCT_LIST' : 'PRODUCT_PAGE', GAZE_MS: Math.round(att[current.id] || 0), TRIGGER: { reaction: 'REACTION', gaze: 'GAZE' }[why] || 'PAGE', TIMESTAMP: new Date().toISOString() };
+    const ev = { ID_CUSTOMER: CUSTOMER, ID_PRODUCT: current.id, FACE_GESTURE: gesture, CONFIDENCE: +conf.toFixed(2), VIEW: view === 'plp' ? 'PRODUCT_LIST' : 'PRODUCT_PAGE', HOVER_MS: Math.round(att[current.id] || 0), TRIGGER: { reaction: 'REACTION', gaze: 'HOVER' }[why] || 'PAGE', TIMESTAMP: new Date().toISOString() };
     if (why === 'reaction' && gesture !== 'NEUTRE') lastReact[current.id] = gesture;
     events.unshift(ev); if (events.length > 200) events.pop();
     $('json').innerHTML = pretty(ev);
@@ -744,7 +745,7 @@ function send(FACE_GESTURE) {
     clearTimeout(boredTimer);
     const g = ev.FACE_GESTURE, p = current;
     if (!$('adapt').checked) { return; }
-    const snap = { hidden: new Set(hiddenIds), aff: { cat: { ...aff.cat }, style: { ...aff.style } } };
+    const snap = { hidden: new Set(hiddenIds), aff: { cat: { ...aff.cat }, style: { ...aff.style } }, order: plp.order ? [...plp.order] : (plp.lastIds || '').split(',').filter(Boolean) };
     banner(g);
     if (view === 'plp') { adaptPLP(g, p); return experience(g, p, snap); }
     const hero = $('hero');
@@ -784,9 +785,9 @@ function send(FACE_GESTURE) {
     const el = cardEl(p.id);
     if (g === 'CURIEUX') {
       bump(p, 2, 1);
-      PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).forEach((q) => (reasons[q.id] = t(`Comme ${pname(p)}, que vous regardiez`, `Like ${pname(p)}, which you were looking at`)));
+      PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).forEach((q) => (reasons[q.id] = t(`Comme ${pname(p)}, qui vous a intéressé`, `Like ${pname(p)}, which caught your interest`)));
       plp.pin = p.id; plp.diverse = false; plp.order = null; plp.wide = plp.wide === p.id ? p.id : null;
-      addLog(t(`🤩 Curieux devant <b>${esc(pname(p))}</b> (liste) → le produit remonte, ses ${catName(p.cat).toLowerCase()} similaires viennent juste à côté, « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> (list) → the product moves up, similar ${catName(p.cat).toLowerCase()} come right next to it, "${catName(p.cat)}" +2`));
+      addLog(t(`🤩 Curieux devant <b>${esc(pname(p))}</b> (liste) → le produit reste sous vos yeux, ses ${catName(p.cat).toLowerCase()} similaires viennent se ranger juste après lui, « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> (list) → the product stays under your eyes, similar ${catName(p.cat).toLowerCase()} line up right after it, "${catName(p.cat)}" +2`));
       render();
     } else if (g === 'DEGOUTE') {
       bump(p, -3, -2);
@@ -812,7 +813,7 @@ function send(FACE_GESTURE) {
   }
   const cardEl = (id) => document.querySelector(`#plpgrid .pc[data-id="${id}"]`);
 
-  // ================= Gaze: which product is being looked at =================
+  // ================= Mouse: which product the customer is interested in =================
   function onGaze(x, y) {
     const now = performance.now();
     const dt = lastGazeT ? Math.min(200, now - lastGazeT) : 0;
@@ -830,8 +831,8 @@ function send(FACE_GESTURE) {
       att[id] = (att[id] || 0) + dt;
       // Looked at for 3 s with no negative reaction: quiet interest.
       if (att[id] >= QUIET_MS && !quiet.has(id) && !['DEGOUTE', 'PAS_INTERESSE'].includes(lastReact[id])) {
-        quiet.add(id); const q = byId(id); bump(q, 1, 0); reasons[id] ||= t('Vous l\'avez regardé longtemps', 'You looked at it for a while');
-        addLog(t(`👁 <b>${esc(pname(q))}</b> regardé 3 s → intérêt discret, « ${catName(q.cat)} » +1`, `👁 <b>${esc(pname(q))}</b> looked at for 3 s → quiet interest, "${catName(q.cat)}" +1`));
+        quiet.add(id); const q = byId(id); bump(q, 1, 0); reasons[id] ||= t('Vous vous y êtes attardé', 'You lingered on it');
+        addLog(t(`🖱 <b>${esc(pname(q))}</b> survolé 3 s → intérêt discret, « ${catName(q.cat)} » +1`, `🖱 <b>${esc(pname(q))}</b> hovered for 3 s → quiet interest, "${catName(q.cat)}" +1`));
         paintAff();
       }
     }
@@ -846,9 +847,14 @@ function send(FACE_GESTURE) {
     if (current.id !== id) { current = byId(id); seen.add(id); emit(live.state, live.conf || 0, 'gaze'); }
     paintAtt(true);
   }
-  ga?.on('gaze', ({ x, y }) => onGaze(x, y));
-  // Before the camera is started, the mouse plays the gaze.
-  addEventListener('pointermove', (e) => { if (!ga || ga.state !== 'running') onGaze(e.clientX, e.clientY); }, { passive: true });
+  // Mouse tracking: the pointer shows which product interests the customer (the camera only reads the face).
+  let lastPt = null;
+  addEventListener('pointermove', (e) => { lastPt = [e.clientX, e.clientY]; onGaze(e.clientX, e.clientY); }, { passive: true });
+  addEventListener('pointerdown', (e) => { lastPt = [e.clientX, e.clientY]; onGaze(e.clientX, e.clientY); }, { passive: true });
+  // A still mouse keeps counting time on its card (and follows the page when it scrolls).
+  setInterval(() => { if (lastPt && document.visibilityState === 'visible') onGaze(lastPt[0], lastPt[1]); }, 100);
+  addEventListener('pointerleave', () => (lastPt = null));
+  document.addEventListener('mouseleave', () => (lastPt = null));
 
   // ================= Heatmap =================
   const heat = { cs: 8, w: 0, h: 0, a: new Float32Array(0), last: performance.now() };
@@ -904,13 +910,13 @@ function send(FACE_GESTURE) {
     const sec = (v) => (v / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
     $('attlist').innerHTML = top.length ? top.map(([id, v]) => { const q = byId(id), g = lastReact[id];
       return `<div title="${esc(pname(q))} · ${sec(v)}${g ? ' · ' + gname(g) : ''}"><span class="n">${q.emoji} ${esc(pname(q))}</span><span class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></span><span class="v">${sec(v)}</span><span>${g ? G[g].emoji : ''}</span></div>`; }).join('')
-      : `<span class="muted">${t('Regardez les produits de la boutique (ou passez la souris dessus sans caméra).', 'Look at the shop\'s products (or move the mouse over them without a camera).')}</span>`;
+      : `<span class="muted">${t('Passez la souris sur les produits de la boutique (ou passez la souris dessus sans caméra).', 'Look at the shop\'s products (or move the mouse over them without a camera).')}</span>`;
     const f = view === 'plp' ? focusId : current.id;
-    $('focusline').innerHTML = f ? t(`Produit regardé : <b>${esc(pname(byId(f)))}</b> (${f}) · ${sec(att[f] || 0)}`, `Product looked at: <b>${esc(pname(byId(f)))}</b> (${f}) · ${sec(att[f] || 0)}`) : t('Produit regardé : aucun pour l\'instant', 'Product looked at: none yet');
+    $('focusline').innerHTML = f ? t(`Produit survolé : <b>${esc(pname(byId(f)))}</b> (${f}) · ${sec(att[f] || 0)}`, `Hovered product: <b>${esc(pname(byId(f)))}</b> (${f}) · ${sec(att[f] || 0)}`) : t('Produit survolé : aucun pour l\'instant', 'Hovered product: none yet');
     document.querySelectorAll('#plpgrid .pc[data-id]').forEach((el) => {
       const v = att[el.dataset.id] || 0;
       el.querySelector('.att i').style.width = `${Math.min(100, v / 50)}%`; // full bar = 5 s
-      el.querySelector('.eye').textContent = v > 150 ? `👁 ${sec(v)}` : '';
+      el.querySelector('.eye').textContent = v > 150 ? `🖱 ${sec(v)}` : '';
     });
   }
 
@@ -992,7 +998,8 @@ function send(FACE_GESTURE) {
         [[t('↺ Annuler', '↺ Undo'), () => {
           removed.forEach((id) => hiddenIds.delete(id));
           Object.assign(aff.cat, snap.aff.cat); Object.assign(aff.style, snap.aff.style);
-          plp.order = null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
+          // Back exactly as it was: same order, products in their old places.
+          plp.order = snap.order.length ? [...snap.order, ...PRODUCTS.map((q) => q.id).filter((id) => !snap.order.includes(id))] : null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
         }]]);
     } else if (g === 'PAS_INTERESSE') {
       setMood('bored');
@@ -1038,7 +1045,7 @@ function send(FACE_GESTURE) {
     const [tc, tv] = top(aff.cat), [ts, sv] = top(aff.style);
     const avoid = [...low(aff.cat).map(catName), ...low(aff.style).map(styleName)];
     const look = Math.round(Object.values(att).reduce((s, v) => s + v, 0) / 1000);
-    $('foryou').innerHTML = adaptOn && (tv > 0 || avoid.length) ? `<span class="fy">✨ ${t('Votre vitrine', 'Your showcase')} : <b>${tv > 0 ? catName(tc) : t('tout', 'everything')}${sv > 0 ? ' · ' + styleName(ts) : ''}</b></span>${avoid.length ? `<span class="fyx">${t('évité', 'avoided')} : ${avoid.map(esc).join(', ')}</span>` : ''}<span class="fyw">${t(`d'après vos réactions et ${look} s de regard`, `from your reactions and ${look} s of looking`)}</span>` : '';
+    $('foryou').innerHTML = adaptOn && (tv > 0 || avoid.length) ? `<span class="fy">✨ ${t('Votre vitrine', 'Your showcase')} : <b>${tv > 0 ? catName(tc) : t('tout', 'everything')}${sv > 0 ? ' · ' + styleName(ts) : ''}</b></span>${avoid.length ? `<span class="fyx">${t('évité', 'avoided')} : ${avoid.map(esc).join(', ')}</span>` : ''}<span class="fyw">${t(`d'après vos réactions et ${look} s de survol`, `from your reactions and ${look} s of hovering`)}</span>` : '';
     const show = adaptOn && plp.diverse;
     if (!show) { $('disco').innerHTML = ''; return; }
     const one = {}; const tiles = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && q.cat !== plp.boredCat).sort((a, b) => rank(b) - rank(a)).filter((q) => !one[q.cat] && (one[q.cat] = 1));
@@ -1107,7 +1114,7 @@ function send(FACE_GESTURE) {
     heat.a?.fill(0);
     plp.order = null;
     document.querySelectorAll('#vtabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-    addLog(v === 'plp' ? t('🗂 Liste produits : la réaction s\'applique au produit regardé', '🗂 Product list: the reaction applies to the product being looked at') : t(`🧾 Fiche produit : <b>${esc(pname(current))}</b>`, `🧾 Product page: <b>${esc(pname(current))}</b>`));
+    addLog(v === 'plp' ? t('🗂 Liste produits : la réaction s\'applique au produit survolé', '🗂 Product list: the reaction applies to the hovered product') : t(`🧾 Fiche produit : <b>${esc(pname(current))}</b>`, `🧾 Product page: <b>${esc(pname(current))}</b>`));
     if (v === 'pdp') { seen.add(current.id); pushRecent(current.id); galleryIdx = 0; selColor = 0; selVar = null; qty = 1; }
     render();
     emit(live.state, live.conf || 0, 'product');
@@ -1164,6 +1171,8 @@ function send(FACE_GESTURE) {
 
   function renderPLP() {
     const adaptOn = $('adapt').checked, reco = sort === 'reco';
+    if (plp.order) plp.prevOrder = plp.order;
+    else if (plp.lastIds) plp.prevOrder = plp.lastIds.split(',');
     let ids = plp.order && adaptOn && reco ? plp.order.filter((id) => !hiddenIds.has(id)) : null;
     if (!ids) {
       let list = PRODUCTS.filter((q) => !hiddenIds.has(q.id) && matches(q));
@@ -1180,10 +1189,15 @@ function send(FACE_GESTURE) {
           list = out;
         }
         if (plp.pin && !hiddenIds.has(plp.pin) && list.some((q) => q.id === plp.pin)) {
-          // Curious: the product's family comes right next to it.
-          const pin = byId(plp.pin), fam = list.filter((q) => q.cat === pin.cat && q.id !== pin.id);
-          list = list.filter((q) => q.cat !== pin.cat || q.id === pin.id);
-          list.splice(list.findIndex((q) => q.id === pin.id) + 1, 0, ...fam);
+          // Curious: the product stays exactly where the customer is looking; its family comes
+          // right after it, and the other products keep their order (only the minimum moves).
+          const pin = byId(plp.pin);
+          const prev = (plp.prevOrder || []).filter((id) => list.some((q) => q.id === id));
+          const base = prev.length ? [...prev.map(byId), ...list.filter((q) => !prev.includes(q.id))] : list;
+          const at = Math.max(0, base.findIndex((q) => q.id === pin.id));
+          const fam = list.filter((q) => q.cat === pin.cat && q.id !== pin.id);
+          const rest = base.filter((q) => q.id !== pin.id && !fam.includes(q));
+          list = [...rest.slice(0, at), pin, ...fam, ...rest.slice(at)];
         }
       }
       ids = list.map((q) => q.id);
@@ -1194,12 +1208,18 @@ function send(FACE_GESTURE) {
     const wideIn = adaptOn && plp.wide && ids.indexOf(plp.wide) > -1 && ids.indexOf(plp.wide) < limit;
     ids = ids.slice(0, wideIn ? limit - 1 : limit);
     $('plp-t').textContent = F.cats.size === 1 ? catName([...F.cats][0]) : F.promo ? t('Promotions', 'Sale') : t('Tous les produits', 'All products');
-    $('plp-note').innerHTML = `${t(`${total} produit${total > 1 ? 's' : ''}`, `${total} product${total > 1 ? 's' : ''}`)} · ` + (hiddenIds.size ? `<span class="hidden-note">${t(`${hiddenIds.size} masqué${hiddenIds.size > 1 ? 's' : ''} après une réaction négative`, `${hiddenIds.size} hidden after a negative reaction`)}</span>` : (!reco ? t('tri manuel', 'manual sort') : adaptOn ? t('trié selon ce que vous regardez et vos réactions', 'sorted by what you look at and your reactions') : t('ordre fixe (personnalisation coupée)', 'fixed order (personalisation off)')));
+    $('plp-note').innerHTML = `${t(`${total} produit${total > 1 ? 's' : ''}`, `${total} product${total > 1 ? 's' : ''}`)} · ` + (hiddenIds.size ? `<span class="hidden-note">${t(`${hiddenIds.size} masqué${hiddenIds.size > 1 ? 's' : ''} après une réaction négative`, `${hiddenIds.size} hidden after a negative reaction`)}</span>` : (!reco ? t('tri manuel', 'manual sort') : adaptOn ? t('trié selon ce que vous survolez et vos réactions', 'sorted by what you hover and your reactions') : t('ordre fixe (personnalisation coupée)', 'fixed order (personalisation off)')));
     renderFilters(); renderChips();
     if (!plp.order || plp.lastIds !== ids.join()) plp.settleUntil = performance.now() + 1000;
     plp.lastIds = ids.join();
     paintForYou(adaptOn);
-    flip($('plpgrid'), () => $('plpgrid').innerHTML = ids.length ? ids.map((id) => plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`);
+    const anchorId = focusId && ids.includes(focusId) ? focusId : null;
+    const anchorTop = anchorId ? cardEl(anchorId)?.getBoundingClientRect().top : null;
+    flip($('plpgrid'), () => { $('plpgrid').innerHTML = ids.length ? ids.map((id) => plpCard(byId(id), adaptOn)).join('') : `<p class="muted" style="grid-column:1/-1;color:#6b645b">${t('Aucun produit ne correspond à ces filtres.', 'No product matches these filters.')}</p>`;
+      // The card being looked at must not move on screen: scroll by however much the layout shifted.
+      const now = anchorTop != null ? cardEl(anchorId)?.getBoundingClientRect().top : null;
+      if (now != null && Math.abs(now - anchorTop) > 1) window.scrollBy({ top: now - anchorTop, behavior: 'instant' });
+    });
     $('plpmore').innerHTML = total > ids.length ? `<button class="btn2 ghost" id="morebtn">${t(`Voir plus de produits (${total - ids.length})`, `Show more products (${total - ids.length})`)}</button>` : total ? t(`Vous avez vu les ${total} produits`, `You have seen all ${total} products`) : '';
     if ($('morebtn')) $('morebtn').onclick = () => { limit += 6; renderPLP(); };
     $('plpgrid').querySelectorAll('.pc').forEach((el) => (el.onclick = () => { current = byId(el.dataset.id); infoOpen = false; similarFor = null; discover = false; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
@@ -1210,7 +1230,7 @@ function send(FACE_GESTURE) {
     const wide = adaptOn && q.id === plp.wide;
     const rival = wide && PRODUCTS.find((r) => r.cat === q.cat && r.id !== q.id && !hiddenIds.has(r.id));
     const [rv] = reviewsOf(q);
-    return `<div class="pc ${cls}" data-id="${q.id}">${badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true)}<span class="look">👁 ${t('regardé', 'looked at')}</span>
+    return `<div class="pc ${cls}" data-id="${q.id}">${badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true)}<span class="look">🖱 ${t('survolé', 'hovered')}</span>
       <span class="desc2" style="display:block;text-transform:uppercase;letter-spacing:.05em;font-size:10.5px">${esc(q.brand)}</span>
       <b>${esc(pname(q))}</b>
       <span class="stars">${stars(q.rating)} <span style="color:#8a8178">(${q.reviews})</span></span>
@@ -1344,7 +1364,7 @@ function send(FACE_GESTURE) {
     st.setProperty('--bor', on ? live.scores.PAS_INTERESSE.toFixed(2) : 0);
     st.setProperty('--inf', on ? live.scores.CHERCHE_PLUS_INFO.toFixed(2) : 0);
     const lk = view === 'plp' && focusId ? cardEl(focusId)?.querySelector('.look') : null;
-    if (lk) { let bk = null, bv = 0.2; for (const k of KEYS) if (live.scores[k] > bv) { bv = live.scores[k]; bk = k; } lk.textContent = bk ? `👁 ${G[bk].emoji} ${Math.round(bv * 100)} %` : `👁 ${t('regardé', 'looked at')}`; }
+    if (lk) { let bk = null, bv = 0.2; for (const k of KEYS) if (live.scores[k] > bv) { bv = live.scores[k]; bk = k; } lk.textContent = bk ? `🖱 ${G[bk].emoji} ${Math.round(bv * 100)} %` : `🖱 ${t('survolé', 'hovered')}`; }
     // No camera image (mouse simulation, or camera off): a face shows the reaction instead.
     const noVideo = !$('video').srcObject || $('video').hidden;
     $('simface').hidden = !noVideo;
