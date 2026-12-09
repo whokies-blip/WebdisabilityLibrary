@@ -1009,7 +1009,7 @@ function send(FACE_GESTURE) {
   // eye features of that moment with a point on screen. Once the gaze predicts new clicks well enough,
   // it takes over while the mouse rests: the customer can scan the products with the eyes alone.
   let source = 'auto', lastPt = null, lastMove = 0;
-  const onPointer = (e) => { lastPt = [e.clientX, e.clientY]; lastMove = performance.now(); onGaze(e.clientX, e.clientY); };
+  const onPointer = (e) => { lastPt = [e.clientX, e.clientY]; lastMove = performance.now(); $('store').classList.remove('eyes'); onGaze(e.clientX, e.clientY); };
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('pointerdown', onPointer, { passive: true });
   const MOUSE_IDLE = 1200; // the gaze drives only after the mouse has rested this long
