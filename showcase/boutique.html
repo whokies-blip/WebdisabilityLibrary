@@ -482,10 +482,10 @@
           <label class="switch"><input type="checkbox" id="adapt" checked> <span lang="fr">Adapter la boutique</span><span lang="en">Adapt the shop</span></label>
         </div>
         <div class="src" id="srcsw" role="group" aria-label="Product pointing">
-          <button data-src="mouse" class="on">🖱 <span lang="fr">Souris</span><span lang="en">Mouse</span></button>
-          <button data-src="eyes">👁 <span lang="fr">Regard</span><span lang="en">Eyes</span></button>
+          <button data-src="auto" class="on">🖱👁 <span lang="fr">Souris + regard</span><span lang="en">Mouse + gaze</span></button>
+          <button data-src="mouse">🖱 <span lang="fr">Souris seule</span><span lang="en">Mouse only</span></button>
         </div>
-        <p class="muted srcnote" id="srcnote"><span lang="fr">Le produit qui vous intéresse est celui sous la souris.</span><span lang="en">The product you are interested in is the one under the mouse.</span></p>
+        <p class="muted srcnote" id="srcnote"></p>
         <div class="cam"><video id="video" muted playsinline autoplay></video><div class="face" id="simface" hidden><small></small><span>😐</span></div><div class="cal" id="cal"></div><div class="big" id="bigstate">–</div></div>
         <div class="gauges" id="gauges" style="margin-top:12px"></div>
         <div class="row" style="margin-top:10px">
@@ -535,7 +535,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">E-commerce et bornes en magasin (recommandation selon la réaction réelle plutôt que les clics), tests produits et études consommateurs (mesurer la réaction à un packaging, un prix, une pub), équipes UX qui veulent voir où les clients décrochent.</span><span lang="en">E-commerce and in-store kiosks (recommendations from the real reaction rather than clicks), product tests and consumer studies (measuring the reaction to a package, a price, an ad), UX teams who want to see where customers drop off.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,35 s pour compter, et regarder ailleurs 1,2 s (un coup d'œil sur le côté ne compte pas). Parler et sourire ne déclenchent rien : le mouvement de la mâchoire et le sourire atténuent les scores. Le visage neutre suit lentement la posture et la distance quand rien ne se passe. La sensibilité se règle dans le panneau. Le produit qui intéresse le client est celui sous la souris, ou celui qu'il regarde en mode « Regard » (15 s de calibration : suivre un point des yeux) ; le regard par webcam a quelques centimètres d'erreur, il est donc rattaché à la carte la plus proche.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.35 s to count, and looking away 1.2 s (a glance to the side does not count). Talking and smiling trigger nothing: jaw movement and smiling damp the scores. The neutral face slowly follows posture and distance while nothing happens. The sensitivity can be set in the panel. The product of interest is the one under the mouse, or the one the customer looks at in "Eyes" mode (15 s calibration: follow a dot with the eyes); webcam gaze is a few centimetres off, so it snaps to the nearest card.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne 52 expressions (<code>blendshapes</code>) et l'orientation de la tête. Après 2 s de visage neutre, chaque réaction reçoit un score : sourcils levés et yeux ouverts → curieux ; nez plissé et lèvre retroussée → dégoûté ; tête tournée, visage absent ou bâillement → pas intéressé ; visage qui se rapproche ou yeux plissés → cherche plus d'info. Une réaction doit durer 0,35 s pour compter, et regarder ailleurs 1,2 s (un coup d'œil sur le côté ne compte pas). Parler et sourire ne déclenchent rien : le mouvement de la mâchoire et le sourire atténuent les scores. Le visage neutre suit lentement la posture et la distance quand rien ne se passe. La sensibilité se règle dans le panneau. Le produit qui intéresse le client est celui sous la souris, et le regard s'apprend sans calibration : à chaque clic (et à chaque pause de la souris sur un produit), la page associe la position des yeux au point visé. Elle vérifie sa précision sur les clics suivants ; quand l'erreur passe sous 12 % de l'écran, le regard prend le relais dès que la souris reste immobile 1,2 s. Le regard par webcam a quelques centimètres d'erreur : il est rattaché à la carte la plus proche.</span><span lang="en">The <code>face</code> event gives 52 expressions (<code>blendshapes</code>) and the head orientation. After 2 s of neutral face, each reaction gets a score: raised brows and wide eyes → curious; wrinkled nose and raised lip → disgusted; head turned, face gone or yawning → not interested; face coming closer or squinting → wants more info. A reaction must last 0.35 s to count, and looking away 1.2 s (a glance to the side does not count). Talking and smiling trigger nothing: jaw movement and smiling damp the scores. The neutral face slowly follows posture and distance while nothing happens. The sensitivity can be set in the panel. The product of interest is the one under the mouse, and the gaze is learnt without any calibration: on each click (and each pause of the mouse on a product), the page pairs the eye position with the point aimed at. It checks its accuracy on the next clicks; once the error is below 12% of the screen, the gaze takes over whenever the mouse rests for 1.2 s. Webcam gaze is a few centimetres off: it snaps to the nearest card.</span></p></div>
     <div class="card"><h3><span lang="fr">Confidentialité et loi</span><span lang="en">Privacy and law</span></h3><p><span lang="fr">Aucune image ne sort du navigateur : seul le JSON (identifiant, produit, réaction) pourrait être envoyé. Le règlement européen sur l'IA impose d'informer les personnes exposées à un système qui reconnaît les émotions ; une vraie boutique doit demander l'accord du client et garder un bouton pour tout couper.</span><span lang="en">No image leaves the browser: only the JSON (ID, product, reaction) could be sent. The EU AI Act requires people exposed to an emotion recognition system to be informed; a real shop must ask for the customer's consent and keep a button to switch it all off.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -1003,46 +1003,93 @@ function send(FACE_GESTURE) {
     if (current.id !== id) { current = byId(id); seen.add(id); emit(live.state, live.conf || 0, 'gaze'); }
     paintAtt(true);
   }
-  // What tells the product of interest: the mouse (default), or the eyes after a short self-running calibration.
-  let source = 'mouse', lastPt = null;
-  addEventListener('pointermove', (e) => { if (source !== 'mouse') return; lastPt = [e.clientX, e.clientY]; onGaze(e.clientX, e.clientY); }, { passive: true });
-  addEventListener('pointerdown', (e) => { if (source !== 'mouse') return; lastPt = [e.clientX, e.clientY]; onGaze(e.clientX, e.clientY); }, { passive: true });
+  // ================= What tells the product of interest =================
+  // The mouse, always. With "Mouse + gaze", the eyes are also learned without any calibration screen:
+  // people look where they click, so each click (and each pause of the mouse on a product) pairs the
+  // eye features of that moment with a point on screen. Once the gaze predicts new clicks well enough,
+  // it takes over while the mouse rests: the customer can scan the products with the eyes alone.
+  let source = 'auto', lastPt = null, lastMove = 0;
+  const onPointer = (e) => { lastPt = [e.clientX, e.clientY]; lastMove = performance.now(); onGaze(e.clientX, e.clientY); };
+  addEventListener('pointermove', onPointer, { passive: true });
+  addEventListener('pointerdown', onPointer, { passive: true });
+  const MOUSE_IDLE = 1200; // the gaze drives only after the mouse has rested this long
+  const eyeOn = () => source === 'auto' && learn.ready && performance.now() - lastMove > MOUSE_IDLE;
   // A still mouse keeps counting time on its card (and follows the page when it scrolls).
-  setInterval(() => { if (source === 'mouse' && lastPt && document.visibilityState === 'visible') onGaze(lastPt[0], lastPt[1]); }, 100);
-  // Eyes: webcam gaze is a few centimetres off, so the gaze point snaps to the nearest card around it.
-  ga?.on('gaze', ({ x, y }) => {
-    if (source !== 'eyes' || ga.state !== 'running') return;
-    let px = x, py = y;
-    if (view === 'plp' && !document.elementFromPoint(x, y)?.closest('.pc[data-id]')) {
+  setInterval(() => { if (!eyeOn() && lastPt && document.visibilityState === 'visible') onGaze(lastPt[0], lastPt[1]); }, 100);
+
+  const learn = { model: null, frames: [], samples: 0, cells: new Set(), errs: [], ready: false, gaze: null, settleT: 0, settleFrom: null };
+  const rawOf = (f) => (f.head ? Object.values(f.head) : null);
+  /** Mean eye features over the 300 ms before a moment (the eyes land on a target just before the click). */
+  function rawAt(now) {
+    const fr = learn.frames.filter((x) => x.t > now - 350 && x.t < now - 30);
+    if (fr.length < 3) return null;
+    return fr[0].raw.map((_, i) => fr.reduce((a, x) => a + x.raw[i], 0) / fr.length);
+  }
+  const diag = () => Math.hypot(innerWidth, innerHeight);
+  function teach(x, y, now, kind) {
+    if (!ga?.model || source !== 'auto') return;
+    const raw = rawAt(now); if (!raw) return;
+    const fx = x / innerWidth, fy = y / innerHeight;
+    // Honest accuracy: before learning a click, check where the gaze model thought the eyes were.
+    if (learn.model?.isTrained && kind === 'click') {
+      const p = learn.model.predict(raw);
+      if (p) { learn.errs.push(Math.hypot((p.fx - fx) * innerWidth, (p.fy - fy) * innerHeight) / diag()); if (learn.errs.length > 7) learn.errs.shift(); }
+    }
+    learn.model ||= new ga.model.constructor({ mode: 'eyes' });
+    const cell = `${Math.min(3, Math.floor(fx * 4))}-${Math.min(2, Math.floor(fy * 3))}`;
+    learn.model.addSample(raw, fx, fy, `${cell}-${learn.samples}`);
+    learn.samples++; learn.cells.add(cell);
+    if (learn.model.samples.length > 60) learn.model.samples.splice(0, learn.model.samples.length - 60); // keep the recent ones: posture changes
+    if (learn.cells.size >= 4 && learn.model.samples.length >= 8) { try { learn.model.fit(); } catch { /* not enough yet */ } }
+    const med = learn.errs.length >= 3 ? [...learn.errs].sort((a, b) => a - b)[learn.errs.length >> 1] : null;
+    const was = learn.ready;
+    learn.ready = !!(learn.model.isTrained && med != null && med < 0.12); // about one product card
+    if (learn.ready && !was) addLog(t(`👁 Regard appris en silence (${learn.samples} clics et pauses de la souris, erreur ≈ ${Math.round(med * 100)} % de l'écran) : il prend le relais quand la souris ne bouge pas`, `👁 Gaze learnt silently (${learn.samples} clicks and mouse pauses, error ≈ ${Math.round(med * 100)}% of the screen): it takes over while the mouse rests`));
+    if (!learn.ready && was) addLog(t('👁 Le regard est devenu imprécis (posture, lumière) : retour à la souris, il continue d\'apprendre', '👁 The gaze became inaccurate (posture, light): back to the mouse, it keeps learning'));
+    paintLearn(med);
+  }
+  addEventListener('pointerdown', (e) => teach(e.clientX, e.clientY, performance.now(), 'click'), { passive: true });
+  // A pause of the mouse on a product after a real move: the eyes are very likely on it (weaker, but frequent).
+  addEventListener('pointermove', (e) => { learn.settleFrom ||= [e.clientX, e.clientY]; clearTimeout(learn.settleT); learn.settleT = setTimeout(() => {
+    const [sx, sy] = learn.settleFrom; learn.settleFrom = null;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 120 && document.elementFromPoint(e.clientX, e.clientY)?.closest('.pc[data-id], #hero')) teach(e.clientX, e.clientY, performance.now() - 250, 'pause');
+  }, 600); }, { passive: true });
+
+  ga?.on('face', (f) => {
+    const raw = f.face && ga.state === 'running' ? rawOf(f) : null;
+    const now = performance.now();
+    if (!raw) { learn.gaze = null; return; }
+    learn.frames.push({ t: now, raw }); while (learn.frames.length && learn.frames[0].t < now - 600) learn.frames.shift();
+    if (!eyeOn()) { learn.gaze = null; return; }
+    const p = learn.model.predict(raw); if (!p) return;
+    const x = p.fx * innerWidth, y = p.fy * innerHeight;
+    learn.gaze = learn.gaze ? [learn.gaze[0] * 0.7 + x * 0.3, learn.gaze[1] * 0.7 + y * 0.3] : [x, y]; // steadier point
+    let [px, py] = learn.gaze;
+    // The gaze is a few centimetres off: it snaps to the nearest card around it.
+    if (view === 'plp' && !document.elementFromPoint(px, py)?.closest('.pc[data-id]')) {
       let best = null, bd = 140;
-      document.querySelectorAll('#plpgrid .pc[data-id]').forEach((c) => { const r = c.getBoundingClientRect(); const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = r; } });
-      if (best) { px = Math.min(Math.max(x, best.left + 4), best.right - 4); py = Math.min(Math.max(y, best.top + 4), best.bottom - 4); }
+      document.querySelectorAll('#plpgrid .pc[data-id]').forEach((c) => { const r = c.getBoundingClientRect(); const dd = Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom)); if (dd < bd) { bd = dd; best = r; } });
+      if (best) { px = Math.min(Math.max(px, best.left + 4), best.right - 4); py = Math.min(Math.max(py, best.top + 4), best.bottom - 4); }
     }
     onGaze(px, py);
   });
-  const SRCNOTE = {
-    mouse: () => t('Le produit qui vous intéresse est celui sous la souris.', 'The product you are interested in is the one under the mouse.'),
-    eyes: (q) => t(`Le produit qui vous intéresse est celui que vous regardez (point bleu)${q ? ` · précision ≈ ${q}` : ''}. Recliquez sur « Regard » pour recalibrer.`, `The product you are interested in is the one you look at (blue dot)${q ? ` · accuracy ≈ ${q}` : ''}. Click "Eyes" again to recalibrate.`),
-  };
-  function setSource(src, q) {
-    source = src;
-    $('store').classList.toggle('eyes', src === 'eyes');
-    $('srcsw').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.src === src));
-    $('srcnote').textContent = SRCNOTE[src](q);
-    focusCand = null; lastPt = null;
+  function paintLearn(med) {
+    $('store').classList.toggle('eyes', eyeOn());
+    const n = learn.samples;
+    $('srcnote').textContent = source === 'mouse'
+      ? t('Le produit qui vous intéresse est celui sous la souris.', 'The product you are interested in is the one under the mouse.')
+      : learn.ready
+        ? t(`👁 Regard prêt (erreur ≈ ${Math.round((med ?? 0) * 100)} %) : laissez la souris immobile et regardez un produit (point bleu). Bougez la souris pour reprendre la main.`, `👁 Gaze ready (error ≈ ${Math.round((med ?? 0) * 100)}%): leave the mouse still and look at a product (blue dot). Move the mouse to take over.`)
+        : t(`👁 Le regard s'apprend tout seul pendant que vous cliquez (${n} point${n > 1 ? 's' : ''}, ${learn.cells.size}/4 zones de l'écran). En attendant, c'est la souris.`, `👁 The gaze learns by itself while you click (${n} point${n > 1 ? 's' : ''}, ${learn.cells.size}/4 screen areas). Meanwhile, the mouse decides.`);
   }
-  $('srcsw').onclick = async (e) => {
+  setInterval(() => $('store').classList.toggle('eyes', eyeOn()), 300);
+  paintLearn(null);
+  $('srcsw').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.src === 'mouse') { setSource('mouse'); addLog(t('🖱 Suivi par la souris', '🖱 Mouse tracking')); return; }
-    if (!ga || ga.state === 'idle' || ga.state === 'starting') { $('srcnote').textContent = t('Démarrez d\'abord la caméra (bouton en haut), puis recliquez sur « Regard ».', 'Start the camera first (button at the top), then click "Eyes" again.'); return; }
-    if (ga.tracker?.kind === 'mouse') { setSource('eyes'); addLog(t('👁 Suivi du regard (simulé par la souris : le point bleu suit la tête simulée)', '👁 Gaze tracking (simulated by the mouse: the blue dot follows the simulated head)')); return; }
-    $('srcnote').textContent = t('👁 Calibration : suivez des yeux le point qui se déplace (environ 15 s), sans bouger la tête.', '👁 Calibration: follow the moving dot with your eyes (about 15 s), keeping your head still.');
-    try {
-      const st = await ga.calibrate({ inputMode: 'eyes', mode: 'auto', points: 5 });
-      const q = st?.errorPct != null ? `${Math.round(st.errorPct)} % ${t('de l\'écran', 'of the screen')}` : '';
-      setSource('eyes', q);
-      addLog(t(`👁 Regard calibré${q ? ` (erreur ≈ ${q})` : ''} : le produit regardé remplace la souris`, `👁 Gaze calibrated${q ? ` (error ≈ ${q})` : ''}: the product you look at replaces the mouse`));
-    } catch { setSource('mouse'); $('srcnote').textContent = t('Calibration annulée : on reste sur la souris.', 'Calibration cancelled: back to the mouse.'); }
+    source = b.dataset.src;
+    $('srcsw').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    focusCand = null; paintLearn(learn.errs.length >= 3 ? [...learn.errs].sort((a, c) => a - c)[learn.errs.length >> 1] : null);
+    addLog(source === 'mouse' ? t('🖱 Souris seule', '🖱 Mouse only') : t('🖱👁 Souris + regard appris en silence', '🖱👁 Mouse + gaze learnt silently'));
   };
   addEventListener('pointerleave', () => (lastPt = null));
   document.addEventListener('mouseleave', () => (lastPt = null));
@@ -1605,7 +1652,7 @@ function send(FACE_GESTURE) {
   paintPanel();
   $('cal').hidden = true;
 
-  window.boutique = { att, lastReact, plp, heat, get view() { return view; }, setView, get focus() { return focusId; }, events, aff, live, get current() { return current; }, hidden: hiddenIds, simulate(g) { simG = g; simUntil = performance.now() + 1600; if (!ga || ga.state === 'idle') simLoop(); }, show: (id) => show(byId(id)), get base() { return base; } };
+  window.boutique = { att, lastReact, plp, heat, get view() { return view; }, setView, get focus() { return focusId; }, learn, events, aff, live, get current() { return current; }, hidden: hiddenIds, simulate(g) { simG = g; simUntil = performance.now() + 1600; if (!ga || ga.state === 'idle') simLoop(); }, show: (id) => show(byId(id)), get base() { return base; } };
 </script>
 </body>
 </html>
