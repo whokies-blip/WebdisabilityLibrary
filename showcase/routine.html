@@ -7,11 +7,32 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
-    .rt { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .rt { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 18px; align-items: start; }
     #stage .hs-msg { display: none; }
-    .stagewrap { position: relative; }
-    .banner { margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: #15151b; border: 1px solid var(--line); display: grid; gap: 2px; }
-    .banner b { font-size: 19px; } .banner span { color: #d7d7e0; font-size: 14.5px; }
+    .stagewrap { position: relative; overflow: hidden; border-radius: 18px; }
+    .stagewrap #stage { aspect-ratio: 4 / 3.3; }
+    .hud { position: absolute; left: 0; right: 0; pointer-events: none; }
+    .hud-top { top: 0; padding: 10px 12px; display: flex; gap: 5px; }
+    .hud-top i { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; display: block; }
+    .hud-top i em { display: block; height: 100%; width: 0; background: #ffd166; transition: width .25s; }
+    .hud-top i.done em { background: #4ade80; width: 100% !important; }
+    .hud-top i.cur { box-shadow: 0 0 0 2px rgba(255,209,102,.55); }
+    .hud-bot { bottom: 0; padding: 34px 16px 12px; background: linear-gradient(transparent, rgba(0,0,0,.78)); border-radius: 0 0 18px 18px; display: grid; gap: 2px; }
+    .hud-bot b { font-size: 20px; text-shadow: 0 1px 3px #000; } .hud-bot span { color: #eaeaf0; font-size: 15px; text-shadow: 0 1px 3px #000; }
+    .intro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; text-align: center; padding: 18px 26px; border-radius: 20px; background: rgba(10,10,16,.82); border: 1px solid rgba(255,255,255,.15); max-width: 80%; backdrop-filter: blur(4px); }
+    .intro.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .intro.low { top: 74%; } .intro.high { top: 26%; }
+    .intro small { display: block; color: #ffd166; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; }
+    .intro b { display: block; font-size: 30px; margin: 4px 0 6px; }
+    .intro span { color: #dcdce6; font-size: 16px; }
+    #m-pass i em { background: #ffd166; } #m-time i em { background: #7c9cff; } #m-cov i em { background: #4ade80; }
+    .meter.ok b::after { content: ' ✓'; color: var(--green); }
+    .opts { margin-top: 12px; } .opts summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+    .rep { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 10px; }
+    .rep canvas { width: 300px; height: 330px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #1f2233, #0b0b0f); }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .res details { margin-top: 14px; } .res details summary { cursor: pointer; font-weight: 700; }
     .fb { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-weight: 900; font-size: 18px; background: rgba(0,0,0,.75); white-space: nowrap; transition: opacity .3s; pointer-events: none; }
     .fb.good { color: #4ade80; } .fb.bad { color: #f87171; } .fb.mid { color: #fbbf24; }
     .meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
@@ -49,8 +70,8 @@
     .hist { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
     .hist li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
     .hist li span:last-child { color: var(--muted); }
-    @media (max-width: 900px) { .rt { grid-template-columns: minmax(0, 1fr); } .res .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .banner b { font-size: 16px; } .meter b { font-size: 20px; } .fb { font-size: 15px; } }
+    @media (max-width: 900px) { .rt { grid-template-columns: minmax(0, 1fr); } .res .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rep { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+    @media (max-width: 520px) { .hud-bot b { font-size: 16px; } .hud-bot span { font-size: 13px; } .intro { padding: 10px 14px; max-width: 88%; } .intro.low, .intro.high { top: 50%; } .intro b { font-size: 20px; margin: 2px 0; } .intro span { font-size: 13px; } .rep canvas { width: 260px; height: 286px; } .meter b { font-size: 20px; } .fb { font-size: 15px; } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -70,14 +91,16 @@
 <main class="wrap">
   <div class="demo-head">
     <h1>🧴 <span lang="fr">Routine beauté guidée</span><span lang="en">Guided beauty routine</span></h1>
-    <p><span lang="fr">Apprenez à bien appliquer une crème ou votre maquillage : des flèches s'affichent sur votre visage et le suivent, zone par zone, pour montrer le sens du geste. Pendant que vous appliquez, la webcam suit le bout de vos doigts et compte les passages dans le bon sens, le temps passé et la part de la zone couverte. À la fin, un bilan dit ce qui est réussi et ce qu'il faut reprendre.</span><span lang="en">Learn to apply a cream or your make-up properly: arrows appear on your face and follow it, zone by zone, to show which way to move. While you apply, the webcam follows your fingertips and counts the strokes in the right direction, the time spent and how much of the zone is covered. At the end, a report says what went well and what to work on.</span></p>
+    <p><span lang="fr">Votre webcam devient un miroir qui vous coache : suivez la flèche lumineuse sur votre visage, le produit « s'étale » là où passent vos doigts, et chaque zone se valide quand c'est bien fait.</span><span lang="en">Your webcam becomes a mirror that coaches you: follow the glowing arrow on your face, the product "spreads" where your fingers go, and each zone is ticked off when it is done right.</span></p>
   </div>
 
   <div class="stage rt" data-gaze-ignore>
     <div class="stagewrap">
       <div id="stage"></div>
+      <div class="hud hud-top" id="segs"></div>
+      <div class="hud hud-bot" id="banner"><b id="b-title">–</b><span id="b-how"></span></div>
+      <div class="intro" id="intro"><small id="i-n"></small><b id="i-name"></b><span id="i-how"></span></div>
       <div class="fb" id="fb" style="opacity:0"></div>
-      <div class="banner" id="banner"><b id="b-title">–</b><span id="b-how"></span></div>
     </div>
     <div class="card">
       <span class="seg" id="routines"></span>
@@ -94,10 +117,12 @@
         <button class="btn" id="next"><span lang="fr">Étape suivante</span><span lang="en">Next step</span> ▶</button>
         <button class="btn" id="restart">↺ <span lang="fr">Recommencer</span><span lang="en">Start again</span></button>
       </div>
-      <div class="row" style="margin-top:10px">
+      <details class="opts"><summary><span lang="fr">Réglages</span><span lang="en">Settings</span></summary><div class="row" style="margin-top:8px">
+        <label><input type="checkbox" id="o-zoom" checked> <span lang="fr">Zoomer sur le visage</span><span lang="en">Zoom on the face</span></label>
+        <label><input type="checkbox" id="o-sound" checked> <span lang="fr">Sons</span><span lang="en">Sounds</span></label>
         <label><input type="checkbox" id="o-auto" checked> <span lang="fr">Passer à l'étape suivante quand c'est réussi</span><span lang="en">Move on when the step is done</span></label>
         <label><input type="checkbox" id="o-voice"> <span lang="fr">Consignes à voix haute</span><span lang="en">Spoken instructions</span></label>
-      </div>
+      </div></details>
     </div>
   </div>
 
@@ -167,7 +192,7 @@ ga.on("hand", ({ hands }) => {
   const mirrorZ = (zs) => zs.map(([u, v, r]) => [-u, v, r]);
   const ROUTINES = {
     cream: {
-      fr: '🧴 Crème hydratante', en: '🧴 Moisturiser',
+      fr: '🧴 Crème hydratante', en: '🧴 Moisturiser', tint: [255, 255, 255],
       steps: [
         { id: 'forehead', fr: 'Front', en: 'Forehead', how: ['Lissez du centre du front vers les tempes.', 'Smooth from the middle of the forehead out to the temples.'],
           why: ['Toujours vers l\'extérieur : on étire la peau dans le sens où elle se détend, sans la tirer vers le bas.', 'Always outwards: you stretch the skin the way it relaxes, without dragging it down.'],
@@ -190,7 +215,7 @@ ga.on("hand", ({ hands }) => {
       ],
     },
     makeup: {
-      fr: '💄 Fond de teint et blush', en: '💄 Foundation and blush',
+      fr: '💄 Fond de teint et blush', en: '💄 Foundation and blush', tint: [236, 184, 140],
       steps: [
         { id: 'center', fr: 'Centre du visage', en: 'Middle of the face', how: ['Partez du centre (nez, autour de la bouche) et étirez vers l\'extérieur.', 'Start in the middle (nose, around the mouth) and spread outwards.'],
           why: ['Le fond de teint se dépose là où le teint est le plus inégal, puis on l\'estompe vers les bords.', 'Foundation goes where the skin tone is most uneven, then is blended towards the edges.'],
@@ -206,10 +231,10 @@ ga.on("hand", ({ hands }) => {
           zone: [[0.75, 1.5, 0.3], [-0.75, 1.5, 0.3], [0, 1.85, 0.28]], arrows: [[[0.8, 1.25], [0.85, 1.55], [0.82, 1.9]]], both: true, mode: 'strokes', goal: 4, minS: 4, minLen: 0.22 },
         { id: 'blush', fr: 'Blush', en: 'Blush', how: ['Sur le haut des pommettes, en diagonale vers la tempe.', 'On top of the cheekbones, diagonally up to the temple.'],
           why: ['Remonter vers la tempe structure le visage ; ne descendez pas sous le nez.', 'Going up to the temple shapes the face; do not go below the nose.'],
-          zone: [[0.82, 0.32, 0.26], [-0.82, 0.32, 0.26]], arrows: [[[0.58, 0.55], [0.8, 0.35], [1.05, 0.08]]], both: true, mode: 'strokes', goal: 6, minS: 5, minLen: 0.22 },
+          zone: [[0.82, 0.32, 0.26], [-0.82, 0.32, 0.26]], arrows: [[[0.58, 0.55], [0.8, 0.35], [1.05, 0.08]]], both: true, mode: 'strokes', goal: 6, minS: 5, minLen: 0.22, tint: [255, 105, 150] },
         { id: 'conceal', fr: 'Anticernes', en: 'Concealer', how: ['Tapotez sous l\'œil, du coin intérieur vers l\'extérieur, sans frotter.', 'Tap under the eye, from the inner corner outwards, without rubbing.'],
           why: ['Tapoter fond le produit sans l\'enlever ni marquer les ridules.', 'Tapping melts the product without removing it or settling in fine lines.'],
-          zone: [[0.45, 0.32, 0.22], [-0.45, 0.32, 0.22]], arrows: [[[0.25, 0.3], [0.5, 0.4], [0.78, 0.25]]], both: true, mode: 'taps', goal: 10, minS: 5 },
+          zone: [[0.45, 0.32, 0.22], [-0.45, 0.32, 0.22]], arrows: [[[0.25, 0.3], [0.5, 0.4], [0.78, 0.25]]], both: true, mode: 'taps', goal: 10, minS: 5, tint: [250, 220, 185] },
       ],
     },
   };
@@ -249,7 +274,7 @@ ga.on("hand", ({ hands }) => {
     });
   }
   ga?.on('state', hook); hook();
-  const SIMF = () => ({ sim: true, c: { x: 0.5 * asp, y: 0.4 }, ex: { x: 1, y: 0 }, ey: { x: 0, y: 1 }, d: 0.165, sR: 0.165, sL: 0.165, sD: 0.165, sU: 0.165, t: performance.now() });
+  const SIMF = () => ({ sim: true, c: { x: 0.5 * asp, y: 0.4 }, ex: { x: 1, y: 0 }, ey: { x: 0, y: 1 }, d: 0.205, sR: 0.205, sL: 0.205, sD: 0.205, sU: 0.205, t: performance.now() });
   let handNear = 0;
   function currentFace(now) {
     if (mouseSim()) { asp = 4 / 3; return SIMF(); }
@@ -274,6 +299,7 @@ ga.on("hand", ({ hands }) => {
     $('routines').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.r === rid));
     say(true);
     paint(true);
+    showIntro();
   }
   $('routines').innerHTML = Object.entries(ROUTINES).map(([k, r]) => `<button data-r="${k}">${t(r.fr, r.en)}</button>`).join('');
   $('routines').onclick = (e) => { const b = e.target.closest('button'); if (b) load(b.dataset.r); };
@@ -285,7 +311,7 @@ ga.on("hand", ({ hands }) => {
   const parts = (s, d) => ({ pass: Math.min(1, goalCount(s, d) / s.goal), time: Math.min(1, d.ms / 1000 / s.minS), cov: Math.min(1, cov(s, d) / 0.6) });
   function go(i) {
     if (i >= R().steps.length) return finish();
-    idx = Math.max(0, i); finished = false; $('result').hidden = true; say(true); paint(true);
+    idx = Math.max(0, i); finished = false; $('result').hidden = true; say(true); paint(true); showIntro();
   }
   $('prev').onclick = () => go(idx - 1);
   $('next').onclick = () => go(idx + 1);
@@ -295,7 +321,20 @@ ga.on("hand", ({ hands }) => {
   // ================= Finger tracking =================
   // Per hand: the pads of the index and middle fingers (where cream is applied), in the face frame.
   const track = {}; // side -> { s, last, lastT, still, inz, outSince, sp, peakArmed, lastTap }
-  let flashes = [], trail = [];
+  let trail = [], floats = [], sparks = [], lastInZone = 0, wrongAt = 0;
+  /** A short message that rises from where the fingers are, on the face. */
+  const float = (p, text, color, key) => { if (key) floats = floats.filter((f) => f.key !== key); floats.push({ p, text, color, key, t: performance.now() }); if (floats.length > 6) floats.shift(); };
+  let introAt = 0;
+  function showIntro() {
+    const s = S(); if (!s) return;
+    $('i-n').textContent = `${t('Étape', 'Step')} ${idx + 1} / ${R().steps.length}`;
+    $('i-name').textContent = t(s.fr, s.en);
+    $('i-how').textContent = t(...s.how);
+    const cv = s.zone.reduce((a, z) => a + z[1], 0) / s.zone.length;
+    $('intro').classList.toggle('high', cv > 0.8); $('intro').classList.toggle('low', cv <= 0.8);
+    $('intro').classList.add('show'); introAt = performance.now();
+    clearTimeout(showIntro.tm); showIntro.tm = setTimeout(() => $('intro').classList.remove('show'), 3200);
+  }
   function feedback(kind, text) {
     const fb = $('fb'); fb.className = 'fb ' + kind; fb.textContent = text; fb.style.opacity = 1;
     clearTimeout(feedback.tm); feedback.tm = setTimeout(() => (fb.style.opacity = 0), 1300);
@@ -325,9 +364,13 @@ ga.on("hand", ({ hands }) => {
     const kind = cos >= 0.45 ? 'good' : cos <= -0.45 ? 'wrong' : 'cross';
     d[kind]++;
     trail.push({ A, B, kind, t: now });
-    if (kind === 'good') feedback('good', t(`✓ Bon sens · ${d.good}/${s.goal}`, `✓ Right way · ${d.good}/${s.goal}`));
-    else if (kind === 'wrong') feedback('bad', t('↩ À contre-sens : suivez la flèche', '↩ Wrong way: follow the arrow'));
-    else feedback('mid', t('↔ De travers : suivez la flèche', '↔ Sideways: follow the arrow'));
+    if (kind === 'good') {
+      const left = s.goal - d.good;
+      float(B, left > 0 ? `✓ ${d.good}/${s.goal}` : t('✓ Passages OK', '✓ Strokes done'), '#4ade80');
+      if (len / secs > 2.4) float({ u: B.u, v: B.v + 0.3 }, t('un peu plus lentement', 'a bit slower'), '#fbbf24');
+      tone(520 + Math.min(d.good, 10) * 55, 0.11, 'sine', 0.12);
+    } else if (kind === 'wrong') { float(B, t('↩ À contre-sens', '↩ Wrong way'), '#f87171'); wrongAt = now; tone(170, 0.2, 'square', 0.04); }
+    else { float(B, t('↔ Suivez la flèche', '↔ Follow the arrow'), '#fbbf24'); wrongAt = now; tone(300, 0.12, 'triangle', 0.06); }
   }
   function onHands(hands, now) {
     const F = currentFace(now);
@@ -350,7 +393,8 @@ ga.on("hand", ({ hands }) => {
       const step = tr.last ? Math.hypot(point.u - tr.last.u, point.v - tr.last.v) : 0;
       tr.sp = tr.sp * 0.5 + (step / dt) * 0.5;
       if (inside) {
-        tr.outSince = null;
+        tr.outSince = null; lastInZone = now;
+        if (now - introAt > 700) $('intro').classList.remove('show');
         if (step > 0.01) tr.moveT = now;
         if (s.mode === 'strokes') {
           if (!tr.s) { tr.s = point; tr.sT = now; }
@@ -363,7 +407,7 @@ ga.on("hand", ({ hands }) => {
         } else if (!d.done) {
           // Taps: a short burst of speed that settles again.
           if (tr.sp > 1.1 && tr.armed && now - tr.lastTap > 140) { tr.armed = false; }
-          if (!tr.armed && tr.sp < 0.4) { tr.armed = true; tr.lastTap = now; d.taps++; d.tapU.push(Math.abs(point.u)); feedback('good', t(`👆 Tapotement ${d.taps}/${s.goal}`, `👆 Tap ${d.taps}/${s.goal}`)); }
+          if (!tr.armed && tr.sp < 0.4) { tr.armed = true; tr.lastTap = now; d.taps++; d.tapU.push(Math.abs(point.u)); float(point, `👆 ${Math.min(d.taps, s.goal)}/${s.goal}`, '#4ade80', 'tap'); tone(980, 0.05, 'sine', 0.07); }
         }
       } else {
         tr.outSince ??= now;
@@ -382,6 +426,7 @@ ga.on("hand", ({ hands }) => {
     if (!d.done && p.pass >= 1 && p.time >= 1 && p.cov >= 1) {
       d.done = true; d.doneAt = now; chime();
       feedback('good', t('🎉 Zone réussie !', '🎉 Zone done!'));
+      for (let k = 0; k < 40; k++) { const q = s.samples[Math.floor(Math.random() * s.samples.length)]; const a = Math.random() * 6.3, v = 0.4 + Math.random() * 0.9; sparks.push({ u: q.u, v: q.v, du: Math.cos(a) * v, dv: Math.sin(a) * v - 0.5, t: now, c: Math.random() < 0.5 ? '#4ade80' : '#ffd166' }); }
       if ($('o-auto').checked) setTimeout(() => { if (steps[idx] === d) go(idx + 1); }, 1500);
     }
     paint();
@@ -390,8 +435,15 @@ ga.on("hand", ({ hands }) => {
   // ================= Sound and voice =================
   let audio = null;
   document.addEventListener('pointerdown', () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); }, { once: true });
+  function tone(f, dur, type, vol) {
+    if (!audio || !$('o-sound').checked) return;
+    const at = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + dur + 0.05);
+  }
   function chime() {
-    if (!audio) return;
+    if (!audio || !$('o-sound').checked) return;
     const at = audio.currentTime;
     [880, 1318].forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, at + i * 0.12); g.gain.exponentialRampToValueAtTime(0.2, at + i * 0.12 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + i * 0.12 + 0.35); o.connect(g).connect(audio.destination); o.start(at + i * 0.12); o.stop(at + i * 0.12 + 0.4); });
   }
@@ -412,6 +464,7 @@ ga.on("hand", ({ hands }) => {
     const s = S(), d = st(), p = parts(s, d);
     $('b-title').textContent = `${t('Étape', 'Step')} ${idx + 1}/${R().steps.length} · ${t(s.fr, s.en)}${d.done ? ' ✓' : ''}`;
     $('b-how').textContent = t(...s.how);
+    $('segs').innerHTML = R().steps.map((x, i) => { const y = steps[i], q = parts(x, y); return `<i class="${y.done ? 'done' : ''} ${i === idx ? 'cur' : ''}" title="${t(x.fr, x.en)}"><em style="width:${Math.round((q.pass + q.time + q.cov) / 3 * 100)}%"></em></i>`; }).join('');
     $('tip').textContent = '💡 ' + t(...s.why);
     $('v-pass').textContent = `${goalCount(s, d)}/${s.goal}`;
     $('l-pass').textContent = s.mode === 'taps' ? t('tapotements', 'taps') : t('passages dans le bon sens', 'strokes the right way');
@@ -429,39 +482,56 @@ ga.on("hand", ({ hands }) => {
 
   // Face, zone, arrows and coverage drawn on the camera view.
   let dash = 0;
-  const stage = HandStage($('stage'), {
+  let stage = null;
+  stage = HandStage($('stage'), {
     video: 0.9,
     onHands,
     under(ctx, hands, box) {
       const now = performance.now();
       const F = currentFace(now);
-      if (!F || !steps.length) return;
+      applyZoom(F, box);
+      if (!steps.length) return;
+      if (!F) { banner(ctx, box, t('🙂 Placez votre visage face à la caméra', '🙂 Face the camera')); return; }
       const s = S(), d = st();
       const px = (u, v) => { const q = toImg(F, u, v); return box.px({ x: q.x / asp, y: q.y }); };
       const unit = Math.hypot(...[0, 1].map((k) => px(1, 0)[k] - px(0, 0)[k]));
+      const tint = s.tint || R().tint, rgba = (a) => `rgba(${tint[0]},${tint[1]},${tint[2]},${a})`;
       if (F.sim) drawSimFace(ctx, px, unit);
-      // The zone: soft fill, other steps faint.
+      // The zone: a soft glow, so you see where to work without hiding the skin.
       ctx.save();
       ctx.beginPath();
       for (const [u, v, r] of s.zone) { const [x, y] = px(u, v); ctx.moveTo(x + r * unit, y); ctx.arc(x, y, r * unit, 0, 7); }
-      ctx.fillStyle = d.done ? 'rgba(34,197,94,.16)' : 'rgba(255,196,140,.16)'; ctx.fill();
+      ctx.shadowColor = d.done ? 'rgba(74,222,128,.8)' : 'rgba(255,209,102,.55)'; ctx.shadowBlur = unit * 0.25;
+      ctx.fillStyle = d.done ? 'rgba(34,197,94,.13)' : 'rgba(255,209,102,.08)'; ctx.fill();
       ctx.restore();
-      // Coverage: points of the zone, green once touched.
-      const dotR = Math.max(1.5, unit * 0.022);
-      s.samples.forEach((q, k) => { const [x, y] = px(q.u, q.v); ctx.fillStyle = d.covered.has(k) ? 'rgba(74,222,128,.9)' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(x, y, dotR, 0, 7); ctx.fill(); });
-      // Arrows: moving dashes along the way to go, with a head.
-      dash = (dash + 1.2) % 1000;
-      for (const a of s.arrows) {
-        const pts = a.map(([u, v]) => px(u, v));
-        ctx.lineWidth = Math.max(4, unit * 0.085); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.setLineDash([]); path(ctx, pts); ctx.stroke();
-        ctx.strokeStyle = d.done ? '#4ade80' : '#ffd166'; ctx.setLineDash([unit * 0.14, unit * 0.1]); ctx.lineDashOffset = -dash * unit * 0.01; path(ctx, pts); ctx.stroke();
-        ctx.setLineDash([]);
-        const [x1, y1] = pts[pts.length - 1], [x0, y0] = pts[pts.length - 2];
-        const ang = Math.atan2(y1 - y0, x1 - x0), hl = unit * 0.26;
-        ctx.fillStyle = d.done ? '#4ade80' : '#ffd166';
-        ctx.beginPath(); ctx.moveTo(x1 + Math.cos(ang) * hl * 0.3, y1 + Math.sin(ang) * hl * 0.3); ctx.lineTo(x1 - Math.cos(ang - 0.5) * hl, y1 - Math.sin(ang - 0.5) * hl); ctx.lineTo(x1 - Math.cos(ang + 0.5) * hl, y1 - Math.sin(ang + 0.5) * hl); ctx.closePath(); ctx.fill();
+      // The product: it spreads where the fingers went (a sheen of the product's colour).
+      for (const [k, q] of s.samples.entries()) {
+        const [x, y] = px(q.u, q.v);
+        if (d.covered.has(k)) {
+          const r = unit * 0.17, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.35, rgba(0.5)); g.addColorStop(1, rgba(0));
+          ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+        } else { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, unit * 0.014), 0, 7); ctx.fill(); }
       }
+      // Arrows: the one to follow now glows; the others wait, faint.
+      dash = (dash + 1.2) % 1000;
+      const ti = s.mode === 'taps' || d.done ? -1 : d.good % s.arrows.length;
+      s.arrows.forEach((a, i) => {
+        const on = ti === -1 || i === ti, pts = a.map(([u, v]) => px(u, v)), col = d.done ? '#4ade80' : '#ffd166';
+        ctx.globalAlpha = on ? 1 : 0.28;
+        ctx.lineWidth = Math.max(4, unit * (on ? 0.1 : 0.07)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.setLineDash([]); path(ctx, pts); ctx.stroke();
+        if (on) { ctx.shadowColor = col; ctx.shadowBlur = unit * 0.15; }
+        ctx.strokeStyle = col; ctx.setLineDash([unit * 0.14, unit * 0.1]); ctx.lineDashOffset = -dash * unit * 0.01; path(ctx, pts); ctx.stroke();
+        ctx.setLineDash([]); ctx.shadowBlur = 0;
+        const [x1, y1] = pts[pts.length - 1], [x0, y0] = pts[pts.length - 2];
+        const ang = Math.atan2(y1 - y0, x1 - x0), hl = unit * (on ? 0.3 : 0.22);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(x1 + Math.cos(ang) * hl * 0.3, y1 + Math.sin(ang) * hl * 0.3); ctx.lineTo(x1 - Math.cos(ang - 0.5) * hl, y1 - Math.sin(ang - 0.5) * hl); ctx.lineTo(x1 - Math.cos(ang + 0.5) * hl, y1 - Math.sin(ang + 0.5) * hl); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+      // The ghost finger shows the movement when the hand is away, or right after a mistake.
+      if (!d.done && (now - lastInZone > 1500 || now - wrongAt < 3000)) ghost(ctx, s, ti, px, unit, now);
       // Last strokes: green the right way, red the wrong way, amber sideways.
       trail = trail.filter((x) => now - x.t < 1600);
       for (const x of trail) {
@@ -469,6 +539,26 @@ ga.on("hand", ({ hands }) => {
         ctx.globalAlpha = 1 - (now - x.t) / 1600;
         ctx.strokeStyle = x.kind === 'good' ? '#4ade80' : x.kind === 'wrong' ? '#f87171' : '#fbbf24';
         ctx.lineWidth = Math.max(4, unit * 0.08); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      // Sparkles when a zone is done.
+      sparks = sparks.filter((x) => now - x.t < 1200);
+      for (const x of sparks) {
+        const k = (now - x.t) / 1200, [sx, sy] = px(x.u + x.du * k, x.v + x.dv * k + 0.6 * k * k);
+        ctx.globalAlpha = 1 - k; ctx.fillStyle = x.c; ctx.beginPath(); ctx.arc(sx, sy, Math.max(2, unit * 0.04) * (1 - k * 0.5), 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      badge(ctx, s, d, px, unit, box);
+      // Messages rising from the fingers.
+      floats = floats.filter((x) => now - x.t < 1300);
+      for (const x of floats) {
+        const k = (now - x.t) / 1300, [fx, fy] = px(x.p.u, x.p.v);
+        const fs = Math.max(15, unit * 0.2);
+        ctx.font = `800 ${fs}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25;
+        const y = fy - unit * 0.3 - k * unit * 0.45;
+        ctx.lineWidth = fs * 0.22; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(x.text, fx, y);
+        ctx.fillStyle = x.color; ctx.fillText(x.text, fx, y);
         ctx.globalAlpha = 1;
       }
     },
@@ -480,6 +570,89 @@ ga.on("hand", ({ hands }) => {
       });
     },
   });
+  /** A point at a fraction of a polyline (canvas pixels). */
+  function along(pts, k) {
+    const seg = []; let L = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+    let rest = Math.max(0, Math.min(1, k)) * L;
+    for (let i = 0; i < seg.length; i++) { if (rest <= seg[i] || i === seg.length - 1) { const f = seg[i] ? Math.min(1, rest / seg[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } rest -= seg[i]; }
+    return pts[pts.length - 1];
+  }
+  /** A see-through fingertip that does the movement: along the arrow to follow, or tapping for the eyes. */
+  function ghost(ctx, s, ti, px, unit, now) {
+    const dot = (x, y, r, a) => { ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = r * 1.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; };
+    if (s.mode === 'taps') {
+      // Taps from the inner corner outwards, on each side in turn.
+      const n = 5, T = 330, i = Math.floor(now / T) % (n + 2), ph = (now % T) / T;
+      if (i >= n) return;
+      for (const a of s.arrows) {
+        const [x, y] = along(a.map(([u, v]) => px(u, v)), i / (n - 1));
+        dot(x, y, unit * (0.07 + 0.05 * (1 - ph)), 0.85 * (1 - ph * 0.6));
+        ctx.globalAlpha = 0.6 * (1 - ph); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, unit * (0.08 + 0.18 * ph), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      return;
+    }
+    const pts = s.arrows[Math.max(0, ti)].map(([u, v]) => px(u, v));
+    const T = 1900, ph = (now % T) / T;
+    if (ph > 0.85) return;
+    const k = Math.min(1, ph / 0.7), fade = ph < 0.08 ? ph / 0.08 : ph > 0.7 ? (0.85 - ph) / 0.15 : 1;
+    for (let j = 6; j >= 1; j--) { const [x, y] = along(pts, k - j * 0.035); dot(x, y, unit * 0.06, 0.12 * fade * (7 - j) / 6); }
+    const [x, y] = along(pts, k);
+    dot(x, y, unit * 0.11, 0.9 * fade);
+  }
+  /** Three rings next to the zone, like a watch: strokes (yellow), time (blue), coverage (green). */
+  function badge(ctx, s, d, px, unit, box) {
+    const ext = s.zone.reduce((m, [u, v, r]) => Math.max(m, Math.abs(u) + r), 0);
+    const cu = s.zone.reduce((a, z) => a + z[0], 0) / s.zone.length, cv = s.zone.reduce((a, z) => a + z[1], 0) / s.zone.length;
+    const side = Math.abs(cu) < 0.25 ? 1 : Math.sign(cu);
+    let [x, y] = px(side * (ext + 0.78), cv);
+    const R0 = Math.max(30, unit * 0.34);
+    x = Math.min(box.W - R0 - 8, Math.max(R0 + 8, x)); y = Math.min(box.H - R0 * 2.2, Math.max(R0 + 26, y));
+    const p = parts(s, d), lw = R0 * 0.15;
+    ctx.fillStyle = 'rgba(8,8,14,.72)'; ctx.beginPath(); ctx.arc(x, y, R0 + lw * 0.8, 0, 7); ctx.fill();
+    [[p.pass, '#ffd166'], [p.time, '#7c9cff'], [p.cov, '#4ade80']].forEach(([v, c], i) => {
+      const r = R0 - i * lw * 1.25;
+      ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+      if (v > 0.001) { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + v * Math.PI * 2); ctx.stroke(); }
+    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.font = `800 ${R0 * 0.36}px system-ui, sans-serif`;
+    ctx.font = `800 ${R0 * (d.done ? 0.6 : 0.36)}px system-ui, sans-serif`; ctx.fillStyle = d.done ? '#4ade80' : '#fff';
+    ctx.fillText(d.done ? '✓' : `${Math.min(goalCount(s, d), s.goal)}/${s.goal}`, x, y);
+    const lab = `${fmt(d.ms / 1000, 0)}/${s.minS} s · ${Math.round(cov(s, d) * 100)} %`;
+    ctx.font = `700 ${Math.max(12, R0 * 0.26)}px system-ui, sans-serif`;
+    const w = ctx.measureText(lab).width + 14, ly = y + R0 + lw + R0 * 0.32;
+    ctx.fillStyle = 'rgba(8,8,14,.72)'; ctx.beginPath(); ctx.roundRect(x - w / 2, ly - R0 * 0.2, w, R0 * 0.4, R0 * 0.2); ctx.fill();
+    ctx.fillStyle = '#eaeaf0'; ctx.fillText(lab, x, ly);
+  }
+  function banner(ctx, box, text) {
+    const fs = Math.max(16, box.W / 40);
+    ctx.font = `800 ${fs}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + fs * 1.4;
+    ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.beginPath(); ctx.roundRect(box.W / 2 - w / 2, box.H * 0.45 - fs, w, fs * 2, fs * 0.5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(text, box.W / 2, box.H * 0.45);
+  }
+  /** Zoom on the face, like leaning towards a mirror: the video and the drawings move together. */
+  const zoom = { z: 1, fx: 0.5, fy: 0.5 };
+  function applyZoom(F, box) {
+    const v = stage?.el.querySelector('video'); if (!v) return;
+    const vw = v.videoWidth || box.W, vh = v.videoHeight || box.H;
+    const sc = Math.max(box.W / vw, box.H / vh), bw = vw * sc, bh = vh * sc;
+    let tz = 1, tfx = 0.5, tfy = 0.5;
+    if ($('o-zoom').checked && F && !F.sim) {
+      const top = toImg(F, 0, -1.7), bot = toImg(F, 0, 2.3), m = toImg(F, 0, 0.3);
+      tz = Math.min(2.4, Math.max(1, (0.9 * box.H) / (Math.abs(bot.y - top.y) * bh)));
+      tfx = m.x / asp; tfy = m.y;
+    }
+    const k = 0.07; zoom.z += (tz - zoom.z) * k; zoom.fx += (tfx - zoom.fx) * k; zoom.fy += (tfy - zoom.fy) * k;
+    box.w = bw * zoom.z; box.h = bh * zoom.z;
+    box.ox = Math.min(0, Math.max(box.W - box.w, box.W / 2 - zoom.fx * box.w));
+    box.oy = Math.min(0, Math.max(box.H - box.h, box.H / 2 - zoom.fy * box.h));
+    if (box.w < box.W) box.ox = (box.W - box.w) / 2; if (box.h < box.H) box.oy = (box.H - box.h) / 2;
+    const dpr = box.W / (stage.el.clientWidth || box.W);
+    Object.assign(v.style, { inset: 'auto', left: `${box.ox / dpr}px`, top: `${box.oy / dpr}px`, width: `${box.w / dpr}px`, height: `${box.h / dpr}px`, objectFit: 'fill' });
+  }
   function path(ctx, pts) {
     ctx.beginPath(); ctx.moveTo(...pts[0]);
     for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); }
@@ -548,21 +721,42 @@ ga.on("hand", ({ hands }) => {
     if (!adv.length) adv.push(t('Rien à reprendre : bon sens, bien couvert, assez longtemps. 👏', 'Nothing to fix: right way, well covered, long enough. 👏'));
     $('result').hidden = false;
     $('result').innerHTML = `<h3 style="margin:0">${t('Bilan de la routine', 'Routine report')} · ${t(R().fr, R().en)}</h3>
-      <div class="kpis">
+      <div class="rep"><div><canvas id="facemap" width="600" height="660"></canvas>
+        <div class="legend"><span><i style="background:#4ade80"></i>${t('bien fait', 'well done')}</span><span><i style="background:#fbbf24"></i>${t('à revoir', 'to improve')}</span><span><i style="background:#f87171"></i>${t('raté', 'missed')}</span><span><i style="background:#555"></i>${t('pas fait', 'not done')}</span></div></div>
+      <div><div class="kpis">
         <div><b>${score}/100</b><span>${t('score', 'score')}</span></div>
         <div><b>${strokes[1] ? Math.round(strokes[0] / strokes[1] * 100) : 0} %</b><span>${t('des passages dans le bon sens', 'of strokes the right way')}</span></div>
         <div><b>${Math.round(avgCov * 100)} %</b><span>${t('de couverture moyenne', 'average coverage')}</span></div>
         <div><b>${fmt(totalMs / 1000, 0)} s</b><span>${t('passées à appliquer', 'spent applying')}</span></div>
       </div>
+      <h3 style="margin:6px 0 0">${t('À retenir', 'Key points')}</h3><ul class="adv">${adv.map((a) => `<li>${a}</li>`).join('')}</ul></div></div>
+      <details><summary>${t('Détail zone par zone', 'Zone by zone')}</summary>
       <table><thead><tr><th>${t('Zone', 'Zone')}</th><th class="num">${t('Temps', 'Time')}</th><th class="num">${t('Bon sens / tapotements', 'Right way / taps')}</th><th class="num">${t('Contre-sens', 'Wrong way')}</th><th class="num">${t('De travers', 'Sideways')}</th><th class="num">${t('Couverture', 'Coverage')}</th><th class="num">${t('Score', 'Score')}</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td>${r.d.done ? '✅' : '⬜'} ${t(r.s.fr, r.s.en)}</td><td class="num">${fmt(r.d.ms / 1000)} s</td><td class="num">${goalCount(r.s, r.d)}/${r.s.goal}</td><td class="num">${r.s.mode === 'taps' ? '–' : r.d.wrong}</td><td class="num">${r.s.mode === 'taps' ? '–' : r.d.cross}</td><td class="num">${Math.round(cov(r.s, r.d) * 100)} %</td><td class="num">${r.score}</td></tr>`).join('')}
-      </tbody></table>
-      <h3 style="margin:16px 0 0">${t('À retenir', 'Key points')}</h3><ul class="adv">${adv.map((a) => `<li>${a}</li>`).join('')}</ul>`;
+      </tbody></table></details>`;
+    faceMap(rows);
     hist.unshift({ at: Date.now(), r: routineId, score, ms: Math.round(totalMs), good: strokes[1] ? Math.round(strokes[0] / strokes[1] * 100) : 0, cov: Math.round(avgCov * 100) });
     hist = hist.slice(0, 12);
     try { localStorage.setItem(KEY, JSON.stringify(hist)); } catch (e) { /* private mode */ }
     paintHist();
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  /** The report on a face: each zone coloured by its score, with its step number. */
+  function faceMap(rows) {
+    const cv = $('facemap'), ctx = cv.getContext('2d'), U = 128, px = (u, v) => [300 + u * U, 250 + v * U];
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    drawSimFace(ctx, px, U);
+    rows.forEach((r) => {
+      const col = !r.d.ms ? 'rgba(90,90,100,.55)' : r.score >= 80 ? 'rgba(74,222,128,.6)' : r.score >= 50 ? 'rgba(251,191,36,.6)' : 'rgba(248,113,113,.6)';
+      ctx.beginPath();
+      for (const [u, v, rr] of r.s.zone) { const [x, y] = px(u, v); ctx.moveTo(x + rr * U, y); ctx.arc(x, y, rr * U, 0, 7); }
+      ctx.fillStyle = col; ctx.fill();
+    });
+    rows.forEach((r, i) => {
+      const [x, y] = px(r.s.zone[0][0], r.s.zone[0][1]);
+      ctx.fillStyle = '#0b0b0f'; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 24px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y + 1);
+    });
   }
   function paintHist() {
     $('hist').innerHTML = hist.length ? hist.map((h) => `<li><span>${new Date(h.at).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${t(ROUTINES[h.r].fr, ROUTINES[h.r].en)}</span><span>${h.score}/100 · ${h.good} % ${t('bon sens', 'right way')} · ${h.cov} % ${t('couvert', 'covered')} · ${fmt(h.ms / 1000, 0)} s</span></li>`).join('') : `<li><span class="muted">${t('Aucune routine terminée pour l\'instant.', 'No routine finished yet.')}</span></li>`;
