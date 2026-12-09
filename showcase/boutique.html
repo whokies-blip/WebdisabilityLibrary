@@ -7,7 +7,20 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
-    .shop { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    main.wrap { max-width: 1500px; }
+    .demo-head h1 { font-size: clamp(24px, 3vw, 34px); margin-bottom: 6px; }
+    .lead2 { font-size: 17px; max-width: 900px; margin: 0 0 6px; }
+    details.more2 { margin: 0 0 16px; color: var(--muted); max-width: 980px; }
+    details.more2 summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+    .shop { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+    .panel { max-height: calc(100vh - 82px); overflow: auto; scrollbar-width: thin; }
+    .panel .cam { aspect-ratio: 16 / 10; }
+    .panel .cam .face { font-size: 72px; }
+    .keys { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.9; }
+    .keys kbd { background: #23232b; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--ink); }
+    .backstage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .backstage .card { padding: 14px 16px; min-width: 0; } .backstage h3 { margin: 0 0 8px; font-size: 15px; }
+    @media (max-width: 760px) { .backstage { grid-template-columns: minmax(0, 1fr); } }
     .store { position: relative; background: #f7f5f1; color: #1d1b19; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); transition: font-size .3s; }
     .store.big-text { font-size: 17px; }
     .snav { display: flex; align-items: center; gap: 16px; padding: 14px 20px; background: #fff; border-bottom: 1px solid #e8e3da; flex-wrap: wrap; }
@@ -73,6 +86,11 @@
     .vtabs button.on { background: #fff; color: #1d1b19; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
     .plp { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; }
     .plp .pc { overflow: hidden; }
+    .grid.plp { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+    @media (max-width: 560px) { .grid.plp { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plp .pc .rx .rsim span, .plp .pc .rx .rd { font-size: 11px; } }
+    .plp .pc .pic { font-size: clamp(54px, 4.6vw, 76px); aspect-ratio: 5 / 4; }
+    .plp .pc.rib .look { top: 46px; }
+    .plp .pc .ribbon { right: 50px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #plp-note { display: block; height: 20px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .plp .pc { position: relative; transition: transform .3s, box-shadow .3s, opacity .45s, outline-color .2s; outline: 3px solid transparent; outline-offset: 2px; }
     .plp .pc.focus { outline-color: #1c7ed6; }
@@ -81,7 +99,18 @@
     .plp .pc.hot { box-shadow: 0 0 0 3px #e8590c, 0 12px 30px rgba(232,89,12,.25); }
     .plp .pc:hover { transform: none; }
     .plp .pc.dim { opacity: .35; filter: grayscale(.8); }
-    .plp .pc.out { opacity: 0; transform: scale(.85) rotate(-2deg); }
+    .plp .pc.out { opacity: 0; transform: perspective(700px) rotateY(80deg) scale(.95); transition: transform .38s ease-in, opacity .38s ease-in; }
+    .plp .pc.fresh { animation: flipin .55s cubic-bezier(.2,.8,.2,1); }
+    @keyframes flipin { from { transform: perspective(700px) rotateY(-80deg); opacity: .2; } to { transform: none; opacity: 1; } }
+    .plp .pc .ribbon { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 3; background: #1d1b19; color: #fff; border-radius: 9px; padding: 5px 8px; font-size: 11.5px; font-weight: 700; line-height: 1.3; animation: pop .4s ease; }
+    .plp .pc .rx { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: #fff8f1; border-top: 3px solid #e8590c; padding: 10px; display: grid; gap: 6px; animation: rxin .35s cubic-bezier(.2,.8,.2,1); cursor: default; }
+    @keyframes rxin { from { transform: translateY(100%); } to { transform: none; } }
+    .plp .pc .rx .rh { font-weight: 800; font-size: 13.5px; color: #1d1b19; }
+    .plp .pc .rx .rd { font-size: 12px; color: #8a3b0a; white-space: nowrap; } .plp .pc .rx .rd b { font-variant-numeric: tabular-nums; }
+    .plp .pc .rx .rbuy { background: #e8590c; color: #fff; border: 0; border-radius: 10px; padding: 8px; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .plp .pc .rx .rsim { display: flex; gap: 5px; align-items: center; font-size: 11px; color: #6b645b; }
+    .plp .pc .rx .rsim button { flex: 1; min-width: 0; border: 1px solid #ece6dc; background: #fff; border-radius: 8px; font-size: 20px; padding: 3px 0; cursor: pointer; }
+    .plp .pc .rx .rsim button:hover { border-color: #e8590c; }
     .plp .pc.wide { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 14px; align-content: start; }
     .plp .pc.wide .pic { grid-row: span 6; }
     .plp .pc .mini { font-size: 12px; border-collapse: collapse; width: 100%; margin-top: 4px; }
@@ -91,6 +120,7 @@
     .pc .att { height: 4px; background: #f0ebe3; border-radius: 0 2px 2px 0; overflow: hidden; margin-top: 4px; }
     .pc .att i { display: block; height: 100%; width: 0; background: #1c7ed6; border-radius: 0 2px 2px 0; transition: width .25s; }
     .pc .eye { font-size: 11px; color: #6b645b; font-variant-numeric: tabular-nums; }
+    canvas.heat { opacity: .45; }
     canvas.heat { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
     .gdot { display: none !important; } /* the real mouse cursor is visible: no extra marker */
     .gdot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid #1c7ed6; background: rgba(28,126,214,.12); pointer-events: none; z-index: 6; transition: left .08s linear, top .08s linear; left: -100px; top: -100px; }
@@ -285,7 +315,6 @@
     .store.expert #pdp-view { font-size: 16.5px; }
     /* Stable cards in the list: same height for all, overlays inside the picture (nothing pushes anything). */
     .plp { grid-auto-rows: 1fr; }
-    .plp .pc { overflow: hidden; }
     .plp .pc .brand2 { display: block; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
     .plp .pc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
     .plp .pc .pp, .plp .pc .stars { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -330,11 +359,12 @@
     .store.discovering .plp .pc .desc2, .store.discovering .plp .pc .stars, .store.discovering .plp .pc .meta2, .store.discovering .plp .pc .why { visibility: hidden; }
     .store.discovering .plp .pc .pic { font-size: 64px; }
     .cpn { color: #c92a2a; }
-    .toastwrap { position: sticky; top: 64px; height: 0; z-index: 9; }
-    .xtoast { position: absolute; right: 0; top: 6px; width: min(420px, 100%); background: #1d1b19; color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 16px 40px rgba(0,0,0,.28); font-size: 14px; display: grid; gap: 8px; }
+    .toastwrap { position: fixed; left: 0; right: 0; bottom: 22px; z-index: 60; display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
+    .xtoast { position: relative; width: min(520px, 100%); background: #1d1b19; color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 16px 40px rgba(0,0,0,.28); font-size: 14px; display: grid; gap: 8px; }
     .xtoast.in { animation: slidein .45s cubic-bezier(.2,.8,.2,1); }
     @keyframes slidein { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
     .xtoast .ta { display: flex; gap: 6px; justify-content: flex-end; }
+    .xtoast { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
     .xtoast button { font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 9px; padding: 6px 10px; cursor: pointer; background: #fff; color: #1d1b19; }
     .xtoast button[data-x] { background: transparent; color: #cfc8bd; }
     .rbubble { position: absolute; left: 50%; top: 30%; z-index: 4; font-size: 54px; pointer-events: none; animation: rb 1.3s ease forwards; }
@@ -362,6 +392,7 @@
 <script>
   window.SHOWCASE = {
     title: { fr: 'Boutique qui lit les réactions', en: 'Shop that reads reactions' },
+    mouseHint: false,
     options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeys: {
       fr: 'maintenez <kbd>E</kbd> = sourcils levés (curieux), <kbd>T</kbd> = lèvre retroussée (dégoûté), <kbd>+</kbd> = se rapprocher (cherche plus d\'info), <kbd>0</kbd> = visage absent (pas intéressé) ; la souris montre le produit qui vous intéresse ; ou les boutons « Simuler »',
@@ -372,7 +403,10 @@
 <main class="wrap">
   <div class="demo-head">
     <h1>🛍️ <span lang="fr">Une boutique en ligne qui s'adapte aux réactions du visage</span><span lang="en">An online shop that adapts to facial reactions</span></h1>
+    <p class="lead2"><span lang="fr">Survolez un produit avec la souris et réagissez avec votre visage : la carte vous répond aussitôt, la boutique se réorganise autour de vos goûts, et chaque réaction part en JSON.</span><span lang="en">Hover a product with the mouse and react with your face: the card answers right away, the shop rearranges itself around your taste, and each reaction is sent as JSON.</span></p>
+    <details class="more2"><summary><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></summary>
     <p><span lang="fr">Pendant que le client regarde un produit, la webcam lit ses réactions : <b>curieux</b> (sourcils levés, yeux ouverts), <b>dégoûté</b> (nez plissé, lèvre retroussée), <b>pas intéressé</b> (regard ailleurs, visage qui s'en va) ou <b>cherche plus d'info</b> (se rapproche, plisse les yeux). Chaque réaction part en JSON (client, produit, réaction) et la boutique change en direct : produits similaires, produit écarté, fiche détaillée, autre catégorie. Le produit survolé réagit en direct à votre visage, la boutique change d'ambiance à chaque réaction (envie, tri, découverte, expert) et un message explique chaque changement, avec un bouton pour l'annuler. Sur la <b>liste produits</b>, la souris indique quel produit intéresse le client : la carte de chaleur montre où elle passe, et la réaction s'applique au produit survolé. Tout est calculé dans le navigateur ; dans une vraie boutique, le client doit être informé et pouvoir refuser.</span><span lang="en">While the customer looks at a product, the webcam reads their reactions: <b>curious</b> (raised brows, wide eyes), <b>disgusted</b> (wrinkled nose, raised upper lip), <b>not interested</b> (looking away, face leaving) or <b>wants more info</b> (leans in, squints). Each reaction is sent as JSON (customer, product, reaction) and the shop changes live: similar products, product dismissed, detailed sheet, another category. The product under the mouse responds live to your face, the shop changes mood with each reaction (desire, clean-up, discovery, expert) and a message explains each change, with a button to undo it. On the <b>product list</b>, the mouse tells which product the customer is interested in: the heatmap shows where it goes, and the reaction applies to the product under the mouse. Everything is computed in the browser; in a real shop, the customer must be told and be able to say no.</span></p>
+    </details>
   </div>
 
   <div class="shop" data-gaze-ignore>
@@ -448,13 +482,21 @@
           <button class="btn" id="recal">🎯 <span lang="fr">Recalibrer le visage neutre</span><span lang="en">Recalibrate the neutral face</span></button>
           <label class="muted" style="display:flex;gap:6px;align-items:center"><span lang="fr">Sensibilité</span><span lang="en">Sensitivity</span> <select id="sens" class="pselect" style="background:#16161c;color:var(--ink);border-color:var(--line)"></select></label>
         </div>
-        <p class="muted" style="margin:10px 0 6px"><span lang="fr">Simuler une réaction (démo sans caméra, ou pour présenter) :</span><span lang="en">Simulate a reaction (demo without a camera, or to present):</span></p>
+        <p class="muted" style="margin:10px 0 6px"><span lang="fr">Simuler une réaction sur le produit survolé :</span><span lang="en">Simulate a reaction on the hovered product:</span></p>
         <div class="sim" id="sim"></div>
+        <p class="keys" id="keys"><span lang="fr">Au clavier (simulation souris), maintenez <kbd>E</kbd> curieux · <kbd>T</kbd> dégoûté · <kbd>+</kbd> plus d'info · <kbd>0</kbd> pas intéressé</span><span lang="en">On the keyboard (mouse simulation), hold <kbd>E</kbd> curious · <kbd>T</kbd> disgusted · <kbd>+</kbd> more info · <kbd>0</kbd> not interested</span></p>
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">{ } <span lang="fr">Événement JSON</span><span lang="en">JSON event</span></h3><button class="btn" id="copy">📋 <span lang="fr">Copier le flux</span><span lang="en">Copy the stream</span></button></div>
         <pre class="json" id="json">{}</pre>
-        <p class="muted" style="margin:10px 0 6px"><span lang="fr">Flux (un événement par changement de réaction ou de produit, plus le plus récent en haut) :</span><span lang="en">Stream (one event per change of reaction or product, newest first):</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="backstage">
+      <div class="card">
+        <h3>📡 <span lang="fr">Flux JSON</span><span lang="en">JSON stream</span></h3>
+        <p class="muted" style="margin:0 0 6px"><span lang="fr">Un événement par changement de réaction ou de produit, le plus récent en haut.</span><span lang="en">One event per change of reaction or product, newest first.</span></p>
         <div class="stream" id="stream"></div>
       </div>
       <div class="card">
@@ -479,7 +521,6 @@
         <div class="aff" id="aff"></div>
         <p class="muted" style="margin:8px 0 0"><span lang="fr">Il trie les produits : + quand le client est curieux, − quand il est dégoûté ou pas intéressé.</span><span lang="en">It sorts the products: + when the customer is curious, − when disgusted or not interested.</span></p>
       </div>
-    </div>
   </div>
 
   <div class="biz">
@@ -637,7 +678,7 @@ function send(FACE_GESTURE) {
   const events = [];
   // Product list page (PLP) and gaze.
   let view = new URLSearchParams(location.search).get('view') === 'pdp' ? 'pdp' : 'plp';
-  const plp = { settleUntil: 0, order: null, pin: null, wide: null, diverse: false, boredCat: null };
+  const plp = { settleUntil: 0, order: null, react: null, fresh: {} }; // react: the card answering a reaction; fresh: replacement cards and why
   const att = {};        // product id -> ms looked at
   const lastReact = {};  // product id -> last reaction in front of it
   const quiet = new Set(); // products that got the "looked at 3 s" bonus
@@ -829,7 +870,7 @@ function send(FACE_GESTURE) {
     if (g === 'CURIEUX') {
       bump(p, 2, 1);
       PRODUCTS.filter((q) => q.cat === p.cat && q.id !== p.id).forEach((q) => (reasons[q.id] = t(`Comme ${pname(p)}, qui vous a intéressé`, `Like ${pname(p)}, which caught your interest`)));
-      plp.rail = { kind: 'cur', id: p.id }; plp.hot = p.id;
+      plp.rail = { kind: 'cur', id: p.id }; plp.hot = p.id; plp.react = { id: p.id, kind: 'cur' };
       addLog(t(`🤩 Curieux devant <b>${esc(pname(p))}</b> (liste) → mis en avant sur place, ses ${catName(p.cat).toLowerCase()} similaires dans la bande « Comme… », « ${catName(p.cat)} » +2`, `🤩 Curious about <b>${esc(pname(p))}</b> (list) → highlighted in place, similar ${catName(p.cat).toLowerCase()} in the "Like…" strip, "${catName(p.cat)}" +2`));
       render();
     } else if (g === 'DEGOUTE') {
@@ -840,7 +881,8 @@ function send(FACE_GESTURE) {
       hidePop();
       plp.rail = { kind: 'dis', id: p.id };
       addLog(t(`🤢 Dégoûté par <b>${esc(pname(p))}</b> (liste) → remplacé sur place, ainsi que les produits du même genre ; rien d'autre ne bouge`, `🤢 Disgusted by <b>${esc(pname(p))}</b> (list) → replaced in place, along with products of the same kind; nothing else moves`));
-      setTimeout(() => { swapSlots(gone, (q) => q.cat !== p.cat && q.style !== p.style); render(); }, 450);
+      plp.react = null;
+      setTimeout(() => { swapSlots(gone, (q) => q.cat !== p.cat && q.style !== p.style, t(`✨ À la place de ${pname(p)}`, `✨ Instead of ${pname(p)}`)); render(); }, 400);
     } else if (g === 'PAS_INTERESSE') {
       bump(p, -1, 0);
       el?.classList.add('dim');
@@ -848,17 +890,18 @@ function send(FACE_GESTURE) {
       plp.rail = { kind: 'bored', cat: p.cat };
       addLog(t(`😑 Pas intéressé par <b>${esc(pname(p))}</b> (liste) → produit grisé, remplacé sur place dans 1,2 s par une autre catégorie ; d'autres univers dans la bande du haut`, `😑 Not interested in <b>${esc(pname(p))}</b> (list) → greyed out, replaced in place in 1.2 s by another category; other worlds in the top strip`));
       render();
-      boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') { swapSlots([p.id], (q) => q.cat !== p.cat); render(); } }, 1200);
+      plp.react = null;
+      boredTimer = setTimeout(() => { if (live.state === 'PAS_INTERESSE') { el?.classList.add('out'); setTimeout(() => { swapSlots([p.id], (q) => q.cat !== p.cat, t(`🔀 Autre univers que ${catName(p.cat).toLowerCase()}`, `🔀 Something other than ${catName(p.cat).toLowerCase()}`)); render(); }, 380); } }, 1000);
     } else if (g === 'CHERCHE_PLUS_INFO') {
       bump(p, 1, 0);
-      plp.rail = { kind: 'info', id: p.id };
+      plp.rail = { kind: 'info', id: p.id }; plp.react = null;
       addLog(t(`🧐 Cherche plus d'info sur <b>${esc(pname(p))}</b> (liste) → bulle de détails par-dessus la carte (caractéristiques, avis, comparaison), sans rien déplacer`, `🧐 Wants more info on <b>${esc(pname(p))}</b> (list) → details bubble over the card (specs, reviews, comparison), nothing moves`));
       render();
       showPop(p);
     }
   }
   /** Replaces products in their own slots (same place in the grid), with the best ranked products not shown yet. */
-  function swapSlots(outIds, prefer) {
+  function swapSlots(outIds, prefer, label = '') {
     if (!plp.order) return;
     const shown = plp.order.slice(0, limit);
     for (const id of outIds) {
@@ -868,6 +911,7 @@ function send(FACE_GESTURE) {
       if (!pick) continue; // no product left: the slot stays, as a "removed" tile
       const j = plp.order.indexOf(pick.id); if (j > -1) plp.order.splice(j, 1);
       plp.order[i] = pick.id; shown[i] = pick.id;
+      if (label) plp.fresh[pick.id] = { label, anim: true };
       if (!hiddenIds.has(id)) plp.order.push(id); // not interested: it goes to the end, still available
     }
   }
@@ -1032,7 +1076,7 @@ function send(FACE_GESTURE) {
     if (m === 'info') st.classList.add('expert');
     if (m === 'bored') st.classList.add('discovering');
     clearTimeout(moodTimer);
-    if (m) moodTimer = setTimeout(() => { setMood(null); paintMood(); }, 20000);
+    if (m) moodTimer = setTimeout(() => { setMood(null); paintMood(); if (plp.react) { plp.react = null; render(); } }, 20000);
     paintMood();
   }
   function paintMood() {
@@ -1064,9 +1108,9 @@ function send(FACE_GESTURE) {
       setMood('cur');
       const fresh = !couponOn(p);
       if (fresh) coupons[p.id] = Date.now() + 10 * 60000;
-      const msg = () => t(`🎁 <b>${esc(pname(p))}</b> vous plaît ? <b>−10 %</b> rien que pour vous pendant <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Ses semblables sont dans la bande « Comme… » en haut de la liste.`, `🎁 Like <b>${esc(pname(p))}</b>? <b>10% off</b> just for you for <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>. Similar products are in the "Like…" strip at the top of the list.`);
-      toast(msg(), [[t('🛒 Ajouter avec −10 %', '🛒 Add with 10% off'), () => addToCart(p)]], 9000);
-      clearInterval(couponTick); couponTick = setInterval(() => { const cd = $('xtoast').querySelector('.cd'); if (cd) cd.textContent = mmss(coupons[p.id] - Date.now()); }, 1000);
+      const msg = () => t(`🤩 Noté : vous aimez <b>${esc(pname(p))}</b>. On vous montre plus de ${catName(p.cat).toLowerCase()}, et −10 % pendant <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>.`, `🤩 Noted: you like <b>${esc(pname(p))}</b>. More ${catName(p.cat).toLowerCase()} for you, and 10% off for <b class="cd">${mmss(coupons[p.id] - Date.now())}</b>.`);
+      toast(msg(), view === 'plp' ? [] : [[t('🛒 Ajouter avec −10 %', '🛒 Add with 10% off'), () => addToCart(p)]], 6000);
+      clearInterval(couponTick); couponTick = setInterval(() => { document.querySelectorAll(`#xtoast .cd, [data-cd="${p.id}"]`).forEach((cd) => (cd.textContent = mmss(coupons[p.id] - Date.now()))); }, 1000);
       if (fresh) addLog(t(`🎁 Offre −10 % de 10 min sur <b>${esc(pname(p))}</b>`, `🎁 10% offer for 10 min on <b>${esc(pname(p))}</b>`));
       render();
     } else if (g === 'DEGOUTE') {
@@ -1077,14 +1121,14 @@ function send(FACE_GESTURE) {
           removed.forEach((id) => hiddenIds.delete(id));
           Object.assign(aff.cat, snap.aff.cat); Object.assign(aff.style, snap.aff.style);
           // Back exactly as it was: same order, products in their old places.
-          plp.order = snap.order.length ? [...snap.order] : null; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
+          plp.order = snap.order.length ? [...snap.order] : null; plp.fresh = {}; setMood(null); addLog(t(`↺ Annulé : <b>${esc(pname(p))}</b> et ses semblables sont de retour`, `↺ Undone: <b>${esc(pname(p))}</b> and similar products are back`)); render();
         }]]);
     } else if (g === 'PAS_INTERESSE') {
       setMood('bored');
-      toast(t('🔭 Rien ne vous retient ? On change d\'air : le produit est remplacé sur place, et d\'autres univers défilent en haut de la liste.', '🔭 Nothing grabbing you? Let\'s change things up: the product is replaced in place, and other worlds scroll at the top of the list.'));
+      toast(t('😑 Pas pour vous ? On vous propose autre chose à la place.', '😑 Not for you? Here is something else instead.'));
     } else if (g === 'CHERCHE_PLUS_INFO') {
       setMood('info');
-      toast(t('🧐 Mode expert : détails du produit dans une bulle, caractéristiques sur chaque carte, et un conseiller pour vous.', '🧐 Expert mode: product details in a bubble, specs on every card, and an adviser for you.'));
+      toast(t('🧐 Voici les détails, et Léa peut vous conseiller.', '🧐 Here are the details, and Léa can advise you.'));
       showAssist(p);
       render();
     }
@@ -1197,6 +1241,11 @@ function send(FACE_GESTURE) {
   $('store').addEventListener('click', (e) => {
     const h = e.target.closest('[data-wish]');
     if (h) { e.stopPropagation(); const id = h.dataset.wish; wish.has(id) ? wish.delete(id) : (wish.add(id), bump(byId(id), 1, 0)); h.textContent = wish.has(id) ? '♥' : '♡'; paintCart(false); if (wish.has(id)) addLog(t(`♥ <b>${esc(pname(byId(id)))}</b> ajouté aux favoris`, `♥ <b>${esc(pname(byId(id)))}</b> added to the wishlist`)); return; }
+    const o = e.target.closest('[data-open]');
+    if (o) { e.stopPropagation(); current = byId(o.dataset.open); infoOpen = false; similarFor = null; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const bu = e.target.closest('[data-buy]');
+    if (bu) { e.stopPropagation(); addToCart(byId(bu.dataset.buy)); bu.textContent = t('✓ Ajouté au panier', '✓ Added to cart'); return; } // the −10 % offer: added straight away, default options
+    if (e.target.closest('[data-rx]')) { e.stopPropagation(); return; }
     const a = e.target.closest('[data-add]');
     if (a) { e.stopPropagation(); const q = byId(a.dataset.add); if (q.variants) { current = q; infoOpen = false; similarFor = null; setView('pdp'); return; } addToCart(q); a.textContent = '✓'; setTimeout(() => (a.textContent = t('Ajouter', 'Add')), 1200); }
   }, true);
@@ -1207,7 +1256,7 @@ function send(FACE_GESTURE) {
     view = v;
     hidePop();
     heat.a?.fill(0);
-    plp.order = null;
+    plp.order = null; plp.react = null; plp.fresh = {};
     document.querySelectorAll('#vtabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
     addLog(v === 'plp' ? t('🗂 Liste produits : la réaction s\'applique au produit survolé', '🗂 Product list: the reaction applies to the hovered product') : t(`🧾 Fiche produit : <b>${esc(pname(current))}</b>`, `🧾 Product page: <b>${esc(pname(current))}</b>`));
     if (v === 'pdp') { seen.add(current.id); pushRecent(current.id); galleryIdx = 0; selColor = 0; selVar = null; qty = 1; }
@@ -1295,6 +1344,7 @@ function send(FACE_GESTURE) {
     if ($('morebtn')) $('morebtn').onclick = () => { limit += 6; renderPLP(); };
     $('plpgrid').querySelectorAll('.pc[data-id]').forEach((el) => (el.onclick = () => { current = byId(el.dataset.id); infoOpen = false; similarFor = null; discover = false; setView('pdp'); $('store').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     paintAtt(true);
+    Object.values(plp.fresh).forEach((f) => (f.anim = false));
   }
   // Every row of the list keeps one fixed height (measured once per width), so no card can grow or push the others.
   function lockRows() {
@@ -1311,14 +1361,27 @@ function send(FACE_GESTURE) {
   function plpCard(q, adaptOn) {
     const cls = [q.id === focusId && 'focus', adaptOn && q.id === plp.hot && live.state === 'CURIEUX' && 'hot'].filter(Boolean).join(' ');
     const ov = `<span class="ov">${adaptOn && reasons[q.id] ? `<span class="why">${esc(reasons[q.id])}</span>` : ''}<span class="specs">${Object.entries(q.specs).slice(0, 2).map(([k, v]) => `${esc(specKey(k))} : ${esc(v)}`).join(' · ')}</span></span>`;
-    return `<div class="pc ${cls}" data-id="${q.id}">${badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true, ov)}<span class="look">🖱 ${t('survolé', 'hovered')}</span>
+    const fr = plp.fresh[q.id];
+    return `<div class="pc ${cls}${fr ? ' rib' : ''}${fr && fr.anim ? ' fresh' : ''}" data-id="${q.id}">${fr ? `<span class="ribbon">${esc(fr.label)}</span>` : badgeHTML(q)}${heartHTML(q)}${pic(q, '', 0, true, ov)}<span class="look">🖱 ${t('survolé', 'hovered')}</span>
       <span class="desc2 brand2">${esc(q.brand)}</span>
       <b>${esc(pname(q))}</b>
       <span class="stars">${stars(q.rating)} <span style="color:#8a8178">(${q.reviews})</span></span>
       <span class="pp">${priceHTML(q)}</span>
       <span class="meta2"><span class="dots">${q.colors.map((c) => `<i style="background:${c}" title="${esc(colorName(c))}"></i>`).join('')}</span>${q.low ? `<span class="low">${t(`Plus que ${q.low} en stock`, `Only ${q.low} left`)}</span>` : `<span>🚚 ${t('Livré demain', 'Next-day delivery')}</span>`}</span>
       <button class="add" data-add="${q.id}">${q.variants ? t('Choisir', 'Choose') : t('Ajouter', 'Add')}</button>
-      <span class="att"><i></i></span><span class="eye"></span></div>`;
+      <span class="att"><i></i></span><span class="eye"></span>${adaptOn ? reactHTML(q) : ''}</div>`;
+  }
+  /** The card itself answers a reaction (inside the card: nothing around it moves). */
+  function reactHTML(q) {
+    const r = plp.react;
+    if (!r || r.id !== q.id || r.kind !== 'cur') return '';
+    const sims = PRODUCTS.filter((x) => x.cat === q.cat && x.id !== q.id && !hiddenIds.has(x.id)).slice(0, 3);
+    return `<div class="rx" data-rx>
+      <span class="rh">🤩 ${t('Ça vous plaît !', 'You like it!')}</span>
+      <span class="rd">${t('−10 % rien que pour vous', '10% off just for you')} · <b class="cd" data-cd="${q.id}">${mmss((coupons[q.id] || Date.now()) - Date.now())}</b></span>
+      <button class="rbuy" data-buy="${q.id}">🛒 ${t('Ajouter à', 'Add for')} ${euro(priceOf(q))}</button>
+      ${sims.length ? `<span class="rsim">${t('Dans le même genre', 'Similar')}${sims.map((x) => `<button data-open="${x.id}" title="${esc(pname(x))}">${x.emoji}</button>`).join('')}</span>` : ''}
+    </div>`;
   }
 
   function render() {
