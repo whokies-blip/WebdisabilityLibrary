@@ -62,6 +62,7 @@
     .zl li i em { display: block; height: 100%; background: var(--accent); }
     .zl li span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
     h3.h { margin: 18px 0 4px; }
+    .warnbox { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.45); font-size: 14.5px; display: grid; gap: 10px; justify-items: start; }
     @media (max-width: 900px) { .steps3, .viewer { grid-template-columns: minmax(0, 1fr); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -295,42 +296,66 @@ video.addEventListener("ended", () => {
     else if (yt && !tabStream) { setStatus('st3', t('Facultatif', 'Optional')); $('s3').classList.remove('ok'); }
   }
   refreshCapHint();
-  $('b-cap').onclick = async () => {
+  let imgCap = null, capRefused = false;
+  async function askCapture() {
     try {
       tabStream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: 10 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+      const track = tabStream.getVideoTracks()[0];
+      imgCap = 'ImageCapture' in window ? new ImageCapture(track) : null;
       tabVideo.srcObject = tabStream; await tabVideo.play();
-      tabStream.getVideoTracks()[0].onended = () => { tabStream = null; refreshCapHint(); };
-      setStatus('st3', t('✓ Onglet partagé : captures réelles', '✓ Tab shared: real captures'), 'good'); $('s3').classList.add('ok'); $('b-cap').hidden = true;
-    } catch (e) { setStatus('st3', t('Partage refusé : la miniature servira de fond.', 'Sharing refused: the thumbnail will be the background.'), 'warn'); }
-  };
+      track.onended = () => { tabStream = null; imgCap = null; refreshCapHint(); };
+      setStatus('st3', t('✓ Onglet partagé : une vraie capture par seconde', '✓ Tab shared: one real capture per second'), 'good'); $('s3').classList.add('ok'); $('b-cap').hidden = true;
+      return true;
+    } catch (e) { capRefused = true; setStatus('st3', t('Partage refusé : la miniature YouTube servira de fond.', 'Sharing refused: the YouTube thumbnail will be the background.'), 'warn'); return false; }
+  }
+  $('b-cap').onclick = askCapture;
+  // Kept in the page (invisible) so that the browser keeps decoding the shared tab.
+  tabVideo.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.append(tabVideo);
   const cap = document.createElement('canvas');
+  const FORCE_TAB = new URLSearchParams(location.search).get('cap') === 'tab'; // tests: capture a file through the shared tab too
   function grab() {
     const W = 640;
-    if (P.kind === 'file') {
+    if (P.kind === 'file' && !FORCE_TAB) {
       const v = P.v; if (!v.videoWidth) return null;
       cap.width = W; cap.height = Math.round(W * v.videoHeight / v.videoWidth);
       cap.getContext('2d').drawImage(v, 0, 0, cap.width, cap.height);
       return { src: cap.toDataURL('image/jpeg', 0.78), real: true };
     }
     if (tabStream && tabVideo.videoWidth) {
-      const r = P.rect(), k = tabVideo.videoWidth / innerWidth;
-      if (r.top < 0 || r.bottom > innerHeight) return null; // the player must be on screen
-      cap.width = W; cap.height = Math.round(W / P.aspect());
-      cap.getContext('2d').drawImage(tabVideo, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, cap.width, cap.height);
-      return { src: cap.toDataURL('image/jpeg', 0.78), real: true };
+      // The part of the player that is on screen (the rest stays black).
+      const r = P.rect(), vx0 = Math.max(0, r.left), vy0 = Math.max(0, r.top), vx1 = Math.min(innerWidth, r.right), vy1 = Math.min(innerHeight, r.bottom);
+      if ((vx1 - vx0) * (vy1 - vy0) < 0.5 * r.width * r.height) return null; // mostly off screen
+      const sec = Math.floor(P.time());
+      return (async () => {
+        const src = imgCap ? await imgCap.grabFrame().catch(() => tabVideo) : tabVideo;
+        const sw = src.videoWidth || src.width, k = sw / innerWidth;
+        cap.width = W; cap.height = Math.round(W / P.aspect());
+        const ctx = cap.getContext('2d'), sx = cap.width / r.width;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cap.width, cap.height);
+        ctx.drawImage(src, vx0 * k, vy0 * k, (vx1 - vx0) * k, (vy1 - vy0) * k, (vx0 - r.left) * sx, (vy0 - r.top) * sx, (vx1 - vx0) * sx, (vy1 - vy0) * sx);
+        src.close?.();
+        frames[sec] = { src: cap.toDataURL('image/jpeg', 0.78), real: true };
+      })(), 'pending';
     }
-    return { src: `https://i.ytimg.com/vi/${P.id}/hqdefault.jpg`, real: false };
+    // No sharing: YouTube's own thumbnails, taken at about 25 %, 50 % and 75 % of the video.
+    const f = P.time() / Math.max(1, P.duration()), n = f < 0.375 ? 1 : f < 0.625 ? 2 : 3;
+    return { src: `https://i.ytimg.com/vi/${P.id}/hq${n}.jpg`, real: false };
   }
 
   // ================= Recording =================
   let frames = {}, sessions = [], cur = null, recording = false;
   function ready() { $('b-rec').disabled = !(P && calib); }
-  $('b-rec').onclick = () => startRec();
+  $('b-rec').onclick = async () => {
+    if ((P?.kind === 'yt' || FORCE_TAB) && !tabStream && !capRefused && navigator.mediaDevices?.getDisplayMedia) await askCapture();
+    startRec();
+  };
   $('b-pause').onclick = () => { if (P.playing()) P.pause(); else P.play(); };
   $('b-stop').onclick = () => { stopRec(true); };
   addEventListener('keydown', (e) => { if (recording && e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('b-pause').click(); } });
   function startRec(again) {
     if (!P) return;
+    for (const k of Object.keys(frames)) if (frames[k].pending || (!frames[k].real && tabStream)) delete frames[k];
     cur = { name: `${t('Spectateur', 'Viewer')} ${sessions.length + 1}`, samples: [], calib: calib?.errorPct ?? null, at: Date.now() };
     sessions.push(cur);
     recording = true;
@@ -366,7 +391,7 @@ video.addEventListener("ended", () => {
     ctx.clearRect(0, 0, lv.width, lv.height);
     if (!recording || !P) return;
     const tm = P.time(), sec = Math.floor(tm);
-    if (P.playing() && !frames[sec] && tm - sec >= 0.35) { const f = grab(); if (f) frames[sec] = f; }
+    if (P.playing() && !frames[sec] && tm - sec >= 0.35) { const f = grab(); if (f === 'pending') frames[sec] = { pending: true }; else if (f) frames[sec] = f; }
     const n = cur.samples.filter((s) => Math.floor(s[0]) === sec).length;
     $('recst').textContent = `${t('Enregistrement', 'Recording')} · ${mmss(tm)} / ${mmss(P.duration())} · ${cur.samples.length} ${t('points', 'points')}${n ? '' : ' · ' + t('regard hors vidéo ?', 'gaze off the video?')}`;
     if ($('o-dot').checked && lastGaze && performance.now() - lastGaze.at < 300) {
@@ -434,11 +459,11 @@ video.addEventListener("ended", () => {
         const d = on.reduce((a, p) => a + Math.hypot(p[1] - mx, (p[2] - my) * 9 / 16), 0) / on.length;
         conc = Math.max(0, Math.min(1, 1 - d / 0.3));
       }
-      secs.push({ s, n: here.length, on: on.length, off: here.length ? 1 - on.length / here.length : 0, G, conc, frame: frames[s] || nearestFrame(s) });
+      secs.push({ s, n: here.length, on: on.length, off: here.length ? 1 - on.length / here.length : 0, G, conc, frame: (frames[s]?.src && frames[s]) || nearestFrame(s) });
     }
     return { all, secs, dur };
   }
-  function nearestFrame(s) { const ks = Object.keys(frames).map(Number); if (!ks.length) return null; const k = ks.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a)); return { ...frames[k], approx: k !== s }; }
+  function nearestFrame(s) { const ks = Object.keys(frames).filter((k) => frames[k].src).map(Number); if (!ks.length) return null; const k = ks.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a)); return { ...frames[k], approx: k !== s }; }
 
   // ================= Report =================
   let A = null;
@@ -477,7 +502,7 @@ video.addEventListener("ended", () => {
         <div><b>${zones[0] ? esc(zones[0][0]) : '–'}</b><span>${t('zone la plus regardée', 'most watched area')}</span></div>
         <div><b>${sessions.length}</b><span>${t('spectateur(s) · ', 'viewer(s) · ')}${all.length} ${t('points', 'points')}</span></div>
       </div>
-      ${anyFrame && P.kind === 'yt' ? `<p class="st warn">${t('Sans partage de l\'onglet, le fond est la miniature YouTube : les zones sont justes, mais l\'image ne montre pas la scène exacte de chaque seconde.', 'Without tab sharing, the background is the YouTube thumbnail: areas are right, but the picture does not show the exact scene of each second.')}</p>` : ''}
+      ${anyFrame && P.kind === 'yt' ? `<div class="tip warnbox">⚠️ ${t('L\'onglet n\'a pas été partagé : YouTube ne donne que 3 miniatures de la vidéo, qui servent de fond. Les zones chaudes sont justes, mais les images ne sont pas celles de chaque seconde. Pour de vraies captures, partagez « cet onglet » quand le navigateur le demande.', 'The tab was not shared: YouTube only gives 3 thumbnails of the video, used as backgrounds. Hot areas are right, but the pictures are not those of each second. For real captures, share "this tab" when the browser asks.')} <button class="btn" id="b-recap">📸 ${t('Partager l\'onglet et revoir la vidéo', 'Share the tab and watch again')}</button></div>` : ''}
       <div class="viewer">
         <div>
           <div class="frame" id="vf"><canvas id="vh"></canvas><i class="ring" id="vr"></i><b class="ts" id="vts"></b><span class="note" id="vn"></span></div>
@@ -506,6 +531,7 @@ video.addEventListener("ended", () => {
     A.firstHit = firstHit;
     $('who').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; view.who = b.dataset.w === 'all' ? 'all' : +b.dataset.w; renderReport(); };
     $('b-again').onclick = () => { $('report').hidden = true; calib = mouseSim() ? calib : null; if (!mouseSim()) { setStatus('st2', t('Nouveau spectateur : calibrez son regard.', 'New viewer: calibrate their gaze.'), 'warn'); $('s2').classList.remove('ok'); ready(); $('s2').scrollIntoView({ behavior: 'smooth', block: 'center' }); } else startRec(); };
+    $('b-recap') && ($('b-recap').onclick = async () => { capRefused = false; if (await askCapture()) { sessions.pop(); $('report').hidden = true; startRec(); } });
     $('b-csv').onclick = () => download('regard-par-seconde.csv', toCSV(), 'text/csv');
     $('b-json').onclick = () => download('regard-video.json', JSON.stringify({ video: videoKey, title: P.title(), duration: P.duration(), sessions: sessions.map((s) => ({ name: s.name, calibrationErrorPct: s.calib, at: new Date(s.at).toISOString(), samples: s.samples })) }), 'application/json');
     $('sl').oninput = () => { view.sec = +$('sl').value; showSec(); };
