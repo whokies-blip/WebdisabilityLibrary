@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video eye tracking · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 6px 0 16px; }
+    .stp { border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; align-content: start; }
+    .stp h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+    .stp h3 .n { width: 26px; height: 26px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 13px; flex: none; }
+    .stp.ok h3 .n { background: var(--green); color: #06210f; }
+    .stp p { margin: 0; color: var(--muted); font-size: 14px; }
+    .stp input[type=url] { width: 100%; font: inherit; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: #0d0d12; color: var(--ink); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 14px; }
+    .st { font-size: 13.5px; color: var(--muted); } .st.good { color: var(--green); } .st.warn { color: #fbbf24; }
+    .player { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+    .player > div, .player video, .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .player video { object-fit: contain; }
+    .shield { position: absolute; inset: 0; z-index: 3; display: none; cursor: none; }
+    .recording .shield { display: block; }
+    #live { position: absolute; inset: 0; z-index: 4; pointer-events: none; width: 100%; height: 100%; }
+    .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; padding: 20px; }
+    .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .rec { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; background: rgba(239,68,68,.15); color: #fca5a5; font-weight: 700; font-size: 14px; }
+    .rec::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: .2; } }
+    .btn.big { padding: 12px 20px; font-size: 16px; }
+    .report { margin-top: 22px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 10px 0 16px; }
+    .kpis div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+    .kpis b { display: block; font-size: 24px; } .kpis span { color: var(--muted); font-size: 13px; }
+    .viewer { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .frame { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #111 center / cover no-repeat; border: 1px solid var(--line); }
+    .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .frame .ring { position: absolute; width: 18%; aspect-ratio: 1; border: 3px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px rgba(0,0,0,.5); pointer-events: none; }
+    .frame .ts { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.7); padding: 3px 8px; border-radius: 8px; font-weight: 800; font-size: 13px; }
+    .frame .note { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.7); padding: 3px 8px; border-radius: 8px; font-size: 11.5px; color: #ddd; }
+    .crop { aspect-ratio: 16 / 9; border-radius: 12px; background: #111 no-repeat; border: 2px solid #fff; }
+    .scrub { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+    .scrub input { flex: 1; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; font-size: 14px; background: transparent; color: var(--ink); border: 0; padding: 7px 11px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .chart { position: relative; margin-top: 8px; }
+    .chart svg { width: 100%; height: 150px; display: block; }
+    .chart .tip { position: absolute; pointer-events: none; background: #15151b; border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); display: none; }
+    .secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
+    .sec { border: 1px solid var(--line); border-radius: 14px; padding: 8px; display: grid; gap: 8px; cursor: pointer; }
+    .sec.cur { border-color: var(--accent); background: rgba(109,139,255,.08); }
+    .sec .two { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; align-items: center; }
+    .sec .meta { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .sec .meta b { color: var(--ink); }
+    .legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+    .legend i { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,230,0,.25), #ffb000, #ff5a00, #d7001f); }
+    .zl { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    .zl li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 13.5px; }
+    .zl li i { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; display: block; }
+    .zl li i em { display: block; height: 100%; background: var(--accent); }
+    .zl li span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    h3.h { margin: 18px 0 4px; }
+    @media (max-width: 900px) { .steps3, .viewer { grid-template-columns: minmax(0, 1fr); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Eye tracking sur vidéo', en: 'Video eye tracking' },
+    options: { toolbar: false, keyboard: false, winkClicks: false, showCursor: false, smoothing: 0.5 },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'la souris joue le rôle du regard : pendant l\'enregistrement, regardez (pointez) les éléments de la vidéo',
+      en: 'the mouse plays the part of the gaze: while recording, look at (point to) things in the video',
+    },
+  };
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🎬 <span lang="fr">Eye tracking sur vidéo</span><span lang="en">Video eye tracking</span></h1>
+    <p><span lang="fr">Collez une vidéo YouTube (ou ouvrez un fichier), calibrez le regard avec la webcam, regardez la vidéo : vous obtenez, seconde par seconde, la carte de chaleur des zones regardées et une capture de la zone la plus regardée. Pour tester une pub, une bande-annonce ou un tutoriel sans matériel d'eye tracking.</span><span lang="en">Paste a YouTube video (or open a file), calibrate the gaze with the webcam, watch the video: you get, second by second, the heatmap of where people looked and a capture of the most watched area. To test an ad, a trailer or a tutorial without eye-tracking hardware.</span></p>
+  </div>
+
+  <div class="steps3" data-gaze-ignore>
+    <div class="stp" id="s1">
+      <h3><span class="n">1</span><span lang="fr">La vidéo</span><span lang="en">The video</span></h3>
+      <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=…">
+      <div class="row">
+        <button class="btn" id="b-yt">▶ <span lang="fr">Charger YouTube</span><span lang="en">Load YouTube</span></button>
+        <label class="btn" for="file">📁 <span lang="fr">Fichier vidéo</span><span lang="en">Video file</span></label>
+        <input type="file" id="file" accept="video/*" hidden>
+        <button class="btn" id="b-demo">🎞 <span lang="fr">Pub d'exemple</span><span lang="en">Sample ad</span></button>
+      </div>
+      <span class="st" id="st1"></span>
+    </div>
+    <div class="stp" id="s2">
+      <h3><span class="n">2</span><span lang="fr">Le regard</span><span lang="en">The gaze</span></h3>
+      <p><span lang="fr">Suivez des yeux les points à l'écran pendant environ 20 secondes, sans bouger la tête. Plus la calibration est bonne, plus les zones sont précises.</span><span lang="en">Follow the dots on screen with your eyes for about 20 seconds, without moving your head. The better the calibration, the more precise the areas.</span></p>
+      <div class="row"><button class="btn" id="b-cal">🎯 <span lang="fr">Calibrer le regard</span><span lang="en">Calibrate the gaze</span></button></div>
+      <span class="st" id="st2"></span>
+    </div>
+    <div class="stp" id="s3">
+      <h3><span class="n">3</span><span lang="fr">Les captures</span><span lang="en">The captures</span></h3>
+      <p id="p3"></p>
+      <div class="row"><button class="btn" id="b-cap">📸 <span lang="fr">Autoriser les captures</span><span lang="en">Allow captures</span></button></div>
+      <span class="st" id="st3"></span>
+    </div>
+  </div>
+
+  <div class="card" data-gaze-ignore>
+    <div class="player" id="player">
+      <div id="ytbox"></div>
+      <video id="vid" playsinline hidden></video>
+      <div class="empty" id="empty"><span lang="fr">Choisissez une vidéo à l'étape 1.</span><span lang="en">Choose a video in step 1.</span></div>
+      <div class="shield" id="shield"></div>
+      <canvas id="live"></canvas>
+    </div>
+    <div class="bar">
+      <button class="btn big" id="b-rec" disabled>⏺ <span lang="fr">Lancer l'enregistrement</span><span lang="en">Start recording</span></button>
+      <button class="btn" id="b-pause" hidden>⏸ <span lang="fr">Pause</span><span lang="en">Pause</span></button>
+      <button class="btn" id="b-stop" hidden>⏹ <span lang="fr">Terminer et voir le récap</span><span lang="en">Stop and see the summary</span></button>
+      <span class="rec" id="recst" hidden></span>
+      <label style="margin-left:auto" class="st"><input type="checkbox" id="o-dot"> <span lang="fr">Montrer mon regard en direct (fausse le test)</span><span lang="en">Show my gaze live (biases the test)</span></label>
+    </div>
+  </div>
+
+  <div class="card report" id="report" hidden></div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Agences et annonceurs (vérifier que le logo et l'offre sont vus avant la seconde 5), créateurs YouTube (où va l'œil pendant l'intro), équipes produit (tutoriels, onboarding vidéo), formation et recherche UX, avec de vrais spectateurs à distance et une simple webcam.</span><span lang="en">Agencies and advertisers (check that the logo and the offer are seen before second 5), YouTube creators (where the eye goes during the intro), product teams (tutorials, video onboarding), training and UX research, with real remote viewers and a plain webcam.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Après calibration, l'événement <code>gaze</code> donne le point regardé à l'écran ; la page le ramène dans le cadre du lecteur et l'associe à la seconde en cours de la vidéo. Une vidéo YouTube est affichée par un autre site : la page ne peut pas lire ses images, d'où le partage de l'onglet (les images ne quittent pas votre ordinateur). Sans ce partage, la miniature de la vidéo sert de fond. Pour un fichier vidéo, les captures sont directes.</span><span lang="en">After calibration, the <code>gaze</code> event gives the point looked at on screen; the page maps it into the player and ties it to the current second of the video. A YouTube video is shown by another site: the page cannot read its frames, hence sharing the tab (the frames never leave your computer). Without sharing, the video thumbnail is used as a background. For a video file, captures are direct.</span></p></div>
+    <div class="card"><h3><span lang="fr">Précision</span><span lang="en">Accuracy</span></h3><p><span lang="fr">Un eye tracking par webcam se trompe de quelques centimètres à l'écran (la calibration affiche l'erreur mesurée). Il dit bien quelle zone de l'image attire l'œil, pas quel mot précis est lu. Rien n'est envoyé : la caméra, les captures et les résultats restent dans ce navigateur.</span><span lang="en">Webcam eye tracking is off by a few centimetres on screen (calibration shows the measured error). It tells which area of the picture draws the eye, not which exact word is read. Nothing is sent: the camera, the captures and the results stay in this browser.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ toolbar: false, showCursor: false });
+await ga.start();
+await ga.calibrate({ inputMode: "eyes" });        // follow the dots with the eyes
+
+// Tie each gaze point to the second of the video being played.
+const video = document.querySelector("video");
+const samples = [];
+ga.on("gaze", ({ x, y }) => {
+  if (video.paused) return;
+  const r = video.getBoundingClientRect();
+  const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  samples.push({ t: video.currentTime, x: inside ? (x - r.left) / r.width : null, y: inside ? (y - r.top) / r.height : null });
+});
+
+// Then, per second: the hottest point and a capture of that area.
+video.addEventListener("ended", () => {
+  const bySecond = Object.groupBy(samples.filter((s) => s.x !== null), (s) => Math.floor(s.t));
+  for (const [sec, pts] of Object.entries(bySecond)) {
+    const x = pts.reduce((a, p) => a + p.x, 0) / pts.length, y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    console.log(`${sec} s: looking at ${Math.round(x * 100)} %, ${Math.round(y * 100)} %`);
+  }
+});
+</script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const ga = window.ga;
+  const mouseSim = () => ga?.tracker?.kind === 'mouse';
+  const fmt = (v, d = 0) => v.toFixed(d).replace('.', lang === 'fr' ? ',' : '.');
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  // ================= Player: YouTube or a video element =================
+  let P = null, ytApi = null, videoKey = '';
+  function setStatus(id, text, cls = '') { $(id).textContent = text; $(id).className = 'st ' + cls; }
+  function ytId(u) {
+    const m = String(u).trim().match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/) || String(u).trim().match(/^([\w-]{11})$/);
+    return m ? m[1] : null;
+  }
+  function loadYtApi() {
+    if (ytApi) return ytApi;
+    ytApi = new Promise((res, rej) => {
+      window.onYouTubeIframeAPIReady = () => res(window.YT);
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => rej(new Error('YouTube API'));
+      document.head.append(s);
+    });
+    return ytApi;
+  }
+  function resetSource() {
+    stopRec(false);
+    if (P?.destroy) P.destroy();
+    P = null; frames = {}; sessions = []; $('report').hidden = true;
+    $('vid').hidden = true; $('vid').removeAttribute('src'); $('vid').load();
+    $('ytbox').innerHTML = ''; $('empty').hidden = false;
+  }
+  async function loadYouTube(id) {
+    resetSource();
+    setStatus('st1', t('Chargement de YouTube…', 'Loading YouTube…'));
+    try { await loadYtApi(); } catch (e) { setStatus('st1', t('YouTube ne répond pas (réseau ou bloqueur).', 'YouTube does not answer (network or blocker).'), 'warn'); return; }
+    $('empty').hidden = true;
+    $('ytbox').innerHTML = '<div id="ytp"></div>';
+    await new Promise((res) => {
+      const yp = new YT.Player('ytp', {
+        videoId: id, playerVars: { rel: 0, playsinline: 1, modestbranding: 1, controls: 1 },
+        events: {
+          onReady: () => {
+            P = {
+              kind: 'yt', id, yp,
+              time: () => yp.getCurrentTime?.() || 0,
+              duration: () => yp.getDuration?.() || 0,
+              playing: () => yp.getPlayerState?.() === 1,
+              play: () => yp.playVideo(), pause: () => yp.pauseVideo(), seek: (s) => yp.seekTo(s, true),
+              rect: () => $('player').getBoundingClientRect(),
+              aspect: () => 16 / 9,
+              destroy: () => yp.destroy(),
+              title: () => yp.getVideoData?.().title || id,
+            };
+            videoKey = 'yt:' + id;
+            res();
+          },
+          onStateChange: (e) => { if (e.data === 0) onEnded(); },
+          onError: () => setStatus('st1', t('Cette vidéo ne peut pas être intégrée (choix de son auteur).', 'This video cannot be embedded (its owner\'s choice).'), 'warn'),
+        },
+      });
+    });
+    setStatus('st1', `✓ ${P.title()} · ${mmss(P.duration())}`, 'good');
+    $('s1').classList.add('ok');
+    refreshCapHint(); ready();
+  }
+  function loadFile(url, name) {
+    resetSource();
+    const v = $('vid');
+    v.hidden = false; $('empty').hidden = true;
+    v.controls = true; v.src = url;
+    v.onloadedmetadata = () => {
+      P = {
+        kind: 'file', v,
+        time: () => v.currentTime, duration: () => v.duration || 0, playing: () => !v.paused && !v.ended,
+        play: () => v.play(), pause: () => v.pause(), seek: (s) => { v.currentTime = s; },
+        rect: () => { // the picture inside the element (object-fit: contain)
+          const r = v.getBoundingClientRect(), a = v.videoWidth / v.videoHeight, ra = r.width / r.height;
+          const w = a > ra ? r.width : r.height * a, h = a > ra ? r.width / a : r.height;
+          return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h, right: r.left + (r.width + w) / 2, bottom: r.top + (r.height + h) / 2 };
+        },
+        aspect: () => v.videoWidth / v.videoHeight,
+        title: () => name,
+      };
+      videoKey = 'file:' + name;
+      setStatus('st1', `✓ ${name} · ${mmss(P.duration())}`, 'good');
+      $('s1').classList.add('ok');
+      refreshCapHint(); ready();
+    };
+    v.onended = onEnded;
+  }
+  $('b-yt').onclick = () => { const id = ytId($('yt').value); if (!id) return setStatus('st1', t('Lien YouTube non reconnu.', 'YouTube link not recognised.'), 'warn'); loadYouTube(id); };
+  $('yt').onkeydown = (e) => { if (e.key === 'Enter') $('b-yt').click(); };
+  $('file').onchange = () => { const f = $('file').files[0]; if (f) loadFile(URL.createObjectURL(f), f.name); };
+  $('b-demo').onclick = () => {
+    const v = document.createElement('video');
+    const src = v.canPlayType('video/webm; codecs="vp9"') ? 'media/demo-pub.webm' : 'media/demo-pub.mp4';
+    loadFile(src, t('Pub d\'exemple (20 s)', 'Sample ad (20 s)'));
+  };
+
+  // ================= Calibration =================
+  let calib = null;
+  $('b-cal').onclick = async () => {
+    if (mouseSim()) { calib = { errorPct: 0, sim: true }; setStatus('st2', t('✓ Simulation souris : la souris tient lieu de regard.', '✓ Mouse simulation: the mouse stands for the gaze.'), 'good'); $('s2').classList.add('ok'); return ready(); }
+    if (ga.state === 'idle') { try { await ga.start(); } catch (e) { return setStatus('st2', t('Caméra refusée.', 'Camera refused.'), 'warn'); } }
+    try {
+      const s = await ga.calibrate({ inputMode: 'eyes' });
+      calib = s;
+      if (s.inputMode !== 'eyes') { setStatus('st2', t('Vous avez gardé le pointeur de la tête : les zones seront approximatives.', 'You kept the head pointer: areas will be rough.'), 'warn'); }
+      else setStatus('st2', t(`✓ Calibré · erreur moyenne ${fmt(s.errorPct, 1)} % de l'écran`, `✓ Calibrated · average error ${fmt(s.errorPct, 1)}% of the screen`), s.quality === 'poor' ? 'warn' : 'good');
+      $('s2').classList.add('ok');
+    } catch (e) { setStatus('st2', t('Calibration annulée.', 'Calibration cancelled.'), 'warn'); }
+    ready();
+  };
+  const simCal = () => { if (mouseSim() && ga.state === 'running' && !calib) $('b-cal').click(); };
+  ga?.on('state', simCal); setTimeout(simCal, 0);
+
+  // ================= Captures =================
+  // A video file: frames are read directly. YouTube: the frames come from sharing this tab.
+  let tabStream = null;
+  const tabVideo = document.createElement('video'); tabVideo.muted = true; tabVideo.playsInline = true;
+  function refreshCapHint() {
+    const yt = P?.kind === 'yt';
+    $('p3').textContent = !P ? t('Choisissez d\'abord une vidéo.', 'Choose a video first.')
+      : yt ? t('YouTube ne laisse pas lire ses images. Partagez « cet onglet » quand le navigateur le demande : la page en tirera une capture par seconde. Sans partage, la miniature de la vidéo sert de fond.', 'YouTube does not let pages read its frames. Share "this tab" when the browser asks: the page will take one capture per second. Without sharing, the video thumbnail is used as a background.')
+      : t('Fichier vidéo : une capture par seconde est prise directement, rien à autoriser.', 'Video file: one capture per second is taken directly, nothing to allow.');
+    $('b-cap').hidden = !yt || !!tabStream;
+    if (!yt && P) { setStatus('st3', t('✓ Captures directes', '✓ Direct captures'), 'good'); $('s3').classList.add('ok'); }
+    else if (yt && !tabStream) { setStatus('st3', t('Facultatif', 'Optional')); $('s3').classList.remove('ok'); }
+  }
+  refreshCapHint();
+  $('b-cap').onclick = async () => {
+    try {
+      tabStream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: 10 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+      tabVideo.srcObject = tabStream; await tabVideo.play();
+      tabStream.getVideoTracks()[0].onended = () => { tabStream = null; refreshCapHint(); };
+      setStatus('st3', t('✓ Onglet partagé : captures réelles', '✓ Tab shared: real captures'), 'good'); $('s3').classList.add('ok'); $('b-cap').hidden = true;
+    } catch (e) { setStatus('st3', t('Partage refusé : la miniature servira de fond.', 'Sharing refused: the thumbnail will be the background.'), 'warn'); }
+  };
+  const cap = document.createElement('canvas');
+  function grab() {
+    const W = 640;
+    if (P.kind === 'file') {
+      const v = P.v; if (!v.videoWidth) return null;
+      cap.width = W; cap.height = Math.round(W * v.videoHeight / v.videoWidth);
+      cap.getContext('2d').drawImage(v, 0, 0, cap.width, cap.height);
+      return { src: cap.toDataURL('image/jpeg', 0.78), real: true };
+    }
+    if (tabStream && tabVideo.videoWidth) {
+      const r = P.rect(), k = tabVideo.videoWidth / innerWidth;
+      if (r.top < 0 || r.bottom > innerHeight) return null; // the player must be on screen
+      cap.width = W; cap.height = Math.round(W / P.aspect());
+      cap.getContext('2d').drawImage(tabVideo, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, cap.width, cap.height);
+      return { src: cap.toDataURL('image/jpeg', 0.78), real: true };
+    }
+    return { src: `https://i.ytimg.com/vi/${P.id}/hqdefault.jpg`, real: false };
+  }
+
+  // ================= Recording =================
+  let frames = {}, sessions = [], cur = null, recording = false;
+  function ready() { $('b-rec').disabled = !(P && calib); }
+  $('b-rec').onclick = () => startRec();
+  $('b-pause').onclick = () => { if (P.playing()) P.pause(); else P.play(); };
+  $('b-stop').onclick = () => { stopRec(true); };
+  addEventListener('keydown', (e) => { if (recording && e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('b-pause').click(); } });
+  function startRec(again) {
+    if (!P) return;
+    cur = { name: `${t('Spectateur', 'Viewer')} ${sessions.length + 1}`, samples: [], calib: calib?.errorPct ?? null, at: Date.now() };
+    sessions.push(cur);
+    recording = true;
+    $('player').classList.add('recording');
+    $('b-rec').hidden = true; $('b-pause').hidden = false; $('b-stop').hidden = false; $('recst').hidden = false;
+    $('player').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    P.seek(0); P.play();
+  }
+  function stopRec(show) {
+    if (!recording) return;
+    recording = false;
+    $('player').classList.remove('recording');
+    try { P?.pause(); } catch (e) { /* gone */ }
+    $('b-rec').hidden = false; $('b-pause').hidden = true; $('b-stop').hidden = true; $('recst').hidden = true;
+    if (cur && !cur.samples.length) sessions.pop();
+    if (show && sessions.length) buildReport();
+  }
+  function onEnded() { if (recording) stopRec(true); }
+  ga?.on('gaze', ({ x, y }) => {
+    if (!recording || !P?.playing()) return;
+    const r = P.rect(), tm = P.time();
+    const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    cur.samples.push([+tm.toFixed(2), inside ? +((x - r.left) / r.width).toFixed(4) : null, inside ? +((y - r.top) / r.height).toFixed(4) : null]);
+    lastGaze = inside ? { x: (x - r.left) / r.width, y: (y - r.top) / r.height, at: performance.now() } : null;
+  });
+  let lastGaze = null;
+  // One capture per second, half-way through it; the live dot when asked.
+  (function tick() {
+    requestAnimationFrame(tick);
+    const lv = $('live'), ctx = lv.getContext('2d');
+    const br = lv.getBoundingClientRect();
+    if (lv.width !== Math.round(br.width)) { lv.width = Math.round(br.width); lv.height = Math.round(br.height); }
+    ctx.clearRect(0, 0, lv.width, lv.height);
+    if (!recording || !P) return;
+    const tm = P.time(), sec = Math.floor(tm);
+    if (P.playing() && !frames[sec] && tm - sec >= 0.35) { const f = grab(); if (f) frames[sec] = f; }
+    const n = cur.samples.filter((s) => Math.floor(s[0]) === sec).length;
+    $('recst').textContent = `${t('Enregistrement', 'Recording')} · ${mmss(tm)} / ${mmss(P.duration())} · ${cur.samples.length} ${t('points', 'points')}${n ? '' : ' · ' + t('regard hors vidéo ?', 'gaze off the video?')}`;
+    if ($('o-dot').checked && lastGaze && performance.now() - lastGaze.at < 300) {
+      const pr = P.rect(), x = pr.left - br.left + lastGaze.x * pr.width, y = pr.top - br.top + lastGaze.y * pr.height;
+      ctx.fillStyle = 'rgba(255,90,0,.35)'; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff5a00'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+    }
+  })();
+
+  // ================= Analysis =================
+  const GW = 48, GH = 27;
+  /** Gaze density on a grid (Gaussian blur of the points), normalised to 0..1. */
+  function grid(pts, sigma = 0.05) {
+    const g = new Float32Array(GW * GH);
+    const sx = sigma * GW, sy = sigma * GW; // same radius in both axes, in cells
+    for (const [, x, y] of pts) {
+      const cx = x * GW, cy = y * GH;
+      const x0 = Math.max(0, Math.floor(cx - 3 * sx)), x1 = Math.min(GW - 1, Math.ceil(cx + 3 * sx));
+      const y0 = Math.max(0, Math.floor(cy - 3 * sy)), y1 = Math.min(GH - 1, Math.ceil(cy + 3 * sy));
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) g[j * GW + i] += Math.exp(-(((i + 0.5 - cx) / sx) ** 2 + ((j + 0.5 - cy) / sy) ** 2) / 2);
+    }
+    let m = 0, mi = 0; for (let k = 0; k < g.length; k++) if (g[k] > m) { m = g[k]; mi = k; }
+    if (m) for (let k = 0; k < g.length; k++) g[k] /= m;
+    return { g, peak: m ? { x: (mi % GW + 0.5) / GW, y: (Math.floor(mi / GW) + 0.5) / GH } : null };
+  }
+  const zoneName = (x, y) => {
+    const v = y < 1 / 3 ? t('haut', 'top') : y < 2 / 3 ? '' : t('bas', 'bottom');
+    const h = x < 1 / 3 ? t('gauche', 'left') : x < 2 / 3 ? '' : t('droite', 'right');
+    return [v, h].filter(Boolean).join(lang === 'fr' ? ' ' : ' ') || t('centre', 'centre');
+  };
+  /** Paint a density grid as a warm heat layer on a canvas. */
+  const RAMP = [[255, 230, 0, 0], [255, 230, 0, 70], [255, 176, 0, 140], [255, 90, 0, 185], [215, 0, 31, 215]];
+  function paintHeat(cv, G) {
+    const W = cv.width = GW * 4, H = cv.height = GH * 4;
+    const small = document.createElement('canvas'); small.width = GW; small.height = GH;
+    const sctx = small.getContext('2d'), img = sctx.createImageData(GW, GH);
+    for (let k = 0; k < G.g.length; k++) {
+      const v = G.g[k]; if (v < 0.04) continue;
+      const p = Math.min(0.999, v) * (RAMP.length - 1), i = Math.floor(p), f = p - i, a = RAMP[i], b = RAMP[i + 1];
+      for (let c = 0; c < 4; c++) img.data[k * 4 + c] = a[c] + (b[c] - a[c]) * f;
+    }
+    sctx.putImageData(img, 0, 0);
+    const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, W, H);
+  }
+  /** Background + crop of an area, with CSS only (works for the YouTube thumbnail too). */
+  function cropStyle(src, x, y, cw = 0.34) {
+    const ch = cw;
+    const x0 = Math.min(1 - cw, Math.max(0, x - cw / 2)), y0 = Math.min(1 - ch, Math.max(0, y - ch / 2));
+    return `background-image:url('${src}');background-size:${100 / cw}% ${100 / ch}%;background-position:${(x0 / (1 - cw)) * 100}% ${(y0 / (1 - ch)) * 100}%`;
+  }
+
+  let view = { who: 'all', sec: 0 };
+  function pointsOf(who) { return (who === 'all' ? sessions : [sessions[who]]).flatMap((s) => s.samples); }
+  function analyse(who) {
+    const all = pointsOf(who);
+    const dur = Math.max(1, Math.ceil(all.reduce((m, p) => Math.max(m, p[0]), 0) + 0.001));
+    const secs = [];
+    for (let s = 0; s < dur; s++) {
+      const here = all.filter((p) => Math.floor(p[0]) === s);
+      const on = here.filter((p) => p[1] !== null);
+      const G = grid(on);
+      let conc = null;
+      if (on.length >= 3) {
+        const mx = on.reduce((a, p) => a + p[1], 0) / on.length, my = on.reduce((a, p) => a + p[2], 0) / on.length;
+        const d = on.reduce((a, p) => a + Math.hypot(p[1] - mx, (p[2] - my) * 9 / 16), 0) / on.length;
+        conc = Math.max(0, Math.min(1, 1 - d / 0.3));
+      }
+      secs.push({ s, n: here.length, on: on.length, off: here.length ? 1 - on.length / here.length : 0, G, conc, frame: frames[s] || nearestFrame(s) });
+    }
+    return { all, secs, dur };
+  }
+  function nearestFrame(s) { const ks = Object.keys(frames).map(Number); if (!ks.length) return null; const k = ks.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a)); return { ...frames[k], approx: k !== s }; }
+
+  // ================= Report =================
+  let A = null;
+  function buildReport() {
+    $('report').hidden = false;
+    view.sec = 0;
+    renderReport();
+    $('report').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderReport() {
+    A = analyse(view.who);
+    const { all, secs } = A;
+    const on = all.filter((p) => p[1] !== null);
+    const G = grid(on, 0.04);
+    const withData = secs.filter((s) => s.on >= 3);
+    const avgConc = withData.length ? withData.reduce((a, s) => a + s.conc, 0) / withData.length : 0;
+    // Share of gaze per zone of the picture (3 x 3).
+    const zc = {}; for (const p of on) { const z = zoneName(p[1], p[2]); zc[z] = (zc[z] || 0) + 1; }
+    const zones = Object.entries(zc).sort((a, b) => b[1] - a[1]);
+    const firstHit = (pred) => { const s = secs.find((x) => x.G.peak && pred(x.G.peak)); return s ? s.s : null; };
+    const anyFrame = !Object.values(frames).some((f) => f.real);
+    $('report').innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">${t('Récap du regard', 'Gaze summary')} · ${esc(P.title())}</h2>
+        <div class="row">
+          <span class="seg" id="who">${['all', ...sessions.keys()].map((k) => `<button data-w="${k}" class="${String(view.who) === String(k) ? 'on' : ''}">${k === 'all' ? t(`Tous (${sessions.length})`, `All (${sessions.length})`) : esc(sessions[k].name)}</button>`).join('')}</span>
+          <button class="btn" id="b-again">👥 ${t('Ajouter un spectateur', 'Add a viewer')}</button>
+          <button class="btn" id="b-csv">⬇ CSV</button>
+          <button class="btn" id="b-json">⬇ JSON</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div><b>${mmss(A.dur)}</b><span>${t('de vidéo analysée', 'of video analysed')}</span></div>
+        <div><b>${all.length ? Math.round(on.length / all.length * 100) : 0} %</b><span>${t('du regard sur la vidéo', 'of the gaze on the video')}</span></div>
+        <div><b>${Math.round(avgConc * 100)} %</b><span>${t('de concentration moyenne', 'average focus')}</span></div>
+        <div><b>${zones[0] ? esc(zones[0][0]) : '–'}</b><span>${t('zone la plus regardée', 'most watched area')}</span></div>
+        <div><b>${sessions.length}</b><span>${t('spectateur(s) · ', 'viewer(s) · ')}${all.length} ${t('points', 'points')}</span></div>
+      </div>
+      ${anyFrame && P.kind === 'yt' ? `<p class="st warn">${t('Sans partage de l\'onglet, le fond est la miniature YouTube : les zones sont justes, mais l\'image ne montre pas la scène exacte de chaque seconde.', 'Without tab sharing, the background is the YouTube thumbnail: areas are right, but the picture does not show the exact scene of each second.')}</p>` : ''}
+      <div class="viewer">
+        <div>
+          <div class="frame" id="vf"><canvas id="vh"></canvas><i class="ring" id="vr"></i><b class="ts" id="vts"></b><span class="note" id="vn"></span></div>
+          <div class="scrub">
+            <button class="btn" id="b-play">▶</button>
+            <input type="range" id="sl" min="-1" max="${A.dur - 1}" value="${view.sec}">
+            <span class="seg" id="mode"><button data-m="sec" class="on">${t('Par seconde', 'Per second')}</button><button data-m="all">${t('Toute la vidéo', 'Whole video')}</button></span>
+          </div>
+          <div class="legend">${t('peu regardé', 'little')} <i></i> ${t('très regardé', 'a lot')}</div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px" id="zt"></h3>
+          <div class="crop" id="vc"></div>
+          <p class="st" id="vm" style="margin:8px 0 0"></p>
+          <h3 class="h">${t('Répartition du regard', 'Where the gaze went')}</h3>
+          <ul class="zl">${zones.slice(0, 6).map(([z, c]) => `<li><span>${esc(z)}</span><i><em style="width:${c / zones[0][1] * 100}%"></em></i><span>${Math.round(c / on.length * 100)} %</span></li>`).join('') || `<li>${t('Aucun point sur la vidéo.', 'No point on the video.')}</li>`}</ul>
+        </div>
+      </div>
+      <h3 class="h">${t('Concentration du regard, seconde par seconde', 'Gaze focus, second by second')}</h3>
+      <p class="st" style="margin:0">${t('Haute : le regard reste sur un même endroit. Basse : il se disperse ou cherche. Cliquez une barre pour voir la seconde.', 'High: the gaze stays on one spot. Low: it wanders or searches. Click a bar to see that second.')}</p>
+      <div class="chart" id="chart"></div>
+      <h3 class="h">${t('Zones chaudes par seconde', 'Hot areas per second')}</h3>
+      <div class="secs" id="secs"></div>`;
+    // Global stats for the whole video view.
+    A.global = { G, zones };
+    A.firstHit = firstHit;
+    $('who').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; view.who = b.dataset.w === 'all' ? 'all' : +b.dataset.w; renderReport(); };
+    $('b-again').onclick = () => { $('report').hidden = true; calib = mouseSim() ? calib : null; if (!mouseSim()) { setStatus('st2', t('Nouveau spectateur : calibrez son regard.', 'New viewer: calibrate their gaze.'), 'warn'); $('s2').classList.remove('ok'); ready(); $('s2').scrollIntoView({ behavior: 'smooth', block: 'center' }); } else startRec(); };
+    $('b-csv').onclick = () => download('regard-par-seconde.csv', toCSV(), 'text/csv');
+    $('b-json').onclick = () => download('regard-video.json', JSON.stringify({ video: videoKey, title: P.title(), duration: P.duration(), sessions: sessions.map((s) => ({ name: s.name, calibrationErrorPct: s.calib, at: new Date(s.at).toISOString(), samples: s.samples })) }), 'application/json');
+    $('sl').oninput = () => { view.sec = +$('sl').value; showSec(); };
+    $('mode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.m === 'all') view.sec = -1; else if (view.sec < 0) view.sec = 0; $('sl').value = view.sec; showSec(); };
+    $('b-play').onclick = () => playThrough();
+    drawChart();
+    $('secs').innerHTML = secs.map((s) => {
+      const pk = s.G.peak, f = s.frame;
+      return `<div class="sec" data-s="${s.s}"><div class="two">
+          <div class="frame" style="${f ? `background-image:url('${f.src}')` : ''}"><canvas data-h="${s.s}"></canvas>${pk ? `<i class="ring" style="left:${pk.x * 100}%;top:${pk.y * 100}%;width:22%"></i>` : ''}<b class="ts">${mmss(s.s)}</b></div>
+          <div class="crop" style="${f && pk ? cropStyle(f.src, pk.x, pk.y) : ''}" title="${t('Zone la plus regardée', 'Most watched area')}"></div>
+        </div>
+        <div class="meta"><span>${pk ? `<b>${esc(zoneName(pk.x, pk.y))}</b>` : `<b>${t('pas de regard', 'no gaze')}</b>`}</span><span>${s.conc != null ? `${t('concentration', 'focus')} ${Math.round(s.conc * 100)} %` : ''}${s.off > 0.2 ? ` · ${Math.round(s.off * 100)} % ${t('hors vidéo', 'off video')}` : ''}</span></div></div>`;
+    }).join('');
+    $('secs').querySelectorAll('canvas[data-h]').forEach((cv) => { const s = secs[+cv.dataset.h]; if (s.on) paintHeat(cv, s.G); });
+    $('secs').onclick = (e) => { const c = e.target.closest('.sec'); if (!c) return; view.sec = +c.dataset.s; $('sl').value = view.sec; selectMode('sec'); showSec(); $('vf').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    showSec();
+  }
+  function selectMode(m) { $('mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.m === m)); }
+  function showSec() {
+    const whole = view.sec < 0;
+    const s = whole ? null : A.secs[view.sec];
+    const G = whole ? A.global.G : s.G;
+    const f = whole ? bestFrame() : s.frame;
+    $('vf').style.backgroundImage = f ? `url('${f.src}')` : '';
+    paintHeat($('vh'), G);
+    if (!G.peak) $('vh').getContext('2d').clearRect(0, 0, $('vh').width, $('vh').height);
+    const pk = G.peak;
+    $('vr').hidden = !pk; if (pk) { $('vr').style.left = pk.x * 100 + '%'; $('vr').style.top = pk.y * 100 + '%'; }
+    $('vts').textContent = whole ? t('Toute la vidéo', 'Whole video') : `${mmss(s.s)} – ${mmss(s.s + 1)}`;
+    $('vn').textContent = f?.approx ? t('image la plus proche', 'nearest picture') : f && !f.real ? t('miniature YouTube', 'YouTube thumbnail') : '';
+    $('vn').hidden = !$('vn').textContent;
+    $('zt').textContent = pk ? `🔥 ${zoneName(pk.x, pk.y)}` : t('Pas de regard sur la vidéo', 'No gaze on the video');
+    $('vc').setAttribute('style', f && pk ? cropStyle(f.src, pk.x, pk.y) : '');
+    $('vm').textContent = whole
+      ? t(`${A.all.length} points sur ${mmss(A.dur)} · capture : la zone la plus regardée de toute la vidéo.`, `${A.all.length} points over ${mmss(A.dur)} · capture: the most watched area of the whole video.`)
+      : s.n ? t(`${s.on} points sur la vidéo${s.off > 0 ? `, ${Math.round(s.off * 100)} % hors vidéo` : ''}${s.conc != null ? ` · concentration ${Math.round(s.conc * 100)} %` : ''}`, `${s.on} points on the video${s.off > 0 ? `, ${Math.round(s.off * 100)}% off it` : ''}${s.conc != null ? ` · focus ${Math.round(s.conc * 100)}%` : ''}`) : t('Aucun point enregistré pendant cette seconde.', 'No point recorded during this second.');
+    document.querySelectorAll('#secs .sec').forEach((c) => c.classList.toggle('cur', +c.dataset.s === view.sec));
+    document.querySelectorAll('#chart rect.b').forEach((r) => r.setAttribute('fill', +r.dataset.s === view.sec ? '#ffb000' : '#6d8bff'));
+  }
+  function bestFrame() { const s = [...A.secs].filter((x) => x.frame).sort((a, b) => b.on - a.on)[0]; return s?.frame || null; }
+  let playT = null;
+  function playThrough() {
+    if (playT) { clearInterval(playT); playT = null; $('b-play').textContent = '▶'; return; }
+    selectMode('sec'); if (view.sec < 0 || view.sec >= A.dur - 1) view.sec = 0;
+    $('b-play').textContent = '⏸';
+    playT = setInterval(() => { showSec(); $('sl').value = view.sec; if (view.sec >= A.dur - 1) { clearInterval(playT); playT = null; $('b-play').textContent = '▶'; } else view.sec++; }, 700);
+  }
+  function drawChart() {
+    const W = 1000, H = 150, pad = { l: 34, r: 8, t: 10, b: 22 }, n = A.secs.length;
+    const bw = (W - pad.l - pad.r) / n, y = (v) => pad.t + (1 - v) * (H - pad.t - pad.b);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+    for (const v of [0, 0.5, 1]) svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pad.l - 6}" y="${y(v) + 4}" fill="#8a8a96" font-size="11" text-anchor="end">${v * 100}%</text>`;
+    A.secs.forEach((s, i) => {
+      const x = pad.l + i * bw + 1, w = Math.max(1, bw - 2), v = s.conc ?? 0;
+      svg += `<rect class="hit" data-s="${i}" x="${pad.l + i * bw}" y="${pad.t}" width="${bw}" height="${H - pad.t - pad.b}" fill="transparent"/>`;
+      if (s.conc != null) svg += `<rect class="b" data-s="${i}" x="${x}" y="${y(v)}" width="${w}" height="${Math.max(0, y(0) - y(v))}" rx="${Math.min(4, w / 2)}" fill="#6d8bff" pointer-events="none"/>`;
+      if (n <= 30 || i % Math.ceil(n / 20) === 0) svg += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" fill="#8a8a96" font-size="11" text-anchor="middle">${mmss(i)}</text>`;
+    });
+    svg += '</svg><div class="tip" id="ctip"></div>';
+    $('chart').innerHTML = svg;
+    const el = $('chart'), tip = $('ctip');
+    el.onmousemove = (e) => {
+      const r = e.target.closest?.('rect.hit'); if (!r) { tip.style.display = 'none'; return; }
+      const s = A.secs[+r.dataset.s], br = el.getBoundingClientRect();
+      tip.innerHTML = `<b>${mmss(s.s)}</b> · ${s.conc != null ? `${t('concentration', 'focus')} ${Math.round(s.conc * 100)} %` : t('pas assez de points', 'not enough points')}${s.G.peak ? ` · ${esc(zoneName(s.G.peak.x, s.G.peak.y))}` : ''}`;
+      tip.style.display = 'block'; tip.style.left = `${e.clientX - br.left}px`; tip.style.top = `${e.clientY - br.top}px`;
+    };
+    el.onmouseleave = () => { tip.style.display = 'none'; };
+    el.onclick = (e) => { const r = e.target.closest?.('rect.hit'); if (!r) return; view.sec = +r.dataset.s; $('sl').value = view.sec; selectMode('sec'); showSec(); };
+  }
+  function toCSV() {
+    const rows = [['second', 'points', 'points_on_video', 'off_video_pct', 'hotspot_x_pct', 'hotspot_y_pct', 'hot_area', 'focus_pct']];
+    for (const s of A.secs) rows.push([s.s, s.n, s.on, Math.round(s.off * 100), s.G.peak ? Math.round(s.G.peak.x * 100) : '', s.G.peak ? Math.round(s.G.peak.y * 100) : '', s.G.peak ? zoneName(s.G.peak.x, s.G.peak.y) : '', s.conc != null ? Math.round(s.conc * 100) : '']);
+    return rows.map((r) => r.map((v) => (/[",;\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(',')).join('\n');
+  }
+  function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+  window.vregard = { get P() { return P; }, get sessions() { return sessions; }, get frames() { return frames; }, get A() { return A; }, get recording() { return recording; }, startRec, stopRec, loadYouTube, view };
+</script>
+</body>
+</html>

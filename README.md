@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 40 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 41 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 40 live demos
+## What you can build: 41 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -27,6 +27,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 |---|---|---|
 | [Headset-free VR](https://headtrackjs.vercel.app/showcase/vr.html) | The 3D scene follows your eyes: the screen becomes a window (off-axis projection, three.js) | `face` → `faceX`, `faceY`, `faceScale` |
 | [Attention heatmap](https://headtrackjs.vercel.app/showcase/heatmap.html) | Where visitors really look on a page: heatmap, time per zone, time to first look, JSON export | `gaze` |
+| [Video eye tracking](https://headtrackjs.vercel.app/showcase/regard-video.html) | Paste a YouTube video (or open a file), calibrate the gaze and watch: gaze points are tied to each second of the video, giving a heatmap per second, the hottest area with a capture of it (from a shared tab for YouTube), a focus chart, several viewers and CSV / JSON export | `gaze` + `calibrate({ inputMode: "eyes" })` |
 | [Shoulder-surfing shield](https://headtrackjs.vercel.app/showcase/confidentialite.html) | Blurs the screen when a second face appears, hides it when you leave your seat | `face` → `faceCount` (`maxFaces: 2`) |
 | [Eye health and posture](https://headtrackjs.vercel.app/showcase/sante.html) | Blink rate, distance to the screen, slouching, 20-20-20 breaks | `face` → `blink`, `faceScale`, `pitch` |
 | [Drowsiness alert](https://headtrackjs.vercel.app/showcase/vigilance.html) | Alarm when the eyes stay closed more than 1.5 s | `face` → `blink` |
@@ -188,7 +189,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [40 demos above](#what-you-can-build-40-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [41 demos above](#what-you-can-build-41-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -316,7 +317,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 40 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 41 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests
