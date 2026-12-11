@@ -31,7 +31,7 @@ Ou l'API, pour créer vos propres gestes :
 • ht.on("face", …) : rotation de la tête, distance à l'écran, clignements, nombre de visages
 • ht.on("gaze", …) : position du pointeur
 
-🧪 Ce qu'on peut construire (41 démos en ligne, avec leur code)
+🧪 Ce qu'on peut construire (42 démos en ligne, avec leur code)
 • VR sans casque : l'image 3D suit la position des yeux, l'écran devient une fenêtre
 • Santé : communication en réanimation, rééducation de la paralysie faciale, imagerie au bloc sans contact
 • Heatmap d'attention pour webmasters : où les visiteurs regardent vraiment, temps par zone, premier regard

@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gesture-controlled reconnaissance robot · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .sim { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #0b0d10; user-select: none; }
+    .sim > canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+    .sim.full { position: fixed; inset: 0; z-index: 50; border-radius: 0; aspect-ratio: auto; }
+    .hud { position: absolute; font: 600 13px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d9f99d; text-shadow: 0 1px 2px #000; pointer-events: none; }
+    .panel { background: rgba(6, 10, 8, .62); border: 1px solid rgba(190, 242, 100, .25); border-radius: 10px; padding: 8px 10px; backdrop-filter: blur(3px); }
+    #h-tl { left: 12px; top: 12px; display: grid; gap: 2px; min-width: 210px; }
+    #h-tl b { color: #fff; font-weight: 800; }
+    #h-tl .k { color: #a3a3a3; }
+    .bar { display: inline-block; width: 90px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; vertical-align: middle; }
+    .bar i { display: block; height: 100%; background: #a3e635; }
+    #h-cmd { left: 50%; top: 12px; transform: translateX(-50%); font-size: 16px; color: #fff; padding: 6px 14px; border-radius: 999px; background: rgba(6,10,8,.7); border: 1px solid rgba(190,242,100,.35); white-space: nowrap; }
+    #h-cmd.stop { color: #fca5a5; border-color: rgba(248,113,113,.6); }
+    #feed { right: 12px; top: 12px; width: 31%; aspect-ratio: 16 / 9; border: 2px solid rgba(190,242,100,.55); border-radius: 8px; }
+    #feed .lab { position: absolute; left: 6px; top: 4px; font-size: 11.5px; }
+    #feed .rec { position: absolute; right: 6px; top: 4px; font-size: 11.5px; color: #fca5a5; }
+    #feed .ret { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); border: 1.5px solid rgba(217,249,157,.85); border-radius: 50%; }
+    #feed .ret::before, #feed .ret::after { content: ''; position: absolute; background: rgba(217,249,157,.85); }
+    #feed .ret::before { left: 50%; top: -9px; bottom: -9px; width: 1.5px; transform: translateX(-50%); }
+    #feed .ret::after { top: 50%; left: -9px; right: -9px; height: 1.5px; transform: translateY(-50%); }
+    #feed .ret.lock { border-color: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.35); }
+    #feed .info { position: absolute; left: 6px; bottom: 4px; font-size: 11px; }
+    #feed .prog { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); font-size: 11.5px; color: #fbbf24; white-space: nowrap; }
+    #mini { position: absolute; right: 12px; bottom: 12px; width: 170px; height: 170px; border-radius: 10px; border: 1px solid rgba(190,242,100,.35); background: rgba(6,10,8,.7); }
+    #cam { position: absolute; left: 12px; bottom: 12px; width: 23%; min-width: 180px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(190,242,100,.35); }
+    #cam .hstage { border-radius: 0; border: 0; }
+    #cam .hs-msg { font-size: 13px; padding: 6px 10px; }
+    #cam .mode { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font: 700 12px/1.3 ui-monospace, monospace; color: #d9f99d; background: rgba(0,0,0,.6); }
+    #toast { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 15px; color: #fff; opacity: 0; transition: opacity .3s; }
+    .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+    .seg button { font: inherit; font-size: 14px; background: transparent; color: var(--ink); border: 0; padding: 8px 12px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .ctl label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+    .ctl select { font: inherit; font-size: 14px; background: #111; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+    .gest { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .gest td { padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .gest td:first-child { white-space: nowrap; font-weight: 700; }
+    .gest tr.on td { background: rgba(109,139,255,.12); }
+    .pois { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+    .pois li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 6px; font-size: 14px; }
+    .pois li .ph { aspect-ratio: 16 / 9; border-radius: 8px; background: #15151b center / cover; display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+    .pois li.ok { border-color: rgba(74,222,128,.5); }
+    .pois small { display: block; color: var(--muted); font-size: 12.5px; }
+    .log { margin: 8px 0 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; font: 12.5px/1.45 ui-monospace, monospace; color: #cbd5e1; }
+    .log li { border-bottom: 1px solid var(--line); padding: 3px 0; }
+    .log li b { color: #a3e635; font-weight: 600; }
+    .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #d9f99d; font: 700 15px ui-monospace, monospace; background: #0b0d10; z-index: 5; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } #feed { width: 40%; } #mini { width: 110px; height: 110px; } #h-tl { font-size: 11px; min-width: 0; } #cam { width: 34%; min-width: 120px; } #h-cmd { font-size: 13px; top: auto; bottom: 12px; } }
+    @media (max-width: 560px) {
+      .sim { aspect-ratio: 3 / 4; }
+      #h-tl { max-width: 46%; font-size: 10px; padding: 6px 8px; }
+      #feed { width: 48%; top: 12px; }
+      #mini { width: 92px; height: 92px; }
+      #cam { width: 40%; min-width: 0; }
+      #h-cmd { font-size: 12px; bottom: auto; top: 44%; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
+    }
+  </style>
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Robot de reconnaissance piloté par gestes', en: 'Gesture-controlled reconnaissance robot' },
+    options: { hands: 2, mouseHandArea: '#cam', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: {
+      fr: 'la souris déplace la main dans le petit cadre caméra (en bas à gauche) ; maintenez <kbd>I</kbd> (1 doigt) = conduite, <kbd>V</kbd> (2 doigts) = caméra, <kbd>3</kbd> puis <kbd>5</kbd> = bras, <kbd>F</kbd> = poing (arrêt), <kbd>J</kbd> = pince, <kbd>U</kbd> = pouce levé (photo). Clavier : <kbd>Z Q S D</kbd> / flèches.',
+      en: 'the mouse moves the hand inside the small camera frame (bottom left); hold <kbd>I</kbd> (1 finger) = drive, <kbd>V</kbd> (2 fingers) = camera, <kbd>3</kbd> then <kbd>5</kbd> = arm, <kbd>F</kbd> = fist (stop), <kbd>J</kbd> = pinch, <kbd>U</kbd> = thumbs up (photo). Keyboard: <kbd>W A S D</kbd> / arrows.',
+    },
+  };
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+
+<main class="wrap">
+  <div class="demo-head">
+    <h1>🤖 <span lang="fr">Robot de reconnaissance piloté par gestes</span><span lang="en">Gesture-controlled reconnaissance robot</span></h1>
+    <p><span lang="fr">Simulation de téléopération : un robot terrestre de reconnaissance reproduit les gestes de l'opérateur, filmés par une simple webcam. Main ouverte pour conduire, deux doigts pour orienter la caméra, trois doigts pour que le bras du robot copie votre main. Mission : inspecter trois colis suspects à distance dans un site désaffecté.</span><span lang="en">Teleoperation simulation: a ground reconnaissance robot copies the operator's gestures, filmed by a plain webcam. Open hand to drive, two fingers to aim the camera, three fingers for the robot's arm to copy your hand. Mission: inspect three suspicious packages from a distance in a disused site.</span></p>
+  </div>
+
+  <div class="sim" id="sim" data-gaze-ignore>
+    <canvas id="gl"></canvas>
+    <div class="loading" id="loading">⏳ <span lang="fr">Chargement du terrain…</span><span lang="en">Loading the terrain…</span></div>
+    <div class="hud panel" id="h-tl"></div>
+    <div class="hud" id="h-cmd">–</div>
+    <div class="hud" id="feed"><span class="lab" id="f-lab">CAM 1 · UGV-07</span><span class="rec">● REC</span><i class="ret" id="ret"></i><span class="prog" id="f-prog"></span><span class="info" id="f-info"></span></div>
+    <canvas id="mini" width="340" height="340"></canvas>
+    <div id="cam"><div id="stage"></div><div class="mode" id="c-mode"></div></div>
+    <div class="hud panel" id="toast"></div>
+  </div>
+
+  <div class="ctl" data-gaze-ignore>
+    <span class="seg" id="modes"><button data-m="drive">🚙 <span lang="fr">Conduite</span><span lang="en">Drive</span></button><button data-m="camera">🎥 <span lang="fr">Caméra</span><span lang="en">Camera</span></button><button data-m="arm">🦾 <span lang="fr">Bras</span><span lang="en">Arm</span></button></span>
+    <span class="seg" id="views"><button data-v="chase" class="on">🛰 <span lang="fr">Vue extérieure</span><span lang="en">Outside view</span></button><button data-v="robot">📹 <span lang="fr">Caméra du robot</span><span lang="en">Robot camera</span></button></span>
+    <span class="seg" id="filters"><button data-f="day" class="on">☀️ <span lang="fr">Jour</span><span lang="en">Day</span></button><button data-f="night">🌙 <span lang="fr">Vision nocturne</span><span lang="en">Night vision</span></button></span>
+    <label><span lang="fr">Latence radio</span><span lang="en">Radio latency</span> <select id="lat"><option value="0">0 ms</option><option value="150" selected>150 ms</option><option value="400">400 ms</option><option value="900">900 ms</option></select></label>
+    <button class="btn" id="b-photo">📸 <span lang="fr">Photo</span><span lang="en">Photo</span></button>
+    <button class="btn" id="b-full">⛶ <span lang="fr">Plein écran</span><span lang="en">Full screen</span></button>
+    <button class="btn" id="b-reset">↺ <span lang="fr">Recommencer</span><span lang="en">Restart</span></button>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin:0"><span lang="fr">Les gestes</span><span lang="en">The gestures</span></h3>
+      <table class="gest" id="gest"></table>
+      <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Sécurité « homme mort » : le robot ne roule que si la main est vue et ouverte. Main perdue ou poing fermé : arrêt immédiat. Avec deux mains, la main gauche oriente toujours la caméra.</span><span lang="en">"Dead man" safety: the robot only drives while the hand is seen and open. Hand lost or fist closed: immediate stop. With two hands, the left hand always aims the camera.</span></p>
+    </div>
+    <div class="card">
+      <h3 style="margin:0"><span lang="fr">Mission : colis suspects</span><span lang="en">Mission: suspicious packages</span> <span id="m-score" style="color:var(--muted);font-weight:600"></span></h3>
+      <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Approchez à moins de 12 m, centrez le colis dans le viseur de la caméra du robot et tenez 2 secondes : il est inspecté et photographié.</span><span lang="en">Get within 12 m, centre the package in the robot camera's sight and hold 2 seconds: it is inspected and photographed.</span></p>
+      <ul class="pois" id="pois"></ul>
+      <h3 style="margin:14px 0 0"><span lang="fr">Journal de mission</span><span lang="en">Mission log</span> <button class="btn" id="b-export" style="float:right;padding:4px 10px;font-size:13px">⬇ JSON</button></h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Défense et sécurité civile (reconnaissance, inspection de colis à distance, déminage), industrie (robots d'inspection en zone dangereuse : nucléaire, chimie, tunnels), et formation des opérateurs sur simulateur avant le terrain. Les mains restent libres de tout boîtier : utile avec des gants ou en pilotant depuis un poste mobile.</span><span lang="en">Defence and civil protection (reconnaissance, remote package inspection, bomb disposal), industry (inspection robots in hazardous areas: nuclear, chemicals, tunnels), and operator training on a simulator before the field. Hands stay free of any controller: useful with gloves or from a mobile station.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne, pour chaque main, sa position dans l'image, sa taille (donc sa distance), les doigts tendus, le geste reconnu et le pincement. La conduite est un joystick virtuel : l'écart de la main par rapport au centre donne la vitesse et le virage. En mode caméra et bras, la position de la main est recopiée telle quelle (pan, inclinaison, portée, hauteur, rotation du poignet, pince). Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>hand</code> event gives, for each hand, its position in the image, its size (so its distance), the fingers out, the recognised gesture and the pinch. Driving is a virtual joystick: the hand's offset from the centre gives the speed and the turn. In camera and arm modes, the hand position is copied as is (pan, tilt, reach, height, wrist roll, gripper). Commands go through a simulated radio link, with its latency.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et une validation des commandes. La webcam doit bien voir la main : bonne lumière, main dans le cadre.</span><span lang="en">Technical demo, not a certified control system. A real robot would add a hardware emergency stop, link encryption and command validation. The webcam must see the hand well: good light, hand in the frame.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 2, toolbar: false, showCursor: false });
+await ga.start();
+
+// Virtual joystick: the open hand's offset from the centre of the image drives the robot.
+let cmd = { speed: 0, turn: 0 };
+ga.on("hand", ({ hands }) => {
+  const h = hands.find((x) => x.side === "right") || hands[0];
+  if (!h || h.gesture === "fist") { cmd = { speed: 0, turn: 0 }; return; }   // dead man: stop
+  if (h.gesture !== "open") return;
+  const dx = h.x - 0.5, dy = 0.55 - h.y;                              // mirrored image, 0..1
+  const dead = (v) => (Math.abs(v) < 0.06 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 0.06) / 0.2));
+  cmd = { speed: dead(dy) * 2.5, turn: -dead(dx) * 1 };                // m/s, rad/s
+});
+
+// Arm mode: the robot's arm copies the hand (position, height, distance, pinch).
+ga.on("hand", ({ hands }) => {
+  const h = hands[0]; if (!h) return;
+  robot.arm.yaw = (0.5 - h.x) * Math.PI;
+  robot.arm.height = 1 - h.y;
+  robot.arm.reach = Math.min(1, h.size / 0.25);
+  robot.arm.gripper = h.pinch < 0.3 ? "closed" : "open";
+});
+</script>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+  import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const ga = window.ga;
+  const fmt = (v, d = 1) => v.toFixed(d).replace('.', lang === 'fr' ? ',' : '.');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const DEG = Math.PI / 180;
+
+  // ================= Renderer, sky, light =================
+  const canvas = $('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.85;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xb9c4cc, 60, 330);
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 900);
+
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a4b38, 0.35);
+  scene.add(hemi);
+  const SUN_DIR = new THREE.Vector3(-0.55, 0.62, -0.42).normalize();
+
+  const loader = new THREE.TextureLoader();
+  const tex = (url, srgb, rep = 1) => { const x = loader.load(url); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const M = 'media/robot/';
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const skyReady = new RGBELoader().loadAsync(M + 'sky.hdr').then((hdr) => {
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = hdr;
+    scene.environment = pmrem.fromEquirectangular(hdr).texture;
+    scene.environmentIntensity = 0.75;
+    scene.backgroundIntensity = 0.9;
+  }).catch(() => { scene.background = new THREE.Color(0xa9bccb); });
+
+  // ================= Terrain =================
+  // Value noise → fractal heights; the compound in the middle is almost flat.
+  function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+  function vnoise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v);
+  }
+  const fbm = (x, y) => { let a = 0, f = 1, w = 0.5; for (let i = 0; i < 5; i++) { a += w * vnoise(x * f, y * f); f *= 2; w *= 0.5; } return a; };
+  function heightAt(x, z) {
+    const r = Math.hypot(x, z);
+    const flat = clamp((r - 62) / 60, 0, 1);
+    const hills = (fbm(x * 0.012 + 3, z * 0.012 + 7) - 0.45) * 26 * flat * flat;
+    const bumps = (fbm(x * 0.09, z * 0.09) - 0.5) * 0.5;
+    return hills + bumps + flat * 3;
+  }
+  const SIZE = 600, SEG = 240;
+  const tg = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
+  const tp = tg.attributes.position, tcol = new Float32Array(tp.count * 3);
+  for (let i = 0; i < tp.count; i++) {
+    const x = tp.getX(i), z = tp.getZ(i), y = heightAt(x, z); tp.setY(i, y);
+    const n = fbm(x * 0.03 + 11, z * 0.03 + 5), dry = clamp(0.75 + (n - 0.5) * 0.9, 0.45, 1.05);
+    tcol[i * 3] = dry * 1.0; tcol[i * 3 + 1] = dry * 0.97; tcol[i * 3 + 2] = dry * 0.9;
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
+  tg.computeVertexNormals();
+  const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: tex(M + 'rocky_terrain_02_diff.jpg', true, 90), normalMap: tex(M + 'rocky_terrain_02_nor.jpg', false, 90), normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.95, vertexColors: true }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+  // A dirt road crossing the site.
+  {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 520, 2, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a6a55, roughness: 1, map: tex(M + 'rocky_terrain_02_diff.jpg', true, 1), transparent: true, opacity: 0.55, depthWrite: false }));
+    road.material.map.repeat.set(2, 110);
+    const rp = road.geometry.attributes.position;
+    for (let i = 0; i < rp.count; i++) { const x = rp.getX(i) + 8, z = rp.getZ(i); rp.setX(i, x); rp.setY(i, heightAt(x, z) + 0.05); }
+    road.receiveShadow = true; road.renderOrder = 1; scene.add(road);
+  }
+
+  // ================= The compound =================
+  const colliders = []; // axis-aligned boxes on the ground: [minX, maxX, minZ, maxZ]
+  const concreteMat = new THREE.MeshStandardMaterial({ map: tex(M + 'concrete_wall_008_diff.jpg', true), normalMap: tex(M + 'concrete_wall_008_nor.jpg'), roughness: 0.92, color: 0xd8d2c8 });
+  const ironTexD = tex(M + 'corrugated_iron_diff.jpg', true), ironTexN = tex(M + 'corrugated_iron_nor.jpg');
+  /** A box whose UVs follow its size (so textures keep their scale). */
+  function boxUV(w, h, d, k = 0.25) {
+    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = g.attributes.normal;
+    for (let i = 0; i < uv.count; i++) {
+      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+      const sx = ax > 0.5 ? d : w, sy = ay > 0.5 ? d : h;
+      uv.setXY(i, uv.getX(i) * sx * k, uv.getY(i) * sy * k);
+    }
+    return g;
+  }
+  const shadowed = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+  function building(x, z, w, d, h, rot = 0) {
+    const g = new THREE.Group(); g.position.set(x, heightAt(x, z) - 0.2, z); g.rotation.y = rot;
+    const body = shadowed(new THREE.Mesh(boxUV(w, h, d), concreteMat)); body.position.y = h / 2; g.add(body);
+    const par = shadowed(new THREE.Mesh(boxUV(w + 0.3, 0.5, d + 0.3), concreteMat)); par.position.y = h + 0.1; g.add(par);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.3, d - 0.4), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 1 })); roof.position.y = h + 0.2; g.add(roof);
+    // Dark window and door openings.
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.6 });
+    const frame = new THREE.MeshStandardMaterial({ color: 0x5b5146, roughness: 0.8 });
+    const floors = Math.max(1, Math.round(h / 3.4));
+    for (const side of [1, -1]) for (let f = 0; f < floors; f++) for (let i = 0; i < Math.floor(w / 3.2); i++) {
+      if (f === 0 && i === 1 && side === 1) {
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.12), dark); door.position.set(-w / 2 + 1.6 + i * 3.2, 1.2, side * (d / 2 + 0.02)); g.add(door); continue;
+      }
+      const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.1), dark); win.position.set(-w / 2 + 1.6 + i * 3.2, 1.9 + f * 3.3, side * (d / 2 + 0.02)); g.add(win);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.25), frame); sill.position.set(win.position.x, win.position.y - 0.72, side * (d / 2 + 0.08)); g.add(sill);
+    }
+    scene.add(g);
+    const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)), hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2;
+    colliders.push([x - hw, x + hw, z - hd, z + hd]);
+    return g;
+  }
+  building(-28, -22, 16, 10, 7);
+  building(-30, 14, 12, 9, 3.6);
+  building(22, -30, 20, 11, 10.5);
+  building(30, 18, 10, 14, 3.6);
+  building(-4, -46, 14, 8, 3.6);
+  building(-48, -4, 8, 18, 6.8, Math.PI / 2);
+
+  function container(x, z, rot, color) {
+    const m = new THREE.MeshStandardMaterial({ map: ironTexD, normalMap: ironTexN, color, metalness: 0.35, roughness: 0.65 });
+    const g = boxUV(6.06, 2.6, 2.44, 0.35);
+    const mesh = shadowed(new THREE.Mesh(g, m)); mesh.position.set(x, heightAt(x, z) + 1.3, z); mesh.rotation.y = rot; scene.add(mesh);
+    const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)), hw = (6.06 * c + 2.44 * s) / 2, hd = (6.06 * s + 2.44 * c) / 2;
+    colliders.push([x - hw, x + hw, z - hd, z + hd]);
+  }
+  container(4, 22, 0.1, 0x8b3a2b); container(4.5, 25.2, 0.05, 0x2f5d50); container(-12, 30, 1.4, 0x3b4f7a); container(40, -4, 0.6, 0x9a7b2f); container(14, -12, -0.3, 0x6b6f72);
+
+  // Jersey barriers, sandbags, barrels, crates.
+  {
+    const shape = new THREE.Shape(); shape.moveTo(-0.3, 0); shape.lineTo(0.3, 0); shape.lineTo(0.12, 0.25); shape.lineTo(0.08, 0.8); shape.lineTo(-0.08, 0.8); shape.lineTo(-0.12, 0.25); shape.closePath();
+    const bg = new THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false }); bg.translate(0, 0, -1.5);
+    const bm = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.9, map: tex(M + 'concrete_wall_008_diff.jpg', true, 0.6) });
+    const place = (x, z, r) => { const m = shadowed(new THREE.Mesh(bg, bm)); m.position.set(x, heightAt(x, z), z); m.rotation.y = r; scene.add(m); colliders.push([x - 1.4, x + 1.4, z - 1.4, z + 1.4].map((v, i) => (i < 2 ? x + (v - x) * (Math.abs(Math.sin(r)) * 0.8 + 0.25) : z + (v - z) * (Math.abs(Math.cos(r)) * 0.8 + 0.25)))); };
+    // Checkpoint chicane: the road stays open in the middle.
+    place(1.4, 52, Math.PI / 2); place(4.5, 52, Math.PI / 2); place(11.5, 47.5, Math.PI / 2); place(14.6, 47.5, Math.PI / 2);
+    for (let i = 0; i < 3; i++) place(-16, -6 + i * 3.1, 0);
+    // Sandbag wall: instanced flattened capsules.
+    const sb = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.22, 0.45, 4, 8).rotateZ(Math.PI / 2).scale(1, 0.55, 0.8), new THREE.MeshStandardMaterial({ color: 0x9d8a63, roughness: 1 }), 140);
+    let k = 0; const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const wall = (x0, z0, ang, n, rows) => { for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const off = (i + (r % 2) * 0.5) * 0.85; const x = x0 + Math.cos(ang) * off, z = z0 + Math.sin(ang) * off; e.set(0, -ang + (hash(i, r) - 0.5) * 0.15, 0); q.setFromEuler(e); mtx.compose(new THREE.Vector3(x, heightAt(x, z) + 0.13 + r * 0.24, z), q, new THREE.Vector3(1, 1, 1)); sb.setMatrixAt(k++, mtx); } colliders.push([Math.min(x0, x0 + Math.cos(ang) * n * 0.85) - 0.4, Math.max(x0, x0 + Math.cos(ang) * n * 0.85) + 0.4, Math.min(z0, z0 + Math.sin(ang) * n * 0.85) - 0.4, Math.max(z0, z0 + Math.sin(ang) * n * 0.85) + 0.4]); };
+    wall(-8, 8, 0, 8, 4); wall(18, 2, Math.PI / 2, 7, 4); wall(-20, -36, 0.3, 6, 3);
+    sb.count = k; sb.castShadow = sb.receiveShadow = true; scene.add(sb);
+    // Barrels.
+    const bar = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 16), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.4 }), 24);
+    const bcols = [0x2f4f2f, 0x1f3a5a, 0x7a2e1e, 0x5a5a5a];
+    for (let i = 0; i < 24; i++) { const gx = -36 + (i % 4) * 0.65 + (i > 11 ? 50 : 0), gz = 26 + Math.floor((i % 12) / 4) * 0.65 - (i > 11 ? 48 : 0); mtx.makeTranslation(gx, heightAt(gx, gz) + 0.45, gz); bar.setMatrixAt(i, mtx); bar.setColorAt(i, new THREE.Color(bcols[i % 4])); }
+    bar.castShadow = bar.receiveShadow = true; scene.add(bar);
+    colliders.push([-36.4, -33.6, 25.6, 27.9], [13.6, 16.4, -22.4, -20.1]);
+    // Wooden crates.
+    const crate = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x8a6a3e, roughness: 0.85, map: ironTexD }), 9);
+    const cpos = [[26, 6, 0], [27.2, 6.1, 0.2], [26.6, 6, 1.1], [-22, 2, 0], [-22.9, 3, 0.4], [10, -40, 0], [11.2, -40.4, 0], [10.6, -40.2, 1.1], [-40, 34, 0]];
+    cpos.forEach(([x, z, y], i) => { mtx.compose(new THREE.Vector3(x, heightAt(x, z) + 0.55 + y, z), q.setFromEuler(e.set(0, hash(x, z), 0)), new THREE.Vector3(1, 1, 1)); crate.setMatrixAt(i, mtx); if (!y) colliders.push([x - 0.8, x + 0.8, z - 0.8, z + 0.8]); });
+    crate.castShadow = crate.receiveShadow = true; scene.add(crate);
+  }
+  // Perimeter fence: posts and a see-through mesh.
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.strokeStyle = 'rgba(190,190,190,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); x.stroke();
+    const ft = new THREE.CanvasTexture(c); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.colorSpace = THREE.SRGBColorSpace;
+    const fm = new THREE.MeshStandardMaterial({ map: ft, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.5 });
+    const pm = new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.7, roughness: 0.45 });
+    const R = 66, N = 64, pg = new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6);
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+      if (i === 15 || i === 16) continue; // the gate, on the road
+      const x0 = Math.cos(a0) * R, z0 = Math.sin(a0) * R, x1 = Math.cos(a1) * R, z1 = Math.sin(a1) * R;
+      const post = shadowed(new THREE.Mesh(pg, pm)); post.position.set(x0, heightAt(x0, z0) + 1.2, z0); scene.add(post);
+      const len = Math.hypot(x1 - x0, z1 - z0), pane = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), fm.clone());
+      pane.material.map = ft.clone(); pane.material.map.repeat.set(len * 4, 9); pane.material.map.needsUpdate = true;
+      pane.position.set((x0 + x1) / 2, heightAt((x0 + x1) / 2, (z0 + z1) / 2) + 1.2, (z0 + z1) / 2); pane.rotation.y = -Math.atan2(z1 - z0, x1 - x0); pane.castShadow = true; scene.add(pane);
+    }
+  }
+  // Rocks and bushes outside, scattered.
+  {
+    const rg = new THREE.DodecahedronGeometry(1, 1), rp = rg.attributes.position;
+    for (let i = 0; i < rp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(rp, i); v.multiplyScalar(0.75 + hash(v.x * 9, v.z * 7 + v.y) * 0.45); rp.setXYZ(i, v.x, v.y * 0.7, v.z); }
+    rg.computeVertexNormals();
+    const rocks = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x8c8378, roughness: 0.95, map: tex(M + 'rocky_terrain_02_diff.jpg', true, 0.5) }), 260);
+    const bg = new THREE.IcosahedronGeometry(1, 2), bp = bg.attributes.position;
+    for (let i = 0; i < bp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(bp, i); v.multiplyScalar(0.7 + hash(v.x * 5, v.y * 5 + v.z) * 0.6); bp.setXYZ(i, v.x, v.y * 0.75, v.z); }
+    bg.computeVertexNormals();
+    const bushes = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0x5b6b3a, roughness: 1, flatShading: true }), 420);
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    let nr = 0, nb = 0;
+    for (let i = 0; i < 1400 && (nr < 260 || nb < 420); i++) {
+      const a = hash(i, 1) * Math.PI * 2, r = 20 + hash(i, 2) * 270, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (Math.abs(x - 8) < 7) continue; // keep the road clear
+      if (colliders.some(([a0, a1, b0, b1]) => x > a0 - 2 && x < a1 + 2 && z > b0 - 2 && z < b1 + 2)) continue;
+      const s = 0.3 + hash(i, 3) ** 2 * 2.2;
+      if (hash(i, 4) < 0.4 && nr < 260) { mtx.compose(new THREE.Vector3(x, heightAt(x, z) + s * 0.15, z), q.setFromEuler(e.set(hash(i, 5), hash(i, 6) * 6, 0)), new THREE.Vector3(s, s, s)); rocks.setMatrixAt(nr++, mtx); if (r < 66 && s > 0.8) colliders.push([x - s, x + s, z - s, z + s]); }
+      else if (nb < 420 && r > 30) { const sb = s * 0.8; mtx.compose(new THREE.Vector3(x, heightAt(x, z) + sb * 0.4, z), q.setFromEuler(e.set(0, hash(i, 7) * 6, 0)), new THREE.Vector3(sb, sb, sb)); bushes.setMatrixAt(nb, mtx); bushes.setColorAt(nb++, new THREE.Color().setHSL(0.2 + hash(i, 8) * 0.06, 0.3, 0.28 + hash(i, 9) * 0.12)); }
+    }
+    rocks.count = nr; bushes.count = nb;
+    rocks.castShadow = rocks.receiveShadow = bushes.castShadow = bushes.receiveShadow = true;
+    scene.add(rocks, bushes);
+  }
+  // An abandoned car.
+  {
+    const g = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color: 0x6b7a72, metalness: 0.5, roughness: 0.55 }), glass = new THREE.MeshStandardMaterial({ color: 0x1a2228, metalness: 0.9, roughness: 0.15 });
+    const body = shadowed(new THREE.Mesh(new RoundedBoxGeometry(4.2, 0.9, 1.8, 3, 0.2), paint)); body.position.y = 0.75; g.add(body);
+    const cab = shadowed(new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.75, 1.6, 3, 0.2), glass)); cab.position.set(-0.2, 1.45, 0); g.add(cab);
+    const wg = new THREE.CylinderGeometry(0.36, 0.36, 0.25, 18).rotateX(Math.PI / 2), wm = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
+    for (const [x, z] of [[1.3, 0.85], [-1.3, 0.85], [1.3, -0.85], [-1.3, -0.85]]) { const w = shadowed(new THREE.Mesh(wg, wm)); w.position.set(x, 0.36, z); g.add(w); }
+    const x = 36, z = 36; g.position.set(x, heightAt(x, z), z); g.rotation.y = 0.7; g.rotation.z = 0.04; scene.add(g);
+    colliders.push([x - 2.4, x + 2.4, z - 2.4, z + 2.4]);
+  }
+
+  // ================= Points of interest: suspicious packages =================
+  const POIS = [
+    { id: 'P1', fr: 'Sac abandonné près du conteneur', en: 'Bag left by the container', x: 7.5, z: 19.3, kind: 'bag' },
+    { id: 'P2', fr: 'Caisse au pied du bâtiment B', en: 'Box at the foot of building B', x: 18.2, z: -23.2, kind: 'box' },
+    { id: 'P3', fr: 'Colis sous la voiture', en: 'Parcel by the car', x: 33.4, z: 34.4, kind: 'parcel' },
+  ];
+  for (const p of POIS) {
+    const g = new THREE.Group();
+    if (p.kind === 'bag') { const m = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 12).scale(1.2, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x2b2f2a, roughness: 0.9 }))); m.position.y = 0.26; g.add(m); }
+    else if (p.kind === 'box') { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.45, 0.5, 2, 0.04), new THREE.MeshStandardMaterial({ color: 0x9b7b4f, roughness: 0.9 }))); m.position.y = 0.23; g.add(m); }
+    else { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.3, 0.42, 2, 0.03), new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 0.85 }))); m.position.y = 0.15; g.add(m); const tape = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.31, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9b37a })); tape.position.y = 0.15; g.add(tape); }
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); led.position.set(0.12, p.kind === 'bag' ? 0.52 : p.kind === 'box' ? 0.47 : 0.31, 0.1); g.add(led);
+    g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = hash(p.x, p.z) * 6; scene.add(g);
+    Object.assign(p, { obj: g, led, done: false, hold: 0, photo: null, at: null, dist: null });
+  }
+
+  // ================= The robot =================
+  const olive = new THREE.MeshStandardMaterial({ color: 0x4f5a34, metalness: 0.35, roughness: 0.55 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2b2d2f, metalness: 0.7, roughness: 0.4 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.95 });
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x0a1420, metalness: 0.9, roughness: 0.05 });
+  const robot = new THREE.Group(); scene.add(robot);
+  const body = new THREE.Group(); robot.add(body); // tilts with the ground
+  const chassis = shadowed(new THREE.Mesh(new RoundedBoxGeometry(1.15, 0.42, 1.7, 4, 0.08), olive)); chassis.position.y = 0.52; body.add(chassis);
+  const deck = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.12, 1.2, 3, 0.04), darkMetal)); deck.position.set(0, 0.78, 0.1); body.add(deck);
+  // Tracks: a rubber band with treads that scroll, and road wheels.
+  const treadC = document.createElement('canvas'); treadC.width = 16; treadC.height = 64;
+  { const x = treadC.getContext('2d'); x.fillStyle = '#1b1c1d'; x.fillRect(0, 0, 16, 64); x.fillStyle = '#323436'; for (let i = 0; i < 8; i++) x.fillRect(0, i * 8, 16, 3); }
+  const tracks = [];
+  for (const side of [-1, 1]) {
+    const tt = new THREE.CanvasTexture(treadC); tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(1, 6); tt.colorSpace = THREE.SRGBColorSpace;
+    const tr = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.4, 1.9, 4, 0.14), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.95 })));
+    tr.position.set(side * 0.72, 0.27, 0); body.add(tr);
+    for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.32, 16).rotateZ(Math.PI / 2), darkMetal); w.position.set(side * 0.72, 0.24, -0.66 + i * 0.33); body.add(w); }
+    tracks.push(tt);
+  }
+  // Mast with a pan / tilt sensor head and a spinning lidar.
+  const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.25, 12), darkMetal)); mast.position.set(0, 1.45, -0.45); body.add(mast);
+  const pan = new THREE.Group(); pan.position.set(0, 2.1, -0.45); body.add(pan);
+  const tilt = new THREE.Group(); pan.add(tilt);
+  const head = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.2, 0.24, 3, 0.04), olive)); tilt.add(head);
+  for (const x of [-0.08, 0.08]) { const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 18).rotateX(Math.PI / 2), glassM); lens.position.set(x, 0, 0.14); tilt.add(lens); }
+  const lidar = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 18), darkMetal)); lidar.position.set(0, 0.15, 0); tilt.add(lidar);
+  const robotCam = new THREE.PerspectiveCamera(48, 16 / 9, 0.05, 600); robotCam.position.set(0, 0, 0.17); robotCam.rotation.y = Math.PI; tilt.add(robotCam);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 1.1, 6), rubber); antenna.position.set(0.42, 1.3, 0.62); body.add(antenna);
+  // Manipulator arm: base yaw, shoulder, elbow, wrist roll, two-finger gripper.
+  const arm = { base: new THREE.Group(), shoulder: new THREE.Group(), elbow: new THREE.Group(), wrist: new THREE.Group(), fingers: [] };
+  arm.base.position.set(0, 0.84, 0.45); body.add(arm.base);
+  arm.base.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.1, 18), darkMetal)));
+  arm.shoulder.position.y = 0.08; arm.base.add(arm.shoulder);
+  const L1 = 0.75, L2 = 0.65;
+  { const up = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.11, L1, 2, 0.03), olive)); up.position.z = L1 / 2; arm.shoulder.add(up); }
+  arm.elbow.position.z = L1; arm.shoulder.add(arm.elbow);
+  arm.elbow.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 14).rotateZ(Math.PI / 2), darkMetal)));
+  { const fo = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.09, L2, 2, 0.03), olive)); fo.position.z = L2 / 2; arm.elbow.add(fo); }
+  arm.wrist.position.z = L2; arm.elbow.add(arm.wrist);
+  arm.wrist.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 14).rotateX(Math.PI / 2), darkMetal)));
+  for (const s of [-1, 1]) { const f = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.05, 0.16), darkMetal)); f.position.set(s * 0.05, 0, 0.1); arm.wrist.add(f); arm.fingers.push(f); }
+  const wristCam = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), glassM); wristCam.position.set(0, 0.05, 0.04); arm.wrist.add(wristCam);
+  // Headlights.
+  const lights = [];
+  for (const x of [-0.35, 0.35]) {
+    const sl = new THREE.SpotLight(0xfff3d6, 0, 30, 0.45, 0.5, 1.2); sl.position.set(x, 0.62, 0.86); sl.target.position.set(x, 0.2, 6); body.add(sl, sl.target); lights.push(sl);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 0.3 })); lamp.position.set(x, 0.62, 0.86); body.add(lamp); lights.push(lamp);
+  }
+  // Number on the side.
+  {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#e8e2c8'; x.font = 'bold 44px sans-serif'; x.fillText('UGV-07', 10, 48);
+    const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace;
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: tt, transparent: true, roughness: 0.8 })); p.position.set(s * 0.58, 0.6, 0.15); p.rotation.y = s * Math.PI / 2; body.add(p); }
+  }
+  // Dust behind the tracks.
+  const dustN = 120, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(dustN * 3), dustLife = new Float32Array(dustN);
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(200,180,150,.55)'); g.addColorStop(1, 'rgba(200,180,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.55, map: dustTex, transparent: true, depthWrite: false, opacity: 0.35 }));
+  dust.frustumCulled = false; scene.add(dust);
+
+  // ================= State =================
+  const START = { x: 8, z: 60, yaw: Math.PI };
+  const S = {
+    x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0,
+    pan: 0, tilt: -5 * DEG, fov: 48,
+    arm: { yaw: 0, sh: 20 * DEG, el: -100 * DEG, roll: 0, grip: 0 },
+    battery: 100, dist: 0, mode: 'drive', view: 'chase', filter: 'day', t0: performance.now(),
+    target: { v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, arm: null },
+    status: '', stop: true, bumped: 0,
+  };
+  const queue = []; // the radio link: commands arrive after the latency
+  const latency = () => +$('lat').value;
+
+  // ================= Gestures → commands =================
+  const MODES = {
+    drive: { fr: 'Conduite', en: 'Drive', ic: '🚙' },
+    camera: { fr: 'Caméra', en: 'Camera', ic: '🎥' },
+    arm: { fr: 'Bras', en: 'Arm', ic: '🦾' },
+  };
+  const GESTURES = [
+    ['☝️', t('1 doigt (tenir)', '1 finger (hold)'), t('Mode conduite', 'Drive mode'), 'drive'],
+    ['✌️', t('2 doigts (tenir)', '2 fingers (hold)'), t('Mode caméra', 'Camera mode'), 'camera'],
+    ['🤟', t('3 doigts (tenir)', '3 fingers (hold)'), t('Mode bras', 'Arm mode'), 'arm'],
+    ['🖐', t('Main ouverte', 'Open hand'), t('Conduite : décaler la main du centre = avancer, reculer, tourner. Caméra : la tête du robot suit la main. Bras : le bras copie la main.', 'Drive: move the hand off the centre = forward, back, turn. Camera: the robot head follows the hand. Arm: the arm copies the hand.'), 'open'],
+    ['🤏', t('Pincer', 'Pinch'), t('Caméra : zoom. Bras : fermer la pince.', 'Camera: zoom. Arm: close the gripper.'), 'pinch'],
+    ['✊', t('Poing', 'Fist'), t('Arrêt immédiat, tout se fige.', 'Immediate stop, everything freezes.'), 'fist'],
+    ['👍', t('Pouce levé (tenir)', 'Thumbs up (hold)'), t('Photo de la caméra du robot dans le journal.', 'Photo from the robot camera into the log.'), 'thumbs-up'],
+  ];
+  $('gest').innerHTML = GESTURES.map(([ic, g, d, k]) => `<tr data-k="${k}"><td>${ic} ${g}</td><td>${d}</td></tr>`).join('');
+  let hold = { g: null, since: 0 }, lastHand = 0, gestNow = null, camHand = null, actHand = null, zoomBase = null;
+  const ANCHOR = { x: 0.5, y: 0.55 };
+  const dz = (v, d = 0.05, full = 0.2) => (Math.abs(v) < d ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - d) / full));
+  function setMode(m, why) {
+    if (S.mode === m) return;
+    S.mode = m; zoomBase = null;
+    $('modes').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+    toast(`${MODES[m].ic} ${t('Mode', 'Mode')} ${t(MODES[m].fr, MODES[m].en)}`);
+    log(t(`Mode ${MODES[m].fr.toLowerCase()}${why ? ' (geste)' : ''}`, `${MODES[m].en} mode${why ? ' (gesture)' : ''}`));
+  }
+  $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+  $('modes').querySelector('[data-m="drive"]').classList.add('on');
+  // A natural pinch keeps the other fingers out: the thumb–index distance decides first.
+  const handGesture = (h) => {
+    const e = h.extended || {};
+    if (h.gesture === 'thumbs-up' || (h.count === 1 && e.thumb)) return 'thumbs-up'; // thumb alone out (any angle); still a stop while driving
+    if (h.gesture === 'pinch' || h.pinch < 0.3) return 'pinch';
+    if (h.gesture === 'fist' || h.count === 0) return 'fist';
+    if (h.count >= 4) return 'open';
+    if (e.index && e.middle && e.ring && !e.pinky && h.pinch > 0.45) return 'three';
+    if (h.gesture === 'peace' || (h.count === 2 && e.index && e.middle)) return 'peace';
+    if (h.gesture === 'point' || (h.count === 1 && e.index)) return 'point';
+    return null;
+  };
+  /** Wrist roll from the knuckles of the index and the little finger. */
+  const roll = (h) => { const a = h.landmarks[5], b = h.landmarks[17]; return Math.atan2(b.y - a.y, b.x - a.x); };
+
+  let armed = false; // driving starts only once the open hand has been in the centre
+  function onHands(hands, now) {
+    hands = hands.filter((h) => h.x > 0.02 && h.x < 0.98 && h.y > 0.02 && h.y < 0.98); // a hand at the edge is not trusted
+    if (!hands.length) { camHand = actHand = null; gestNow = null; armed = false; return; }
+    lastHand = now;
+    // Two hands: the left one aims the camera, the right one drives or moves the arm.
+    if (hands.length >= 2) { camHand = hands.find((h) => h.side === 'left') || hands[1]; actHand = hands.find((h) => h !== camHand); }
+    else { camHand = null; actHand = hands[0]; }
+    const h = actHand, g = handGesture(h);
+    gestNow = g;
+    // Held gestures switch modes or take a photo.
+    if (g !== hold.g) hold = { g, since: now, fired: false };
+    const held = now - hold.since;
+    if (!hold.fired && held > 700) {
+      if (g === 'point') { setMode('drive', true); hold.fired = true; }
+      else if (g === 'peace') { setMode('camera', true); hold.fired = true; }
+      else if (g === 'three') { setMode('arm', true); hold.fired = true; }
+      else if (g === 'thumbs-up' && held > 900) { photo(t('Photo (geste)', 'Photo (gesture)')); hold.fired = true; }
+    }
+    const T = { ...S.target };
+    if (g !== 'open' || S.mode !== 'drive') armed = false;
+    if (g === 'fist') { T.v = 0; T.w = 0; T.stop = true; }
+    else if (S.mode === 'drive') {
+      const ox = h.x - ANCHOR.x, oy = ANCHOR.y - h.y;
+      if (g === 'open' && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05) armed = true;
+      if (g === 'open' && armed) { T.v = dz(oy) * (oy > 0 ? 2.6 : 1.1); T.w = -dz(ox) * 0.9; T.stop = false; }
+      else { T.v = 0; T.w = 0; T.stop = true; }
+    } else if (S.mode === 'camera') {
+      T.v = 0; T.w = 0; T.stop = true;
+      if (g === 'open' || g === 'pinch') aimCamera(h, T, g === 'pinch');
+    } else if (S.mode === 'arm') {
+      T.v = 0; T.w = 0; T.stop = true;
+      if (g === 'open' || g === 'pinch') T.arm = {
+        yaw: clamp((0.5 - h.x) * 2.2, -1.4, 1.4),
+        h: clamp((0.75 - h.y) / 0.55, 0, 1),
+        reach: clamp((h.size - 0.08) / 0.16, 0, 1),
+        roll: clamp(roll(h), -1.6, 1.6),
+        grip: g === 'pinch' ? 1 : 0,
+      };
+    }
+    if (camHand) { const cg = handGesture(camHand); if (cg === 'open' || cg === 'pinch') aimCamera(camHand, T, cg === 'pinch'); }
+    send(T, now);
+  }
+  function aimCamera(h, T, pinch) {
+    T.pan = clamp((0.5 - h.x) * 2 * 150 * DEG, -150 * DEG, 150 * DEG);
+    T.tilt = clamp((0.5 - h.y) * 2 * 45 * DEG, -40 * DEG, 35 * DEG);
+    // Zoom: pinch and move the hand up or down (or closer to the camera).
+    if (pinch) { zoomBase ??= { y: h.y, fov: S.target.fov }; T.fov = clamp(zoomBase.fov + (h.y - zoomBase.y) * 120, 8, 55); }
+    else zoomBase = null;
+  }
+  function send(T, now) { queue.push({ at: now + latency(), T }); S.target = { ...S.target, ...T }; }
+  // Keyboard driving (for testing without a camera).
+  const keys = {};
+  addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,textarea')) return; keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase()) && kbActive()) e.preventDefault(); });
+  addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+  const kbActive = () => { const r = $('sim').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
+  function keyboardCommand(now) {
+    const f = (keys.z || keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+    const r = (keys.q || keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0);
+    if (!f && !r) return false;
+    send({ v: f * (f > 0 ? 2.6 : 1.1), w: r * 0.9, stop: false }, now);
+    return true;
+  }
+
+  // HandStage: the webcam with the hand drawn, plus the joystick guides.
+  const stage = HandStage($('stage'), {
+    video: 0.75, onHands,
+    draw(ctx, hands, box) {
+      const W = box.W, H = box.H;
+      if (S.mode === 'drive') {
+        const [cx, cy] = box.px(ANCHOR), r = Math.min(W, H) * 0.05, R = Math.min(W, H) * 0.25;
+        ctx.strokeStyle = armed ? 'rgba(163,230,53,.95)' : 'rgba(251,191,36,.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+        ctx.strokeRect(cx - box.w * 0.05, cy - box.h * 0.05, box.w * 0.1, box.h * 0.1); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+        if (actHand && gestNow === 'open' && armed) { const [hx, hy] = box.px(actHand); ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(hx, hy, r * 0.5, 0, 7); ctx.fill(); }
+      }
+    },
+  });
+
+  // ================= Simulation =================
+  const clock = new THREE.Clock();
+  const tmpV = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  function collides(x, z) { const r = 1.05; return colliders.some(([a0, a1, b0, b1]) => x > a0 - r && x < a1 + r && z > b0 - r && z < b1 + r) || Math.hypot(x, z) > 280; }
+  function step(dt, now) {
+    // Commands that have crossed the radio link.
+    let applied = S.applied || { v: 0, w: 0, pan: S.pan, tilt: S.tilt, fov: S.fov, arm: null, stop: true };
+    while (queue.length && queue[0].at <= now) applied = { ...applied, ...queue.shift().T };
+    // Dead man: no hand for 0.5 s (and no keyboard) = stop.
+    const kb = keyboardCommand(now);
+    if (!kb && now - lastHand > 500 && !applied.stop) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'lost'; }
+    else S.status = applied.stop ? 'stop' : 'go';
+    if (!kb && !keys.z && !keys.w && !keys.s && now - lastHand > 500) { applied.v = 0; applied.w = 0; }
+    S.applied = applied;
+    // Motion: tracks accelerate gently; brake harder.
+    const acc = Math.abs(applied.v) < Math.abs(S.v) ? 4 : 1.6;
+    S.v += clamp(applied.v - S.v, -acc * dt, acc * dt);
+    S.w += clamp(applied.w - S.w, -2.5 * dt, 2.5 * dt);
+    if (S.battery <= 0) S.v = S.w = 0;
+    S.yaw += S.w * dt;
+    const nx = S.x + Math.sin(S.yaw) * S.v * dt, nz = S.z + Math.cos(S.yaw) * S.v * dt;
+    if (!collides(nx, nz)) { S.dist += Math.hypot(nx - S.x, nz - S.z); S.x = nx; S.z = nz; }
+    else if (Math.abs(S.v) > 0.2) { if (now - S.bumped > 1500) { toast(t('⚠️ Obstacle : le robot s\'arrête', '⚠️ Obstacle: the robot stops')); log(t('Obstacle détecté, arrêt', 'Obstacle detected, stop')); } S.bumped = now; S.v = 0; }
+    S.battery = Math.max(0, S.battery - dt * (0.02 + Math.abs(S.v) * 0.05 + Math.abs(S.w) * 0.02));
+    // Sensor head and arm move towards their command at motor speed.
+    const rate = (cur, goal, sp) => cur + clamp(goal - cur, -sp * dt, sp * dt);
+    S.pan = rate(S.pan, applied.pan ?? S.pan, 2.2); S.tilt = rate(S.tilt, applied.tilt ?? S.tilt, 1.6); S.fov = rate(S.fov, applied.fov ?? S.fov, 60);
+    if (applied.arm) {
+      const a = applied.arm;
+      // Two-link inverse kinematics: target height and reach in the arm's plane.
+      const reach = 0.35 + a.reach * 0.9, hgt = -0.3 + a.h * 1.0;
+      const d = clamp(Math.hypot(reach, hgt), 0.15, L1 + L2 - 0.01);
+      const cosE = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1), el = Math.acos(cosE);
+      const sh = Math.atan2(hgt, reach) + Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el));
+      S.arm.yaw = rate(S.arm.yaw, a.yaw, 1.8); S.arm.sh = rate(S.arm.sh, sh, 1.5); S.arm.el = rate(S.arm.el, -el, 1.8); S.arm.roll = rate(S.arm.roll, a.roll, 3); S.arm.grip = rate(S.arm.grip, a.grip, 4);
+    }
+    // Place the robot on the ground, tilted along the slope.
+    const y = heightAt(S.x, S.z);
+    robot.position.set(S.x, y, S.z); robot.rotation.y = S.yaw;
+    const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+    const pitch = Math.atan2(heightAt(S.x + fx * 0.8, S.z + fz * 0.8) - heightAt(S.x - fx * 0.8, S.z - fz * 0.8), 1.6);
+    const rollG = Math.atan2(heightAt(S.x + fz * 0.6, S.z - fx * 0.6) - heightAt(S.x - fz * 0.6, S.z + fx * 0.6), 1.2);
+    body.rotation.x = lerp(body.rotation.x, -pitch, 0.2); body.rotation.z = lerp(body.rotation.z, rollG, 0.2);
+    pan.rotation.y = S.pan; tilt.rotation.x = -S.tilt;
+    robotCam.fov = S.fov; robotCam.updateProjectionMatrix();
+    arm.base.rotation.y = S.arm.yaw; arm.shoulder.rotation.x = -S.arm.sh; arm.elbow.rotation.x = -S.arm.el; arm.wrist.rotation.z = S.arm.roll;
+    arm.fingers.forEach((f, i) => { f.position.x = (i ? 1 : -1) * (0.06 - S.arm.grip * 0.045); });
+    lidar.rotation.y += dt * 12;
+    // Each track scrolls with its own speed (turning on the spot = opposite directions).
+    const vl = S.v - S.w * 0.72, vr = S.v + S.w * 0.72;
+    tracks[0].offset.y -= vr * dt * 1.6; tracks[1].offset.y -= vl * dt * 1.6;
+    // Dust.
+    for (let i = 0; i < dustN; i++) {
+      dustLife[i] -= dt;
+      if (dustLife[i] <= 0 && Math.abs(S.v) > 0.4 && Math.random() < Math.abs(S.v) * 0.12) {
+        dustLife[i] = 1.6; const s = Math.random() < 0.5 ? -1 : 1;
+        dustPos[i * 3] = S.x - fx * 1.1 * Math.sign(S.v) + fz * s * 0.72; dustPos[i * 3 + 1] = y + 0.1; dustPos[i * 3 + 2] = S.z - fz * 1.1 * Math.sign(S.v) - fx * s * 0.72;
+      } else if (dustLife[i] > 0) { dustPos[i * 3 + 1] += dt * 0.35; dustPos[i * 3] += (Math.random() - 0.5) * dt; }
+      else dustPos[i * 3 + 1] = -999;
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+    // The shadow box follows the robot.
+    sun.position.copy(robot.position).addScaledVector(SUN_DIR, 120); sun.target.position.copy(robot.position);
+    // Packages: blink, and inspection when centred in the robot camera.
+    inspect(dt, now);
+  }
+
+  // ================= Inspection =================
+  const camPos = new THREE.Vector3(), camDir = new THREE.Vector3(), toP = new THREE.Vector3();
+  let lock = null;
+  function inspect(dt, now) {
+    robotCam.getWorldPosition(camPos); robotCam.getWorldDirection(camDir);
+    lock = null;
+    for (const p of POIS) {
+      p.led.visible = p.done || Math.floor(now / 500) % 2 === 0;
+      if (p.done) { p.led.material.color.set(0x22ff66); continue; }
+      p.obj.getWorldPosition(toP); toP.y += 0.25; toP.sub(camPos);
+      const d = toP.length(), ang = Math.acos(clamp(toP.normalize().dot(camDir), -1, 1)) / DEG;
+      p.dist = d;
+      const tol = Math.max(2.5, S.fov * 0.12);
+      if (d < 12 && ang < tol) { lock = p; p.hold += dt; if (p.hold >= 2) finishInspect(p); }
+      else p.hold = Math.max(0, p.hold - dt * 2);
+    }
+  }
+  function finishInspect(p) {
+    p.done = true; p.at = (performance.now() - S.t0) / 1000;
+    p.photo = snapshot();
+    toast(`✅ ${t('Inspecté', 'Inspected')} : ${t(p.fr, p.en)}`);
+    log(t(`${p.id} inspecté à ${fmt(p.dist)} m : ${p.fr}`, `${p.id} inspected at ${fmt(p.dist)} m: ${p.en}`));
+    paintPois();
+    if (POIS.every((x) => x.done)) { toast(t('🎖 Mission accomplie : 3 colis inspectés', '🎖 Mission complete: 3 packages inspected')); log(t(`Mission accomplie en ${mmss(p.at)}, ${fmt(S.dist, 0)} m parcourus`, `Mission complete in ${mmss(p.at)}, ${fmt(S.dist, 0)} m driven`)); }
+  }
+  const heading = () => Math.round((((-S.yaw / DEG) + 180) % 360 + 360) % 360) % 360;
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const snapRT = new THREE.WebGLRenderTarget(480, 270, { colorSpace: THREE.SRGBColorSpace });
+  function snapshot() {
+    robotCam.aspect = 16 / 9; robotCam.updateProjectionMatrix();
+    renderer.setRenderTarget(snapRT); renderer.render(scene, robotCam); renderer.setRenderTarget(null);
+    const px = new Uint8Array(480 * 270 * 4); renderer.readRenderTargetPixels(snapRT, 0, 0, 480, 270, px);
+    const c = document.createElement('canvas'); c.width = 480; c.height = 270; const x = c.getContext('2d'), img = x.createImageData(480, 270);
+    for (let r = 0; r < 270; r++) img.data.set(px.subarray((269 - r) * 480 * 4, (270 - r) * 480 * 4), r * 480 * 4);
+    x.putImageData(img, 0, 0);
+    x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 248, 480, 22); x.fillStyle = '#d9f99d'; x.font = '12px monospace';
+    x.fillText(`UGV-07 · ${new Date().toLocaleTimeString(lang)} · X ${fmt(S.x)} Z ${fmt(S.z)} · CAP ${heading()}°`, 8, 263);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  const photos = [];
+  function photo(why) { const src = snapshot(); photos.push({ src, at: (performance.now() - S.t0) / 1000 }); log(`📸 ${why || t('Photo', 'Photo')}`, src); toast('📸 ' + t('Photo enregistrée dans le journal', 'Photo saved in the log')); }
+  $('b-photo').onclick = () => photo();
+
+  // ================= Display =================
+  const orbit = { yaw: 0, pitch: 0.32, dist: 7.5, drag: null };
+  canvas.addEventListener('pointerdown', (e) => { orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+  canvas.addEventListener('pointermove', (e) => { if (!orbit.drag) return; orbit.yaw = orbit.drag.yaw - (e.clientX - orbit.drag.x) * 0.006; orbit.pitch = clamp(orbit.drag.pitch + (e.clientY - orbit.drag.y) * 0.004, 0.05, 1.3); });
+  canvas.addEventListener('pointerup', () => { orbit.drag = null; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 3, 30); }, { passive: false });
+  const camTarget = new THREE.Vector3();
+  function placeCamera(dt) {
+    const a = S.yaw + Math.PI + orbit.yaw, d = orbit.dist;
+    const want = new THREE.Vector3(S.x + Math.sin(a) * Math.cos(orbit.pitch) * d, 0, S.z + Math.cos(a) * Math.cos(orbit.pitch) * d);
+    want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1 + Math.sin(orbit.pitch) * d);
+    camera.position.lerp(want, 1 - Math.exp(-dt * 4));
+    camTarget.lerp(tmpV.set(S.x, robot.position.y + 1.1, S.z), 1 - Math.exp(-dt * 8));
+    camera.lookAt(camTarget);
+  }
+  // Night vision: a green, grainy overlay on the robot camera view.
+  const nvScene = new THREE.Scene(), nvCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const nvMat = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'varying vec2 vUv; uniform float t; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); } void main(){ float n = h(floor(vUv * 420.)); float v = 1. - smoothstep(.35, .75, length(vUv - .5)); float scan = .85 + .15 * sin(vUv.y * 600.); gl_FragColor = vec4(.05, .25 + .1 * n, .05, .55 + (1. - v) * .4) * scan; }',
+  });
+  nvScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), nvMat));
+  function setFilter(f) {
+    S.filter = f;
+    $('filters').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
+    const night = f === 'night';
+    lights.forEach((l) => { if (l.isSpotLight) l.intensity = night ? 30 : 0; else l.material.emissiveIntensity = night ? 3 : 0.3; });
+    $('f-lab').textContent = night ? 'CAM 1 · NV · UGV-07' : 'CAM 1 · UGV-07';
+  }
+  $('filters').onclick = (e) => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.f); };
+  function setView(v) { S.view = v; $('views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+  $('views').onclick = (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+  $('b-full').onclick = () => { $('sim').classList.toggle('full'); resize(); };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sim').classList.contains('full')) { $('sim').classList.remove('full'); resize(); } });
+
+  function resize() {
+    const r = $('sim').getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe($('sim'));
+
+  function render() {
+    const W = canvas.width, H = canvas.height;
+    const fe = $('feed').getBoundingClientRect(), sr = $('sim').getBoundingClientRect(), k = W / sr.width;
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+    const big = S.view === 'robot' ? robotCam : camera;
+    big.aspect = W / H; big.updateProjectionMatrix();
+    renderer.render(scene, big);
+    if (S.view === 'robot' && S.filter === 'night') { renderer.autoClear = false; nvMat.uniforms.t.value = performance.now() / 1000; renderer.render(nvScene, nvCam); renderer.autoClear = true; }
+    // The inset: the other view.
+    const ix = (fe.left - sr.left) * k, iy = H - (fe.bottom - sr.top) * k, iw = fe.width * k, ih = fe.height * k;
+    renderer.setScissorTest(true); renderer.setScissor(ix, iy, iw, ih); renderer.setViewport(ix, iy, iw, ih);
+    const small = S.view === 'robot' ? camera : robotCam;
+    small.aspect = iw / ih; small.updateProjectionMatrix();
+    renderer.autoClear = true; renderer.render(scene, small);
+    if (S.view !== 'robot' && S.filter === 'night') { renderer.autoClear = false; nvMat.uniforms.t.value = performance.now() / 1000; renderer.render(nvScene, nvCam); renderer.autoClear = true; }
+    renderer.setScissorTest(false);
+    robotCam.aspect = 16 / 9; robotCam.updateProjectionMatrix();
+  }
+
+  // HUD, minimap, panels.
+  const mini = $('mini'), mctx = mini.getContext('2d');
+  const trail = [];
+  function hud(now) {
+    const hdg = heading();
+    const lat = latency(), q = clamp(100 - Math.hypot(S.x, S.z) * 0.25 - lat / 30, 20, 100);
+    const st = S.status === 'lost' ? t('MAIN PERDUE · ARRÊT', 'HAND LOST · STOP') : S.status === 'stop' ? t('ARRÊT', 'STOPPED') : t('EN MOUVEMENT', 'MOVING');
+    $('h-tl').innerHTML = `<div><b>UGV-07</b> · ${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en).toUpperCase()}</div>
+      <div><span class="k">${t('VITESSE', 'SPEED')}</span> <b>${fmt(Math.abs(S.v) * 3.6, 1)} km/h</b> ${S.v < -0.05 ? '◀' : ''}</div>
+      <div><span class="k">${t('CAP', 'HEADING')}</span> <b>${String(hdg).padStart(3, '0')}°</b> · <span class="k">${t('CAMÉRA', 'CAMERA')}</span> ${Math.round(S.pan / DEG)}° / ${Math.round(S.tilt / DEG)}° · ×${fmt(48 / S.fov, 1)}</div>
+      <div><span class="k">${t('BATTERIE', 'BATTERY')}</span> <span class="bar"><i style="width:${S.battery}%;background:${S.battery < 20 ? '#f87171' : '#a3e635'}"></i></span> ${Math.round(S.battery)} %</div>
+      <div><span class="k">${t('LIAISON', 'LINK')}</span> <span class="bar"><i style="width:${q}%"></i></span> ${lat} ms</div>
+      <div><span class="k">${t('ÉTAT', 'STATUS')}</span> <b style="color:${S.status === 'go' ? '#a3e635' : '#fca5a5'}">${st}</b></div>
+      <div><span class="k">${t('DISTANCE', 'DISTANCE')}</span> ${fmt(S.dist, 0)} m · <span class="k">${t('MISSION', 'MISSION')}</span> ${mmss((now - S.t0) / 1000)}</div>`;
+    // What the robot is doing right now.
+    const a = S.applied || {};
+    let cmd;
+    if (S.status === 'lost') cmd = t('✋ Montrez la main ouverte pour piloter', '✋ Show an open hand to drive');
+    else if (S.mode === 'drive' && gestNow === 'open' && !armed) cmd = t('🎯 Placez la main au centre du cadre pour armer la conduite', '🎯 Put the hand in the centre of the frame to arm driving');
+    else if (gestNow === 'fist') cmd = t('✊ ARRÊT', '✊ STOP');
+    else if (S.mode === 'drive') cmd = Math.abs(a.v || 0) < 0.05 && Math.abs(a.w || 0) < 0.05 ? t('■ Immobile · main au centre', '■ Still · hand in the centre') : `${(a.v || 0) > 0.05 ? '▲ ' + t('Avance', 'Forward') : (a.v || 0) < -0.05 ? '▼ ' + t('Recule', 'Back') : ''}${Math.abs(a.w || 0) > 0.05 ? ` ${(a.w || 0) > 0 ? '↺ ' + t('gauche', 'left') : '↻ ' + t('droite', 'right')}` : ''} · ${fmt(Math.abs(S.v) * 3.6, 1)} km/h`;
+    else if (S.mode === 'camera') cmd = `🎥 ${t('Caméra', 'Camera')} ${Math.round(S.pan / DEG)}° · ${Math.round(S.tilt / DEG)}°${S.fov < 40 ? ` · zoom ×${fmt(48 / S.fov, 1)}` : ''}`;
+    else cmd = `🦾 ${t('Bras', 'Arm')} · ${t('pince', 'gripper')} ${S.arm.grip > 0.5 ? t('fermée', 'closed') : t('ouverte', 'open')}`;
+    $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', S.status === 'lost' || gestNow === 'fist');
+    $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${gestNow ? ({ open: '🖐', pinch: '🤏', fist: '✊', point: '☝️', peace: '✌️', three: '🤟', 'thumbs-up': '👍' }[gestNow] || gestNow) : '—'}${hold.g && !hold.fired && ['point', 'peace', 'three', 'thumbs-up'].includes(hold.g) && hold.g !== { drive: 'point', camera: 'peace', arm: 'three' }[S.mode] ? ` ${Math.min(100, Math.round((now - hold.since) / 7))} %` : ''}`;
+    $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', r.dataset.k === gestNow || r.dataset.k === S.mode));
+    // Sight: lock on a package.
+    $('ret').classList.toggle('lock', !!lock);
+    $('f-prog').textContent = lock ? `${t('INSPECTION', 'INSPECTING')} ${lock.id} ${Math.round(lock.hold / 2 * 100)} %` : '';
+    const near = POIS.filter((p) => !p.done && p.dist != null).sort((x, y) => x.dist - y.dist)[0];
+    $('f-info').textContent = S.view === 'robot' ? t('VUE EXTÉRIEURE', 'OUTSIDE VIEW') : near ? `${near.id} · ${fmt(near.dist, 0)} m${near.dist > 12 ? ' · ' + t('trop loin', 'too far') : ''}` : '';
+    // Minimap: north up, 140 m across.
+    const MW = mini.width, sc = MW / 150;
+    mctx.clearRect(0, 0, MW, MW);
+    mctx.save(); mctx.translate(MW / 2, MW / 2);
+    const P = (x, z) => [(x - S.x) * sc, (z - S.z) * sc];
+    mctx.strokeStyle = 'rgba(217,249,157,.35)'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(...P(0, 0), 66 * sc, 0, 7); mctx.stroke();
+    mctx.fillStyle = 'rgba(200,200,190,.55)';
+    for (const [a0, a1, b0, b1] of colliders) { const [x, y] = P(a0, b0); mctx.fillRect(x, y, (a1 - a0) * sc, (b1 - b0) * sc); }
+    mctx.strokeStyle = 'rgba(163,230,53,.6)'; mctx.lineWidth = 2; mctx.beginPath(); trail.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? mctx.lineTo(px, py) : mctx.moveTo(px, py); }); mctx.stroke();
+    for (const p of POIS) { const [x, y] = P(p.x, p.z); mctx.fillStyle = p.done ? '#4ade80' : '#f87171'; mctx.beginPath(); mctx.arc(x, y, 7, 0, 7); mctx.fill(); mctx.fillStyle = '#000'; mctx.font = 'bold 9px monospace'; mctx.textAlign = 'center'; mctx.fillText(p.id.slice(1), x, y + 3); }
+    mctx.rotate(-S.yaw); // the robot arrow (+ the camera cone)
+    mctx.fillStyle = 'rgba(253,224,71,.25)'; mctx.beginPath(); mctx.moveTo(0, 0); const ca = -S.pan, fov = S.fov * DEG / 2; mctx.arc(0, 0, 40, Math.PI / 2 + ca - fov, Math.PI / 2 + ca + fov); mctx.closePath(); mctx.fill();
+    mctx.fillStyle = '#fde047'; mctx.beginPath(); mctx.moveTo(0, 12); mctx.lineTo(-8, -8); mctx.lineTo(0, -4); mctx.lineTo(8, -8); mctx.closePath(); mctx.fill();
+    mctx.restore();
+    mctx.fillStyle = '#d9f99d'; mctx.font = 'bold 18px monospace'; mctx.textAlign = 'center'; mctx.fillText('N', MW / 2, 22);
+  }
+  function paintPois() {
+    $('pois').innerHTML = POIS.map((p) => `<li class="${p.done ? 'ok' : ''}"><span class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : '❓'}</span><span><b>${p.done ? '✅' : '🔴'} ${p.id} · ${t(p.fr, p.en)}</b><small>${p.done ? t(`Inspecté à ${mmss(p.at)} · ${fmt(p.dist)} m`, `Inspected at ${mmss(p.at)} · ${fmt(p.dist)} m`) : t('À inspecter', 'To inspect')}</small></span></li>`).join('');
+    $('m-score').textContent = `${POIS.filter((p) => p.done).length}/3`;
+  }
+  const journal = [];
+  function log(text, img) {
+    const at = (performance.now() - S.t0) / 1000;
+    journal.push({ t: +at.toFixed(1), text, x: +S.x.toFixed(1), z: +S.z.toFixed(1), photo: !!img });
+    const li = document.createElement('li'); li.innerHTML = `<b>${mmss(at)}</b> ${text}${img ? ` <a href="${img}" target="_blank" rel="noopener">[photo]</a>` : ''}`;
+    $('log').prepend(li);
+  }
+  function toast(s) { const el = $('toast'); el.textContent = s; el.style.opacity = 1; clearTimeout(toast.tm); toast.tm = setTimeout(() => (el.style.opacity = 0), 2200); }
+  $('b-export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ robot: 'UGV-07', distanceM: Math.round(S.dist), battery: Math.round(S.battery), packages: POIS.map((p) => ({ id: p.id, inspected: p.done, atS: p.at, distanceM: p.dist && +p.dist.toFixed(1) })), log: journal }, null, 1)], { type: 'application/json' })); a.download = 'mission-ugv07.json'; a.click(); };
+  function reset() {
+    Object.assign(S, { x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, battery: 100, dist: 0, t0: performance.now(), applied: null, target: { v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, arm: null } });
+    S.arm = { yaw: 0, sh: 35 * DEG, el: -70 * DEG, roll: 0, grip: 0 };
+    POIS.forEach((p) => Object.assign(p, { done: false, hold: 0, photo: null, at: null })); POIS.forEach((p) => p.led.material.color.set(0xff2020));
+    queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('drive');
+    log(t('Mission démarrée : 3 colis à inspecter', 'Mission started: 3 packages to inspect'));
+  }
+  $('b-reset').onclick = reset;
+
+  // ================= Loop =================
+  let lastHud = 0, lastTrail = 0;
+  await skyReady;
+  resize(); paintPois(); setFilter('day'); reset();
+  $('loading').remove();
+  renderer.setAnimationLoop(() => {
+    // Real time even on a slow machine: long frames are split into small physics steps.
+    let left = Math.min(0.5, clock.getDelta()); const now = performance.now(), dt = Math.min(0.05, left);
+    while (left > 1e-4) { const d = Math.min(0.05, left); step(d, now); left -= d; }
+    placeCamera(dt); render();
+    if (now - lastTrail > 500) { lastTrail = now; trail.push([S.x, S.z]); if (trail.length > 400) trail.shift(); }
+    if (now - lastHud > 100) { lastHud = now; hud(now); }
+  });
+  window.robot = { get armed() { return armed; }, get gesture() { return gestNow; }, get hold() { return hold; }, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()), stage };
+</script>
+</body>
+</html>
