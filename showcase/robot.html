@@ -7,9 +7,9 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
-    .sim { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #0b0d10; user-select: none; }
+    .sim { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc((100svh - 96px) * 16 / 9)); margin-inline: auto; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #0b0d10; user-select: none; }
     .sim > canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-    .sim.full { position: fixed; inset: 0; z-index: 50; border-radius: 0; aspect-ratio: auto; }
+    .sim.full { position: fixed; inset: 0; z-index: 50; border-radius: 0; aspect-ratio: auto; width: auto; margin: 0; }
     .hud { position: absolute; font: 600 13px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d9f99d; text-shadow: 0 1px 2px #000; pointer-events: none; }
     .panel { background: rgba(6, 10, 8, .62); border: 1px solid rgba(190, 242, 100, .25); border-radius: 10px; padding: 8px 10px; backdrop-filter: blur(3px); }
     #h-tl { left: 12px; top: 12px; display: grid; gap: 2px; min-width: 210px; }
@@ -129,7 +129,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Défense et sécurité civile (reconnaissance, inspection de colis à distance, déminage), industrie (robots d'inspection en zone dangereuse : nucléaire, chimie, tunnels), et formation des opérateurs sur simulateur avant le terrain. Les mains restent libres de tout boîtier : utile avec des gants ou en pilotant depuis un poste mobile.</span><span lang="en">Defence and civil protection (reconnaissance, remote package inspection, bomb disposal), industry (inspection robots in hazardous areas: nuclear, chemicals, tunnels), and operator training on a simulator before the field. Hands stay free of any controller: useful with gloves or from a mobile station.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne à chaque image l'orientation de la tête (lacet, tangage) et les expressions du visage. La page retient la position neutre de la tête, puis l'écart à cette position sert de joystick : zone morte de ±7°, pleine vitesse à 22°. Les expressions sont prises en compte quand elles sont tenues (sourire 0,8 s, bouche 0,6 s, sourcils 1 s) pour ne pas réagir à une mimique. Les bras viennent du modèle du corps de MediaPipe (épaule, coude, poignet en 3D) chargé sur la même vidéo, les doigts de l'événement <code>hand</code>. Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>face</code> event gives, on every frame, the head orientation (yaw, pitch) and the facial expressions. The page keeps the neutral head position, then the offset from it is the joystick: ±7° dead zone, full speed at 22°. Expressions count when held (smile 0.8 s, mouth 0.6 s, eyebrows 1 s) so a passing expression does nothing. The arms come from the MediaPipe body model (shoulder, elbow, wrist in 3D) run on the same video, the fingers from the <code>hand</code> event. Commands go through a simulated radio link, with its latency.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne à chaque image l'orientation de la tête (lacet, tangage) et les expressions du visage. La page retient la position neutre de la tête, puis l'écart à cette position sert de joystick : zone morte de ±10°, pleine vitesse à 24°. Les expressions sont prises en compte quand elles sont tenues (sourire 0,8 s, bouche 0,6 s, sourcils 1 s) pour ne pas réagir à une mimique. Les bras viennent du modèle du corps de MediaPipe (épaule, coude, poignet en 3D) chargé sur la même vidéo, les doigts de l'événement <code>hand</code>. Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>face</code> event gives, on every frame, the head orientation (yaw, pitch) and the facial expressions. The page keeps the neutral head position, then the offset from it is the joystick: ±10° dead zone, full speed at 24°. Expressions count when held (smile 0.8 s, mouth 0.6 s, eyebrows 1 s) so a passing expression does nothing. The arms come from the MediaPipe body model (shoulder, elbow, wrist in 3D) run on the same video, the fingers from the <code>hand</code> event. Commands go through a simulated radio link, with its latency.</span></p></div>
     <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. Il faut rester à peu près face à la caméra, dans une bonne lumière. Parler longtemps la bouche ouverte peut déclencher une saisie. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et une validation des commandes.</span><span lang="en">Technical demo, not a certified control system. You must stay roughly facing the camera, in good light. Talking with the mouth open for a while can trigger a grab. A real robot would add a hardware emergency stop, link encryption and command validation.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -141,7 +141,7 @@ await ga.start();
 
 // Head joystick: the offset from the neutral head position drives the robot.
 let neutral = null;
-const dead = (v) => (Math.abs(v) < 7 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 7) / 15)); // degrees
+const dead = (v) => (Math.abs(v) < 10 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 10) / 14)); // degrees
 ga.on("face", ({ face, pose, blendshapes }) => {
   if (!face || !pose) { robot.stop(); return; }                 // face lost: stop
   neutral ??= { yaw: pose.yaw, pitch: pose.pitch };            // head straight at start
@@ -548,7 +548,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     ['😌', t('Fermer les yeux', 'Close the eyes'), t('Arrêt immédiat. Revenir tête droite pour repartir.', 'Immediate stop. Come back to a straight head to go again.'), 'eyes'],
   ];
   $('gest').innerHTML = GESTURES.map(([ic, g, d, k]) => `<tr data-k="${k}"><td>${ic} ${g}</td><td>${d}</td></tr>`).join('');
-  const DEAD = 7, FULL = 15; // degrees: no motion inside ±7°, full speed at 22°
+  const DEAD = 10, FULL = 14; // degrees: no motion inside ±10°, full speed at 24°
   const dzh = (v) => (Math.abs(v) < DEAD ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - DEAD) / FULL));
   let neutral = null, calib = null, armed = false, lastFace = 0, eyesSince = 0;
   const head = { dy: 0, dp: 0 }, expr = { smile: 0, mouth: 0, brows: 0, eyes: 0 }, holdE = {};
@@ -954,14 +954,19 @@ ga.on("face", ({ face, pose, blendshapes }) => {
 
   // ================= Display =================
   const ORBIT0 = { yaw: 0, pitch: 0.16, dist: 3.1 };
+  const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const orbit = { ...ORBIT0, drag: null };
   canvas.addEventListener('pointerdown', (e) => { orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
   canvas.addEventListener('pointermove', (e) => { if (!orbit.drag) return; orbit.yaw = orbit.drag.yaw - (e.clientX - orbit.drag.x) * 0.006; orbit.pitch = clamp(orbit.drag.pitch + (e.clientY - orbit.drag.y) * 0.004, 0.05, 1.3); });
-  canvas.addEventListener('pointerup', () => { orbit.drag = null; canvas.style.cursor = 'grab'; });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 2, 30); }, { passive: false });
+  canvas.addEventListener('pointerup', () => { orbit.drag = null; orbit.released = performance.now(); canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('dblclick', () => { Object.assign(orbit, ORBIT0); camSnap = true; });
+  // The wheel zooms only in full screen or with Ctrl held: otherwise it scrolls the page as usual.
+  canvas.addEventListener('wheel', (e) => { if (!$('sim').classList.contains('full') && !e.ctrlKey) return; e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 2, 30); orbit.released = performance.now(); }, { passive: false });
   const camTarget = new THREE.Vector3();
   let camSnap = true;
   function placeCamera(dt) {
+    // After a drag or a zoom, the view eases back behind the robot.
+    if (!orbit.drag && performance.now() - (orbit.released || 0) > 2500) { const k = 1 - Math.exp(-dt * 1.5); orbit.yaw += (wrapPi(ORBIT0.yaw - orbit.yaw)) * k; orbit.pitch += (ORBIT0.pitch - orbit.pitch) * k; orbit.dist += (ORBIT0.dist - orbit.dist) * k; }
     const a = S.yaw + (S.view === 'front' ? 0 : Math.PI) + orbit.yaw, d = S.view === 'front' ? Math.min(orbit.dist, 3.6) : orbit.dist;
     const want = new THREE.Vector3(S.x + Math.sin(a) * Math.cos(orbit.pitch) * d, 0, S.z + Math.cos(a) * Math.cos(orbit.pitch) * d);
     want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1.3 + Math.sin(orbit.pitch) * d * (S.view === 'front' ? 0.5 : 1));
@@ -1003,7 +1008,8 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   new ResizeObserver(resize).observe($('sim'));
 
   function render() {
-    const W = canvas.width, H = canvas.height;
+    // three.js viewports and scissors are in CSS pixels (it applies the pixel ratio itself): sizes from the layout, not canvas.width.
+    const sz = renderer.getSize(new THREE.Vector2()), W = sz.x, H = sz.y;
     const fe = $('feed').getBoundingClientRect(), sr = $('sim').getBoundingClientRect(), k = W / sr.width;
     renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
     const big = S.view === 'robot' ? robotCam : camera;
