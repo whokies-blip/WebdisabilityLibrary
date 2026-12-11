@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gesture-controlled humanoid robot · HeadTrack.js</title>
+  <title>Head-controlled humanoid robot · HeadTrack.js</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
@@ -31,7 +31,7 @@
     #feed .prog { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); font-size: 11.5px; color: #fbbf24; white-space: nowrap; }
     #mini { position: absolute; right: 12px; bottom: 12px; width: 170px; height: 170px; border-radius: 10px; border: 1px solid rgba(190,242,100,.35); background: rgba(6,10,8,.7); }
     #cam { position: absolute; left: 12px; bottom: 12px; width: 23%; min-width: 180px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(190,242,100,.35); }
-    #cam .hstage { border-radius: 0; border: 0; }
+    #fcv { display: block; width: 100%; aspect-ratio: 4 / 3; }
     #cam .hs-msg { font-size: 13px; padding: 6px 10px; }
     #cam .mode { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font: 700 12px/1.3 ui-monospace, monospace; color: #d9f99d; background: rgba(0,0,0,.6); }
     #toast { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 15px; color: #fff; opacity: 0; transition: opacity .3s; }
@@ -72,23 +72,22 @@
 <body>
 <script>
   window.SHOWCASE = {
-    title: { fr: 'Robot humanoïde piloté par gestes', en: 'Gesture-controlled humanoid robot' },
-    options: { hands: 2, mouseHandArea: '#cam', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    title: { fr: 'Robot humanoïde piloté par la tête', en: 'Head-controlled humanoid robot' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeysOnly: true,
     mouseKeys: {
-      fr: 'la souris déplace la main dans le petit cadre caméra (en bas à gauche) ; maintenez <kbd>I</kbd> (1 doigt) = marche, <kbd>V</kbd> (2 doigts) = copie ; en copie, la souris guide la main droite du robot, <kbd>F</kbd> = fermer la main (saisir), relâcher = ouvrir ; <kbd>U</kbd> = pouce levé (photo). Clavier : <kbd>Z Q S D</kbd> / flèches.',
-      en: 'the mouse moves the hand inside the small camera frame (bottom left); hold <kbd>I</kbd> (1 finger) = walk, <kbd>V</kbd> (2 fingers) = copy; in copy, the mouse guides the robot right hand, <kbd>F</kbd> = close the hand (grab), release = open; <kbd>U</kbd> = thumbs up (photo). Keyboard: <kbd>W A S D</kbd> / arrows.',
+      fr: 'la souris joue la tête : placez-la au milieu de l\'écran pendant la calibration, puis descendez-la pour avancer, montez-la pour reculer, à gauche ou à droite pour tourner. Maintenez <kbd>S</kbd> = sourire (changer de mode), <kbd>O</kbd> = bouche ouverte (saisir / déposer), <kbd>E</kbd> = sourcils levés (photo), <kbd>B</kbd> = yeux fermés (arrêt). Flèches du clavier : marcher.',
+      en: 'the mouse plays the head: keep it in the middle of the screen during calibration, then move it down to go forward, up to go back, left or right to turn. Hold <kbd>S</kbd> = smile (switch mode), <kbd>O</kbd> = open mouth (grab / put down), <kbd>E</kbd> = raised eyebrows (photo), <kbd>B</kbd> = eyes closed (stop). Arrow keys: walk.',
     },
   };
 </script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
-<script src="hands.js"></script>
 
 <main class="wrap">
   <div class="demo-head">
-    <h1>🦾 <span lang="fr">Robot humanoïde piloté par gestes</span><span lang="en">Gesture-controlled humanoid robot</span></h1>
-    <p><span lang="fr">Simulation de téléopération : un robot humanoïde reproduit les gestes de l'opérateur, filmé par une simple webcam. En mode copie, ses bras suivent vos mains, ses doigts plient comme les vôtres et sa tête tourne avec la vôtre ; en mode marche, la main ouverte sert de joystick. Mission : inspecter trois colis suspects dans un site désaffecté, puis les rapporter à la main dans le caisson de confinement.</span><span lang="en">Teleoperation simulation: a humanoid robot copies the operator's gestures, filmed by a plain webcam. In copy mode its arms follow your hands, its fingers bend like yours and its head turns with yours; in walk mode the open hand is a joystick. Mission: inspect three suspicious packages in a disused site, then carry them by hand to the containment vessel.</span></p>
+    <h1>🦾 <span lang="fr">Robot humanoïde piloté par la tête</span><span lang="en">Head-controlled humanoid robot</span></h1>
+    <p><span lang="fr">Simulation de téléopération à la tête : un robot humanoïde se pilote avec les mouvements de la tête de l'opérateur, filmé par une simple webcam, les mains restent libres. Tête baissée pour avancer, tournée pour tourner ; en mode observation, la tête du robot et sa caméra copient la vôtre. Les expressions du visage déclenchent les actions. Mission : inspecter trois colis suspects, puis les rapporter dans le caisson de confinement.</span><span lang="en">Head-driven teleoperation simulation: a humanoid robot is driven by the operator's head movements, filmed by a plain webcam, hands stay free. Head down to go forward, turned to turn; in look mode the robot head and its camera copy yours. Facial expressions trigger the actions. Mission: inspect three suspicious packages, then bring them to the containment vessel.</span></p>
   </div>
 
   <div class="sim" id="sim" data-gaze-ignore>
@@ -98,15 +97,16 @@
     <div class="hud" id="h-cmd">–</div>
     <div class="hud" id="feed"><span class="lab" id="f-lab">CAM 1 · H-07</span><span class="rec">● REC</span><i class="ret" id="ret"></i><span class="prog" id="f-prog"></span><span class="info" id="f-info"></span></div>
     <canvas id="mini" width="340" height="340"></canvas>
-    <div id="cam"><div id="stage"></div><div class="mode" id="c-mode"></div></div>
+    <div id="cam"><canvas id="fcv"></canvas><div class="mode" id="c-mode"></div></div>
     <div class="hud panel" id="toast"></div>
   </div>
 
   <div class="ctl" data-gaze-ignore>
-    <span class="seg" id="modes"><button data-m="walk">🚶 <span lang="fr">Marche</span><span lang="en">Walk</span></button><button data-m="copy">🪞 <span lang="fr">Copie</span><span lang="en">Copy</span></button></span>
+    <span class="seg" id="modes"><button data-m="walk">🚶 <span lang="fr">Marche</span><span lang="en">Walk</span></button><button data-m="look">👀 <span lang="fr">Observation</span><span lang="en">Look</span></button></span>
     <span class="seg" id="views"><button data-v="chase" class="on">🛰 <span lang="fr">Derrière</span><span lang="en">Behind</span></button><button data-v="front">🪞 <span lang="fr">Face</span><span lang="en">Front</span></button><button data-v="robot">📹 <span lang="fr">Caméra du robot</span><span lang="en">Robot camera</span></button></span>
     <span class="seg" id="filters"><button data-f="day" class="on">☀️ <span lang="fr">Jour</span><span lang="en">Day</span></button><button data-f="night">🌙 <span lang="fr">Vision nocturne</span><span lang="en">Night vision</span></button></span>
     <label><span lang="fr">Latence radio</span><span lang="en">Radio latency</span> <select id="lat"><option value="0">0 ms</option><option value="150" selected>150 ms</option><option value="400">400 ms</option><option value="900">900 ms</option></select></label>
+    <button class="btn" id="b-center">🎯 <span lang="fr">Recalibrer la tête</span><span lang="en">Recentre the head</span></button>
     <button class="btn" id="b-photo">📸 <span lang="fr">Photo</span><span lang="en">Photo</span></button>
     <button class="btn" id="b-full">⛶ <span lang="fr">Plein écran</span><span lang="en">Full screen</span></button>
     <button class="btn" id="b-reset">↺ <span lang="fr">Recommencer</span><span lang="en">Restart</span></button>
@@ -114,13 +114,13 @@
 
   <div class="grid2">
     <div class="card">
-      <h3 style="margin:0"><span lang="fr">Les gestes</span><span lang="en">The gestures</span></h3>
+      <h3 style="margin:0"><span lang="fr">Les commandes à la tête</span><span lang="en">Head commands</span></h3>
       <table class="gest" id="gest"></table>
-      <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Sécurité « homme mort » : le robot ne marche que si la main est vue et ouverte, après être passée par le centre du cadre. Main perdue ou poing fermé : arrêt immédiat. En copie, la portée du bras se cale sur la taille de votre main au moment où vous entrez dans le mode : gardez le bras à mi-distance à ce moment-là.</span><span lang="en">"Dead man" safety: the robot only walks while the hand is seen and open, after passing through the centre of the frame. Hand lost or fist closed: immediate stop. In copy, the arm reach is set from your hand size when you enter the mode: keep the arm half-extended at that moment.</span></p>
+      <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Au démarrage, gardez la tête droite face à l'écran une seconde : c'est la position neutre (bouton « Recalibrer la tête » pour la refaire). Le robot ne marche qu'après un retour tête droite. Visage perdu ou yeux fermés : arrêt immédiat.</span><span lang="en">At start, keep your head straight at the screen for one second: that is the neutral position ("Recentre the head" to redo it). The robot only walks after the head has come back straight. Face lost or eyes closed: immediate stop.</span></p>
     </div>
     <div class="card">
       <h3 style="margin:0"><span lang="fr">Mission : colis suspects</span><span lang="en">Mission: suspicious packages</span> <span id="m-score" style="color:var(--muted);font-weight:600"></span></h3>
-      <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">1. Approchez à moins de 8 m, regardez le colis (caméra dans la tête du robot) et tenez 2 secondes : il est inspecté et photographié. 2. En mode copie, approchez la main du robot du colis et fermez le poing pour le saisir. 3. Marchez jusqu'au caisson jaune près du départ et ouvrez la main au-dessus.</span><span lang="en">1. Get within 8 m, look at the package (camera in the robot head) and hold 2 seconds: it is inspected and photographed. 2. In copy mode, bring the robot hand to the package and close your fist to grab it. 3. Walk to the yellow vessel near the start and open the hand above it.</span></p>
+      <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">1. Approchez à moins de 8 m et regardez le colis 2 secondes (mode observation pour viser avec la tête) : il est photographié. 2. Approchez à moins d'un mètre et ouvrez la bouche : le robot le saisit. 3. Marchez jusqu'au caisson jaune près du départ et ouvrez la bouche : il l'y dépose.</span><span lang="en">1. Get within 8 m and look at the package for 2 seconds (look mode to aim with your head): it is photographed. 2. Get within one metre and open your mouth: the robot grabs it. 3. Walk to the yellow vessel near the start and open your mouth: it drops it inside.</span></p>
       <ul class="pois" id="pois"></ul>
       <h3 style="margin:14px 0 0"><span lang="fr">Journal de mission</span><span lang="en">Mission log</span> <button class="btn" id="b-export" style="float:right;padding:4px 10px;font-size:13px">⬇ JSON</button></h3>
       <ul class="log" id="log"></ul>
@@ -129,34 +129,27 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Défense et sécurité civile (reconnaissance, inspection de colis à distance, déminage), industrie (robots d'inspection en zone dangereuse : nucléaire, chimie, tunnels), et formation des opérateurs sur simulateur avant le terrain. Les mains restent libres de tout boîtier : utile avec des gants ou en pilotant depuis un poste mobile.</span><span lang="en">Defence and civil protection (reconnaissance, remote package inspection, bomb disposal), industry (inspection robots in hazardous areas: nuclear, chemicals, tunnels), and operator training on a simulator before the field. Hands stay free of any controller: useful with gloves or from a mobile station.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne, pour chaque main, sa position dans l'image, sa taille (donc sa distance), la flexion de chaque doigt et ses 21 points. Le bras du robot vise un point devant son épaule calculé à partir de la main (côté, hauteur, distance), et une cinématique inverse à deux segments place le coude. Les doigts du robot reprennent la flexion de vos doigts, le poignet votre rotation. L'événement <code>face</code> donne l'orientation de votre tête, recopiée par celle du robot. Toutes les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>hand</code> event gives, for each hand, its position in the image, its size (so its distance), each finger's bend and its 21 points. The robot arm aims at a point in front of its shoulder computed from the hand (side, height, distance), and two-segment inverse kinematics places the elbow. The robot fingers take your finger bends, the wrist your roll. The <code>face</code> event gives your head orientation, copied by the robot head. All commands go through a simulated radio link, with its latency.</span></p></div>
-    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. La webcam ne voit pas le coude : sa position est déduite de celle de la main. La distance de la main se lit à sa taille dans l'image, donc approximativement. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et un retour d'effort.</span><span lang="en">Technical demo, not a certified control system. The webcam does not see the elbow: its position is inferred from the hand. Hand distance is read from its size in the image, so roughly. A real robot would add a hardware emergency stop, link encryption and force feedback.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne à chaque image l'orientation de la tête (lacet, tangage) et les expressions du visage. La page retient la position neutre de la tête, puis l'écart à cette position sert de joystick : zone morte de ±7°, pleine vitesse à 22°. Les expressions sont prises en compte quand elles sont tenues (sourire 0,8 s, bouche 0,6 s, sourcils 1 s) pour ne pas réagir à une mimique. Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>face</code> event gives, on every frame, the head orientation (yaw, pitch) and the facial expressions. The page keeps the neutral head position, then the offset from it is the joystick: ±7° dead zone, full speed at 22°. Expressions count when held (smile 0.8 s, mouth 0.6 s, eyebrows 1 s) so a passing expression does nothing. Commands go through a simulated radio link, with its latency.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. Il faut rester à peu près face à la caméra, dans une bonne lumière. Parler longtemps la bouche ouverte peut déclencher une saisie. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et une validation des commandes.</span><span lang="en">Technical demo, not a certified control system. You must stay roughly facing the camera, in good light. Talking with the mouth open for a while can trigger a grab. A real robot would add a hardware emergency stop, link encryption and command validation.</span></p></div>
   </div>
   <div id="code-slot"></div>
 </main>
 
 <script type="text/plain" id="snippet">
-const ga = GazeAccess.init({ hands: 2, toolbar: false, showCursor: false });
+const ga = GazeAccess.init({ toolbar: false, showCursor: false, winkClicks: false });
 await ga.start();
 
-// Copy mode: each hand gives a target point in front of the robot shoulder on the same side.
-let reach0 = {};
-ga.on("hand", ({ hands }) => {
-  for (const h of hands) {
-    const side = h.side === "left" ? "L" : "R";
-    reach0[side] ??= h.size;                                   // reach calibrated on the first frame
-    robot.arms[side].target = {
-      x: -(h.x - 0.5) * 1.3,                                   // mirrored image: right of the image = robot right
-      y: 1.5 + (0.42 - h.y) * 1.4,                             // shoulder height at 42 % of the image
-      z: 0.3 + (h.size / reach0[side] - 1) * 1.1,              // hand closer to the camera = arm further out
-    };
-    robot.arms[side].fingers = ["thumb", "index", "middle", "ring", "pinky"].map((f) => h.curl[f]); // 0 straight, 1 bent
-    robot.arms[side].closed = h.gesture === "fist";            // fist = grab
-  }
+// Head joystick: the offset from the neutral head position drives the robot.
+let neutral = null;
+const dead = (v) => (Math.abs(v) < 7 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 7) / 15)); // degrees
+ga.on("face", ({ face, pose, blendshapes }) => {
+  if (!face || !pose) { robot.stop(); return; }                 // face lost: stop
+  neutral ??= { yaw: pose.yaw, pitch: pose.pitch };            // head straight at start
+  const dy = pose.yaw - neutral.yaw, dp = pose.pitch - neutral.pitch;
+  robot.walk({ speed: dead(-dp) * 1.7, turn: -dead(dy) * 1.1 }); // head down = forward, turned = turn
+  if (blendshapes.jawOpen > 0.4) robot.grabOrDrop();           // open mouth (held 0.6 s in the demo)
+  if (blendshapes.eyeBlinkLeft > 0.6 && blendshapes.eyeBlinkRight > 0.6) robot.stop(); // eyes closed
 });
-
-// The robot head turns like the operator's head.
-ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }); // degrees
 </script>
 
 <script type="module">
@@ -536,129 +529,151 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
   const queue = []; // the radio link: commands arrive after the latency
   const latency = () => +$('lat').value;
 
-  // ================= Gestures → commands =================
+  // ================= Head → commands =================
   const MODES = {
     walk: { fr: 'Marche', en: 'Walk', ic: '🚶' },
-    copy: { fr: 'Copie', en: 'Copy', ic: '🪞' },
+    look: { fr: 'Observation', en: 'Look', ic: '👀' },
   };
   const GESTURES = [
-    ['☝️', t('1 doigt (tenir)', '1 finger (hold)'), t('Mode marche', 'Walk mode'), 'walk'],
-    ['✌️', t('2 doigts (tenir)', '2 fingers (hold)'), t('Mode copie', 'Copy mode'), 'copy'],
-    ['🖐', t('Main ouverte', 'Open hand'), t('Marche : décaler la main du centre = avancer, reculer, tourner. Copie : le bras du robot suit votre main (côté, hauteur, distance à la caméra, rotation du poignet).', 'Walk: move the hand off the centre = forward, back, turn. Copy: the robot arm follows your hand (side, height, distance to the camera, wrist roll).'), 'open'],
-    ['🖖', t('Doigts', 'Fingers'), t('Copie : chaque doigt du robot plie comme le vôtre.', 'Copy: each robot finger bends like yours.'), 'fingers'],
-    ['✊', t('Poing', 'Fist'), t('Marche : arrêt immédiat. Copie : le robot ferme la main, et saisit un colis s\'il est à portée.', 'Walk: immediate stop. Copy: the robot closes its hand, and grabs a package within reach.'), 'fist'],
-    ['🙂', t('Tête', 'Head'), t('La tête du robot, et sa caméra, tournent comme la vôtre.', 'The robot head, and its camera, turn like yours.'), 'head'],
-    ['👍', t('Pouce levé (tenir)', 'Thumbs up (hold)'), t('Photo de la caméra du robot dans le journal.', 'Photo from the robot camera into the log.'), 'thumbs-up'],
+    ['🙇', t('Baisser la tête', 'Tilt the head down'), t('Marche : avancer. Plus la tête est baissée, plus le robot va vite.', 'Walk: go forward. The lower the head, the faster.'), 'down'],
+    ['🙆', t('Lever la tête', 'Tilt the head up'), t('Marche : reculer.', 'Walk: go back.'), 'up'],
+    ['↔️', t('Tourner la tête', 'Turn the head'), t('Marche : tourner. Observation : la tête du robot, et sa caméra, tournent comme la vôtre.', 'Walk: turn. Look: the robot head, and its camera, turn like yours.'), 'turn'],
+    ['😁', t('Sourire (tenir)', 'Smile (hold)'), t('Changer de mode : marche ↔ observation.', 'Switch mode: walk ↔ look.'), 'smile'],
+    ['😮', t('Ouvrir la bouche (tenir)', 'Open the mouth (hold)'), t('Le robot saisit le colis devant lui, ou le dépose (dans le caisson s\'il est juste devant).', 'The robot grabs the package in front of it, or puts it down (in the vessel if it is right in front).'), 'mouth'],
+    ['🤨', t('Lever les sourcils (tenir)', 'Raise the eyebrows (hold)'), t('Photo de la caméra du robot dans le journal.', 'Photo from the robot camera into the log.'), 'brows'],
+    ['😌', t('Fermer les yeux', 'Close the eyes'), t('Arrêt immédiat. Revenir tête droite pour repartir.', 'Immediate stop. Come back to a straight head to go again.'), 'eyes'],
   ];
   $('gest').innerHTML = GESTURES.map(([ic, g, d, k]) => `<tr data-k="${k}"><td>${ic} ${g}</td><td>${d}</td></tr>`).join('');
-  let hold = { g: null, since: 0 }, lastHand = 0, gestNow = null, actHand = null, seenHands = [];
-  const ANCHOR = { x: 0.5, y: 0.55 };
-  const dz = (v, d = 0.05, full = 0.2) => (Math.abs(v) < d ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - d) / full));
-  let reachBase = {}, rollBase = {};
+  const DEAD = 7, FULL = 15; // degrees: no motion inside ±7°, full speed at 22°
+  const dzh = (v) => (Math.abs(v) < DEAD ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - DEAD) / FULL));
+  let neutral = null, calib = null, armed = false, lastFace = 0, eyesSince = 0;
+  const head = { dy: 0, dp: 0 }, expr = { smile: 0, mouth: 0, brows: 0, eyes: 0 }, holdE = {};
+  function recenter(why) { neutral = null; calib = null; armed = false; if (why) log(t('Recalibrage de la tête', 'Head recalibration')); }
+  $('b-center').onclick = () => recenter(true);
   function setMode(m, why) {
     if (S.mode === m) return;
-    S.mode = m; reachBase = {}; rollBase = {};
+    S.mode = m; armed = false;
     $('modes').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
     toast(`${MODES[m].ic} ${t('Mode', 'Mode')} ${t(MODES[m].fr, MODES[m].en)}`);
-    log(t(`Mode ${MODES[m].fr.toLowerCase()}${why ? ' (geste)' : ''}`, `${MODES[m].en} mode${why ? ' (gesture)' : ''}`));
+    log(t(`Mode ${MODES[m].fr.toLowerCase()}${why ? ' (sourire)' : ''}`, `${MODES[m].en} mode${why ? ' (smile)' : ''}`));
   }
   $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
   $('modes').querySelector('[data-m="walk"]').classList.add('on');
-  // A natural pinch keeps the other fingers out: the thumb–index distance decides first.
-  const handGesture = (h) => {
-    const e = h.extended || {};
-    if (h.gesture === 'thumbs-up' || (h.count === 1 && e.thumb)) return 'thumbs-up';
-    if (h.gesture === 'pinch' || h.pinch < 0.3) return 'pinch';
-    if (h.gesture === 'fist' || h.count === 0) return 'fist';
-    if (h.count >= 4) return 'open';
-    if (e.index && e.middle && e.ring && !e.pinky && h.pinch > 0.45) return 'three';
-    if (h.gesture === 'peace' || (h.count === 2 && e.index && e.middle)) return 'peace';
-    if (h.gesture === 'point' || (h.count === 1 && e.index)) return 'point';
-    return null;
-  };
-  /** Wrist roll from the knuckles of the index and the little finger. */
-  const roll = (h) => { const a = h.landmarks[5], b = h.landmarks[17]; return Math.atan2(b.y - a.y, b.x - a.x); };
-  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  const curlOf = (h) => FINGERS.map((f) => (h.curl && h.curl[f] != null ? h.curl[f] : h.extended?.[f] ? 0 : 1));
-
-  let armed = false; // walking starts only once the open hand has been in the centre
-  function onHands(hands, now) {
-    hands = hands.filter((h) => h.x > 0.02 && h.x < 0.98 && h.y > 0.02 && h.y < 0.98); // a hand at the edge is not trusted
-    seenHands = hands;
-    if (!hands.length) { actHand = null; gestNow = null; armed = false; return; }
-    lastHand = now;
-    // Gestures come from the right hand (or the only hand).
-    const h = hands.find((x) => x.side === 'right') || hands[0], g = handGesture(h);
-    actHand = h; gestNow = g;
-    if (g !== hold.g) hold = { g, since: now, fired: false };
-    const held = now - hold.since;
-    if (!hold.fired && held > 700) {
-      if (g === 'point') { setMode('walk', true); hold.fired = true; }
-      else if (g === 'peace') { setMode('copy', true); hold.fired = true; }
-      else if (g === 'thumbs-up' && held > 900) { photo(t('Photo (geste)', 'Photo (gesture)')); hold.fired = true; }
-    }
-    const T = {};
-    if (g !== 'open' || S.mode !== 'walk') armed = false;
-    if (S.mode === 'walk') {
-      T.arms = null;
-      const ox = h.x - ANCHOR.x, oy = ANCHOR.y - h.y;
-      if (g === 'open' && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05) armed = true;
-      if (g === 'open' && armed) { T.v = dz(oy) * (oy > 0 ? 1.7 : 0.7); T.w = -dz(ox) * 1.1; T.stop = false; }
-      else { T.v = 0; T.w = 0; T.stop = true; }
-    } else {
-      // Copy: each hand drives the robot arm on the same side. The reach is set against the hand size seen first.
-      T.v = 0; T.w = 0; T.stop = true; T.arms = { L: null, R: null };
-      hands.slice(0, 2).forEach((x, i) => {
-        let k = x.side === 'left' ? 'L' : 'R';
-        if (hands.length === 2 && hands[0].side === hands[1].side) k = x.x < hands[1 - i].x ? 'L' : 'R';
-        const base = (reachBase[k] ??= x.size), rb = (rollBase[k] ??= roll(x));
-        const c = curlOf(x);
-        T.arms[k] = {
-          x: clamp(-(x.x - 0.5) * 1.3, -0.75, 0.75), y: clamp(SH_Y + (0.42 - x.y) * 1.4, 0.75, 2.05), z: clamp(0.3 + (x.size / base - 1) * 1.1, 0.02, 0.62),
-          roll: clamp(wrapA(roll(x) - rb), -1.3, 1.3), curl: c, closed: handGesture(x) === 'fist' || (c[1] + c[2] + c[3] + c[4]) / 4 > 0.55,
-        };
-      });
-    }
-    send(T, now);
+  /** An expression held long enough fires once, until it is released. */
+  function held(k, on, ms, now, fn) {
+    if (!on) { holdE[k] = null; holdE[k + '!'] = false; return 0; }
+    holdE[k] ??= now;
+    if (!holdE[k + '!'] && now - holdE[k] > ms) { holdE[k + '!'] = true; fn(); }
+    return holdE[k + '!'] ? 0 : (now - holdE[k]) / ms;
   }
-  // The robot head follows the operator's head (real camera only: in mouse simulation the pointer is the hand).
-  ga?.on('face', ({ face, pose }) => {
-    if (!face || !pose || ga.tracker?.kind === 'mouse') return;
-    S.faceT = performance.now();
-    send({ head: { yaw: clamp(-pose.yaw, -75, 75) * DEG, pitch: clamp(pose.pitch, -40, 35) * DEG } }, S.faceT);
+  ga?.on('face', ({ face, pose, blendshapes, blink }) => {
+    const now = performance.now();
+    if (!face || !pose) return;
+    lastFace = now;
+    // Neutral head: the average of the first second, head straight towards the screen.
+    if (!neutral) {
+      calib ??= { since: now, y: 0, p: 0, n: 0 };
+      calib.y += pose.yaw; calib.p += pose.pitch; calib.n++;
+      if (now - calib.since > 1000 && calib.n >= 8) { neutral = { yaw: calib.y / calib.n, pitch: calib.p / calib.n }; calib = null; toast(t('🎯 Tête calibrée : baissez la tête pour avancer', '🎯 Head calibrated: tilt the head down to go forward')); }
+      send({ v: 0, w: 0, stop: true }, now);
+      return;
+    }
+    head.dy = pose.yaw - neutral.yaw; head.dp = pose.pitch - neutral.pitch;
+    const b = blendshapes || {};
+    expr.smile = ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2;
+    expr.mouth = b.jawOpen || 0;
+    expr.brows = ((b.browOuterUpLeft || 0) + (b.browOuterUpRight || 0) + (b.browInnerUp || 0)) / 3;
+    expr.eyes = ((b.eyeBlinkLeft ?? blink?.left ?? 0) + (b.eyeBlinkRight ?? blink?.right ?? 0)) / 2;
+    // Eyes closed for more than a normal blink = stop, and the head must come back to straight.
+    if (expr.eyes > 0.6) eyesSince ||= now; else eyesSince = 0;
+    const eyesShut = eyesSince && now - eyesSince > 350;
+    expr.smileP = held('smile', expr.smile > 0.45 && expr.mouth < 0.35, 800, now, () => setMode(S.mode === 'walk' ? 'look' : 'walk', true));
+    expr.mouthP = held('mouth', expr.mouth > 0.4, 600, now, () => action(now));
+    expr.browsP = held('brows', expr.brows > 0.45 && expr.mouth < 0.35 && expr.smile < 0.3, 1000, now, () => photo(t('Photo (sourcils)', 'Photo (eyebrows)')));
+    const T = {};
+    const centred = Math.abs(head.dy) < DEAD && Math.abs(head.dp) < DEAD;
+    if (eyesShut || S.mode !== 'walk' || busy()) armed = false;
+    else if (centred) armed = true;
+    if (S.mode === 'walk' && armed) { T.v = dzh(-head.dp) * (head.dp < 0 ? 1.7 : 0.7); T.w = -dzh(head.dy) * 1.1; T.stop = false; }
+    else { T.v = 0; T.w = 0; T.stop = true; }
+    T.head = S.mode === 'look'
+      ? { yaw: clamp(-head.dy * 1.2, -75, 75) * DEG, pitch: clamp(head.dp * 1.2, -45, 35) * DEG }
+      : { yaw: clamp(-head.dy * 0.6, -40, 40) * DEG, pitch: -8 * DEG };
+    send(T, now);
   });
   function send(T, now) { queue.push({ at: now + latency(), T }); S.target = { ...S.target, ...T }; }
-  // Keyboard walking (for testing without a camera).
+  // Keyboard walking (arrows; letters are used by the expression simulation).
   const keys = {};
-  addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,textarea')) return; keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase()) && kbActive()) e.preventDefault(); });
+  addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,textarea')) return; keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) && kbActive()) e.preventDefault(); });
   addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
   const kbActive = () => { const r = $('sim').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
   function keyboardCommand(now) {
-    const f = (keys.z || keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-    const r = (keys.q || keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0);
+    const f = (keys.arrowup ? 1 : 0) - (keys.arrowdown ? 1 : 0);
+    const r = (keys.arrowleft ? 1 : 0) - (keys.arrowright ? 1 : 0);
     if (!f && !r) return false;
     send({ v: f * (f > 0 ? 1.7 : 0.7), w: r * 1.1, stop: false }, now);
     return true;
   }
 
-  // HandStage: the webcam with the hand drawn, plus the joystick guides.
-  const stage = HandStage($('stage'), {
-    video: 0.75, onHands,
-    draw(ctx, hands, box) {
-      const W = box.W, H = box.H;
-      if (S.mode === 'walk') {
-        const [cx, cy] = box.px(ANCHOR), r = Math.min(W, H) * 0.05, R = Math.min(W, H) * 0.25;
-        ctx.strokeStyle = armed ? 'rgba(163,230,53,.95)' : 'rgba(251,191,36,.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-        ctx.strokeRect(cx - box.w * 0.05, cy - box.h * 0.05, box.w * 0.1, box.h * 0.1); ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
-        if (actHand && gestNow === 'open' && armed) { const [hx, hy] = box.px(actHand); ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(hx, hy, r * 0.5, 0, 7); ctx.fill(); }
-      } else {
-        // Copy: a dotted line marks the shoulder height of the robot.
-        const [, sy] = box.px({ x: 0.5, y: 0.42 });
-        ctx.strokeStyle = 'rgba(125,211,252,.6)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(box.x, sy); ctx.lineTo(box.x + box.w, sy); ctx.stroke(); ctx.setLineDash([]);
-      }
-    },
-  });
+  // The operator panel: the webcam, with the head joystick drawn over it.
+  const fcv = $('fcv'), fctx = fcv.getContext('2d');
+  function drawFace(now) {
+    const r = fcv.getBoundingClientRect(), W = Math.round(r.width * devicePixelRatio), H = Math.round(r.height * devicePixelRatio);
+    if (fcv.width !== W || fcv.height !== H) { fcv.width = W; fcv.height = H; }
+    fctx.fillStyle = '#0d1117'; fctx.fillRect(0, 0, W, H);
+    const v = ga?.tracker?.video;
+    if (v && v.readyState >= 2 && v.videoWidth) {
+      const s = Math.max(W / v.videoWidth, H / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
+      fctx.save(); fctx.globalAlpha = 0.7; fctx.translate(W, 0); fctx.scale(-1, 1); fctx.drawImage(v, (W - w) / 2, (H - h) / 2, w, h); fctx.restore();
+    }
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.38, k = R / (DEAD + FULL), dzp = DEAD * k;
+    const seen = now - lastFace < 500;
+    fctx.lineWidth = 2 * devicePixelRatio;
+    fctx.strokeStyle = 'rgba(217,249,157,.35)'; fctx.beginPath(); fctx.arc(cx, cy, R, 0, 7); fctx.stroke();
+    fctx.strokeStyle = armed ? 'rgba(163,230,53,.95)' : 'rgba(251,191,36,.9)'; fctx.setLineDash([5, 5]); fctx.strokeRect(cx - dzp, cy - dzp, dzp * 2, dzp * 2); fctx.setLineDash([]);
+    fctx.fillStyle = 'rgba(217,249,157,.7)'; fctx.font = `${11 * devicePixelRatio}px ui-monospace,monospace`; fctx.textAlign = 'center';
+    fctx.fillText(t('▲ recule', '▲ back'), cx, cy - R + 14 * devicePixelRatio); fctx.fillText(t('▼ avance', '▼ forward'), cx, cy + R - 6 * devicePixelRatio); fctx.fillText('◀', cx - R + 10 * devicePixelRatio, cy + 4 * devicePixelRatio); fctx.fillText('▶', cx + R - 10 * devicePixelRatio, cy + 4 * devicePixelRatio);
+    if (!seen) { fctx.fillStyle = '#fca5a5'; fctx.font = `bold ${13 * devicePixelRatio}px system-ui,sans-serif`; fctx.fillText(t('Visage non vu', 'Face not seen'), cx, cy); return; }
+    if (!neutral) {
+      const pr = calib ? clamp((now - calib.since) / 1000, 0, 1) : 0;
+      fctx.strokeStyle = '#7dd3fc'; fctx.lineWidth = 4 * devicePixelRatio; fctx.beginPath(); fctx.arc(cx, cy, R * 0.5, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); fctx.stroke();
+      fctx.fillStyle = '#e0f2fe'; fctx.font = `bold ${12 * devicePixelRatio}px system-ui,sans-serif`; fctx.fillText(t('Tête droite…', 'Head straight…'), cx, cy + 4 * devicePixelRatio);
+      return;
+    }
+    const px = cx + clamp(head.dy, -(DEAD + FULL), DEAD + FULL) * k, py = cy - clamp(head.dp, -(DEAD + FULL), DEAD + FULL) * k;
+    if (armed && (Math.abs(head.dy) > DEAD || Math.abs(head.dp) > DEAD)) { fctx.strokeStyle = '#a3e635'; fctx.lineWidth = 4 * devicePixelRatio; fctx.beginPath(); fctx.moveTo(cx, cy); fctx.lineTo(px, py); fctx.stroke(); }
+    fctx.fillStyle = S.mode === 'walk' ? (armed ? '#a3e635' : '#fbbf24') : '#7dd3fc'; fctx.beginPath(); fctx.arc(px, py, 7 * devicePixelRatio, 0, 7); fctx.fill();
+    // Expressions being held: a small gauge each.
+    const g = [['😁', expr.smileP], ['😮', expr.mouthP], ['🤨', expr.browsP]];
+    g.forEach(([ic, p], i) => { if (!p) return; const x = 14 * devicePixelRatio, y = (16 + i * 18) * devicePixelRatio; fctx.textAlign = 'left'; fctx.font = `${12 * devicePixelRatio}px system-ui`; fctx.fillText(ic, x - 8 * devicePixelRatio, y + 4 * devicePixelRatio); fctx.fillStyle = 'rgba(255,255,255,.2)'; fctx.fillRect(x + 10 * devicePixelRatio, y - 3 * devicePixelRatio, 50 * devicePixelRatio, 6 * devicePixelRatio); fctx.fillStyle = '#fde047'; fctx.fillRect(x + 10 * devicePixelRatio, y - 3 * devicePixelRatio, 50 * devicePixelRatio * Math.min(1, p), 6 * devicePixelRatio); fctx.fillStyle = '#fff'; });
+  }
+
+  // ================= Grab and put down (open mouth) =================
+  const busy = () => !!(arms.R.anim);
+  const toLocal = (wx, wy, wz) => { const dx = wx - S.x, dz = wz - S.z, c = Math.cos(S.yaw), s = Math.sin(S.yaw); return new THREE.Vector3(dx * c - dz * s, wy - robot.position.y, dx * s + dz * c); };
+  function nearestPackage() {
+    let best = null;
+    for (const p of POIS) {
+      if (p.held || p.secured) continue;
+      const l = toLocal(p.obj.position.x, p.obj.position.y + p.h / 2, p.obj.position.z);
+      const reach = Math.hypot(l.x + SH_X, l.z), ang = Math.abs(Math.atan2(l.x, l.z));
+      if (l.z > 0.1 && ang < 1.1 && (!best || reach < best.reach)) best = { p, l, reach };
+    }
+    return best;
+  }
+  function action(now) {
+    const a = arms.R;
+    if (a.anim) return;
+    if (a.held) {
+      const v = toLocal(VESSEL.x, heightAt(VESSEL.x, VESSEL.z) + VESSEL.h + 0.25, VESSEL.z);
+      const toVessel = v.z > 0.2 && Math.hypot(v.x, v.z) < 1.6;
+      a.anim = { kind: 'drop', t0: now, target: toVessel ? v : new THREE.Vector3(-0.15, 0.95, 0.55) };
+      return;
+    }
+    const n = nearestPackage();
+    if (!n || n.reach > 0.95) { toast(n ? t(`😮 ${n.p.id} trop loin : approchez-vous à moins d'un mètre`, `😮 ${n.p.id} too far: get within one metre`) : t('😮 Aucun colis devant le robot', '😮 No package in front of the robot')); return; }
+    a.anim = { kind: 'grab', t0: now, p: n.p };
+  }
 
   // ================= Simulation =================
   const clock = new THREE.Clock();
@@ -670,7 +685,7 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
     let applied = S.applied || { v: 0, w: 0, stop: true, arms: null, head: null };
     while (queue.length && queue[0].at <= now) applied = { ...applied, ...queue.shift().T };
     // Dead man: no hand for 0.5 s (and no keyboard) = stop.
-    const kb = keyboardCommand(now), lost = now - lastHand > 500;
+    const kb = keyboardCommand(now), lost = now - lastFace > 500;
     if (!kb && lost && !applied.stop) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'lost'; }
     else S.status = applied.stop ? 'stop' : 'go';
     if (!kb && lost) { applied.v = 0; applied.w = 0; }
@@ -698,25 +713,25 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
     });
     body.position.y = Math.abs(Math.cos(S.phase)) * 0.035 * S.amp - 0.02 * S.amp;
     torso.rotation.y = Math.sin(S.phase) * 0.07 * S.amp;
-    // Head: the operator's head, or (simulation) the hand it is working with.
+    // Head: copies the operator's head (through the radio link).
     let hy = 0, hp = -8 * DEG;
-    const copyOn = S.mode === 'copy' && !lost && applied.arms;
-    if (applied.head && now - S.faceT < 800) { hy = applied.head.yaw; hp = applied.head.pitch; }
-    else if (copyOn) { const a = applied.arms.R || applied.arms.L; if (a) { hy = clamp(Math.atan2(a.x, Math.max(0.15, a.z)) * 0.6, -0.8, 0.8); hp = clamp(Math.atan2(a.y - HEAD_Y, Math.max(0.3, Math.hypot(a.x, a.z))), -0.6, 0.3); } }
+    if (applied.head && !lost) { hy = applied.head.yaw; hp = applied.head.pitch; }
+    if (arms.R.anim) { const tg = armTarget(arms.R, now); if (tg) { hy = clamp(Math.atan2(tg.x, Math.max(0.2, tg.z)), -0.8, 0.8); hp = clamp(Math.atan2(tg.y - HEAD_Y, Math.max(0.3, Math.hypot(tg.x, tg.z))), -0.7, 0.2); } }
     S.headYaw = rate(S.headYaw, hy, 3, dt); S.headPitch = rate(S.headPitch, hp, 2.5, dt);
     headYaw.rotation.y = S.headYaw; headPitch.rotation.x = -S.headPitch;
-    // Arms: copy the operator's hands, else hang and swing with the walk.
+    // Arms: reach for a package, carry it, or hang and swing with the walk.
     for (const k of ['L', 'R']) {
-      const a = arms[k], c = copyOn ? applied.arms[k] : null;
+      const a = arms[k];
       const swing = Math.sin(S.phase + (k === 'L' ? 0 : Math.PI)) * 0.16 * S.amp * dirS;
-      if (c) tmpV.set(c.x, c.y, c.z); else tmpV.set(a.side * 0.3, SH_Y - 0.57, 0.05 + swing);
-      const dv = tmpV.sub(a.cur), m = dv.length(), max = (c ? 2.6 : 3.5) * dt;
+      const tg = armTarget(a, now);
+      if (tg) tmpV.copy(tg); else if (a.held) tmpV.set(-0.12, 1.22, 0.4); else tmpV.set(a.side * 0.3, SH_Y - 0.57, 0.05 + swing);
+      const dv = tmpV.sub(a.cur), m = dv.length(), max = (tg ? 1.6 : 3.5) * dt;
       if (m > max) dv.multiplyScalar(max / m);
       a.cur.add(dv);
-      a.roll = rate(a.roll, c ? c.roll : 0, 4, dt);
-      const goal = c ? c.curl : (a.held ? [1, 1, 1, 1, 1] : [0.25, 0.3, 0.3, 0.3, 0.3]);
-      a.curl = a.curl.map((v, i) => rate(v, goal[i], 6, dt));
-      a.closed = c ? c.closed : !!a.held; // walking keeps a carried package
+      const closed = a.held || (a.anim && a.anim.kind === 'grab' && a.anim.closing);
+      const goal = closed ? [0.9, 1, 1, 1, 1] : a.anim ? [0, 0.05, 0.05, 0.05, 0.05] : [0.25, 0.3, 0.3, 0.3, 0.3];
+      a.curl = a.curl.map((v, i) => rate(v, goal[i], 5, dt));
+      a.closed = !!closed;
       poseArm(a);
     }
     // Place the robot on the ground.
@@ -730,31 +745,31 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
   }
 
   // ================= Grab, carry, put away =================
-  const gripW = new THREE.Vector3(), pkgC = new THREE.Vector3();
-  let nearGrab = null;
+  const gripW = new THREE.Vector3();
+  /** Where an animated arm is going, in robot space. */
+  function armTarget(a, now) {
+    if (!a.anim) return null;
+    if (a.anim.kind === 'grab') { const p = a.anim.p; return toLocal(p.obj.position.x, p.obj.position.y + p.h * 0.6, p.obj.position.z).add(new THREE.Vector3(0, 0, -0.05)); }
+    return a.anim.target;
+  }
   function grabLogic(now) {
-    nearGrab = null;
-    for (const k of ['L', 'R']) {
-      const a = arms[k];
-      gripW.copy(a.grip); body.localToWorld(gripW);
-      if (a.held) {
-        const p = a.held;
-        p.obj.position.set(gripW.x, gripW.y - p.h * 0.55, gripW.z); p.obj.rotation.y = S.yaw;
-        if (!a.closed) release(a, p, now);
-        continue;
+    const a = arms.R;
+    gripW.copy(a.grip); body.localToWorld(gripW);
+    if (a.held) { const p = a.held; p.obj.position.set(gripW.x, gripW.y - p.h * 0.55, gripW.z); p.obj.rotation.y = S.yaw; }
+    if (!a.anim) return;
+    const age = now - a.anim.t0;
+    if (a.anim.kind === 'grab') {
+      const p = a.anim.p, c = p.obj.position.clone(); c.y += p.h / 2;
+      const d = c.distanceTo(gripW);
+      if ((d < 0.2 || age > 1600) && !a.anim.closing) { a.anim.closing = now; }
+      if (a.anim.closing && now - a.anim.closing > 350) {
+        if (d < 0.35) { a.held = p; p.held = 'R'; toast(`✊ ${p.id} ${t('saisi', 'grabbed')}`); log(t(`${p.id} saisi`, `${p.id} grabbed`)); }
+        else { toast(t(`😮 ${p.id} hors de portée : approchez-vous`, `😮 ${p.id} out of reach: get closer`)); }
+        a.anim = null; paintPois();
       }
-      for (const p of POIS) {
-        if (p.held || p.secured) continue;
-        pkgC.copy(p.obj.position); pkgC.y += p.h / 2;
-        const d = pkgC.distanceTo(gripW);
-        if (d < 0.45 && (!nearGrab || d < nearGrab.d)) nearGrab = { p, k, d };
-        if (a.closed && d < 0.3 && !a.wasClosed) {
-          a.held = p; p.held = k;
-          toast(`✊ ${p.id} ${t('saisi', 'grabbed')}`); log(t(`${p.id} saisi par la main ${k === 'L' ? 'gauche' : 'droite'}`, `${p.id} grabbed by the ${k === 'L' ? 'left' : 'right'} hand`));
-          paintPois(); break;
-        }
-      }
-      a.wasClosed = a.closed;
+    } else if (a.anim.kind === 'drop') {
+      const d = a.cur.distanceTo(a.anim.target);
+      if (d < 0.05 || age > 1500) { const p = a.held; a.anim = null; if (p) release(a, p, now); }
     }
   }
   function release(a, p, now) {
@@ -897,11 +912,10 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
     const hdg = heading();
     const lat = latency(), q = clamp(100 - Math.hypot(S.x, S.z) * 0.25 - lat / 30, 20, 100);
     const st = S.status === 'lost' ? t('MAIN PERDUE · ARRÊT', 'HAND LOST · STOP') : S.status === 'stop' ? t('ARRÊT', 'STOPPED') : t('EN MOUVEMENT', 'MOVING');
-    const handTxt = (k) => { const x = arms[k]; return `${k === 'L' ? t('G', 'L') : t('D', 'R')} ${x.held ? '📦 ' + x.held.id : x.closed ? '✊' : '🖐'}`; };
     $('h-tl').innerHTML = `<div><b>H-07</b> · ${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en).toUpperCase()}</div>
       <div><span class="k">${t('VITESSE', 'SPEED')}</span> <b>${fmt(Math.abs(S.v) * 3.6, 1)} km/h</b> ${S.v < -0.05 ? '◀' : ''}</div>
       <div><span class="k">${t('CAP', 'HEADING')}</span> <b>${String(hdg).padStart(3, '0')}°</b> · <span class="k">${t('TÊTE', 'HEAD')}</span> ${Math.round(-S.headYaw / DEG)}° / ${Math.round(S.headPitch / DEG)}°</div>
-      <div><span class="k">${t('MAINS', 'HANDS')}</span> ${handTxt('L')} · ${handTxt('R')}</div>
+      <div><span class="k">${t('OPÉRATEUR', 'OPERATOR')}</span> ${neutral ? `↔ ${Math.round(head.dy)}° ↕ ${Math.round(head.dp)}°` : t('calibration…', 'calibrating…')} · ${arms.R.held ? '📦 ' + arms.R.held.id : t('mains vides', 'hands empty')}</div>
       <div><span class="k">${t('BATTERIE', 'BATTERY')}</span> <span class="bar"><i style="width:${S.battery}%;background:${S.battery < 20 ? '#f87171' : '#a3e635'}"></i></span> ${Math.round(S.battery)} %</div>
       <div><span class="k">${t('LIAISON', 'LINK')}</span> <span class="bar"><i style="width:${q}%"></i></span> ${lat} ms</div>
       <div><span class="k">${t('ÉTAT', 'STATUS')}</span> <b style="color:${S.status === 'go' ? '#a3e635' : '#fca5a5'}">${st}</b></div>
@@ -910,22 +924,27 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
     const a = S.applied || {};
     const carried = arms.L.held || arms.R.held;
     let cmd;
-    if (S.status === 'lost' && S.mode === 'walk') cmd = t('✋ Montrez la main ouverte pour piloter', '✋ Show an open hand to drive');
-    else if (S.mode === 'copy' && now - lastHand > 500) cmd = t('✋ Montrez vos mains : le robot copie vos bras', '✋ Show your hands: the robot copies your arms');
-    else if (S.mode === 'walk' && gestNow === 'open' && !armed) cmd = t('🎯 Placez la main au centre du cadre pour armer la marche', '🎯 Put the hand in the centre of the frame to arm walking');
-    else if (S.mode === 'walk' && gestNow === 'fist') cmd = t('✊ ARRÊT', '✊ STOP');
-    else if (S.mode === 'walk') cmd = Math.abs(a.v || 0) < 0.05 && Math.abs(a.w || 0) < 0.05 ? (carried ? t(`📦 ${carried.id} en main · ✌️ copie pour le déposer`, `📦 ${carried.id} in hand · ✌️ copy to put it down`) : t('■ Immobile · main au centre', '■ Still · hand in the centre')) : `${(a.v || 0) > 0.05 ? '▲ ' + t('Avance', 'Forward') : (a.v || 0) < -0.05 ? '▼ ' + t('Recule', 'Back') : ''}${Math.abs(a.w || 0) > 0.05 ? ` ${(a.w || 0) > 0 ? '↺ ' + t('gauche', 'left') : '↻ ' + t('droite', 'right')}` : ''} · ${fmt(Math.abs(S.v) * 3.6, 1)} km/h`;
-    else if (carried) cmd = Math.hypot(S.x - VESSEL.x, S.z - VESSEL.z) < 2.2 ? t(`🖐 Ouvrez la main au-dessus du caisson pour y déposer ${carried.id}`, `🖐 Open the hand above the vessel to drop ${carried.id}`) : t(`📦 ${carried.id} en main · ☝️ marche vers le caisson`, `📦 ${carried.id} in hand · ☝️ walk to the vessel`);
-    else if (nearGrab) cmd = nearGrab.d < 0.3 ? t(`✊ Fermez la main pour saisir ${nearGrab.p.id}`, `✊ Close the hand to grab ${nearGrab.p.id}`) : t(`↗ ${nearGrab.p.id} à ${Math.round(nearGrab.d * 100)} cm de la main`, `↗ ${nearGrab.p.id} ${Math.round(nearGrab.d * 100)} cm from the hand`);
-    else cmd = t('🪞 Le robot copie vos gestes', '🪞 The robot copies your gestures');
-    $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', (S.mode === 'walk' && (S.status === 'lost' || gestNow === 'fist')));
-    $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${gestNow ? ({ open: '🖐', pinch: '🤏', fist: '✊', point: '☝️', peace: '✌️', three: '🤟', 'thumbs-up': '👍' }[gestNow] || gestNow) : '—'}${hold.g && !hold.fired && ['point', 'peace', 'thumbs-up'].includes(hold.g) && hold.g !== { walk: 'point', copy: 'peace' }[S.mode] ? ` ${Math.min(100, Math.round((now - hold.since) / 7))} %` : ''}`;
-    $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', r.dataset.k === gestNow || r.dataset.k === S.mode || (r.dataset.k === 'head' && now - S.faceT < 800) || (r.dataset.k === 'fingers' && S.mode === 'copy' && now - lastHand < 500)));
+    const near = nearestPackage();
+    const eyesShut = eyesSince && now - eyesSince > 350;
+    if (now - lastFace > 500) cmd = t('🙂 Visage non vu : regardez la caméra', '🙂 Face not seen: look at the camera');
+    else if (!neutral) cmd = t('🎯 Tête droite face à l\'écran : calibration…', '🎯 Head straight at the screen: calibrating…');
+    else if (eyesShut) cmd = t('😌 Yeux fermés : ARRÊT', '😌 Eyes closed: STOP');
+    else if (arms.R.anim) cmd = arms.R.anim.kind === 'grab' ? t('🦾 Le robot saisit le colis…', '🦾 The robot grabs the package…') : t('🦾 Le robot dépose le colis…', '🦾 The robot puts the package down…');
+    else if (S.mode === 'walk' && !armed) cmd = t('🎯 Revenez tête droite pour armer la marche', '🎯 Come back to a straight head to arm walking');
+    else if (S.mode === 'walk' && (Math.abs(a.v || 0) > 0.05 || Math.abs(a.w || 0) > 0.05)) cmd = `${(a.v || 0) > 0.05 ? '▲ ' + t('Avance', 'Forward') : (a.v || 0) < -0.05 ? '▼ ' + t('Recule', 'Back') : ''}${Math.abs(a.w || 0) > 0.05 ? ` ${(a.w || 0) > 0 ? '↺ ' + t('gauche', 'left') : '↻ ' + t('droite', 'right')}` : ''} · ${fmt(Math.abs(S.v) * 3.6, 1)} km/h`;
+    else if (carried) cmd = Math.hypot(S.x - VESSEL.x, S.z - VESSEL.z) < 2 ? t(`😮 Bouche ouverte : déposer ${carried.id} dans le caisson`, `😮 Open mouth: drop ${carried.id} in the vessel`) : t(`📦 ${carried.id} en main · marchez jusqu'au caisson jaune`, `📦 ${carried.id} in hand · walk to the yellow vessel`);
+    else if (near && near.reach < 0.95) cmd = t(`😮 Ouvrez la bouche pour saisir ${near.p.id}`, `😮 Open your mouth to grab ${near.p.id}`);
+    else if (near && near.reach < 3) cmd = t(`↗ ${near.p.id} à ${fmt(near.reach, 1)} m : approchez à moins d'1 m`, `↗ ${near.p.id} at ${fmt(near.reach, 1)} m: get within 1 m`);
+    else cmd = S.mode === 'walk' ? t('🙇 Baissez la tête pour avancer, tournez-la pour tourner', '🙇 Tilt the head down to go, turn it to turn') : t('👀 La tête du robot suit la vôtre', '👀 The robot head follows yours');
+    $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', eyesShut || now - lastFace > 500);
+    $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${armed ? t('armé', 'armed') : S.mode === 'walk' ? t('non armé', 'not armed') : t('robot immobile', 'robot still')}`;
+    const active = { down: S.mode === 'walk' && armed && head.dp < -DEAD, up: S.mode === 'walk' && armed && head.dp > DEAD, turn: Math.abs(head.dy) > DEAD, smile: expr.smileP > 0, mouth: expr.mouthP > 0 || !!arms.R.anim, brows: expr.browsP > 0, eyes: eyesShut };
+    $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', !!active[r.dataset.k]));
     // Sight: lock on a package.
     $('ret').classList.toggle('lock', !!lock);
     $('f-prog').textContent = lock ? `${t('INSPECTION', 'INSPECTING')} ${lock.id} ${Math.round(lock.hold / 2 * 100)} %` : '';
-    const near = POIS.filter((p) => !p.done && p.dist != null).sort((x, y) => x.dist - y.dist)[0];
-    $('f-info').textContent = S.view === 'robot' ? t('VUE EXTÉRIEURE', 'OUTSIDE VIEW') : near ? `${near.id} · ${fmt(near.dist, 0)} m${near.dist > 8 ? ' · ' + t('trop loin', 'too far') : ''}` : '';
+    const nearI = POIS.filter((p) => !p.done && p.dist != null).sort((x, y) => x.dist - y.dist)[0];
+    $('f-info').textContent = S.view === 'robot' ? t('VUE EXTÉRIEURE', 'OUTSIDE VIEW') : nearI ? `${nearI.id} · ${fmt(nearI.dist, 0)} m${nearI.dist > 8 ? ' · ' + t('trop loin', 'too far') : ''}` : '';
     // Minimap: north up, 140 m across.
     const MW = mini.width, sc = MW / 150;
     mctx.clearRect(0, 0, MW, MW);
@@ -958,7 +977,7 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
   $('b-export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ robot: 'H-07', distanceM: Math.round(S.dist), battery: Math.round(S.battery), packages: POIS.map((p) => ({ id: p.id, inspected: p.done, inspectedAtS: p.at, distanceM: p.dist && +p.dist.toFixed(1), putAway: p.secured, putAwayAtS: p.securedAt ?? null })), log: journal }, null, 1)], { type: 'application/json' })); a.download = 'mission-h07.json'; a.click(); };
   function reset() {
     Object.assign(S, { x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, phase: 0, amp: 0, headYaw: 0, headPitch: -8 * DEG, battery: 100, dist: 0, t0: performance.now(), applied: null, target: { v: 0, w: 0 } });
-    for (const a of [arms.L, arms.R]) { a.held = null; a.closed = false; a.wasClosed = false; a.cur.set(a.side * 0.3, SH_Y - 0.57, 0.05); }
+    for (const a of [arms.L, arms.R]) { a.held = null; a.anim = null; a.closed = false; a.cur.set(a.side * 0.3, SH_Y - 0.57, 0.05); }
     POIS.forEach((p) => { Object.assign(p, { done: false, hold: 0, photo: null, at: null, held: null, secured: false, securedAt: null }); p.obj.position.set(p.x, p.baseY, p.z); p.led.material.color.set(0xff2020); });
     queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('walk'); camSnap = true;
     log(t('Mission démarrée : 3 colis à inspecter puis à rapporter au caisson', 'Mission started: 3 packages to inspect, then bring to the vessel'));
@@ -974,11 +993,11 @@ ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }
     // Real time even on a slow machine: long frames are split into small physics steps.
     let left = Math.min(0.5, clock.getDelta()); const now = performance.now(), dt = Math.min(0.05, left);
     while (left > 1e-4) { const d = Math.min(0.05, left); step(d, now); left -= d; }
-    placeCamera(dt); render();
+    placeCamera(dt); render(); drawFace(now);
     if (now - lastTrail > 500) { lastTrail = now; trail.push([S.x, S.z]); if (trail.length > 400) trail.shift(); }
     if (now - lastHud > 100) { lastHud = now; hud(now); }
   });
-  window.robot = { get armed() { return armed; }, get gesture() { return gestNow; }, get hold() { return hold; }, get nearGrab() { return nearGrab; }, arms, VESSEL, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()), stage };
+  window.robot = { get armed() { return armed; }, get neutral() { return neutral; }, head, expr, nearestPackage, action: () => action(performance.now()), recenter, arms, VESSEL, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()) };
 </script>
 </body>
 </html>
