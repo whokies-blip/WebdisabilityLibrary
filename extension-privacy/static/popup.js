@@ -1,7 +1,7 @@
 const FR = (navigator.language || '').toLowerCase().startsWith('fr');
 const L = FR ? {
   start: '▶ Activer la protection', stop: '■ Désactiver la protection', off: 'Protection désactivée', clear: 'Écran net', blur: 'Écran flouté', paused: 'En pause',
-  nobody: 'personne devant l\'écran', two: 'quelqu\'un regarde votre écran', stranger: 'visage non reconnu',
+  nobody: 'personne devant l\'écran', two: 'quelqu\'un regarde votre écran', stranger: 'visage non reconnu', verify: 'vérification du visage', expr: 'Expression marquée : vérification en pause',
   faces0: 'Aucun visage', faces1: '1 visage', facesN: (n) => `${n} visages`, noOwner: 'Aucun visage enregistré', known: (s) => `Reconnu · ${s} %`, unknown: (s) => `Inconnu · ${s} %`,
   react: (ms) => `Dernier floutage en ${ms} ms`, reactNone: 'Pas encore de floutage',
   enroll: '🙂 Enregistrer mon visage', reenroll: '🙂 Réenregistrer', forget: '🗑 Oublier', enrolling: 'Regardez l\'écran, tête droite, 3 secondes…',
@@ -11,7 +11,7 @@ const L = FR ? {
   setup: '📷 Réglage de la caméra', by: 'Par',
 } : {
   start: '▶ Turn protection on', stop: '■ Turn protection off', off: 'Protection off', clear: 'Screen clear', blur: 'Screen blurred', paused: 'Paused',
-  nobody: 'nobody in front of the screen', two: 'someone is looking at your screen', stranger: 'face not recognised',
+  nobody: 'nobody in front of the screen', two: 'someone is looking at your screen', stranger: 'face not recognised', verify: 'checking your face', expr: 'Strong expression: check paused',
   faces0: 'No face', faces1: '1 face', facesN: (n) => `${n} faces`, noOwner: 'No enrolled face', known: (s) => `Recognised · ${s} %`, unknown: (s) => `Unknown · ${s} %`,
   react: (ms) => `Last blur in ${ms} ms`, reactNone: 'No blur yet',
   enroll: '🙂 Enrol my face', reenroll: '🙂 Enrol again', forget: '🗑 Forget', enrolling: 'Look at the screen, head straight, 3 seconds…',
@@ -43,7 +43,7 @@ function paint() {
   $('fi').textContent = n >= 2 ? '🙂👀' : n === 1 ? '🙂' : '∅';
   $('fc').textContent = n == null ? '–' : n === 0 ? L.faces0 : n === 1 ? L.faces1 : L.facesN(n);
   const sc = state?.score;
-  $('rec').textContent = !st.owner ? L.noOwner : !on || sc == null || n !== 1 ? '–' : sc >= 0.5 ? L.known(Math.round(sc * 100)) : L.unknown(Math.round(sc * 100));
+  $('rec').textContent = !st.owner ? L.noOwner : on && n === 1 && state?.expression ? L.expr : !on || sc == null || n !== 1 ? '–' : sc >= 0.5 ? L.known(Math.round(sc * 100)) : L.unknown(Math.round(sc * 100));
   $('rm').style.width = `${!st.owner || sc == null || n !== 1 ? 0 : sc * 100}%`; $('rm').style.background = sc != null && sc < 0.5 ? '#d92d20' : '#22a55a';
   $('re').textContent = state?.lastReact != null ? L.react(state.lastReact) : L.reactNone;
   $('enroll').textContent = st.owner ? L.reenroll : L.enroll; $('forget').hidden = !st.owner;

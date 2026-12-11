@@ -130,7 +130,7 @@
   </div>
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Banques en ligne, assurances, santé (dossiers patients), RH, administrations, éditeurs de logiciels métier, postes en open space ou en mobilité.</span><span lang="en">Online banks, insurers, healthcare (patient records), HR, public services, business software vendors, open-space and mobile workstations.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne le nombre de visages à chaque image (environ 30 fois par seconde) : personne pendant le délai choisi (150 ms par défaut), ou un deuxième visage, et un voile flou couvre tout l'écran. Pour reconnaître le propriétaire, la page mesure 40 proportions du visage sur les 478 points 3D (écart des yeux, nez, bouche, menton, pommettes…) pendant l'enregistrement, puis compare chaque image à cette signature. Seuls ces nombres sont gardés sur l'appareil, aucune image.</span><span lang="en">The <code>face</code> event gives the number of faces on every frame (about 30 times a second): nobody for the chosen delay (150 ms by default), or a second face, and a blurred veil covers the whole screen. To recognise the owner, the page measures 40 face proportions on the 478 3D points (eye spacing, nose, mouth, chin, cheekbones…) during enrolment, then compares each frame with this signature. Only these numbers are kept on the device, no image.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne le nombre de visages à chaque image (environ 30 fois par seconde) : personne pendant le délai choisi (150 ms par défaut), ou un deuxième visage, et un voile flou couvre tout l'écran. Pour reconnaître le propriétaire, la page mesure 38 proportions des parties du visage qui ne bougent pas avec les expressions (coins des yeux, nez, pommettes, tempes, front) sur les 478 points 3D, puis compare chaque image à cette signature. Les images avec une expression marquée (bouche ouverte, sourire, sourcils, grimace) ne sont pas jugées, et « inconnu » n'est décidé qu'après 1,5 s de doute. Seuls ces nombres sont gardés sur l'appareil, aucune image.</span><span lang="en">The <code>face</code> event gives the number of faces on every frame (about 30 times a second): nobody for the chosen delay (150 ms by default), or a second face, and a blurred veil covers the whole screen. To recognise the owner, the page measures 38 proportions of the parts of the face that do not move with expressions (eye corners, nose, cheekbones, temples, forehead) on the 478 3D points, then compares each frame with this signature. Frames with a strong expression (open mouth, smile, eyebrows, grimace) are not judged, and "unknown" is only decided after 1.5 s of doubt. Only these numbers are kept on the device, no image.</span></p></div>
     <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Reconnaissance de démonstration, pas une authentification biométrique : deux personnes aux traits proches peuvent se ressembler pour elle, et une photo n'est pas détectée. Pour un vrai produit, il faudrait un modèle de reconnaissance faciale dédié et une détection du vivant. Le floutage, lui, est immédiat et fiable.</span><span lang="en">Demo-grade recognition, not biometric authentication: two people with close features may look alike to it, and a photo is not detected. A real product would need a dedicated face recognition model and liveness detection. The blur itself is immediate and reliable.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -154,6 +154,7 @@ ga.on("face", ({ t, faceCount }) => {
 // Owner recognition: face proportions from the 478 landmarks, compared with an enrolled signature.
 ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signature(landmarks), enrolled); });
 </script>
+<script type="module">import * as F from "../extension-privacy/src/face-signature.js"; window.FaceSig = F;</script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
 <script>
@@ -180,48 +181,27 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
   let paused = 0;
   $('sh-off').onclick = () => { paused = performance.now() + 10000; log(t('Protection suspendue 10 s', 'Protection paused for 10 s')); update(performance.now()); };
 
-  // ================= Owner recognition: face proportions =================
-  // Pairs of landmarks whose distances, divided by the eye span, describe the face shape.
-  const P = { eoR: 33, eoL: 263, eiR: 133, eiL: 362, nose: 1, bridge: 168, nb: 2, nwR: 98, nwL: 327, mR: 61, mL: 291, ulip: 0, llip: 17, chin: 152, fore: 10, chR: 234, chL: 454, brR: 70, brL: 300, bmR: 105, bmL: 334, jR: 172, jL: 397, ebR: 159, ebL: 386 };
-  const PAIRS = [
-    ['eiR', 'eiL'], ['eoR', 'eiR'], ['eoL', 'eiL'], ['bridge', 'nose'], ['nose', 'nb'], ['nwR', 'nwL'], ['mR', 'mL'], ['ulip', 'llip'], ['nb', 'ulip'], ['llip', 'chin'],
-    ['nose', 'chin'], ['fore', 'bridge'], ['fore', 'chin'], ['chR', 'chL'], ['jR', 'jL'], ['brR', 'brL'], ['brR', 'eoR'], ['brL', 'eoL'], ['bmR', 'ebR'], ['bmL', 'ebL'],
-    ['eoR', 'mR'], ['eoL', 'mL'], ['eiR', 'nose'], ['eiL', 'nose'], ['chR', 'nose'], ['chL', 'nose'], ['chR', 'mR'], ['chL', 'mL'], ['jR', 'chin'], ['jL', 'chin'],
-    ['nwR', 'mR'], ['nwL', 'mL'], ['bridge', 'eoR'], ['bridge', 'eoL'], ['fore', 'brR'], ['fore', 'brL'], ['mR', 'chin'], ['mL', 'chin'], ['eoR', 'chR'], ['eoL', 'chL'],
-  ];
+  // ================= Owner recognition (shared with the Chrome extension) =================
+  // extension-privacy/src/face-signature.js: rigid points only (eyes, nose, cheekbones, forehead),
+  // frames with a strong expression are skipped, and "stranger" needs 1.5 s of doubt.
   let aspect = 4 / 3;
-  function signature(lm) {
-    const q = (k) => lm[P[k]];
-    const d = (a, b) => { const A = q(a), B = q(b); return Math.hypot((A.x - B.x) * aspect, A.y - B.y, (A.z - B.z) * aspect); };
-    const span = d('eoR', 'eoL') || 1e-6;
-    return PAIRS.map(([a, b]) => d(a, b) / span);
-  }
-  let owner = JSON.parse(localStorage.getItem('ht-conf-owner') || 'null'); // { mean: [], sd: [] }
-  let enrolling = null, simScore = 1, recScore = null, recT = 0, poseOk = true;
-  const recog = { buf: [] };
-  function compare(sig) {
-    // Average deviation from the enrolled face, in units of the enrolment spread (with a floor), then a 0..1 score.
-    let s = 0;
-    for (let i = 0; i < sig.length; i++) s += Math.abs(sig[i] - owner.mean[i]) / Math.max(owner.sd[i], 0.012 * owner.mean[i] + 0.004);
-    const z = s / sig.length;
-    return Math.max(0, Math.min(1, 1 - (z - 1.2) / 2.3));
-  }
+  let owner = JSON.parse(localStorage.getItem('ht-conf-owner') || 'null'); // { mean: [], sd: [], v: 2 }
+  if (owner && !owner.sim && owner.v !== 2) owner = null; // older format, before the expression-proof version
+  let enrolling = null, simScore = 1, recScore = null, poseOk = true, expressionNow = false;
+  let verifier = null;
+  const V = () => (verifier ??= window.FaceSig ? new FaceSig.Verifier() : null);
   function attach() {
     const tr = ga?.tracker;
     if (!tr || tr._confAttached) return;
     tr._confAttached = true;
     tr.on('frame', (f) => {
       const v = tr.video; if (v?.videoWidth) aspect = v.videoWidth / v.videoHeight;
-      if (!f.face || !f.landmarks || f.landmarks.length < 468) return;
-      const sig = signature(f.landmarks);
-      if (enrolling) {
-        if (poseOk) enrolling.samples.push(sig);
-        return;
-      }
-      if (owner && poseOk) {
-        recog.buf.push(compare(sig)); if (recog.buf.length > 6) recog.buf.shift();
-        recScore = recog.buf.reduce((a, b) => a + b, 0) / recog.buf.length; recT = f.t;
-      }
+      if (!window.FaceSig || !f.face || !f.landmarks || f.landmarks.length < 468) return;
+      expressionNow = FaceSig.expressive(f.blendshapes);
+      if (expressionNow || !FaceSig.frontal(f.landmarks)) return;
+      const sig = FaceSig.signature(f.landmarks, aspect);
+      if (enrolling) { enrolling.samples.push(sig); return; }
+      if (owner && !owner.sim && faces === 1) { V().push(FaceSig.compare(sig, owner), f.t); recScore = V().score; }
     });
   }
   function startEnroll() {
@@ -236,19 +216,16 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
     if (mouse()) { owner = { sim: true, mean: [], sd: [] }; }
     else if (S.length < 15) { $('enroll-msg').textContent = t('Pas assez d\'images de face : recommencez face à la caméra, bien éclairé.', 'Not enough frontal frames: try again facing the camera, in good light.'); return; }
     else {
-      const n = S[0].length, mean = Array(n).fill(0), sd = Array(n).fill(0);
-      S.forEach((s) => s.forEach((v, i) => { mean[i] += v / S.length; }));
-      S.forEach((s) => s.forEach((v, i) => { sd[i] += (v - mean[i]) ** 2 / S.length; }));
-      owner = { mean, sd: sd.map(Math.sqrt), n: S.length, at: Date.now() };
+      owner = FaceSig.enrolStats(S);
     }
     localStorage.setItem('ht-conf-owner', JSON.stringify(owner));
-    recog.buf.length = 0;
+    V()?.reset();
     $('enroll-msg').textContent = t('Visage enregistré. Seul vous laissez l\'écran net ; une autre personne le floute.', 'Face enrolled. Only you keep the screen clear; someone else blurs it.');
     log(t('Visage enregistré', 'Face enrolled')); paintOwner();
   }
   function paintOwner() { $('b-forget').hidden = !owner; $('b-enroll').querySelector('[lang="fr"]').textContent = owner ? 'Réenregistrer mon visage' : 'Enregistrer mon visage'; $('b-enroll').querySelector('[lang="en"]').textContent = owner ? 'Enrol my face again' : 'Enrol my face'; }
   $('b-enroll').onclick = startEnroll;
-  $('b-forget').onclick = () => { owner = null; recScore = null; localStorage.removeItem('ht-conf-owner'); log(t('Visage oublié', 'Face forgotten')); paintOwner(); $('enroll-msg').textContent = t('Sans visage enregistré, n\'importe quel visage seul devant l\'écran le laisse net.', 'With no enrolled face, any single face in front keeps the screen clear.'); };
+  $('b-forget').onclick = () => { owner = null; recScore = null; V()?.reset(); localStorage.removeItem('ht-conf-owner'); log(t('Visage oublié', 'Face forgotten')); paintOwner(); $('enroll-msg').textContent = t('Sans visage enregistré, n\'importe quel visage seul devant l\'écran le laisse net.', 'With no enrolled face, any single face in front keeps the screen clear.'); };
   paintOwner();
   // Mouse simulation: hold X for a stranger.
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'x') simScore = 0.05; });
@@ -261,6 +238,7 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
     faces = face ? Math.max(1, faceCount || 1) : 0;
     pose = p; poseOk = !p || (Math.abs(p.yaw) < 22 && Math.abs(p.pitch) < 22);
     if (faces > 0) { lastSeen = now; lostAt = null; } else lostAt ??= now;
+    if (faces !== 1 && V() && now - V().lastUseful > 4000) { V().reset(); recScore = null; } // someone new: judge them afresh
     if (enrolling) {
       const k = Math.min(1, (now - enrolling.since) / 3000); $('enroll-i').style.width = `${k * 100}%`;
       if (mouse()) enrolling.samples.push([]);
@@ -273,8 +251,8 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
     if (faces === 0) return now - lastSeen >= prefs.delay ? 'nobody' : '';
     if (prefs.two && faces >= 2) return 'two';
     if (prefs.rec && owner && !enrolling) {
-      const sc = mouse() ? simScore : recScore;
-      if (sc != null && sc < 0.5) return 'stranger';
+      if (mouse()) { if (simScore < 0.5) return 'stranger'; }
+      else if (V() && V().state !== 'owner') return V().state; // 'verify' until confirmed, 'stranger' after 1.5 s of doubt
     }
     return '';
   }
@@ -282,6 +260,7 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
     nobody: ['🔒', () => t('Personne devant l\'écran', 'Nobody in front of the screen'), () => t('L\'écran se floute dès que vous partez. Revenez devant la caméra.', 'The screen blurs as soon as you leave. Come back in front of the camera.')],
     two: ['👀', () => t('Quelqu\'un regarde votre écran', 'Someone is looking at your screen'), () => t('Un deuxième visage est visible derrière vous.', 'A second face is visible behind you.')],
     stranger: ['🚫', () => t('Visage non reconnu', 'Face not recognised'), () => t('Cette personne n\'est pas le propriétaire du poste.', 'This person is not the owner of this workstation.')],
+    verify: ['🪪', () => t('Vérification du visage…', 'Checking your face…'), () => t('Regardez l\'écran une seconde, visage détendu.', 'Look at the screen for a second, relaxed face.')],
   };
   function update(now) {
     let r = reasonNow(now);
@@ -291,7 +270,7 @@ ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signa
     $('icons').textContent = faces >= 2 ? '🙂👀' : faces === 1 ? '🙂' : '∅';
     $('count').textContent = faces >= 2 ? t(`${faces} visages`, `${faces} faces`) : faces === 1 ? t('1 visage', '1 face') : t('Aucun visage', 'No face');
     const sc = owner ? (mouse() ? simScore : recScore) : null;
-    $('rec-t').textContent = !owner ? t('Aucun visage enregistré', 'No enrolled face') : enrolling ? t('Enregistrement…', 'Enrolling…') : faces !== 1 ? '–' : !mouse() && !poseOk ? t('Tournez-vous vers l\'écran', 'Face the screen') : sc == null ? '…' : sc >= 0.5 ? t(`Reconnu · ${Math.round(sc * 100)} %`, `Recognised · ${Math.round(sc * 100)} %`) : t(`Inconnu · ${Math.round(sc * 100)} %`, `Unknown · ${Math.round(sc * 100)} %`);
+    $('rec-t').textContent = !owner ? t('Aucun visage enregistré', 'No enrolled face') : enrolling ? t('Enregistrement…', 'Enrolling…') : faces !== 1 ? '–' : !mouse() && expressionNow ? t('Expression marquée : vérification en pause', 'Strong expression: check paused') : !mouse() && !poseOk ? t('Tournez-vous vers l\'écran', 'Face the screen') : sc == null ? '…' : sc >= 0.5 ? t(`Reconnu · ${Math.round(sc * 100)} %`, `Recognised · ${Math.round(sc * 100)} %`) : t(`Inconnu · ${Math.round(sc * 100)} %`, `Unknown · ${Math.round(sc * 100)} %`);
     $('rec-m').style.width = `${sc == null || faces !== 1 ? 0 : sc * 100}%`; $('rec-m').style.background = sc != null && sc < 0.5 ? '#f87171' : '#4ade80';
     const st = $('state'); st.className = 'state ' + (r ? 'ko' : 'ok'); st.textContent = r ? t('Écran flouté', 'Screen blurred') : paused > now ? t('Protection suspendue', 'Protection paused') : t('Écran net', 'Screen clear');
     if (r === shown) return;

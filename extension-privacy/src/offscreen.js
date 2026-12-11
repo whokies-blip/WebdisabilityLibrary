@@ -2,7 +2,7 @@
 // Nothing leaves the computer: frames are analysed by MediaPipe inside the extension, only
 // the decision ("blur" or not, and why) is sent to the tabs.
 import { WebcamTracker } from '../../src/trackers/webcam.js';
-import { signature, compare, frontal, enrolStats } from './face-signature.js';
+import { signature, compare, frontal, expressive, enrolStats, Verifier } from './face-signature.js';
 
 const url = (p) => chrome.runtime.getURL(p);
 const tracker = new WebcamTracker({
@@ -19,24 +19,28 @@ let owner = null, pausedUntil = 0;
 function setConfig(c) {
   if (!c) return;
   settings = { ...settings, ...(c.settings || {}) };
-  if (JSON.stringify(c.owner || null) !== JSON.stringify(owner)) { owner = c.owner || null; scores.length = 0; score = null; }
+  if (JSON.stringify(c.owner || null) !== JSON.stringify(owner)) { owner = c.owner?.v === 2 ? c.owner : null; verifier.reset(); }
   pausedUntil = c.pausedUntil || 0;
 }
 chrome.runtime.sendMessage({ type: 'priv:config-get' }).then(setConfig).catch(() => {});
 
 let faces = 0, lastSeen = performance.now(), lostAt = null, score = null, shown = null, clearSince = 0, enrolling = null, lastReact = null, aspect = 4 / 3;
-const scores = [];
+const verifier = new Verifier();
+let expressionNow = false;
 
 tracker.on('frame', (f) => {
   const now = f.t;
   const v = tracker.video; if (v?.videoWidth) aspect = v.videoWidth / v.videoHeight;
   faces = f.face ? Math.max(1, f.faceCount || 1) : 0;
   if (faces) { lastSeen = now; lostAt = null; } else lostAt ??= now;
-  if (f.face && f.landmarks && f.landmarks.length >= 468 && frontal(f.landmarks)) {
+  expressionNow = !!(f.face && expressive(f.blendshapes));
+  if (f.face && f.landmarks && f.landmarks.length >= 468 && frontal(f.landmarks) && !expressionNow) {
     const sig = signature(f.landmarks, aspect);
     if (enrolling) enrolling.samples.push(sig);
-    else if (owner && faces === 1) { scores.push(compare(sig, owner)); if (scores.length > 6) scores.shift(); score = scores.reduce((a, b) => a + b, 0) / scores.length; }
+    else if (owner && faces === 1) verifier.push(compare(sig, owner), now);
   }
+  if (faces !== 1 && now - verifier.lastUseful > 4000) verifier.reset(); // someone new sits down: judge them afresh
+  score = verifier.score;
   if (enrolling) {
     const k = Math.min(1, (now - enrolling.since) / 3000);
     send({ type: 'priv:enroll-progress', k });
@@ -52,7 +56,7 @@ function reasonNow(now) {
   if (pausedUntil > Date.now()) return '';
   if (faces === 0) return now - lastSeen >= settings.delay ? 'nobody' : '';
   if (settings.two && faces >= 2) return 'two';
-  if (settings.rec && owner && !enrolling && score != null && score < 0.5) return 'stranger';
+  if (settings.rec && owner && !enrolling && verifier.state !== 'owner') return verifier.state; // 'verify' or 'stranger'
   return '';
 }
 let lastPush = 0;
@@ -67,7 +71,7 @@ function decide(now) {
   // Tabs get every change at once; the popup gets a status a few times a second.
   if (changed || now - lastPush > 250) {
     lastPush = now;
-    send({ type: 'priv:state', state: { blur: !!r, reason: r || '', faces, score: owner ? score : null, enrolled: !!owner, paused: pausedUntil > Date.now(), lastReact, enrolling: !!enrolling }, changed });
+    send({ type: 'priv:state', state: { blur: !!r, reason: r || '', faces, score: owner ? score : null, enrolled: !!owner, expression: expressionNow, paused: pausedUntil > Date.now(), lastReact, enrolling: !!enrolling }, changed });
   }
 }
 function send(msg) { chrome.runtime.sendMessage(msg).catch(() => {}); }
@@ -76,7 +80,7 @@ function finishEnrol() {
   const samples = enrolling.samples; enrolling = null;
   if (samples.length < 15) { send({ type: 'priv:enroll-done', ok: false }); return; }
   const o = enrolStats(samples);
-  owner = o; scores.length = 0; score = null;
+  owner = o; verifier.reset();
   send({ type: 'priv:owner', owner: o });
   send({ type: 'priv:enroll-done', ok: true, n: samples.length });
 }

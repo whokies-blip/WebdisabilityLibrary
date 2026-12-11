@@ -2,8 +2,8 @@
 // (blur or not, and why); it never sees the camera.
 const FR = (navigator.language || '').toLowerCase().startsWith('fr');
 const T = FR
-  ? { nobody: ['🔒', 'Personne devant l\'écran', 'L\'écran se floute dès que vous partez. Revenez devant la caméra.'], two: ['👀', 'Quelqu\'un regarde votre écran', 'Un deuxième visage est visible derrière vous.'], stranger: ['🚫', 'Visage non reconnu', 'Cette personne n\'est pas le propriétaire du poste.'], brand: 'HeadTrack Privacy Shield' }
-  : { nobody: ['🔒', 'Nobody in front of the screen', 'The screen blurs as soon as you leave. Come back in front of the camera.'], two: ['👀', 'Someone is looking at your screen', 'A second face is visible behind you.'], stranger: ['🚫', 'Face not recognised', 'This person is not the owner of this computer.'], brand: 'HeadTrack Privacy Shield' };
+  ? { nobody: ['🔒', 'Personne devant l\'écran', 'L\'écran se floute dès que vous partez. Revenez devant la caméra.'], two: ['👀', 'Quelqu\'un regarde votre écran', 'Un deuxième visage est visible derrière vous.'], stranger: ['🚫', 'Visage non reconnu', 'Cette personne n\'est pas le propriétaire du poste.'], verify: ['🪪', 'Vérification du visage…', 'Regardez l\'écran une seconde, visage détendu.'], brand: 'HeadTrack Privacy Shield' }
+  : { nobody: ['🔒', 'Nobody in front of the screen', 'The screen blurs as soon as you leave. Come back in front of the camera.'], two: ['👀', 'Someone is looking at your screen', 'A second face is visible behind you.'], stranger: ['🚫', 'Face not recognised', 'This person is not the owner of this computer.'], verify: ['🪪', 'Checking your face…', 'Look at the screen for a second, relaxed face.'], brand: 'HeadTrack Privacy Shield' };
 
 // Injected at most once per page (declared content script, or added to tabs already open at install).
 if (!window.__headtrackPrivacyShield) { window.__headtrackPrivacyShield = true; main(); }
