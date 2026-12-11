@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'"><title>HeadTrack Privacy Shield</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; cursor: default; user-select: none; }
+  .v { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+    background: rgba(8, 12, 20, .35); color: #fff; font: 800 28px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-shadow: 0 2px 12px #000; }
+  body.opaque .v { background: rgba(10, 14, 22, .97); }
+  .em { font-size: 80px; line-height: 1.1; }
+  small { font-weight: 500; font-size: 16px; opacity: .85; max-width: 560px; text-shadow: none; }
+  .b { position: absolute; bottom: 18px; font: 600 13px system-ui, sans-serif; opacity: .6; text-shadow: none; }
+</style></head>
+<body>
+<div class="v"><span class="em" id="em">🔒</span><span id="t"></span><small id="s"></small><span class="b">🛡 HeadTrack Privacy Shield</span></div>
+<script src="veil.js"></script>
+</body>
+</html>

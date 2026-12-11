@@ -1,0 +1,68 @@
+# Builds the HeadTrack Privacy Shield desktop app for macOS (.dmg, Apple Silicon + Intel) and
+# Windows (.exe installer). Run it from the Actions tab ("Run workflow"), or push a tag like
+# desktop-v1.1.0 to also attach the installers to a GitHub release.
+#
+# Signing is optional: without the secrets below the installers are built unsigned (macOS then asks
+# to right-click > Open the first time, Windows shows "unknown publisher").
+#   macOS:   CSC_LINK (base64 .p12 "Developer ID Application"), CSC_KEY_PASSWORD,
+#            APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID (notarisation)
+#   Windows: WIN_CSC_LINK (base64 .pfx), WIN_CSC_KEY_PASSWORD
+name: Desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the library dependencies (MediaPipe, esbuild)
+        run: npm ci
+      - name: Assemble the app (same detector and recognition as the Chrome extension)
+        run: node scripts/build-desktop.js
+      - name: Install Electron and electron-builder
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Build the installer
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK || secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; fi
+          npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeadTrack-Privacy-Shield-${{ runner.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+          if-no-files-found: error
+      - name: Attach to the GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe

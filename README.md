@@ -281,6 +281,28 @@ npm run build:privacy-extension   # → extension-privacy/build/ (Load unpacked)
 npm run test:privacy-extension    # fake camera with no face: the veil must appear on a normal website, pause and stop must lift it
 ```
 
+### Desktop app (Windows, macOS)
+
+`desktop/` turns the privacy shield into a desktop app with **Electron**: it blurs the **whole screen, every app included**, not only web pages. It reuses the extension's code as is (detector, recognition, settings panel) through a small `chrome.*` shim in `desktop/src/preload.js`.
+
+- A hidden window runs the webcam + MediaPipe and decides; one transparent, always-on-top veil window per screen blurs what is behind it (macOS vibrancy, Windows 11 acrylic, a dark veil on Windows 10 and Linux).
+- A menu bar (macOS) or notification area (Windows) icon: on / off, pause 10 minutes, settings and face enrolment, lock the session after 30 s away, start with the computer.
+- Camera allowed for the app's own pages only; nothing leaves the computer.
+
+```bash
+node scripts/build-desktop.js            # assembles desktop/app/ from extension-privacy/ + desktop/src/
+```
+
+```bash
+cd desktop && npm install && npx electron app    # run it
+```
+
+```bash
+xvfb-run -a node test/e2e/desktop.e2e.mjs desktop/node_modules/electron/dist/electron   # fake camera: setup, veil, panel, pause, stop
+```
+
+Installers are built by GitHub Actions ([.github/workflows/desktop.yml](.github/workflows/desktop.yml)): Actions tab › **Desktop app** › **Run workflow**, then download the `.dmg` (Apple Silicon and Intel) and the Windows `.exe` from the run's artifacts. Pushing a tag `desktop-v1.1.0` also attaches them to a GitHub release. Without signing secrets they are unsigned: on macOS, right-click › Open the first time; on Windows, "More info › Run anyway". To sign, add the secrets listed at the top of the workflow (Apple Developer ID + notarisation, Windows code-signing certificate).
+
 ## Development
 
 ```bash

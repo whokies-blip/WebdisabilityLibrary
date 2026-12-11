@@ -3,3 +3,6 @@ extension/build/
 extension/vendor-cache/
 *.log
 extension-privacy/build/
+desktop/app/
+desktop/dist/
+desktop/node_modules/

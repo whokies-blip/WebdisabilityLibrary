@@ -1,0 +1,77 @@
+{
+  "name": "headtrack-privacy-shield-desktop",
+  "private": true,
+  "version": "1.1.0",
+  "description": "HeadTrack Privacy Shield desktop app: blurs the whole screen when you leave, someone looks over your shoulder or a stranger sits at your computer.",
+  "author": "Georges Antypas",
+  "license": "MIT",
+  "scripts": {
+    "assemble": "node ../scripts/build-desktop.js",
+    "start": "npm run assemble && electron app",
+    "dist:mac": "npm run assemble && electron-builder --mac --publish never",
+    "dist:win": "npm run assemble && electron-builder --win --publish never",
+    "dist:linux": "npm run assemble && electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.headtrack.privacyshield",
+    "productName": "HeadTrack Privacy Shield",
+    "directories": {
+      "app": "app",
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "asar": false,
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSCameraUsageDescription": "The camera detects whether you are in front of the screen, to blur it when you leave. Images never leave your Mac.",
+        "LSUIElement": true
+      }
+    },
+    "dmg": {
+      "title": "HeadTrack Privacy Shield"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "HeadTrack Privacy Shield"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/whokies-blip/WebdisabilityLibrary.git"
+  }
+}
