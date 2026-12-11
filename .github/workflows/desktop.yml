@@ -58,8 +58,7 @@ jobs:
           EXTRA=""
           if [ -z "$CSC_LINK" ]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD
-            # No Apple certificate: sign ad hoc, otherwise Apple Silicon Macs report the app as "damaged".
-            if [ "${{ matrix.os }}" = "macos-latest" ]; then EXTRA="-c.mac.identity=-"; fi
+            # No Apple certificate: desktop/build/adhoc-sign.cjs signs the app ad hoc (Apple Silicon needs it).
           fi
           npx electron-builder ${{ matrix.target }} --publish never $EXTRA
       - uses: actions/upload-artifact@v4

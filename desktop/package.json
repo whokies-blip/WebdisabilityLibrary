@@ -79,7 +79,8 @@
       "icon": "build/icon.png"
     },
     "publish": null,
-    "icon": "build/icon.png"
+    "icon": "build/icon.png",
+    "afterPack": "build/adhoc-sign.cjs"
   },
   "repository": {
     "type": "git",
