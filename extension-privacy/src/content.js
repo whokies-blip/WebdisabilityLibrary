@@ -5,6 +5,9 @@ const T = FR
   ? { nobody: ['🔒', 'Personne devant l\'écran', 'L\'écran se floute dès que vous partez. Revenez devant la caméra.'], two: ['👀', 'Quelqu\'un regarde votre écran', 'Un deuxième visage est visible derrière vous.'], stranger: ['🚫', 'Visage non reconnu', 'Cette personne n\'est pas le propriétaire du poste.'], brand: 'HeadTrack Privacy Shield' }
   : { nobody: ['🔒', 'Nobody in front of the screen', 'The screen blurs as soon as you leave. Come back in front of the camera.'], two: ['👀', 'Someone is looking at your screen', 'A second face is visible behind you.'], stranger: ['🚫', 'Face not recognised', 'This person is not the owner of this computer.'], brand: 'HeadTrack Privacy Shield' };
 
+// Injected at most once per page (declared content script, or added to tabs already open at install).
+if (!window.__headtrackPrivacyShield) { window.__headtrackPrivacyShield = true; main(); }
+function main() {
 let host = null, veil = null, current = '';
 function build() {
   host = document.createElement('headtrack-privacy-shield');
@@ -38,3 +41,4 @@ function apply(state) {
 chrome.runtime.onMessage.addListener((msg) => { if (msg.type === 'priv:state') apply(msg.state); });
 // A page opened while protection is on asks for the current state at once.
 chrome.runtime.sendMessage({ type: 'priv:get' }).then((s) => s && apply(s)).catch(() => {});
+}

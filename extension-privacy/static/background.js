@@ -11,6 +11,12 @@ async function ensureOffscreen() {
 }
 async function start() {
   await ensureOffscreen(); // the offscreen document starts the camera by itself when it loads
+  injectOpenTabs();
+}
+// Tabs opened before the extension was installed have no content script yet: add it.
+async function injectOpenTabs() {
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*', 'file:///*'] });
+  for (const t of tabs) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['content.js'] }).catch(() => {});
 }
 async function stop() {
   last = null;
