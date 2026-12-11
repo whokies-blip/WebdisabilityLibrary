@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "HeadTrack Privacy Shield" },
+  "extShortName": { "message": "Privacy Shield" },
+  "extDescription": { "message": "Floute toutes les pages web dès que vous quittez votre écran, que quelqu'un regarde par-dessus votre épaule ou qu'un inconnu s'assoit à votre poste. Webcam traitée localement." },
+  "cmdToggle": { "message": "Activer ou désactiver le bouclier de confidentialité" }
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>HeadTrack Privacy Shield</title><link rel="stylesheet" href="ui.css">
+<style>body { width: 340px; }</style></head>
+<body>
+<header><img src="icons/icon48.png" alt=""><b>HeadTrack Privacy Shield</b></header>
+<main>
+  <button id="toggle" class="toggle"></button>
+  <div class="status">
+    <span>🛡</span><span><span class="pill off" id="st"></span></span>
+    <span id="fi">🙂</span><span id="fc">–</span>
+    <span>🪪</span><span><span id="rec">–</span><div class="meter"><i id="rm"></i></div></span>
+    <span>⚡</span><span id="re">–</span>
+  </div>
+  <div class="row"><button id="enroll" class="btn"></button><button id="forget" class="btn" hidden></button></div>
+  <div class="meter" id="ep" hidden><i style="background:#4f6bff"></i></div>
+  <p class="muted" id="em"></p>
+  <button id="pause" class="btn"></button>
+  <fieldset>
+    <legend id="l-set"></legend>
+    <label class="f"><span><span id="l-delay"></span> <b id="v-delay"></b></span><input id="delay" type="range" min="0" max="2000" step="50"></label>
+    <label class="c"><input type="checkbox" id="two"> <span id="l-two"></span></label>
+    <label class="c"><input type="checkbox" id="rec2"> <span id="l-rec"></span></label>
+  </fieldset>
+  <button id="setup" class="btn"></button>
+</main>
+<footer><span id="l-by"></span> <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://headtrackjs.vercel.app/showcase/confidentialite.html" target="_blank" rel="noopener">Démo / Demo</a></footer>
+<script src="popup.js"></script>
+</body>
+</html>

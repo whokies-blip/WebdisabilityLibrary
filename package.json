@@ -24,6 +24,8 @@
     "test:e2e": "node test/e2e/demo.e2e.mjs",
     "build:extension": "node scripts/build-extension.js",
     "test:extension": "node test/e2e/extension.e2e.mjs",
+    "build:privacy-extension": "node scripts/build-privacy-extension.js",
+    "test:privacy-extension": "node test/e2e/privacy-extension.e2e.mjs",
     "test:captcha": "node test/e2e/captcha.e2e.mjs"
   },
   "keywords": [

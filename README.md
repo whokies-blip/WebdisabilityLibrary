@@ -269,6 +269,18 @@ Steps:
    - Data: the camera image is processed locally and never collected or transmitted.
 5. Submit for review. Review usually takes a few days.
 
+### Privacy shield extension
+
+`extension-privacy/` is a second extension, **HeadTrack Privacy Shield**: the [shoulder-surfing shield demo](https://headtrackjs.vercel.app/showcase/confidentialite.html) on every website. It blurs every tab with a full-page veil about 150 ms after nobody is in front of the screen, at once when a second face appears, and when the face in front is not the enrolled owner. Same architecture: camera and MediaPipe in an offscreen document (which only gets settings through messages, as offscreen documents have no `chrome.storage`), the decision is sent to a content script in each tab. Popup: on / off, status, enrol or forget the face, pause 10 minutes, delay and rules. Shortcut **Alt+Shift+P**.
+
+```bash
+npm run build:privacy-extension   # → extension-privacy/build/ (Load unpacked) + downloads/HeadTrack-Privacy-Shield-chrome-extension.zip
+```
+
+```bash
+npm run test:privacy-extension    # fake camera with no face: the veil must appear on a normal website, pause and stop must lift it
+```
+
 ## Development
 
 ```bash

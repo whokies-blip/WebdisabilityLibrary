@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "HeadTrack Privacy Shield" },
+  "extShortName": { "message": "Privacy Shield" },
+  "extDescription": { "message": "Blurs every web page as soon as you leave your screen, someone looks over your shoulder or a stranger sits at your computer. Webcam processed locally." },
+  "cmdToggle": { "message": "Turn the privacy shield on or off" }
+}
