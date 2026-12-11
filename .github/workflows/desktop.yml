@@ -40,6 +40,11 @@ jobs:
       - name: Install Electron and electron-builder
         working-directory: desktop
         run: npm install --no-audit --no-fund
+      - name: Work around "hdiutil detach … resource busy" on macOS runners (XProtect scans new disk images)
+        if: matrix.os == 'macos-latest'
+        run: |
+          sudo pkill -9 XProtect >/dev/null 2>&1 || true
+          while pgrep XProtect >/dev/null; do sleep 3; done
       - name: Build the installer
         working-directory: desktop
         shell: bash
@@ -57,6 +62,7 @@ jobs:
           name: HeadTrack-Privacy-Shield-${{ runner.os }}
           path: |
             desktop/dist/*.dmg
+            desktop/dist/*-mac.zip
             desktop/dist/*.exe
           if-no-files-found: error
       - name: Attach to the GitHub release (tags only)
@@ -65,4 +71,5 @@ jobs:
         with:
           files: |
             desktop/dist/*.dmg
+            desktop/dist/*-mac.zip
             desktop/dist/*.exe
