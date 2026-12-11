@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="showcase.css">
   <style>
     .bank { position: relative; border-radius: 18px; overflow: hidden; }
-    .bank .inner { transition: filter .25s; padding: 24px; background: #f5f7fb; color: #172033; }
-    .bank.blur .inner { filter: blur(14px); }
+    .bank .inner { transition: filter .08s; padding: 24px; background: #f5f7fb; color: #172033; }
+    .bank.blur .inner { filter: blur(18px); }
     .bank.hide .inner { filter: blur(30px) brightness(.4); }
     .bank h2 { font-size: 22px; margin: 0 0 4px; }
     .bank .bal { font-size: 40px; font-weight: 800; color: #0d3b8c; }
@@ -18,10 +18,37 @@
     .bank td:last-child { text-align: right; font-weight: 700; }
     .neg { color: #c0392b; } .pos { color: #1e8449; }
     .cover { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 2px 10px #000; padding: 20px; }
-    .cover .em { font-size: 70px; }
+    .cover .em, #shield .em { font-size: 70px; line-height: 1.1; }
     .bank.blur .cover, .bank.hide .cover { display: flex; }
-    .faces { display: flex; gap: 14px; align-items: center; margin: 0 0 14px; flex-wrap: wrap; }
-    .faces .n { font-size: 34px; }
+    /* Whole-screen shield: blurs everything behind it, appears in 80 ms. */
+    #shield { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
+      background: rgba(8, 12, 20, .45); backdrop-filter: blur(28px) saturate(.6); -webkit-backdrop-filter: blur(28px) saturate(.6);
+      color: #fff; font-size: 26px; font-weight: 800; text-shadow: 0 2px 12px #000; opacity: 0; pointer-events: none; transition: opacity .08s linear; }
+    #shield.on { opacity: 1; pointer-events: auto; }
+    #shield small { font-size: 15px; font-weight: 500; opacity: .85; max-width: 520px; text-shadow: none; }
+    #shield button { margin-top: 10px; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; text-shadow: none; }
+    .panel2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin: 0 0 14px; }
+    @media (max-width: 820px) { .panel2 { grid-template-columns: minmax(0, 1fr); } }
+    .stat { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; font-size: 15px; }
+    .stat b { font-variant-numeric: tabular-nums; }
+    .big { font-size: 34px; line-height: 1; }
+    .state { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+    .state.ok { background: rgba(74,222,128,.15); color: #4ade80; }
+    .state.ko { background: rgba(248,113,113,.15); color: #fca5a5; }
+    .state.wait { background: rgba(251,191,36,.15); color: #fcd34d; }
+    .meter { height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 0; background: #4ade80; transition: width .1s; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { font: inherit; font-size: 14px; padding: 7px 12px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+    .seg button.on { background: var(--accent, #6d7cff); color: #fff; }
+    .enroll { position: relative; height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 8px; }
+    .enroll i { position: absolute; inset: 0 auto 0 0; width: 0; background: #7dd3fc; }
+    label.sl { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    label.sl input[type=range] { width: 140px; }
+    .log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 160px; overflow: auto; font-size: 13.5px; color: var(--muted); }
+    .log li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+    .log b { color: var(--text, #e5e7eb); font-variant-numeric: tabular-nums; }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -30,22 +57,50 @@
 <script>
   window.SHOWCASE = {
     title: { fr: 'Anti-regard indiscret', en: 'Shoulder-surfing shield' },
-    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, maxFaces: 2 },
-    mouseKeys: { fr: '<kbd>2</kbd> = deux visages, <kbd>0</kbd> = personne', en: '<kbd>2</kbd> = two faces, <kbd>0</kbd> = nobody' },
+    options: { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, maxFaces: 3 },
+    mouseKeys: { fr: '<kbd>0</kbd> = personne devant l\'écran, <kbd>2</kbd> = deux visages, <kbd>X</kbd> (maintenir) = un inconnu à votre place', en: '<kbd>0</kbd> = nobody in front, <kbd>2</kbd> = two faces, <kbd>X</kbd> (hold) = a stranger in your seat' },
   };
 </script>
+<div id="shield" role="alert" aria-live="assertive"><span class="em" id="sh-em">🔒</span><span id="sh-t"></span><small id="sh-s"></small><button id="sh-off" type="button"><span lang="fr">Suspendre la protection (démo)</span><span lang="en">Pause protection (demo)</span></button></div>
 <main class="wrap">
   <div class="demo-head">
-    <h1>🛡 <span lang="fr">Quelqu'un lit par-dessus votre épaule ? L'écran se floute.</span><span lang="en">Someone reading over your shoulder? The screen blurs.</span></h1>
-    <p><span lang="fr">Dans le train, en open space ou au guichet, les données sensibles sont exposées. La page compte les visages devant la caméra : un deuxième visage floute l'écran, aucun visage pendant 2 secondes le masque.</span><span lang="en">On the train, in an open space or at a counter, sensitive data is exposed. The page counts the faces in front of the camera: a second face blurs the screen, no face for 2 seconds hides it.</span></p>
+    <h1>🛡 <span lang="fr">Personne devant l'écran, un inconnu ou quelqu'un derrière vous ? Tout se floute.</span><span lang="en">Nobody in front, a stranger, or someone behind you? Everything blurs.</span></h1>
+    <p><span lang="fr">La page reconnaît votre visage et protège tout l'écran : dès que vous partez, qu'un autre visage apparaît derrière vous ou qu'une autre personne s'assoit à votre place, l'écran entier se floute en une fraction de seconde. Il redevient net quand vous revenez.</span><span lang="en">The page recognises your face and protects the whole screen: as soon as you leave, another face appears behind you or someone else sits in your seat, the whole screen blurs in a fraction of a second. It clears when you come back.</span></p>
     <div class="gestures">
+      <span>🙂 <span lang="fr">Enregistrez votre visage (3 s)</span><span lang="en">Enrol your face (3 s)</span></span>
+      <span>🚶 <span lang="fr">Quittez votre place</span><span lang="en">Leave your seat</span></span>
       <span>👥 <span lang="fr">Faites venir quelqu'un derrière vous</span><span lang="en">Have someone come behind you</span></span>
-      <span>🚶 <span lang="fr">Ou quittez votre place</span><span lang="en">Or leave your seat</span></span>
+    </div>
+  </div>
+
+  <div class="panel2">
+    <div class="card">
+      <h3 style="margin:0 0 10px"><span lang="fr">Votre visage</span><span lang="en">Your face</span></h3>
+      <div class="stat">
+        <span class="big" id="icons">🙂</span><span id="count">–</span>
+        <span>🪪</span><span><span id="rec-t">–</span><div class="meter" style="margin-top:4px"><i id="rec-m"></i></div></span>
+        <span>🛡</span><span><span class="state wait" id="state">–</span></span>
+        <span>⚡</span><span><span lang="fr">Dernier floutage en</span><span lang="en">Last blur in</span> <b id="react">–</b></span>
+      </div>
+      <div class="row">
+        <button class="btn" id="b-enroll">🙂 <span lang="fr">Enregistrer mon visage</span><span lang="en">Enrol my face</span></button>
+        <button class="btn" id="b-forget" hidden>🗑 <span lang="fr">Oublier mon visage</span><span lang="en">Forget my face</span></button>
+      </div>
+      <div class="enroll" id="enroll" hidden><i id="enroll-i"></i></div>
+      <p class="muted" id="enroll-msg" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Sans visage enregistré, n'importe quel visage seul devant l'écran le laisse net.</span><span lang="en">With no enrolled face, any single face in front keeps the screen clear.</span></p>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px"><span lang="fr">Réglages</span><span lang="en">Settings</span></h3>
+      <div class="row" style="margin-top:0"><span><span lang="fr">Flouter</span><span lang="en">Blur</span></span>
+        <span class="seg" id="scope"><button data-s="screen" class="on"><span lang="fr">Tout l'écran</span><span lang="en">The whole screen</span></button><button data-s="zone"><span lang="fr">La zone sensible</span><span lang="en">The sensitive area</span></button></span></div>
+      <div class="row"><label class="sl"><span lang="fr">Délai si personne</span><span lang="en">Delay if nobody</span> <input type="range" id="delay" min="0" max="2000" step="50" value="150"> <b id="delay-v">150 ms</b></label></div>
+      <div class="row"><label class="sl"><input type="checkbox" id="c-two" checked> <span lang="fr">Flouter si un 2ᵉ visage apparaît</span><span lang="en">Blur when a 2nd face appears</span></label></div>
+      <div class="row"><label class="sl"><input type="checkbox" id="c-rec" checked> <span lang="fr">Flouter si le visage n'est pas reconnu</span><span lang="en">Blur when the face is not recognised</span></label></div>
+      <ul class="log" id="log"></ul>
     </div>
   </div>
 
   <div class="stage">
-    <div class="faces card"><span class="n" id="icons">🙂</span><span id="count"></span></div>
     <div class="bank" id="bank">
       <div class="inner">
         <h2><span lang="fr">Compte courant · Banque Démo</span><span lang="en">Current account · Demo Bank</span></h2>
@@ -63,45 +118,188 @@
   </div>
 
   <div class="biz">
-    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Banques en ligne, assurances, santé (dossiers patients), RH, administrations, éditeurs de logiciels métier.</span><span lang="en">Online banks, insurers, healthcare (patient records), HR, public services, business software vendors.</span></p></div>
-    <div class="card"><h3><span lang="fr">Modèle</span><span lang="en">Model</span></h3><p><span lang="fr">Licence entreprise par poste, ou module « conformité » intégré à un logiciel existant.</span><span lang="en">Enterprise licence per seat, or a “compliance” module inside existing software.</span></p></div>
-    <div class="card"><h3><span lang="fr">L'argument</span><span lang="en">The pitch</span></h3><p><span lang="fr">Remplace un filtre de confidentialité physique (30 à 60 € par écran) et verrouille aussi l'écran quand on s'absente.</span><span lang="en">Replaces a physical privacy filter (€30–60 per screen) and also locks the screen when you walk away.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Banques en ligne, assurances, santé (dossiers patients), RH, administrations, éditeurs de logiciels métier, postes en open space ou en mobilité.</span><span lang="en">Online banks, insurers, healthcare (patient records), HR, public services, business software vendors, open-space and mobile workstations.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne le nombre de visages à chaque image (environ 30 fois par seconde) : personne pendant le délai choisi (150 ms par défaut), ou un deuxième visage, et un voile flou couvre tout l'écran. Pour reconnaître le propriétaire, la page mesure 40 proportions du visage sur les 478 points 3D (écart des yeux, nez, bouche, menton, pommettes…) pendant l'enregistrement, puis compare chaque image à cette signature. Seuls ces nombres sont gardés sur l'appareil, aucune image.</span><span lang="en">The <code>face</code> event gives the number of faces on every frame (about 30 times a second): nobody for the chosen delay (150 ms by default), or a second face, and a blurred veil covers the whole screen. To recognise the owner, the page measures 40 face proportions on the 478 3D points (eye spacing, nose, mouth, chin, cheekbones…) during enrolment, then compares each frame with this signature. Only these numbers are kept on the device, no image.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Reconnaissance de démonstration, pas une authentification biométrique : deux personnes aux traits proches peuvent se ressembler pour elle, et une photo n'est pas détectée. Pour un vrai produit, il faudrait un modèle de reconnaissance faciale dédié et une détection du vivant. Le floutage, lui, est immédiat et fiable.</span><span lang="en">Demo-grade recognition, not biometric authentication: two people with close features may look alike to it, and a photo is not detected. A real product would need a dedicated face recognition model and liveness detection. The blur itself is immediate and reliable.</span></p></div>
   </div>
   <div id="code-slot"></div>
 </main>
 
 <script type="text/plain" id="snippet">
-const ga = GazeAccess.init({ maxFaces: 2, showCursor: false, winkClicks: false, toolbar: false });
+const ga = GazeAccess.init({ maxFaces: 3, showCursor: false, winkClicks: false, toolbar: false });
 await ga.start();
 
+// Blur the whole screen: a fixed veil with backdrop-filter, shown in 80 ms.
+// #shield { position: fixed; inset: 0; backdrop-filter: blur(28px); opacity: 0; transition: opacity .08s; }
 let lastSeen = performance.now();
 ga.on("face", ({ t, faceCount }) => {
   if (faceCount > 0) lastSeen = t;
-  document.body.classList.toggle("blur", faceCount >= 2);       // someone behind you
-  document.body.classList.toggle("hide", t - lastSeen > 2000);  // you left
+  const nobody = t - lastSeen > 150;            // 150 ms, not seconds
+  const watcher = faceCount >= 2;               // someone behind you
+  const stranger = faceCount === 1 && !isOwner(); // see below
+  shield.classList.toggle("on", nobody || watcher || stranger);
 });
+
+// Owner recognition: face proportions from the 478 landmarks, compared with an enrolled signature.
+ga.tracker.on("frame", ({ landmarks }) => { if (landmarks) score = compare(signature(landmarks), enrolled); });
 </script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
 <script>
-  const { t } = SC;
-  const bank = document.getElementById('bank');
-  const cover = document.getElementById('cover');
-  let lastSeen = performance.now();
-  let shown = '';
-  ga?.on('face', ({ t: now, faceCount }) => {
-    if (faceCount > 0) lastSeen = now;
-    const state = faceCount >= 2 ? 'blur' : now - lastSeen > 2000 ? 'hide' : '';
-    document.getElementById('icons').textContent = faceCount >= 2 ? '🙂👀' : faceCount === 1 ? '🙂' : '∅';
-    document.getElementById('count').textContent = faceCount >= 2 ? t('2 visages : écran protégé', '2 faces: screen protected')
-      : faceCount === 1 ? t('1 visage : vous seul', '1 face: just you') : t('Aucun visage', 'No face');
-    if (state === shown) return;
-    shown = state;
-    bank.className = 'bank' + (state ? ' ' + state : '');
-    cover.innerHTML = state === 'blur'
-      ? `<span class="em">👀</span>${t('Quelqu\'un regarde votre écran', 'Someone is looking at your screen')}`
-      : state === 'hide' ? `<span class="em">🔒</span>${t('Écran masqué : revenez devant la caméra', 'Screen hidden: come back in front of the camera')}` : '';
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const ga = window.ga;
+  const bank = $('bank'), cover = $('cover'), shield = $('shield');
+  const mouse = () => ga?.tracker?.kind === 'mouse';
+  const fmtMs = (ms) => `${Math.round(ms)} ms`;
+
+  // ================= Settings =================
+  const prefs = Object.assign({ scope: 'screen', delay: 150, two: true, rec: true }, JSON.parse(localStorage.getItem('ht-conf-prefs') || '{}'));
+  const save = () => localStorage.setItem('ht-conf-prefs', JSON.stringify(prefs));
+  function applyPrefs() {
+    $('scope').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === prefs.scope));
+    $('delay').value = prefs.delay; $('delay-v').textContent = fmtMs(prefs.delay);
+    $('c-two').checked = prefs.two; $('c-rec').checked = prefs.rec;
+  }
+  $('scope').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.scope = b.dataset.s; save(); applyPrefs(); shown = null; };
+  $('delay').oninput = () => { prefs.delay = +$('delay').value; save(); applyPrefs(); };
+  $('c-two').onchange = () => { prefs.two = $('c-two').checked; save(); };
+  $('c-rec').onchange = () => { prefs.rec = $('c-rec').checked; save(); };
+  applyPrefs();
+  let paused = 0;
+  $('sh-off').onclick = () => { paused = performance.now() + 10000; log(t('Protection suspendue 10 s', 'Protection paused for 10 s')); update(performance.now()); };
+
+  // ================= Owner recognition: face proportions =================
+  // Pairs of landmarks whose distances, divided by the eye span, describe the face shape.
+  const P = { eoR: 33, eoL: 263, eiR: 133, eiL: 362, nose: 1, bridge: 168, nb: 2, nwR: 98, nwL: 327, mR: 61, mL: 291, ulip: 0, llip: 17, chin: 152, fore: 10, chR: 234, chL: 454, brR: 70, brL: 300, bmR: 105, bmL: 334, jR: 172, jL: 397, ebR: 159, ebL: 386 };
+  const PAIRS = [
+    ['eiR', 'eiL'], ['eoR', 'eiR'], ['eoL', 'eiL'], ['bridge', 'nose'], ['nose', 'nb'], ['nwR', 'nwL'], ['mR', 'mL'], ['ulip', 'llip'], ['nb', 'ulip'], ['llip', 'chin'],
+    ['nose', 'chin'], ['fore', 'bridge'], ['fore', 'chin'], ['chR', 'chL'], ['jR', 'jL'], ['brR', 'brL'], ['brR', 'eoR'], ['brL', 'eoL'], ['bmR', 'ebR'], ['bmL', 'ebL'],
+    ['eoR', 'mR'], ['eoL', 'mL'], ['eiR', 'nose'], ['eiL', 'nose'], ['chR', 'nose'], ['chL', 'nose'], ['chR', 'mR'], ['chL', 'mL'], ['jR', 'chin'], ['jL', 'chin'],
+    ['nwR', 'mR'], ['nwL', 'mL'], ['bridge', 'eoR'], ['bridge', 'eoL'], ['fore', 'brR'], ['fore', 'brL'], ['mR', 'chin'], ['mL', 'chin'], ['eoR', 'chR'], ['eoL', 'chL'],
+  ];
+  let aspect = 4 / 3;
+  function signature(lm) {
+    const q = (k) => lm[P[k]];
+    const d = (a, b) => { const A = q(a), B = q(b); return Math.hypot((A.x - B.x) * aspect, A.y - B.y, (A.z - B.z) * aspect); };
+    const span = d('eoR', 'eoL') || 1e-6;
+    return PAIRS.map(([a, b]) => d(a, b) / span);
+  }
+  let owner = JSON.parse(localStorage.getItem('ht-conf-owner') || 'null'); // { mean: [], sd: [] }
+  let enrolling = null, simScore = 1, recScore = null, recT = 0, poseOk = true;
+  const recog = { buf: [] };
+  function compare(sig) {
+    // Average deviation from the enrolled face, in units of the enrolment spread (with a floor), then a 0..1 score.
+    let s = 0;
+    for (let i = 0; i < sig.length; i++) s += Math.abs(sig[i] - owner.mean[i]) / Math.max(owner.sd[i], 0.012 * owner.mean[i] + 0.004);
+    const z = s / sig.length;
+    return Math.max(0, Math.min(1, 1 - (z - 1.2) / 2.3));
+  }
+  function attach() {
+    const tr = ga?.tracker;
+    if (!tr || tr._confAttached) return;
+    tr._confAttached = true;
+    tr.on('frame', (f) => {
+      const v = tr.video; if (v?.videoWidth) aspect = v.videoWidth / v.videoHeight;
+      if (!f.face || !f.landmarks || f.landmarks.length < 468) return;
+      const sig = signature(f.landmarks);
+      if (enrolling) {
+        if (poseOk) enrolling.samples.push(sig);
+        return;
+      }
+      if (owner && poseOk) {
+        recog.buf.push(compare(sig)); if (recog.buf.length > 6) recog.buf.shift();
+        recScore = recog.buf.reduce((a, b) => a + b, 0) / recog.buf.length; recT = f.t;
+      }
+    });
+  }
+  function startEnroll() {
+    if (ga?.state !== 'running') { log(t('Démarrez d\'abord la caméra (bouton en haut)', 'Start the camera first (button at the top)')); return; }
+    enrolling = { since: performance.now(), samples: [] };
+    $('enroll').hidden = false; $('b-enroll').disabled = true;
+    $('enroll-msg').textContent = t('Regardez l\'écran, tête droite, puis tournez-la très légèrement…', 'Look at the screen, head straight, then turn it very slightly…');
+  }
+  function finishEnroll() {
+    const S = enrolling.samples; enrolling = null;
+    $('enroll').hidden = true; $('b-enroll').disabled = false;
+    if (mouse()) { owner = { sim: true, mean: [], sd: [] }; }
+    else if (S.length < 15) { $('enroll-msg').textContent = t('Pas assez d\'images de face : recommencez face à la caméra, bien éclairé.', 'Not enough frontal frames: try again facing the camera, in good light.'); return; }
+    else {
+      const n = S[0].length, mean = Array(n).fill(0), sd = Array(n).fill(0);
+      S.forEach((s) => s.forEach((v, i) => { mean[i] += v / S.length; }));
+      S.forEach((s) => s.forEach((v, i) => { sd[i] += (v - mean[i]) ** 2 / S.length; }));
+      owner = { mean, sd: sd.map(Math.sqrt), n: S.length, at: Date.now() };
+    }
+    localStorage.setItem('ht-conf-owner', JSON.stringify(owner));
+    recog.buf.length = 0;
+    $('enroll-msg').textContent = t('Visage enregistré. Seul vous laissez l\'écran net ; une autre personne le floute.', 'Face enrolled. Only you keep the screen clear; someone else blurs it.');
+    log(t('Visage enregistré', 'Face enrolled')); paintOwner();
+  }
+  function paintOwner() { $('b-forget').hidden = !owner; $('b-enroll').querySelector('[lang="fr"]').textContent = owner ? 'Réenregistrer mon visage' : 'Enregistrer mon visage'; $('b-enroll').querySelector('[lang="en"]').textContent = owner ? 'Enrol my face again' : 'Enrol my face'; }
+  $('b-enroll').onclick = startEnroll;
+  $('b-forget').onclick = () => { owner = null; recScore = null; localStorage.removeItem('ht-conf-owner'); log(t('Visage oublié', 'Face forgotten')); paintOwner(); $('enroll-msg').textContent = t('Sans visage enregistré, n\'importe quel visage seul devant l\'écran le laisse net.', 'With no enrolled face, any single face in front keeps the screen clear.'); };
+  paintOwner();
+  // Mouse simulation: hold X for a stranger.
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'x') simScore = 0.05; });
+  addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'x') simScore = 1; });
+
+  // ================= Decision, every frame =================
+  let lastSeen = performance.now(), faces = 0, shown = null, since = 0, clearSince = 0, lostAt = null, lastReact = null, pose = null;
+  ga?.on('face', ({ t: now, face, faceCount, pose: p }) => {
+    attach();
+    faces = face ? Math.max(1, faceCount || 1) : 0;
+    pose = p; poseOk = !p || (Math.abs(p.yaw) < 22 && Math.abs(p.pitch) < 22);
+    if (faces > 0) { lastSeen = now; lostAt = null; } else lostAt ??= now;
+    if (enrolling) {
+      const k = Math.min(1, (now - enrolling.since) / 3000); $('enroll-i').style.width = `${k * 100}%`;
+      if (mouse()) enrolling.samples.push([]);
+      if (k >= 1) finishEnroll();
+    }
+    update(now);
   });
+  function reasonNow(now) {
+    if (paused > now) return '';
+    if (faces === 0) return now - lastSeen >= prefs.delay ? 'nobody' : '';
+    if (prefs.two && faces >= 2) return 'two';
+    if (prefs.rec && owner && !enrolling) {
+      const sc = mouse() ? simScore : recScore;
+      if (sc != null && sc < 0.5) return 'stranger';
+    }
+    return '';
+  }
+  const TEXT = {
+    nobody: ['🔒', () => t('Personne devant l\'écran', 'Nobody in front of the screen'), () => t('L\'écran se floute dès que vous partez. Revenez devant la caméra.', 'The screen blurs as soon as you leave. Come back in front of the camera.')],
+    two: ['👀', () => t('Quelqu\'un regarde votre écran', 'Someone is looking at your screen'), () => t('Un deuxième visage est visible derrière vous.', 'A second face is visible behind you.')],
+    stranger: ['🚫', () => t('Visage non reconnu', 'Face not recognised'), () => t('Cette personne n\'est pas le propriétaire du poste.', 'This person is not the owner of this workstation.')],
+  };
+  function update(now) {
+    let r = reasonNow(now);
+    // Clearing waits 250 ms of the right conditions, so the veil does not flicker; blurring never waits.
+    if (!r && shown) { clearSince ||= now; if (now - clearSince < 250) r = shown; } else clearSince = 0;
+    // Score and counts.
+    $('icons').textContent = faces >= 2 ? '🙂👀' : faces === 1 ? '🙂' : '∅';
+    $('count').textContent = faces >= 2 ? t(`${faces} visages`, `${faces} faces`) : faces === 1 ? t('1 visage', '1 face') : t('Aucun visage', 'No face');
+    const sc = owner ? (mouse() ? simScore : recScore) : null;
+    $('rec-t').textContent = !owner ? t('Aucun visage enregistré', 'No enrolled face') : enrolling ? t('Enregistrement…', 'Enrolling…') : faces !== 1 ? '–' : !mouse() && !poseOk ? t('Tournez-vous vers l\'écran', 'Face the screen') : sc == null ? '…' : sc >= 0.5 ? t(`Reconnu · ${Math.round(sc * 100)} %`, `Recognised · ${Math.round(sc * 100)} %`) : t(`Inconnu · ${Math.round(sc * 100)} %`, `Unknown · ${Math.round(sc * 100)} %`);
+    $('rec-m').style.width = `${sc == null || faces !== 1 ? 0 : sc * 100}%`; $('rec-m').style.background = sc != null && sc < 0.5 ? '#f87171' : '#4ade80';
+    const st = $('state'); st.className = 'state ' + (r ? 'ko' : 'ok'); st.textContent = r ? t('Écran flouté', 'Screen blurred') : paused > now ? t('Protection suspendue', 'Protection paused') : t('Écran net', 'Screen clear');
+    if (r === shown) return;
+    // Reaction time: from the frame where the face was lost to the veil.
+    if (r === 'nobody' && lostAt != null) { lastReact = now - lostAt; $('react').textContent = fmtMs(lastReact); }
+    else if (r && !shown) $('react').textContent = t('immédiat', 'immediate');
+    if (r && r !== shown) log(TEXT[r][1]());
+    shown = r;
+    const screen = prefs.scope === 'screen';
+    shield.classList.toggle('on', !!r && screen);
+    bank.className = 'bank' + (r && !screen ? (r === 'nobody' ? ' hide' : ' blur') : '');
+    if (r) { $('sh-em').textContent = TEXT[r][0]; $('sh-t').textContent = TEXT[r][1](); $('sh-s').textContent = TEXT[r][2](); cover.innerHTML = `<span class="em">${TEXT[r][0]}</span>${TEXT[r][1]()}`; }
+    else cover.innerHTML = '';
+  }
+  // Also checked between frames, so "nobody" fires on time even if the camera slows down.
+  setInterval(() => update(performance.now()), 50);
+  const journal = [];
+  function log(s) { const d = new Date(); journal.push(s); const li = document.createElement('li'); li.innerHTML = `<b>${d.toLocaleTimeString(lang)}</b> ${s}`; $('log').prepend(li); }
+  window.conf = { get shown() { return shown; }, get faces() { return faces; }, get owner() { return owner; }, get recScore() { return recScore; }, prefs, startEnroll, journal, get lastReact() { return lastReact; } };
 </script>
 </body>
 </html>
