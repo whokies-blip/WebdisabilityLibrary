@@ -30,6 +30,8 @@ try { await access(MODEL_CACHE); } catch {
   await writeFile(MODEL_CACHE, Buffer.from(await res.arrayBuffer()));
 }
 await cp(MODEL_CACHE, join(OUT, 'vendor/face_landmarker.task'));
+// Face recognition network (face-api, MIT): see vendor/face-api/.
+await cp('vendor/face-api', join(OUT, 'vendor/face-api'), { recursive: true });
 
 // Icons from extension-privacy/icon.svg.
 const { chromium } = createRequire(import.meta.url)('playwright');

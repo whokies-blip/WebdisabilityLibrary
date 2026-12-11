@@ -45,5 +45,8 @@
     "name": "Georges Antypas",
     "url": "https://www.linkedin.com/in/georges-antypas-b1129418/"
   },
-  "homepage": "https://headtrackdisability.vercel.app"
+  "homepage": "https://headtrackdisability.vercel.app",
+  "dependencies": {
+    "@vladmandic/face-api": "^1.7.15"
+  }
 }

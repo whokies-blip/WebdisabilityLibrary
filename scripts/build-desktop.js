@@ -31,6 +31,7 @@ try { await access(MODEL_CACHE); } catch {
   await mkdir('extension/vendor-cache', { recursive: true }); await writeFile(MODEL_CACHE, Buffer.from(await res.arrayBuffer()));
 }
 await cp(MODEL_CACHE, join(OUT, 'vendor/face_landmarker.task'));
+await cp('vendor/face-api', join(OUT, 'vendor/face-api'), { recursive: true });
 await writeFile(join(OUT, 'package.json'), JSON.stringify({ name: 'headtrack-privacy-shield', productName: 'HeadTrack Privacy Shield', version, description: 'Blurs the whole screen when you leave your computer.', author: 'Georges Antypas', license: 'MIT', main: 'main.js' }, null, 2));
 
 // Icons (made by scripts/make-desktop-icons.mjs, committed so CI needs no browser).

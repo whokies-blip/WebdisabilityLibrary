@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>face-id harness</title>
+<script type="module">
+  import { FaceLandmarker, FilesetResolver } from '/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs';
+  import { loadFaceId, faceDescriptor, alignedFace, setAlignScale } from '/extension-privacy/src/face-id.js';
+  const files = await FilesetResolver.forVisionTasks('/node_modules/@mediapipe/tasks-vision/wasm');
+  const lmk = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/extension/vendor-cache/face_landmarker.task', delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1 });
+  await loadFaceId(new URL('/vendor/face-api/', location.href));
+  // Returns the descriptor of the face in a data URL image, or null if no face was found.
+  window.describe = async (url) => {
+    const img = new Image(); img.src = url; await img.decode();
+    // Small crops: upscale so MediaPipe finds the face.
+    const c = document.createElement('canvas'); const k = Math.max(1, 300 / Math.min(img.width, img.height)); c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const r = lmk.detect(c); const lm = r.faceLandmarks?.[0];
+    if (!lm) return null;
+    const d = await faceDescriptor(c, lm);
+    return { d, crop: alignedFace(c, lm).toDataURL('image/jpeg', 0.8) };
+  };
+  window.setAlignScale = setAlignScale;
+  window.ready = true;
+</script>

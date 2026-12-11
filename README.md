@@ -28,7 +28,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Headset-free VR](https://headtrackjs.vercel.app/showcase/vr.html) | The 3D scene follows your eyes: the screen becomes a window (off-axis projection, three.js) | `face` → `faceX`, `faceY`, `faceScale` |
 | [Attention heatmap](https://headtrackjs.vercel.app/showcase/heatmap.html) | Where visitors really look on a page: heatmap, time per zone, time to first look, JSON export | `gaze` |
 | [Video eye tracking](https://headtrackjs.vercel.app/showcase/regard-video.html) | Paste a YouTube video (or open a file), calibrate the gaze and watch: gaze points are tied to each second of the video, giving a heatmap per second, the hottest area with a capture of it (from a shared tab for YouTube), a focus chart, several viewers and CSV / JSON export | `gaze` + `calibrate({ inputMode: "eyes" })` |
-| [Shoulder-surfing shield](https://headtrackjs.vercel.app/showcase/confidentialite.html) | Blurs the whole screen (or only the sensitive area) with a full-page backdrop blur: about 150 ms after nobody is in front (adjustable), at once when a second face appears, and when the face in front is not the enrolled owner (demo-grade recognition from 38 expression-proof proportions (eyes, nose, cheekbones, forehead) on the 3D landmarks, skipping frames with a strong expression and deciding "stranger" only after 1.5 s of doubt; stored locally as numbers only) | `face` → `faceCount` + tracker `frame` landmarks |
+| [Shoulder-surfing shield](https://headtrackjs.vercel.app/showcase/confidentialite.html) | Blurs the whole screen (or only the sensitive area) with a full-page backdrop blur: about 150 ms after nobody is in front (adjustable), at once when a second face appears, and when the face in front is not the enrolled owner (neural face recognition (face-api ResNet-34, 128-number descriptors robust to expressions, faces aligned with the MediaPipe landmarks): every frame is judged, grimaces included, "owner" needs 3 good checks and expires after 1.5 s, any change of face starts again from "checking"; stored locally as numbers only) | `face` → `faceCount` + tracker `frame` landmarks |
 | [Eye health and posture](https://headtrackjs.vercel.app/showcase/sante.html) | Blink rate, distance to the screen, slouching, 20-20-20 breaks | `face` → `blink`, `faceScale`, `pitch` |
 | [Drowsiness alert](https://headtrackjs.vercel.app/showcase/vigilance.html) | Alarm when the eyes stay closed more than 1.5 s | `face` → `blink` |
 | [Attention-aware video](https://headtrackjs.vercel.app/showcase/video.html) | Pauses when you look away, resumes when you come back | `face` → `yaw`, `faceCount` |
@@ -271,7 +271,7 @@ Steps:
 
 ### Privacy shield extension
 
-`extension-privacy/` is a second extension, **HeadTrack Privacy Shield**: the [shoulder-surfing shield demo](https://headtrackjs.vercel.app/showcase/confidentialite.html) on every website. It blurs every tab with a full-page veil about 150 ms after nobody is in front of the screen, at once when a second face appears, and when the face in front is not the enrolled owner. Same architecture: camera and MediaPipe in an offscreen document (which only gets settings through messages, as offscreen documents have no `chrome.storage`), the decision is sent to a content script in each tab. Popup: on / off, status, enrol or forget the face, pause 10 minutes, delay and rules. Shortcut **Alt+Shift+P**.
+`extension-privacy/` is a second extension, **HeadTrack Privacy Shield**: the [shoulder-surfing shield demo](https://headtrackjs.vercel.app/showcase/confidentialite.html) on every website. It blurs every tab with a full-page veil about 150 ms after nobody is in front of the screen, at once when a second face appears, and when the face in front is not the enrolled owner, recognised by a face recognition neural network bundled in the extension. Same architecture: camera and MediaPipe in an offscreen document (which only gets settings through messages, as offscreen documents have no `chrome.storage`), the decision is sent to a content script in each tab. Popup: on / off, status, enrol or forget the face, pause 10 minutes, delay and rules. Shortcut **Alt+Shift+P**.
 
 ```bash
 npm run build:privacy-extension   # → extension-privacy/build/ (Load unpacked) + downloads/HeadTrack-Privacy-Shield-chrome-extension.zip
@@ -280,6 +280,12 @@ npm run build:privacy-extension   # → extension-privacy/build/ (Load unpacked)
 ```bash
 npm run test:privacy-extension    # fake camera with no face: the veil must appear on a normal website, pause and stop must lift it
 ```
+
+```bash
+node test/face-verifier.test.mjs  # recognition decisions: grimaces cannot keep a stranger in, recognition expires
+```
+
+`test/e2e/privacy-recognition.e2e.mjs` runs the extension on fake-camera videos made from photos: on test photos of one man in very different conditions (light, angle, smile, face paint) the descriptor distance to his enrolment was 0.33–0.46, and 57 other people were at 0.52 or more (median 0.70). The owner threshold is 0.45, a stranger is declared above 0.5.
 
 ### Desktop app (Windows, macOS)
 

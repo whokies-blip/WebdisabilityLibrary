@@ -1,7 +1,7 @@
 {
   "name": "headtrack-privacy-shield-desktop",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "HeadTrack Privacy Shield desktop app: blurs the whole screen when you leave, someone looks over your shoulder or a stranger sits at your computer.",
   "author": "Georges Antypas",
   "license": "MIT",

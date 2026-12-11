@@ -9,11 +9,11 @@ const H = FR ? `
   <h2>Utilisation</h2>
   <ol>
     <li>Épinglez l'extension (menu en forme de pièce de puzzle), cliquez dessus puis sur <b>Activer la protection</b>, ou appuyez sur <b>Alt+Maj+P</b>.</li>
-    <li>Cliquez sur <b>Enregistrer mon visage</b> et regardez l'écran 3 secondes : seul vous laisserez l'écran net.</li>
+    <li>Cliquez sur <b>Enregistrer mon visage</b> et regardez l'écran 4 secondes en bougeant un peu la tête et en changeant d'expression : seul vous laisserez l'écran net.</li>
     <li>Levez-vous : la page se floute en une fraction de seconde. Revenez : elle redevient nette.</li>
     <li>Besoin de vous absenter sans flou (une visio, quelqu'un à côté de vous) ? <b>Pause 10 minutes</b> dans l'extension.</li>
   </ol>
-  <p class="muted">La reconnaissance du visage est de niveau démonstration, pas une authentification biométrique. Les pages internes de Chrome (chrome://, Chrome Web Store) ne peuvent pas être floutées par une extension.</p>
+  <p class="muted">La reconnaissance utilise un réseau de neurones de reconnaissance faciale ; elle ne détecte pas une photo ou une vidéo présentée à la caméra. Les pages internes de Chrome (chrome://, Chrome Web Store) ne peuvent pas être floutées par une extension.</p>
   <p class="muted">Créé par <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://headtrackjs.vercel.app/showcase/confidentialite.html" target="_blank" rel="noopener">démo en ligne</a></p>` : `
   <h1>Welcome 👋</h1>
   <p id="needed" hidden><b>The camera must be allowed for the protection to work.</b></p>
@@ -24,11 +24,11 @@ const H = FR ? `
   <h2>How to use it</h2>
   <ol>
     <li>Pin the extension (puzzle-piece menu), click it and press <b>Turn protection on</b>, or press <b>Alt+Shift+P</b>.</li>
-    <li>Click <b>Enrol my face</b> and look at the screen for 3 seconds: only you will keep the screen clear.</li>
+    <li>Click <b>Enrol my face</b> and look at the screen for 4 seconds, moving your head a little and changing expression: only you will keep the screen clear.</li>
     <li>Stand up: the page blurs in a fraction of a second. Come back: it clears.</li>
     <li>Need to step away without the blur (a video call, someone next to you)? <b>Pause for 10 minutes</b> in the extension.</li>
   </ol>
-  <p class="muted">Face recognition is demo-grade, not biometric authentication. Chrome's own pages (chrome://, Chrome Web Store) cannot be blurred by an extension.</p>
+  <p class="muted">Recognition uses a face recognition neural network; it does not detect a photo or a video shown to the camera. Chrome's own pages (chrome://, Chrome Web Store) cannot be blurred by an extension.</p>
   <p class="muted">Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a> · <a href="https://headtrackjs.vercel.app/showcase/confidentialite.html" target="_blank" rel="noopener">online demo</a></p>`;
 document.getElementById('m').innerHTML = H;
 const $ = (id) => document.getElementById(id);

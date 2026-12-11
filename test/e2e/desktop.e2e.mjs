@@ -34,6 +34,7 @@ const vis = await main(() => [...global.__test.veils.values()].map((w) => ({ vis
 console.log('• veil windows:', JSON.stringify(vis));
 assert.ok(vis.length >= 1 && vis.every((v) => v.visible && v.top), 'one visible always-on-top veil per screen');
 assert.equal(await main(() => global.__test.last?.reason), 'nobody');
+assert.ok(await until(() => global.__test.last?.modelReady === true, 60000), 'face recognition model loaded'); console.log('• face recognition model loaded in the app');
 const veilWin = app.windows().find((w) => w.url().includes('veil.html'));
 assert.match(await veilWin.textContent('#t'), /Personne devant l'écran/);
 if (shots) await veilWin.screenshot({ path: shots + '/veil.png' });
