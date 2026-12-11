@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gesture-controlled reconnaissance robot · HeadTrack.js</title>
+  <title>Gesture-controlled humanoid robot · HeadTrack.js</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
@@ -17,7 +17,7 @@
     #h-tl .k { color: #a3a3a3; }
     .bar { display: inline-block; width: 90px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; vertical-align: middle; }
     .bar i { display: block; height: 100%; background: #a3e635; }
-    #h-cmd { left: 50%; top: 12px; transform: translateX(-50%); font-size: 16px; color: #fff; padding: 6px 14px; border-radius: 999px; background: rgba(6,10,8,.7); border: 1px solid rgba(190,242,100,.35); white-space: nowrap; }
+    #h-cmd { left: 50%; top: 12px; transform: translateX(-50%); font-size: 16px; color: #fff; padding: 6px 14px; border-radius: 999px; background: rgba(6,10,8,.7); border: 1px solid rgba(190,242,100,.35); white-space: nowrap; max-width: 36%; overflow: hidden; text-overflow: ellipsis; }
     #h-cmd.stop { color: #fca5a5; border-color: rgba(248,113,113,.6); }
     #feed { right: 12px; top: 12px; width: 31%; aspect-ratio: 16 / 9; border: 2px solid rgba(190,242,100,.55); border-radius: 8px; }
     #feed .lab { position: absolute; left: 6px; top: 4px; font-size: 11.5px; }
@@ -72,12 +72,12 @@
 <body>
 <script>
   window.SHOWCASE = {
-    title: { fr: 'Robot de reconnaissance piloté par gestes', en: 'Gesture-controlled reconnaissance robot' },
+    title: { fr: 'Robot humanoïde piloté par gestes', en: 'Gesture-controlled humanoid robot' },
     options: { hands: 2, mouseHandArea: '#cam', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeysOnly: true,
     mouseKeys: {
-      fr: 'la souris déplace la main dans le petit cadre caméra (en bas à gauche) ; maintenez <kbd>I</kbd> (1 doigt) = conduite, <kbd>V</kbd> (2 doigts) = caméra, <kbd>3</kbd> puis <kbd>5</kbd> = bras, <kbd>F</kbd> = poing (arrêt), <kbd>J</kbd> = pince, <kbd>U</kbd> = pouce levé (photo). Clavier : <kbd>Z Q S D</kbd> / flèches.',
-      en: 'the mouse moves the hand inside the small camera frame (bottom left); hold <kbd>I</kbd> (1 finger) = drive, <kbd>V</kbd> (2 fingers) = camera, <kbd>3</kbd> then <kbd>5</kbd> = arm, <kbd>F</kbd> = fist (stop), <kbd>J</kbd> = pinch, <kbd>U</kbd> = thumbs up (photo). Keyboard: <kbd>W A S D</kbd> / arrows.',
+      fr: 'la souris déplace la main dans le petit cadre caméra (en bas à gauche) ; maintenez <kbd>I</kbd> (1 doigt) = marche, <kbd>V</kbd> (2 doigts) = copie ; en copie, la souris guide la main droite du robot, <kbd>F</kbd> = fermer la main (saisir), relâcher = ouvrir ; <kbd>U</kbd> = pouce levé (photo). Clavier : <kbd>Z Q S D</kbd> / flèches.',
+      en: 'the mouse moves the hand inside the small camera frame (bottom left); hold <kbd>I</kbd> (1 finger) = walk, <kbd>V</kbd> (2 fingers) = copy; in copy, the mouse guides the robot right hand, <kbd>F</kbd> = close the hand (grab), release = open; <kbd>U</kbd> = thumbs up (photo). Keyboard: <kbd>W A S D</kbd> / arrows.',
     },
   };
 </script>
@@ -87,8 +87,8 @@
 
 <main class="wrap">
   <div class="demo-head">
-    <h1>🤖 <span lang="fr">Robot de reconnaissance piloté par gestes</span><span lang="en">Gesture-controlled reconnaissance robot</span></h1>
-    <p><span lang="fr">Simulation de téléopération : un robot terrestre de reconnaissance reproduit les gestes de l'opérateur, filmés par une simple webcam. Main ouverte pour conduire, deux doigts pour orienter la caméra, trois doigts pour que le bras du robot copie votre main. Mission : inspecter trois colis suspects à distance dans un site désaffecté.</span><span lang="en">Teleoperation simulation: a ground reconnaissance robot copies the operator's gestures, filmed by a plain webcam. Open hand to drive, two fingers to aim the camera, three fingers for the robot's arm to copy your hand. Mission: inspect three suspicious packages from a distance in a disused site.</span></p>
+    <h1>🦾 <span lang="fr">Robot humanoïde piloté par gestes</span><span lang="en">Gesture-controlled humanoid robot</span></h1>
+    <p><span lang="fr">Simulation de téléopération : un robot humanoïde reproduit les gestes de l'opérateur, filmé par une simple webcam. En mode copie, ses bras suivent vos mains, ses doigts plient comme les vôtres et sa tête tourne avec la vôtre ; en mode marche, la main ouverte sert de joystick. Mission : inspecter trois colis suspects dans un site désaffecté, puis les rapporter à la main dans le caisson de confinement.</span><span lang="en">Teleoperation simulation: a humanoid robot copies the operator's gestures, filmed by a plain webcam. In copy mode its arms follow your hands, its fingers bend like yours and its head turns with yours; in walk mode the open hand is a joystick. Mission: inspect three suspicious packages in a disused site, then carry them by hand to the containment vessel.</span></p>
   </div>
 
   <div class="sim" id="sim" data-gaze-ignore>
@@ -96,15 +96,15 @@
     <div class="loading" id="loading">⏳ <span lang="fr">Chargement du terrain…</span><span lang="en">Loading the terrain…</span></div>
     <div class="hud panel" id="h-tl"></div>
     <div class="hud" id="h-cmd">–</div>
-    <div class="hud" id="feed"><span class="lab" id="f-lab">CAM 1 · UGV-07</span><span class="rec">● REC</span><i class="ret" id="ret"></i><span class="prog" id="f-prog"></span><span class="info" id="f-info"></span></div>
+    <div class="hud" id="feed"><span class="lab" id="f-lab">CAM 1 · H-07</span><span class="rec">● REC</span><i class="ret" id="ret"></i><span class="prog" id="f-prog"></span><span class="info" id="f-info"></span></div>
     <canvas id="mini" width="340" height="340"></canvas>
     <div id="cam"><div id="stage"></div><div class="mode" id="c-mode"></div></div>
     <div class="hud panel" id="toast"></div>
   </div>
 
   <div class="ctl" data-gaze-ignore>
-    <span class="seg" id="modes"><button data-m="drive">🚙 <span lang="fr">Conduite</span><span lang="en">Drive</span></button><button data-m="camera">🎥 <span lang="fr">Caméra</span><span lang="en">Camera</span></button><button data-m="arm">🦾 <span lang="fr">Bras</span><span lang="en">Arm</span></button></span>
-    <span class="seg" id="views"><button data-v="chase" class="on">🛰 <span lang="fr">Vue extérieure</span><span lang="en">Outside view</span></button><button data-v="robot">📹 <span lang="fr">Caméra du robot</span><span lang="en">Robot camera</span></button></span>
+    <span class="seg" id="modes"><button data-m="walk">🚶 <span lang="fr">Marche</span><span lang="en">Walk</span></button><button data-m="copy">🪞 <span lang="fr">Copie</span><span lang="en">Copy</span></button></span>
+    <span class="seg" id="views"><button data-v="chase" class="on">🛰 <span lang="fr">Derrière</span><span lang="en">Behind</span></button><button data-v="front">🪞 <span lang="fr">Face</span><span lang="en">Front</span></button><button data-v="robot">📹 <span lang="fr">Caméra du robot</span><span lang="en">Robot camera</span></button></span>
     <span class="seg" id="filters"><button data-f="day" class="on">☀️ <span lang="fr">Jour</span><span lang="en">Day</span></button><button data-f="night">🌙 <span lang="fr">Vision nocturne</span><span lang="en">Night vision</span></button></span>
     <label><span lang="fr">Latence radio</span><span lang="en">Radio latency</span> <select id="lat"><option value="0">0 ms</option><option value="150" selected>150 ms</option><option value="400">400 ms</option><option value="900">900 ms</option></select></label>
     <button class="btn" id="b-photo">📸 <span lang="fr">Photo</span><span lang="en">Photo</span></button>
@@ -116,11 +116,11 @@
     <div class="card">
       <h3 style="margin:0"><span lang="fr">Les gestes</span><span lang="en">The gestures</span></h3>
       <table class="gest" id="gest"></table>
-      <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Sécurité « homme mort » : le robot ne roule que si la main est vue et ouverte. Main perdue ou poing fermé : arrêt immédiat. Avec deux mains, la main gauche oriente toujours la caméra.</span><span lang="en">"Dead man" safety: the robot only drives while the hand is seen and open. Hand lost or fist closed: immediate stop. With two hands, the left hand always aims the camera.</span></p>
+      <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Sécurité « homme mort » : le robot ne marche que si la main est vue et ouverte, après être passée par le centre du cadre. Main perdue ou poing fermé : arrêt immédiat. En copie, la portée du bras se cale sur la taille de votre main au moment où vous entrez dans le mode : gardez le bras à mi-distance à ce moment-là.</span><span lang="en">"Dead man" safety: the robot only walks while the hand is seen and open, after passing through the centre of the frame. Hand lost or fist closed: immediate stop. In copy, the arm reach is set from your hand size when you enter the mode: keep the arm half-extended at that moment.</span></p>
     </div>
     <div class="card">
       <h3 style="margin:0"><span lang="fr">Mission : colis suspects</span><span lang="en">Mission: suspicious packages</span> <span id="m-score" style="color:var(--muted);font-weight:600"></span></h3>
-      <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Approchez à moins de 12 m, centrez le colis dans le viseur de la caméra du robot et tenez 2 secondes : il est inspecté et photographié.</span><span lang="en">Get within 12 m, centre the package in the robot camera's sight and hold 2 seconds: it is inspected and photographed.</span></p>
+      <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">1. Approchez à moins de 8 m, regardez le colis (caméra dans la tête du robot) et tenez 2 secondes : il est inspecté et photographié. 2. En mode copie, approchez la main du robot du colis et fermez le poing pour le saisir. 3. Marchez jusqu'au caisson jaune près du départ et ouvrez la main au-dessus.</span><span lang="en">1. Get within 8 m, look at the package (camera in the robot head) and hold 2 seconds: it is inspected and photographed. 2. In copy mode, bring the robot hand to the package and close your fist to grab it. 3. Walk to the yellow vessel near the start and open the hand above it.</span></p>
       <ul class="pois" id="pois"></ul>
       <h3 style="margin:14px 0 0"><span lang="fr">Journal de mission</span><span lang="en">Mission log</span> <button class="btn" id="b-export" style="float:right;padding:4px 10px;font-size:13px">⬇ JSON</button></h3>
       <ul class="log" id="log"></ul>
@@ -129,8 +129,8 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Défense et sécurité civile (reconnaissance, inspection de colis à distance, déminage), industrie (robots d'inspection en zone dangereuse : nucléaire, chimie, tunnels), et formation des opérateurs sur simulateur avant le terrain. Les mains restent libres de tout boîtier : utile avec des gants ou en pilotant depuis un poste mobile.</span><span lang="en">Defence and civil protection (reconnaissance, remote package inspection, bomb disposal), industry (inspection robots in hazardous areas: nuclear, chemicals, tunnels), and operator training on a simulator before the field. Hands stay free of any controller: useful with gloves or from a mobile station.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne, pour chaque main, sa position dans l'image, sa taille (donc sa distance), les doigts tendus, le geste reconnu et le pincement. La conduite est un joystick virtuel : l'écart de la main par rapport au centre donne la vitesse et le virage. En mode caméra et bras, la position de la main est recopiée telle quelle (pan, inclinaison, portée, hauteur, rotation du poignet, pince). Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>hand</code> event gives, for each hand, its position in the image, its size (so its distance), the fingers out, the recognised gesture and the pinch. Driving is a virtual joystick: the hand's offset from the centre gives the speed and the turn. In camera and arm modes, the hand position is copied as is (pan, tilt, reach, height, wrist roll, gripper). Commands go through a simulated radio link, with its latency.</span></p></div>
-    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et une validation des commandes. La webcam doit bien voir la main : bonne lumière, main dans le cadre.</span><span lang="en">Technical demo, not a certified control system. A real robot would add a hardware emergency stop, link encryption and command validation. The webcam must see the hand well: good light, hand in the frame.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne, pour chaque main, sa position dans l'image, sa taille (donc sa distance), la flexion de chaque doigt et ses 21 points. Le bras du robot vise un point devant son épaule calculé à partir de la main (côté, hauteur, distance), et une cinématique inverse à deux segments place le coude. Les doigts du robot reprennent la flexion de vos doigts, le poignet votre rotation. L'événement <code>face</code> donne l'orientation de votre tête, recopiée par celle du robot. Toutes les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>hand</code> event gives, for each hand, its position in the image, its size (so its distance), each finger's bend and its 21 points. The robot arm aims at a point in front of its shoulder computed from the hand (side, height, distance), and two-segment inverse kinematics places the elbow. The robot fingers take your finger bends, the wrist your roll. The <code>face</code> event gives your head orientation, copied by the robot head. All commands go through a simulated radio link, with its latency.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. La webcam ne voit pas le coude : sa position est déduite de celle de la main. La distance de la main se lit à sa taille dans l'image, donc approximativement. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et un retour d'effort.</span><span lang="en">Technical demo, not a certified control system. The webcam does not see the elbow: its position is inferred from the hand. Hand distance is read from its size in the image, so roughly. A real robot would add a hardware emergency stop, link encryption and force feedback.</span></p></div>
   </div>
   <div id="code-slot"></div>
 </main>
@@ -139,25 +139,24 @@
 const ga = GazeAccess.init({ hands: 2, toolbar: false, showCursor: false });
 await ga.start();
 
-// Virtual joystick: the open hand's offset from the centre of the image drives the robot.
-let cmd = { speed: 0, turn: 0 };
+// Copy mode: each hand gives a target point in front of the robot shoulder on the same side.
+let reach0 = {};
 ga.on("hand", ({ hands }) => {
-  const h = hands.find((x) => x.side === "right") || hands[0];
-  if (!h || h.gesture === "fist") { cmd = { speed: 0, turn: 0 }; return; }   // dead man: stop
-  if (h.gesture !== "open") return;
-  const dx = h.x - 0.5, dy = 0.55 - h.y;                              // mirrored image, 0..1
-  const dead = (v) => (Math.abs(v) < 0.06 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 0.06) / 0.2));
-  cmd = { speed: dead(dy) * 2.5, turn: -dead(dx) * 1 };                // m/s, rad/s
+  for (const h of hands) {
+    const side = h.side === "left" ? "L" : "R";
+    reach0[side] ??= h.size;                                   // reach calibrated on the first frame
+    robot.arms[side].target = {
+      x: -(h.x - 0.5) * 1.3,                                   // mirrored image: right of the image = robot right
+      y: 1.5 + (0.42 - h.y) * 1.4,                             // shoulder height at 42 % of the image
+      z: 0.3 + (h.size / reach0[side] - 1) * 1.1,              // hand closer to the camera = arm further out
+    };
+    robot.arms[side].fingers = ["thumb", "index", "middle", "ring", "pinky"].map((f) => h.curl[f]); // 0 straight, 1 bent
+    robot.arms[side].closed = h.gesture === "fist";            // fist = grab
+  }
 });
 
-// Arm mode: the robot's arm copies the hand (position, height, distance, pinch).
-ga.on("hand", ({ hands }) => {
-  const h = hands[0]; if (!h) return;
-  robot.arm.yaw = (0.5 - h.x) * Math.PI;
-  robot.arm.height = 1 - h.y;
-  robot.arm.reach = Math.min(1, h.size / 0.25);
-  robot.arm.gripper = h.pinch < 0.3 ? "closed" : "open";
-});
+// The robot head turns like the operator's head.
+ga.on("face", ({ pose }) => { if (pose) robot.head.set(-pose.yaw, pose.pitch); }); // degrees
 </script>
 
 <script type="module">
@@ -379,130 +378,196 @@ ga.on("hand", ({ hands }) => {
     colliders.push([x - 2.4, x + 2.4, z - 2.4, z + 2.4]);
   }
 
-  // ================= Points of interest: suspicious packages =================
+  const START_POS = { x: 8, z: 60, yaw: Math.PI };
+  // ================= Points of interest: suspicious packages on stands =================
   const POIS = [
-    { id: 'P1', fr: 'Sac abandonné près du conteneur', en: 'Bag left by the container', x: 7.5, z: 19.3, kind: 'bag' },
-    { id: 'P2', fr: 'Caisse au pied du bâtiment B', en: 'Box at the foot of building B', x: 18.2, z: -23.2, kind: 'box' },
-    { id: 'P3', fr: 'Colis sous la voiture', en: 'Parcel by the car', x: 33.4, z: 34.4, kind: 'parcel' },
+    { id: 'P1', fr: 'Sac abandonné près du conteneur', en: 'Bag left by the container', x: 6.2, z: 19.3, kind: 'bag', h: 0.3 },
+    { id: 'P2', fr: 'Caisse au pied du bâtiment B', en: 'Box at the foot of building B', x: 18.2, z: -23.2, kind: 'box', h: 0.3 },
+    { id: 'P3', fr: 'Colis près de la voiture', en: 'Parcel by the car', x: 32.6, z: 33.6, kind: 'parcel', h: 0.24 },
   ];
-  for (const p of POIS) {
-    const g = new THREE.Group();
-    if (p.kind === 'bag') { const m = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 12).scale(1.2, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x2b2f2a, roughness: 0.9 }))); m.position.y = 0.26; g.add(m); }
-    else if (p.kind === 'box') { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.45, 0.5, 2, 0.04), new THREE.MeshStandardMaterial({ color: 0x9b7b4f, roughness: 0.9 }))); m.position.y = 0.23; g.add(m); }
-    else { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.3, 0.42, 2, 0.03), new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 0.85 }))); m.position.y = 0.15; g.add(m); const tape = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.31, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9b37a })); tape.position.y = 0.15; g.add(tape); }
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); led.position.set(0.12, p.kind === 'bag' ? 0.52 : p.kind === 'box' ? 0.47 : 0.31, 0.1); g.add(led);
-    g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = hash(p.x, p.z) * 6; scene.add(g);
-    Object.assign(p, { obj: g, led, done: false, hold: 0, photo: null, at: null, dist: null });
+  const STAND_H = 1.05;
+  {
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.9 });
+    for (const p of POIS) {
+      // A wooden stand (pallet on crates) so that the robot can reach the package standing.
+      const st = new THREE.Group();
+      const top = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.06, 0.5, 2, 0.01), wood)); top.position.y = STAND_H - 0.03; st.add(top);
+      for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) { const leg = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.06, STAND_H - 0.06, 0.06), wood)); leg.position.set(a, (STAND_H - 0.06) / 2, b); st.add(leg); }
+      st.position.set(p.x, heightAt(p.x, p.z), p.z); scene.add(st);
+      colliders.push([p.x - 0.22, p.x + 0.22, p.z - 0.22, p.z + 0.22]);
+      const g = new THREE.Group();
+      if (p.kind === 'bag') { const m = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12).scale(1.2, 0.85, 0.9), new THREE.MeshStandardMaterial({ color: 0x2b2f2a, roughness: 0.9 }))); m.position.y = 0.14; g.add(m); const strap = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); strap.position.y = 0.26; g.add(strap); }
+      else if (p.kind === 'box') { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.28, 0.28, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x9b7b4f, roughness: 0.9 }))); m.position.y = 0.14; g.add(m); }
+      else { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.22, 0.26, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 0.85 }))); m.position.y = 0.11; g.add(m); const tape = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.225, 0.05), new THREE.MeshStandardMaterial({ color: 0xc9b37a })); tape.position.y = 0.11; g.add(tape); }
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); led.position.set(0.06, p.h + 0.01, 0.05); g.add(led);
+      const baseY = heightAt(p.x, p.z) + STAND_H;
+      g.position.set(p.x, baseY, p.z); g.rotation.y = hash(p.x, p.z) * 6; scene.add(g);
+      Object.assign(p, { obj: g, led, baseY, done: false, hold: 0, photo: null, at: null, dist: null, held: null, secured: false });
+    }
   }
-
-  // ================= The robot =================
-  const olive = new THREE.MeshStandardMaterial({ color: 0x4f5a34, metalness: 0.35, roughness: 0.55 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2b2d2f, metalness: 0.7, roughness: 0.4 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.95 });
-  const glassM = new THREE.MeshStandardMaterial({ color: 0x0a1420, metalness: 0.9, roughness: 0.05 });
-  const robot = new THREE.Group(); scene.add(robot);
-  const body = new THREE.Group(); robot.add(body); // tilts with the ground
-  const chassis = shadowed(new THREE.Mesh(new RoundedBoxGeometry(1.15, 0.42, 1.7, 4, 0.08), olive)); chassis.position.y = 0.52; body.add(chassis);
-  const deck = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.12, 1.2, 3, 0.04), darkMetal)); deck.position.set(0, 0.78, 0.1); body.add(deck);
-  // Tracks: a rubber band with treads that scroll, and road wheels.
-  const treadC = document.createElement('canvas'); treadC.width = 16; treadC.height = 64;
-  { const x = treadC.getContext('2d'); x.fillStyle = '#1b1c1d'; x.fillRect(0, 0, 16, 64); x.fillStyle = '#323436'; for (let i = 0; i < 8; i++) x.fillRect(0, i * 8, 16, 3); }
-  const tracks = [];
-  for (const side of [-1, 1]) {
-    const tt = new THREE.CanvasTexture(treadC); tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(1, 6); tt.colorSpace = THREE.SRGBColorSpace;
-    const tr = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.4, 1.9, 4, 0.14), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.95 })));
-    tr.position.set(side * 0.72, 0.27, 0); body.add(tr);
-    for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.32, 16).rotateZ(Math.PI / 2), darkMetal); w.position.set(side * 0.72, 0.24, -0.66 + i * 0.33); body.add(w); }
-    tracks.push(tt);
-  }
-  // Mast with a pan / tilt sensor head and a spinning lidar.
-  const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.25, 12), darkMetal)); mast.position.set(0, 1.45, -0.45); body.add(mast);
-  const pan = new THREE.Group(); pan.position.set(0, 2.1, -0.45); body.add(pan);
-  const tilt = new THREE.Group(); pan.add(tilt);
-  const head = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.2, 0.24, 3, 0.04), olive)); tilt.add(head);
-  for (const x of [-0.08, 0.08]) { const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 18).rotateX(Math.PI / 2), glassM); lens.position.set(x, 0, 0.14); tilt.add(lens); }
-  const lidar = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 18), darkMetal)); lidar.position.set(0, 0.15, 0); tilt.add(lidar);
-  const robotCam = new THREE.PerspectiveCamera(48, 16 / 9, 0.05, 600); robotCam.position.set(0, 0, 0.17); robotCam.rotation.y = Math.PI; tilt.add(robotCam);
-  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 1.1, 6), rubber); antenna.position.set(0.42, 1.3, 0.62); body.add(antenna);
-  // Manipulator arm: base yaw, shoulder, elbow, wrist roll, two-finger gripper.
-  const arm = { base: new THREE.Group(), shoulder: new THREE.Group(), elbow: new THREE.Group(), wrist: new THREE.Group(), fingers: [] };
-  arm.base.position.set(0, 0.84, 0.45); body.add(arm.base);
-  arm.base.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.1, 18), darkMetal)));
-  arm.shoulder.position.y = 0.08; arm.base.add(arm.shoulder);
-  const L1 = 0.75, L2 = 0.65;
-  { const up = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.11, L1, 2, 0.03), olive)); up.position.z = L1 / 2; arm.shoulder.add(up); }
-  arm.elbow.position.z = L1; arm.shoulder.add(arm.elbow);
-  arm.elbow.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 14).rotateZ(Math.PI / 2), darkMetal)));
-  { const fo = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.09, L2, 2, 0.03), olive)); fo.position.z = L2 / 2; arm.elbow.add(fo); }
-  arm.wrist.position.z = L2; arm.elbow.add(arm.wrist);
-  arm.wrist.add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 14).rotateX(Math.PI / 2), darkMetal)));
-  for (const s of [-1, 1]) { const f = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.05, 0.16), darkMetal)); f.position.set(s * 0.05, 0, 0.1); arm.wrist.add(f); arm.fingers.push(f); }
-  const wristCam = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), glassM); wristCam.position.set(0, 0.05, 0.04); arm.wrist.add(wristCam);
-  // Headlights.
-  const lights = [];
-  for (const x of [-0.35, 0.35]) {
-    const sl = new THREE.SpotLight(0xfff3d6, 0, 30, 0.45, 0.5, 1.2); sl.position.set(x, 0.62, 0.86); sl.target.position.set(x, 0.2, 6); body.add(sl, sl.target); lights.push(sl);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 0.3 })); lamp.position.set(x, 0.62, 0.86); body.add(lamp); lights.push(lamp);
-  }
-  // Number on the side.
+  // The blast containment vessel where packages are put away.
+  const VESSEL = { x: 4, z: 57.5, r: 0.55, h: 0.95 };
   {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#e8e2c8'; x.font = 'bold 44px sans-serif'; x.fillText('UGV-07', 10, 48);
-    const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace;
-    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: tt, transparent: true, roughness: 0.8 })); p.position.set(s * 0.58, 0.6, 0.15); p.rotation.y = s * Math.PI / 2; body.add(p); }
+    for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#1c1c1c' : '#e8b923'; x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 16, 0); x.lineTo(i * 16, 64); x.lineTo(i * 16 - 16, 64); x.fill(); }
+    const stripes = new THREE.CanvasTexture(c); stripes.colorSpace = THREE.SRGBColorSpace; stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.set(3, 1);
+    const g = new THREE.Group(), y0 = heightAt(VESSEL.x, VESSEL.z);
+    const wall = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(VESSEL.r, VESSEL.r + 0.04, VESSEL.h, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a4f45, metalness: 0.6, roughness: 0.45, side: THREE.DoubleSide }))); wall.position.y = VESSEL.h / 2; g.add(wall);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(VESSEL.r + 0.005, VESSEL.r + 0.005, 0.16, 32, 1, true), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.6 })); band.position.y = VESSEL.h - 0.14; g.add(band);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(VESSEL.r, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x202320 })); floor.position.y = 0.05; g.add(floor);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(VESSEL.r, 0.025, 8, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.8, roughness: 0.3 })); rim.position.y = VESSEL.h; g.add(rim);
+    const sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const sx = sign.getContext('2d'); sx.fillStyle = '#e8b923'; sx.fillRect(0, 0, 256, 96); sx.fillStyle = '#111'; sx.font = 'bold 30px sans-serif'; sx.textAlign = 'center'; sx.fillText(lang === 'fr' ? 'CONFINEMENT' : 'CONTAINMENT', 128, 58);
+    const st = new THREE.CanvasTexture(sign); st.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.19), new THREE.MeshStandardMaterial({ map: st })); plate.position.set(0, VESSEL.h * 0.45, VESSEL.r + 0.045); g.add(plate);
+    g.position.set(VESSEL.x, y0, VESSEL.z); g.rotation.y = Math.atan2(START_POS.x - VESSEL.x, START_POS.z - VESSEL.z); scene.add(g);
+    colliders.push([VESSEL.x - VESSEL.r, VESSEL.x + VESSEL.r, VESSEL.z - VESSEL.r, VESSEL.z + VESSEL.r]);
   }
-  // Dust behind the tracks.
-  const dustN = 120, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(dustN * 3), dustLife = new Float32Array(dustN);
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(200,180,150,.55)'); g.addColorStop(1, 'rgba(200,180,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.55, map: dustTex, transparent: true, depthWrite: false, opacity: 0.35 }));
-  dust.frustumCulled = false; scene.add(dust);
+
+  // ================= The humanoid robot =================
+  // Robot space: it faces +Z, its left is +X, its right is −X.
+  const white = new THREE.MeshStandardMaterial({ color: 0xd6d9d2, metalness: 0.2, roughness: 0.4 });
+  const olive = new THREE.MeshStandardMaterial({ color: 0x4f5a34, metalness: 0.35, roughness: 0.55 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2b2d2f, metalness: 0.75, roughness: 0.38 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.95 });
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x05080c, metalness: 0.9, roughness: 0.06 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x0a1a10, emissive: 0x7cff6b, emissiveIntensity: 1.4 });
+  const cap = (r, len, m) => shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m));
+  const ball = (r, m) => shadowed(new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), m));
+  const SH_Y = 1.5, SH_X = 0.27, UA = 0.31, FA = 0.29, GRIP = 0.09, HEAD_Y = 1.75;
+  const robot = new THREE.Group(); scene.add(robot);
+  const body = new THREE.Group(); robot.add(body); // bobs while walking
+  const pelvis = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.16, 0.22, 3, 0.05), darkMetal)); pelvis.position.y = 0.98; body.add(pelvis);
+  const torso = new THREE.Group(); torso.position.y = 1.04; body.add(torso);
+  { const w = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 18), darkMetal)); w.position.y = 0.07; torso.add(w); }
+  { const c = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.38, 0.27, 4, 0.08), olive)); c.position.y = 0.32; torso.add(c); }
+  { const p = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.24, 0.05, 3, 0.03), white)); p.position.set(0, 0.36, 0.13); torso.add(p); }
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.01), glow); strip.position.set(0, 0.27, 0.158); torso.add(strip);
+  { const b = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.32, 0.14, 3, 0.04), darkMetal)); b.position.set(0, 0.34, -0.19); torso.add(b); }
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.55, 6), rubber); antenna.position.set(0.12, 0.72, -0.22); torso.add(antenna);
+  for (const s of [-1, 1]) { const pad = ball(0.085, white); pad.position.set(s * SH_X, SH_Y - torso.position.y, 0); torso.add(pad); }
+  { const n = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 14), darkMetal)); n.position.y = 0.57; torso.add(n); }
+  // Head: yaw then pitch, with the camera behind the visor and two lamps.
+  const headYaw = new THREE.Group(); headYaw.position.set(0, HEAD_Y - 1.04 - 0.15, 0); torso.add(headYaw);
+  const headPitch = new THREE.Group(); headYaw.add(headPitch);
+  { const h = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.26, 0.26, 4, 0.07), white)); h.position.y = 0.13; headPitch.add(h); }
+  { const v = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.085, 0.04, 3, 0.02), glassM); v.position.set(0, 0.15, 0.118); headPitch.add(v); }
+  const eyes = [];
+  for (const x of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.014, 0.01), glow.clone()); e.position.set(x, 0.15, 0.14); headPitch.add(e); eyes.push(e); }
+  for (const s of [-1, 1]) { const ear = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16).rotateZ(Math.PI / 2), darkMetal)); ear.position.set(s * 0.125, 0.13, 0); headPitch.add(ear); }
+  const robotCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 600); robotCam.position.set(0, 0.15, 0.15); robotCam.rotation.y = Math.PI; headPitch.add(robotCam);
+  const lights = [];
+  for (const x of [-0.09, 0.09]) { const sl = new THREE.SpotLight(0xfff3d6, 0, 25, 0.5, 0.5, 1.2); sl.position.set(x, 0.1, 0.13); sl.target.position.set(x, -1.2, 6); headPitch.add(sl, sl.target); lights.push(sl); }
+  eyes.forEach((e) => lights.push(e));
+  // Number on the back.
+  {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#e8e2c8'; x.font = 'bold 64px sans-serif'; x.textAlign = 'center'; x.fillText('H-07', 128, 72);
+    const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.083), new THREE.MeshStandardMaterial({ map: tt, transparent: true, roughness: 0.8 })); p.position.set(0, 0.36, -0.262); p.rotation.y = Math.PI; torso.add(p);
+  }
+  // Legs: hip, knee, ankle.
+  const legs = [-1, 1].map((s) => {
+    const hip = new THREE.Group(); hip.position.set(s * 0.11, 0.94, 0); body.add(hip);
+    hip.add(ball(0.075, darkMetal));
+    { const t2 = cap(0.07, 0.28, olive); t2.position.y = -0.22; hip.add(t2); }
+    const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
+    knee.add(ball(0.065, darkMetal));
+    { const kp = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.12, 0.05, 2, 0.02), white)); kp.position.set(0, -0.02, 0.06); knee.add(kp); }
+    { const sh = cap(0.058, 0.3, white); sh.position.y = -0.22; knee.add(sh); }
+    const ankle = new THREE.Group(); ankle.position.y = -0.44; knee.add(ankle);
+    { const f = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.07, 0.26, 2, 0.025), darkMetal)); f.position.set(0, -0.03, 0.05); ankle.add(f); }
+    return { s, hip, knee, ankle };
+  });
+  // Arms: built in robot space each frame by inverse kinematics; hands with five jointed fingers.
+  const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+  function makeArm(side) {
+    const a = { side, upper: new THREE.Group(), fore: new THREE.Group(), hand: new THREE.Group(), fingers: [], held: null };
+    { const m = cap(0.055, UA - 0.1, olive); m.position.y = -UA / 2; a.upper.add(m); }
+    a.fore.add(ball(0.06, darkMetal));
+    { const m = cap(0.048, FA - 0.09, white); m.position.y = -FA / 2; a.fore.add(m); }
+    a.hand.add(ball(0.042, darkMetal));
+    { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.085, 0.09, 0.035, 2, 0.012), darkMetal)); m.position.y = -0.055; a.hand.add(m); }
+    const seg = (parent, len, r) => { const j = new THREE.Group(); j.position.y = parent.userData.len != null ? -parent.userData.len : 0; parent.add(j); const m = cap(r, Math.max(0.002, len - 2 * r), rubber); m.position.y = -len / 2; j.add(m); j.userData.len = len; return j; };
+    // Thumb on the upper edge of the hand when the palm faces inwards.
+    { const base = new THREE.Group(); base.position.set(side * 0.045, -0.035, 0.012); base.rotation.z = -side * 0.7; a.hand.add(base); const s1 = seg(base, 0.035, 0.011), s2 = seg(s1, 0.03, 0.01); a.fingers.push([s1, s2]); }
+    for (let i = 0; i < 4; i++) {
+      const base = new THREE.Group(); base.position.set(side * (0.03 - i * 0.02), -0.1, 0); a.hand.add(base);
+      const s1 = seg(base, 0.036 - (i === 3 ? 0.006 : 0), 0.0095), s2 = seg(s1, 0.026, 0.009), s3 = seg(s2, 0.02, 0.008);
+      a.fingers.push([s1, s2, s3]);
+    }
+    body.add(a.upper, a.fore, a.hand);
+    a.cur = new THREE.Vector3(side * 0.3, SH_Y - 0.57, 0.05); a.roll = 0; a.curl = [0.2, 0.2, 0.2, 0.2, 0.2]; a.closed = false;
+    a.wrist = new THREE.Vector3(); a.dir = new THREE.Vector3(0, -1, 0); a.grip = new THREE.Vector3();
+    return a;
+  }
+  const arms = { L: makeArm(1), R: makeArm(-1) };
+  const vS = new THREE.Vector3(), vU = new THREE.Vector3(), vP = new THREE.Vector3(), vE = new THREE.Vector3(), vD = new THREE.Vector3(), vN = new THREE.Vector3(), vM = new THREE.Vector3();
+  const DOWN = new THREE.Vector3(0, -1, 0), Z1 = new THREE.Vector3(0, 0, 1), qT = new THREE.Quaternion();
+  /** Two-bone inverse kinematics: shoulder → elbow → wrist, elbow down, out and back. */
+  function poseArm(a) {
+    vS.set(a.side * SH_X, SH_Y, 0);
+    vU.subVectors(a.cur, vS); const d = clamp(vU.length(), 0.08, UA + FA - 0.002); vU.normalize();
+    const x = (UA * UA - FA * FA + d * d) / (2 * d), r = Math.sqrt(Math.max(0, UA * UA - x * x));
+    vP.set(a.side * 0.6, -1, -0.45); vP.addScaledVector(vU, -vP.dot(vU)).normalize();
+    vE.copy(vS).addScaledVector(vU, x).addScaledVector(vP, r);
+    a.wrist.copy(vS).addScaledVector(vU, d);
+    a.upper.position.copy(vS); a.upper.quaternion.setFromUnitVectors(DOWN, vD.subVectors(vE, vS).normalize());
+    a.fore.position.copy(vE); a.fore.quaternion.setFromUnitVectors(DOWN, vD.subVectors(a.wrist, vE).normalize());
+    a.dir.copy(vD);
+    // Hand: fingers along the forearm, palm towards the body's middle, plus the operator's wrist roll.
+    a.hand.position.copy(a.wrist); a.hand.quaternion.setFromUnitVectors(DOWN, vD);
+    vN.copy(Z1).applyQuaternion(a.hand.quaternion);
+    vM.set(-a.side, 0, 0.25); vM.addScaledVector(vD, -vD.dot(vM)).normalize();
+    const ang = Math.atan2(vD.dot(vN.clone().cross(vM)), vN.dot(vM));
+    a.hand.quaternion.premultiply(qT.setFromAxisAngle(vD, ang + a.roll * a.side));
+    a.grip.copy(a.wrist).addScaledVector(vD, GRIP);
+    a.fingers.forEach((f, i) => { const c = a.curl[i]; f.forEach((j, k) => { j.rotation.x = -c * (i ? [1.25, 1.45, 1.0][k] : [0.7, 1.0][k]); }); });
+  }
+  [arms.L, arms.R].forEach(poseArm);
 
   // ================= State =================
-  const START = { x: 8, z: 60, yaw: Math.PI };
+  const START = START_POS;
   const S = {
-    x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0,
-    pan: 0, tilt: -5 * DEG, fov: 48,
-    arm: { yaw: 0, sh: 20 * DEG, el: -100 * DEG, roll: 0, grip: 0 },
-    battery: 100, dist: 0, mode: 'drive', view: 'chase', filter: 'day', t0: performance.now(),
-    target: { v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, arm: null },
-    status: '', stop: true, bumped: 0,
+    x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, phase: 0, amp: 0,
+    headYaw: 0, headPitch: -8 * DEG, fov: 60,
+    battery: 100, dist: 0, mode: 'walk', view: 'chase', filter: 'day', t0: performance.now(),
+    target: { v: 0, w: 0 }, status: '', stop: true, bumped: 0, faceT: 0,
   };
   const queue = []; // the radio link: commands arrive after the latency
   const latency = () => +$('lat').value;
 
   // ================= Gestures → commands =================
   const MODES = {
-    drive: { fr: 'Conduite', en: 'Drive', ic: '🚙' },
-    camera: { fr: 'Caméra', en: 'Camera', ic: '🎥' },
-    arm: { fr: 'Bras', en: 'Arm', ic: '🦾' },
+    walk: { fr: 'Marche', en: 'Walk', ic: '🚶' },
+    copy: { fr: 'Copie', en: 'Copy', ic: '🪞' },
   };
   const GESTURES = [
-    ['☝️', t('1 doigt (tenir)', '1 finger (hold)'), t('Mode conduite', 'Drive mode'), 'drive'],
-    ['✌️', t('2 doigts (tenir)', '2 fingers (hold)'), t('Mode caméra', 'Camera mode'), 'camera'],
-    ['🤟', t('3 doigts (tenir)', '3 fingers (hold)'), t('Mode bras', 'Arm mode'), 'arm'],
-    ['🖐', t('Main ouverte', 'Open hand'), t('Conduite : décaler la main du centre = avancer, reculer, tourner. Caméra : la tête du robot suit la main. Bras : le bras copie la main.', 'Drive: move the hand off the centre = forward, back, turn. Camera: the robot head follows the hand. Arm: the arm copies the hand.'), 'open'],
-    ['🤏', t('Pincer', 'Pinch'), t('Caméra : zoom. Bras : fermer la pince.', 'Camera: zoom. Arm: close the gripper.'), 'pinch'],
-    ['✊', t('Poing', 'Fist'), t('Arrêt immédiat, tout se fige.', 'Immediate stop, everything freezes.'), 'fist'],
+    ['☝️', t('1 doigt (tenir)', '1 finger (hold)'), t('Mode marche', 'Walk mode'), 'walk'],
+    ['✌️', t('2 doigts (tenir)', '2 fingers (hold)'), t('Mode copie', 'Copy mode'), 'copy'],
+    ['🖐', t('Main ouverte', 'Open hand'), t('Marche : décaler la main du centre = avancer, reculer, tourner. Copie : le bras du robot suit votre main (côté, hauteur, distance à la caméra, rotation du poignet).', 'Walk: move the hand off the centre = forward, back, turn. Copy: the robot arm follows your hand (side, height, distance to the camera, wrist roll).'), 'open'],
+    ['🖖', t('Doigts', 'Fingers'), t('Copie : chaque doigt du robot plie comme le vôtre.', 'Copy: each robot finger bends like yours.'), 'fingers'],
+    ['✊', t('Poing', 'Fist'), t('Marche : arrêt immédiat. Copie : le robot ferme la main, et saisit un colis s\'il est à portée.', 'Walk: immediate stop. Copy: the robot closes its hand, and grabs a package within reach.'), 'fist'],
+    ['🙂', t('Tête', 'Head'), t('La tête du robot, et sa caméra, tournent comme la vôtre.', 'The robot head, and its camera, turn like yours.'), 'head'],
     ['👍', t('Pouce levé (tenir)', 'Thumbs up (hold)'), t('Photo de la caméra du robot dans le journal.', 'Photo from the robot camera into the log.'), 'thumbs-up'],
   ];
   $('gest').innerHTML = GESTURES.map(([ic, g, d, k]) => `<tr data-k="${k}"><td>${ic} ${g}</td><td>${d}</td></tr>`).join('');
-  let hold = { g: null, since: 0 }, lastHand = 0, gestNow = null, camHand = null, actHand = null, zoomBase = null;
+  let hold = { g: null, since: 0 }, lastHand = 0, gestNow = null, actHand = null, seenHands = [];
   const ANCHOR = { x: 0.5, y: 0.55 };
   const dz = (v, d = 0.05, full = 0.2) => (Math.abs(v) < d ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - d) / full));
+  let reachBase = {}, rollBase = {};
   function setMode(m, why) {
     if (S.mode === m) return;
-    S.mode = m; zoomBase = null;
+    S.mode = m; reachBase = {}; rollBase = {};
     $('modes').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
     toast(`${MODES[m].ic} ${t('Mode', 'Mode')} ${t(MODES[m].fr, MODES[m].en)}`);
     log(t(`Mode ${MODES[m].fr.toLowerCase()}${why ? ' (geste)' : ''}`, `${MODES[m].en} mode${why ? ' (gesture)' : ''}`));
   }
   $('modes').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
-  $('modes').querySelector('[data-m="drive"]').classList.add('on');
+  $('modes').querySelector('[data-m="walk"]').classList.add('on');
   // A natural pinch keeps the other fingers out: the thumb–index distance decides first.
   const handGesture = (h) => {
     const e = h.extended || {};
-    if (h.gesture === 'thumbs-up' || (h.count === 1 && e.thumb)) return 'thumbs-up'; // thumb alone out (any angle); still a stop while driving
+    if (h.gesture === 'thumbs-up' || (h.count === 1 && e.thumb)) return 'thumbs-up';
     if (h.gesture === 'pinch' || h.pinch < 0.3) return 'pinch';
     if (h.gesture === 'fist' || h.count === 0) return 'fist';
     if (h.count >= 4) return 'open';
@@ -513,59 +578,57 @@ ga.on("hand", ({ hands }) => {
   };
   /** Wrist roll from the knuckles of the index and the little finger. */
   const roll = (h) => { const a = h.landmarks[5], b = h.landmarks[17]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const curlOf = (h) => FINGERS.map((f) => (h.curl && h.curl[f] != null ? h.curl[f] : h.extended?.[f] ? 0 : 1));
 
-  let armed = false; // driving starts only once the open hand has been in the centre
+  let armed = false; // walking starts only once the open hand has been in the centre
   function onHands(hands, now) {
     hands = hands.filter((h) => h.x > 0.02 && h.x < 0.98 && h.y > 0.02 && h.y < 0.98); // a hand at the edge is not trusted
-    if (!hands.length) { camHand = actHand = null; gestNow = null; armed = false; return; }
+    seenHands = hands;
+    if (!hands.length) { actHand = null; gestNow = null; armed = false; return; }
     lastHand = now;
-    // Two hands: the left one aims the camera, the right one drives or moves the arm.
-    if (hands.length >= 2) { camHand = hands.find((h) => h.side === 'left') || hands[1]; actHand = hands.find((h) => h !== camHand); }
-    else { camHand = null; actHand = hands[0]; }
-    const h = actHand, g = handGesture(h);
-    gestNow = g;
-    // Held gestures switch modes or take a photo.
+    // Gestures come from the right hand (or the only hand).
+    const h = hands.find((x) => x.side === 'right') || hands[0], g = handGesture(h);
+    actHand = h; gestNow = g;
     if (g !== hold.g) hold = { g, since: now, fired: false };
     const held = now - hold.since;
     if (!hold.fired && held > 700) {
-      if (g === 'point') { setMode('drive', true); hold.fired = true; }
-      else if (g === 'peace') { setMode('camera', true); hold.fired = true; }
-      else if (g === 'three') { setMode('arm', true); hold.fired = true; }
+      if (g === 'point') { setMode('walk', true); hold.fired = true; }
+      else if (g === 'peace') { setMode('copy', true); hold.fired = true; }
       else if (g === 'thumbs-up' && held > 900) { photo(t('Photo (geste)', 'Photo (gesture)')); hold.fired = true; }
     }
-    const T = { ...S.target };
-    if (g !== 'open' || S.mode !== 'drive') armed = false;
-    if (g === 'fist') { T.v = 0; T.w = 0; T.stop = true; }
-    else if (S.mode === 'drive') {
+    const T = {};
+    if (g !== 'open' || S.mode !== 'walk') armed = false;
+    if (S.mode === 'walk') {
+      T.arms = null;
       const ox = h.x - ANCHOR.x, oy = ANCHOR.y - h.y;
       if (g === 'open' && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05) armed = true;
-      if (g === 'open' && armed) { T.v = dz(oy) * (oy > 0 ? 2.6 : 1.1); T.w = -dz(ox) * 0.9; T.stop = false; }
+      if (g === 'open' && armed) { T.v = dz(oy) * (oy > 0 ? 1.7 : 0.7); T.w = -dz(ox) * 1.1; T.stop = false; }
       else { T.v = 0; T.w = 0; T.stop = true; }
-    } else if (S.mode === 'camera') {
-      T.v = 0; T.w = 0; T.stop = true;
-      if (g === 'open' || g === 'pinch') aimCamera(h, T, g === 'pinch');
-    } else if (S.mode === 'arm') {
-      T.v = 0; T.w = 0; T.stop = true;
-      if (g === 'open' || g === 'pinch') T.arm = {
-        yaw: clamp((0.5 - h.x) * 2.2, -1.4, 1.4),
-        h: clamp((0.75 - h.y) / 0.55, 0, 1),
-        reach: clamp((h.size - 0.08) / 0.16, 0, 1),
-        roll: clamp(roll(h), -1.6, 1.6),
-        grip: g === 'pinch' ? 1 : 0,
-      };
+    } else {
+      // Copy: each hand drives the robot arm on the same side. The reach is set against the hand size seen first.
+      T.v = 0; T.w = 0; T.stop = true; T.arms = { L: null, R: null };
+      hands.slice(0, 2).forEach((x, i) => {
+        let k = x.side === 'left' ? 'L' : 'R';
+        if (hands.length === 2 && hands[0].side === hands[1].side) k = x.x < hands[1 - i].x ? 'L' : 'R';
+        const base = (reachBase[k] ??= x.size), rb = (rollBase[k] ??= roll(x));
+        const c = curlOf(x);
+        T.arms[k] = {
+          x: clamp(-(x.x - 0.5) * 1.3, -0.75, 0.75), y: clamp(SH_Y + (0.42 - x.y) * 1.4, 0.75, 2.05), z: clamp(0.3 + (x.size / base - 1) * 1.1, 0.02, 0.62),
+          roll: clamp(wrapA(roll(x) - rb), -1.3, 1.3), curl: c, closed: handGesture(x) === 'fist' || (c[1] + c[2] + c[3] + c[4]) / 4 > 0.55,
+        };
+      });
     }
-    if (camHand) { const cg = handGesture(camHand); if (cg === 'open' || cg === 'pinch') aimCamera(camHand, T, cg === 'pinch'); }
     send(T, now);
   }
-  function aimCamera(h, T, pinch) {
-    T.pan = clamp((0.5 - h.x) * 2 * 150 * DEG, -150 * DEG, 150 * DEG);
-    T.tilt = clamp((0.5 - h.y) * 2 * 45 * DEG, -40 * DEG, 35 * DEG);
-    // Zoom: pinch and move the hand up or down (or closer to the camera).
-    if (pinch) { zoomBase ??= { y: h.y, fov: S.target.fov }; T.fov = clamp(zoomBase.fov + (h.y - zoomBase.y) * 120, 8, 55); }
-    else zoomBase = null;
-  }
+  // The robot head follows the operator's head (real camera only: in mouse simulation the pointer is the hand).
+  ga?.on('face', ({ face, pose }) => {
+    if (!face || !pose || ga.tracker?.kind === 'mouse') return;
+    S.faceT = performance.now();
+    send({ head: { yaw: clamp(-pose.yaw, -75, 75) * DEG, pitch: clamp(pose.pitch, -40, 35) * DEG } }, S.faceT);
+  });
   function send(T, now) { queue.push({ at: now + latency(), T }); S.target = { ...S.target, ...T }; }
-  // Keyboard driving (for testing without a camera).
+  // Keyboard walking (for testing without a camera).
   const keys = {};
   addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,textarea')) return; keys[e.key.toLowerCase()] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase()) && kbActive()) e.preventDefault(); });
   addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -574,7 +637,7 @@ ga.on("hand", ({ hands }) => {
     const f = (keys.z || keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
     const r = (keys.q || keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0);
     if (!f && !r) return false;
-    send({ v: f * (f > 0 ? 2.6 : 1.1), w: r * 0.9, stop: false }, now);
+    send({ v: f * (f > 0 ? 1.7 : 0.7), w: r * 1.1, stop: false }, now);
     return true;
   }
 
@@ -583,81 +646,137 @@ ga.on("hand", ({ hands }) => {
     video: 0.75, onHands,
     draw(ctx, hands, box) {
       const W = box.W, H = box.H;
-      if (S.mode === 'drive') {
+      if (S.mode === 'walk') {
         const [cx, cy] = box.px(ANCHOR), r = Math.min(W, H) * 0.05, R = Math.min(W, H) * 0.25;
         ctx.strokeStyle = armed ? 'rgba(163,230,53,.95)' : 'rgba(251,191,36,.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
         ctx.strokeRect(cx - box.w * 0.05, cy - box.h * 0.05, box.w * 0.1, box.h * 0.1); ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
         if (actHand && gestNow === 'open' && armed) { const [hx, hy] = box.px(actHand); ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(hx, hy, r * 0.5, 0, 7); ctx.fill(); }
+      } else {
+        // Copy: a dotted line marks the shoulder height of the robot.
+        const [, sy] = box.px({ x: 0.5, y: 0.42 });
+        ctx.strokeStyle = 'rgba(125,211,252,.6)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(box.x, sy); ctx.lineTo(box.x + box.w, sy); ctx.stroke(); ctx.setLineDash([]);
       }
     },
   });
 
   // ================= Simulation =================
   const clock = new THREE.Clock();
-  const tmpV = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  function collides(x, z) { const r = 1.05; return colliders.some(([a0, a1, b0, b1]) => x > a0 - r && x < a1 + r && z > b0 - r && z < b1 + r) || Math.hypot(x, z) > 280; }
+  const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
+  function collides(x, z) { const r = 0.34; return colliders.some(([a0, a1, b0, b1]) => x > a0 - r && x < a1 + r && z > b0 - r && z < b1 + r) || Math.hypot(x, z) > 280; }
+  const rate = (cur, goal, sp, dt) => cur + clamp(goal - cur, -sp * dt, sp * dt);
   function step(dt, now) {
     // Commands that have crossed the radio link.
-    let applied = S.applied || { v: 0, w: 0, pan: S.pan, tilt: S.tilt, fov: S.fov, arm: null, stop: true };
+    let applied = S.applied || { v: 0, w: 0, stop: true, arms: null, head: null };
     while (queue.length && queue[0].at <= now) applied = { ...applied, ...queue.shift().T };
     // Dead man: no hand for 0.5 s (and no keyboard) = stop.
-    const kb = keyboardCommand(now);
-    if (!kb && now - lastHand > 500 && !applied.stop) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'lost'; }
+    const kb = keyboardCommand(now), lost = now - lastHand > 500;
+    if (!kb && lost && !applied.stop) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'lost'; }
     else S.status = applied.stop ? 'stop' : 'go';
-    if (!kb && !keys.z && !keys.w && !keys.s && now - lastHand > 500) { applied.v = 0; applied.w = 0; }
+    if (!kb && lost) { applied.v = 0; applied.w = 0; }
     S.applied = applied;
-    // Motion: tracks accelerate gently; brake harder.
-    const acc = Math.abs(applied.v) < Math.abs(S.v) ? 4 : 1.6;
+    // Walking.
+    const acc = Math.abs(applied.v) < Math.abs(S.v) ? 3 : 1.3;
     S.v += clamp(applied.v - S.v, -acc * dt, acc * dt);
-    S.w += clamp(applied.w - S.w, -2.5 * dt, 2.5 * dt);
+    S.w += clamp(applied.w - S.w, -3 * dt, 3 * dt);
     if (S.battery <= 0) S.v = S.w = 0;
     S.yaw += S.w * dt;
     const nx = S.x + Math.sin(S.yaw) * S.v * dt, nz = S.z + Math.cos(S.yaw) * S.v * dt;
     if (!collides(nx, nz)) { S.dist += Math.hypot(nx - S.x, nz - S.z); S.x = nx; S.z = nz; }
     else if (Math.abs(S.v) > 0.2) { if (now - S.bumped > 1500) { toast(t('⚠️ Obstacle : le robot s\'arrête', '⚠️ Obstacle: the robot stops')); log(t('Obstacle détecté, arrêt', 'Obstacle detected, stop')); } S.bumped = now; S.v = 0; }
     S.battery = Math.max(0, S.battery - dt * (0.02 + Math.abs(S.v) * 0.05 + Math.abs(S.w) * 0.02));
-    // Sensor head and arm move towards their command at motor speed.
-    const rate = (cur, goal, sp) => cur + clamp(goal - cur, -sp * dt, sp * dt);
-    S.pan = rate(S.pan, applied.pan ?? S.pan, 2.2); S.tilt = rate(S.tilt, applied.tilt ?? S.tilt, 1.6); S.fov = rate(S.fov, applied.fov ?? S.fov, 60);
-    if (applied.arm) {
-      const a = applied.arm;
-      // Two-link inverse kinematics: target height and reach in the arm's plane.
-      const reach = 0.35 + a.reach * 0.9, hgt = -0.3 + a.h * 1.0;
-      const d = clamp(Math.hypot(reach, hgt), 0.15, L1 + L2 - 0.01);
-      const cosE = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1), el = Math.acos(cosE);
-      const sh = Math.atan2(hgt, reach) + Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el));
-      S.arm.yaw = rate(S.arm.yaw, a.yaw, 1.8); S.arm.sh = rate(S.arm.sh, sh, 1.5); S.arm.el = rate(S.arm.el, -el, 1.8); S.arm.roll = rate(S.arm.roll, a.roll, 3); S.arm.grip = rate(S.arm.grip, a.grip, 4);
+    // Gait: the legs swing with the speed; turning on the spot also steps.
+    const want = clamp((Math.abs(S.v) + Math.abs(S.w) * 0.3) / 1.2, 0, 1);
+    S.amp = rate(S.amp, want, 3, dt);
+    if (S.amp > 0.01) S.phase += dt * (3.2 + Math.abs(S.v) * 3.4);
+    const dirS = S.v < -0.05 ? -1 : 1;
+    legs.forEach((L, i) => {
+      const ph = S.phase + i * Math.PI, sw = Math.sin(ph) * 0.42 * S.amp * dirS;
+      L.hip.rotation.x = -sw;
+      L.knee.rotation.x = (0.08 + Math.max(0, -Math.cos(ph)) * 0.75) * S.amp;
+      L.ankle.rotation.x = -L.knee.rotation.x * 0.35 + sw * 0.5;
+    });
+    body.position.y = Math.abs(Math.cos(S.phase)) * 0.035 * S.amp - 0.02 * S.amp;
+    torso.rotation.y = Math.sin(S.phase) * 0.07 * S.amp;
+    // Head: the operator's head, or (simulation) the hand it is working with.
+    let hy = 0, hp = -8 * DEG;
+    const copyOn = S.mode === 'copy' && !lost && applied.arms;
+    if (applied.head && now - S.faceT < 800) { hy = applied.head.yaw; hp = applied.head.pitch; }
+    else if (copyOn) { const a = applied.arms.R || applied.arms.L; if (a) { hy = clamp(Math.atan2(a.x, Math.max(0.15, a.z)) * 0.6, -0.8, 0.8); hp = clamp(Math.atan2(a.y - HEAD_Y, Math.max(0.3, Math.hypot(a.x, a.z))), -0.6, 0.3); } }
+    S.headYaw = rate(S.headYaw, hy, 3, dt); S.headPitch = rate(S.headPitch, hp, 2.5, dt);
+    headYaw.rotation.y = S.headYaw; headPitch.rotation.x = -S.headPitch;
+    // Arms: copy the operator's hands, else hang and swing with the walk.
+    for (const k of ['L', 'R']) {
+      const a = arms[k], c = copyOn ? applied.arms[k] : null;
+      const swing = Math.sin(S.phase + (k === 'L' ? 0 : Math.PI)) * 0.16 * S.amp * dirS;
+      if (c) tmpV.set(c.x, c.y, c.z); else tmpV.set(a.side * 0.3, SH_Y - 0.57, 0.05 + swing);
+      const dv = tmpV.sub(a.cur), m = dv.length(), max = (c ? 2.6 : 3.5) * dt;
+      if (m > max) dv.multiplyScalar(max / m);
+      a.cur.add(dv);
+      a.roll = rate(a.roll, c ? c.roll : 0, 4, dt);
+      const goal = c ? c.curl : (a.held ? [1, 1, 1, 1, 1] : [0.25, 0.3, 0.3, 0.3, 0.3]);
+      a.curl = a.curl.map((v, i) => rate(v, goal[i], 6, dt));
+      a.closed = c ? c.closed : !!a.held; // walking keeps a carried package
+      poseArm(a);
     }
-    // Place the robot on the ground, tilted along the slope.
-    const y = heightAt(S.x, S.z);
-    robot.position.set(S.x, y, S.z); robot.rotation.y = S.yaw;
-    const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
-    const pitch = Math.atan2(heightAt(S.x + fx * 0.8, S.z + fz * 0.8) - heightAt(S.x - fx * 0.8, S.z - fz * 0.8), 1.6);
-    const rollG = Math.atan2(heightAt(S.x + fz * 0.6, S.z - fx * 0.6) - heightAt(S.x - fz * 0.6, S.z + fx * 0.6), 1.2);
-    body.rotation.x = lerp(body.rotation.x, -pitch, 0.2); body.rotation.z = lerp(body.rotation.z, rollG, 0.2);
-    pan.rotation.y = S.pan; tilt.rotation.x = -S.tilt;
-    robotCam.fov = S.fov; robotCam.updateProjectionMatrix();
-    arm.base.rotation.y = S.arm.yaw; arm.shoulder.rotation.x = -S.arm.sh; arm.elbow.rotation.x = -S.arm.el; arm.wrist.rotation.z = S.arm.roll;
-    arm.fingers.forEach((f, i) => { f.position.x = (i ? 1 : -1) * (0.06 - S.arm.grip * 0.045); });
-    lidar.rotation.y += dt * 12;
-    // Each track scrolls with its own speed (turning on the spot = opposite directions).
-    const vl = S.v - S.w * 0.72, vr = S.v + S.w * 0.72;
-    tracks[0].offset.y -= vr * dt * 1.6; tracks[1].offset.y -= vl * dt * 1.6;
-    // Dust.
-    for (let i = 0; i < dustN; i++) {
-      dustLife[i] -= dt;
-      if (dustLife[i] <= 0 && Math.abs(S.v) > 0.4 && Math.random() < Math.abs(S.v) * 0.12) {
-        dustLife[i] = 1.6; const s = Math.random() < 0.5 ? -1 : 1;
-        dustPos[i * 3] = S.x - fx * 1.1 * Math.sign(S.v) + fz * s * 0.72; dustPos[i * 3 + 1] = y + 0.1; dustPos[i * 3 + 2] = S.z - fz * 1.1 * Math.sign(S.v) - fx * s * 0.72;
-      } else if (dustLife[i] > 0) { dustPos[i * 3 + 1] += dt * 0.35; dustPos[i * 3] += (Math.random() - 0.5) * dt; }
-      else dustPos[i * 3 + 1] = -999;
-    }
-    dustGeo.attributes.position.needsUpdate = true;
+    // Place the robot on the ground.
+    robot.position.set(S.x, heightAt(S.x, S.z), S.z); robot.rotation.y = S.yaw;
+    robot.updateMatrixWorld(true);
+    grabLogic(now);
     // The shadow box follows the robot.
     sun.position.copy(robot.position).addScaledVector(SUN_DIR, 120); sun.target.position.copy(robot.position);
     // Packages: blink, and inspection when centred in the robot camera.
     inspect(dt, now);
+  }
+
+  // ================= Grab, carry, put away =================
+  const gripW = new THREE.Vector3(), pkgC = new THREE.Vector3();
+  let nearGrab = null;
+  function grabLogic(now) {
+    nearGrab = null;
+    for (const k of ['L', 'R']) {
+      const a = arms[k];
+      gripW.copy(a.grip); body.localToWorld(gripW);
+      if (a.held) {
+        const p = a.held;
+        p.obj.position.set(gripW.x, gripW.y - p.h * 0.55, gripW.z); p.obj.rotation.y = S.yaw;
+        if (!a.closed) release(a, p, now);
+        continue;
+      }
+      for (const p of POIS) {
+        if (p.held || p.secured) continue;
+        pkgC.copy(p.obj.position); pkgC.y += p.h / 2;
+        const d = pkgC.distanceTo(gripW);
+        if (d < 0.45 && (!nearGrab || d < nearGrab.d)) nearGrab = { p, k, d };
+        if (a.closed && d < 0.3 && !a.wasClosed) {
+          a.held = p; p.held = k;
+          toast(`✊ ${p.id} ${t('saisi', 'grabbed')}`); log(t(`${p.id} saisi par la main ${k === 'L' ? 'gauche' : 'droite'}`, `${p.id} grabbed by the ${k === 'L' ? 'left' : 'right'} hand`));
+          paintPois(); break;
+        }
+      }
+      a.wasClosed = a.closed;
+    }
+  }
+  function release(a, p, now) {
+    a.held = null; p.held = null; a.wasClosed = false;
+    const ground = heightAt(p.obj.position.x, p.obj.position.z);
+    const dv = Math.hypot(p.obj.position.x - VESSEL.x, p.obj.position.z - VESSEL.z);
+    if (dv < VESSEL.r + 0.25 && p.obj.position.y > ground + VESSEL.h * 0.6) {
+      p.secured = true; p.securedAt = (now - S.t0) / 1000;
+      const k = POIS.filter((x) => x.secured).length;
+      p.obj.position.set(VESSEL.x + (k - 2) * 0.15, heightAt(VESSEL.x, VESSEL.z) + 0.06, VESSEL.z + (k % 2 ? 0.12 : -0.1));
+      p.led.material.color.set(0x22ff66);
+      toast(`🛡 ${p.id} ${t('dans le caisson de confinement', 'in the containment vessel')}`);
+      log(t(`${p.id} mis en sécurité dans le caisson`, `${p.id} put away in the containment vessel`));
+      if (POIS.every((x) => x.secured)) { toast(t('🎖 Mission accomplie : 3 colis neutralisés', '🎖 Mission complete: 3 packages put away')); log(t(`Mission accomplie en ${mmss(p.securedAt)}, ${fmt(S.dist, 0)} m parcourus`, `Mission complete in ${mmss(p.securedAt)}, ${fmt(S.dist, 0)} m walked`)); }
+    } else {
+      // Dropped: back on its stand if above it, else on the ground.
+      const onStand = Math.abs(p.obj.position.x - p.x) < 0.28 && Math.abs(p.obj.position.z - p.z) < 0.28 && p.obj.position.y > p.baseY - 0.3;
+      p.obj.position.y = onStand ? p.baseY : ground;
+      toast(`🖐 ${p.id} ${onStand ? t('reposé', 'put back') : t('posé au sol', 'put on the ground')}`);
+      log(t(`${p.id} ${onStand ? 'reposé sur son support' : 'posé au sol'}`, `${p.id} ${onStand ? 'put back on its stand' : 'put on the ground'}`));
+    }
+    paintPois();
   }
 
   // ================= Inspection =================
@@ -668,12 +787,12 @@ ga.on("hand", ({ hands }) => {
     lock = null;
     for (const p of POIS) {
       p.led.visible = p.done || Math.floor(now / 500) % 2 === 0;
-      if (p.done) { p.led.material.color.set(0x22ff66); continue; }
-      p.obj.getWorldPosition(toP); toP.y += 0.25; toP.sub(camPos);
+      if (p.done) { p.led.material.color.set(p.secured ? 0x22ff66 : 0xfbbf24); p.led.visible = true; continue; }
+      p.obj.getWorldPosition(toP); toP.y += p.h / 2; toP.sub(camPos);
       const d = toP.length(), ang = Math.acos(clamp(toP.normalize().dot(camDir), -1, 1)) / DEG;
       p.dist = d;
       const tol = Math.max(2.5, S.fov * 0.12);
-      if (d < 12 && ang < tol) { lock = p; p.hold += dt; if (p.hold >= 2) finishInspect(p); }
+      if (d < 8 && ang < tol) { lock = p; p.hold += dt; if (p.hold >= 2) finishInspect(p); }
       else p.hold = Math.max(0, p.hold - dt * 2);
     }
   }
@@ -683,7 +802,7 @@ ga.on("hand", ({ hands }) => {
     toast(`✅ ${t('Inspecté', 'Inspected')} : ${t(p.fr, p.en)}`);
     log(t(`${p.id} inspecté à ${fmt(p.dist)} m : ${p.fr}`, `${p.id} inspected at ${fmt(p.dist)} m: ${p.en}`));
     paintPois();
-    if (POIS.every((x) => x.done)) { toast(t('🎖 Mission accomplie : 3 colis inspectés', '🎖 Mission complete: 3 packages inspected')); log(t(`Mission accomplie en ${mmss(p.at)}, ${fmt(S.dist, 0)} m parcourus`, `Mission complete in ${mmss(p.at)}, ${fmt(S.dist, 0)} m driven`)); }
+    if (POIS.every((x) => x.done)) { toast(t('✅ 3 colis inspectés : rapportez-les dans le caisson', '✅ 3 packages inspected: bring them to the vessel')); log(t('Les 3 colis sont inspectés', 'All 3 packages inspected')); }
   }
   const heading = () => Math.round((((-S.yaw / DEG) + 180) % 360 + 360) % 360) % 360;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -696,7 +815,7 @@ ga.on("hand", ({ hands }) => {
     for (let r = 0; r < 270; r++) img.data.set(px.subarray((269 - r) * 480 * 4, (270 - r) * 480 * 4), r * 480 * 4);
     x.putImageData(img, 0, 0);
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 248, 480, 22); x.fillStyle = '#d9f99d'; x.font = '12px monospace';
-    x.fillText(`UGV-07 · ${new Date().toLocaleTimeString(lang)} · X ${fmt(S.x)} Z ${fmt(S.z)} · CAP ${heading()}°`, 8, 263);
+    x.fillText(`H-07 · ${new Date().toLocaleTimeString(lang)} · X ${fmt(S.x)} Z ${fmt(S.z)} · CAP ${heading()}°`, 8, 263);
     return c.toDataURL('image/jpeg', 0.82);
   }
   const photos = [];
@@ -704,18 +823,24 @@ ga.on("hand", ({ hands }) => {
   $('b-photo').onclick = () => photo();
 
   // ================= Display =================
-  const orbit = { yaw: 0, pitch: 0.32, dist: 7.5, drag: null };
+  const orbit = { yaw: 0, pitch: 0.28, dist: 4.6, drag: null };
   canvas.addEventListener('pointerdown', (e) => { orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
   canvas.addEventListener('pointermove', (e) => { if (!orbit.drag) return; orbit.yaw = orbit.drag.yaw - (e.clientX - orbit.drag.x) * 0.006; orbit.pitch = clamp(orbit.drag.pitch + (e.clientY - orbit.drag.y) * 0.004, 0.05, 1.3); });
   canvas.addEventListener('pointerup', () => { orbit.drag = null; canvas.style.cursor = 'grab'; });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 3, 30); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 2, 30); }, { passive: false });
   const camTarget = new THREE.Vector3();
+  let camSnap = true;
   function placeCamera(dt) {
-    const a = S.yaw + Math.PI + orbit.yaw, d = orbit.dist;
+    const a = S.yaw + (S.view === 'front' ? 0 : Math.PI) + orbit.yaw, d = S.view === 'front' ? Math.min(orbit.dist, 3.6) : orbit.dist;
     const want = new THREE.Vector3(S.x + Math.sin(a) * Math.cos(orbit.pitch) * d, 0, S.z + Math.cos(a) * Math.cos(orbit.pitch) * d);
-    want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1 + Math.sin(orbit.pitch) * d);
-    camera.position.lerp(want, 1 - Math.exp(-dt * 4));
-    camTarget.lerp(tmpV.set(S.x, robot.position.y + 1.1, S.z), 1 - Math.exp(-dt * 8));
+    want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1.3 + Math.sin(orbit.pitch) * d * (S.view === 'front' ? 0.5 : 1));
+    // Do not go through walls: come closer to the robot when a building or a container is in the way.
+    for (let k = 0.15; k <= 1; k += 0.05) {
+      const x = S.x + (want.x - S.x) * k, z = S.z + (want.z - S.z) * k;
+      if (colliders.some(([a0, a1, b0, b1]) => b1 - b0 > 1.2 && a1 - a0 > 1.2 && x > a0 - 0.3 && x < a1 + 0.3 && z > b0 - 0.3 && z < b1 + 0.3)) { const kk = Math.max(0.3, k - 0.08); want.x = S.x + (want.x - S.x) * kk; want.z = S.z + (want.z - S.z) * kk; want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1.45 + Math.sin(orbit.pitch) * d * kk); break; }
+    }
+    camera.position.lerp(want, camSnap ? 1 : 1 - Math.exp(-dt * 6));
+    camTarget.lerp(tmpW.set(S.x, robot.position.y + 1.25, S.z), camSnap ? 1 : 1 - Math.exp(-dt * 8)); camSnap = false;
     camera.lookAt(camTarget);
   }
   // Night vision: a green, grainy overlay on the robot camera view.
@@ -730,11 +855,11 @@ ga.on("hand", ({ hands }) => {
     S.filter = f;
     $('filters').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
     const night = f === 'night';
-    lights.forEach((l) => { if (l.isSpotLight) l.intensity = night ? 30 : 0; else l.material.emissiveIntensity = night ? 3 : 0.3; });
-    $('f-lab').textContent = night ? 'CAM 1 · NV · UGV-07' : 'CAM 1 · UGV-07';
+    lights.forEach((l) => { if (l.isSpotLight) l.intensity = night ? 30 : 0; else l.material.emissiveIntensity = night ? 4 : 1.4; });
+    $('f-lab').textContent = night ? 'CAM 1 · NV · H-07' : 'CAM 1 · H-07';
   }
   $('filters').onclick = (e) => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.f); };
-  function setView(v) { S.view = v; $('views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+  function setView(v) { if (v !== S.view) camSnap = true; S.view = v; $('views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
   $('views').onclick = (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
   $('b-full').onclick = () => { $('sim').classList.toggle('full'); resize(); };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sim').classList.contains('full')) { $('sim').classList.remove('full'); resize(); } });
@@ -772,30 +897,35 @@ ga.on("hand", ({ hands }) => {
     const hdg = heading();
     const lat = latency(), q = clamp(100 - Math.hypot(S.x, S.z) * 0.25 - lat / 30, 20, 100);
     const st = S.status === 'lost' ? t('MAIN PERDUE · ARRÊT', 'HAND LOST · STOP') : S.status === 'stop' ? t('ARRÊT', 'STOPPED') : t('EN MOUVEMENT', 'MOVING');
-    $('h-tl').innerHTML = `<div><b>UGV-07</b> · ${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en).toUpperCase()}</div>
+    const handTxt = (k) => { const x = arms[k]; return `${k === 'L' ? t('G', 'L') : t('D', 'R')} ${x.held ? '📦 ' + x.held.id : x.closed ? '✊' : '🖐'}`; };
+    $('h-tl').innerHTML = `<div><b>H-07</b> · ${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en).toUpperCase()}</div>
       <div><span class="k">${t('VITESSE', 'SPEED')}</span> <b>${fmt(Math.abs(S.v) * 3.6, 1)} km/h</b> ${S.v < -0.05 ? '◀' : ''}</div>
-      <div><span class="k">${t('CAP', 'HEADING')}</span> <b>${String(hdg).padStart(3, '0')}°</b> · <span class="k">${t('CAMÉRA', 'CAMERA')}</span> ${Math.round(S.pan / DEG)}° / ${Math.round(S.tilt / DEG)}° · ×${fmt(48 / S.fov, 1)}</div>
+      <div><span class="k">${t('CAP', 'HEADING')}</span> <b>${String(hdg).padStart(3, '0')}°</b> · <span class="k">${t('TÊTE', 'HEAD')}</span> ${Math.round(-S.headYaw / DEG)}° / ${Math.round(S.headPitch / DEG)}°</div>
+      <div><span class="k">${t('MAINS', 'HANDS')}</span> ${handTxt('L')} · ${handTxt('R')}</div>
       <div><span class="k">${t('BATTERIE', 'BATTERY')}</span> <span class="bar"><i style="width:${S.battery}%;background:${S.battery < 20 ? '#f87171' : '#a3e635'}"></i></span> ${Math.round(S.battery)} %</div>
       <div><span class="k">${t('LIAISON', 'LINK')}</span> <span class="bar"><i style="width:${q}%"></i></span> ${lat} ms</div>
       <div><span class="k">${t('ÉTAT', 'STATUS')}</span> <b style="color:${S.status === 'go' ? '#a3e635' : '#fca5a5'}">${st}</b></div>
       <div><span class="k">${t('DISTANCE', 'DISTANCE')}</span> ${fmt(S.dist, 0)} m · <span class="k">${t('MISSION', 'MISSION')}</span> ${mmss((now - S.t0) / 1000)}</div>`;
     // What the robot is doing right now.
     const a = S.applied || {};
+    const carried = arms.L.held || arms.R.held;
     let cmd;
-    if (S.status === 'lost') cmd = t('✋ Montrez la main ouverte pour piloter', '✋ Show an open hand to drive');
-    else if (S.mode === 'drive' && gestNow === 'open' && !armed) cmd = t('🎯 Placez la main au centre du cadre pour armer la conduite', '🎯 Put the hand in the centre of the frame to arm driving');
-    else if (gestNow === 'fist') cmd = t('✊ ARRÊT', '✊ STOP');
-    else if (S.mode === 'drive') cmd = Math.abs(a.v || 0) < 0.05 && Math.abs(a.w || 0) < 0.05 ? t('■ Immobile · main au centre', '■ Still · hand in the centre') : `${(a.v || 0) > 0.05 ? '▲ ' + t('Avance', 'Forward') : (a.v || 0) < -0.05 ? '▼ ' + t('Recule', 'Back') : ''}${Math.abs(a.w || 0) > 0.05 ? ` ${(a.w || 0) > 0 ? '↺ ' + t('gauche', 'left') : '↻ ' + t('droite', 'right')}` : ''} · ${fmt(Math.abs(S.v) * 3.6, 1)} km/h`;
-    else if (S.mode === 'camera') cmd = `🎥 ${t('Caméra', 'Camera')} ${Math.round(S.pan / DEG)}° · ${Math.round(S.tilt / DEG)}°${S.fov < 40 ? ` · zoom ×${fmt(48 / S.fov, 1)}` : ''}`;
-    else cmd = `🦾 ${t('Bras', 'Arm')} · ${t('pince', 'gripper')} ${S.arm.grip > 0.5 ? t('fermée', 'closed') : t('ouverte', 'open')}`;
-    $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', S.status === 'lost' || gestNow === 'fist');
-    $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${gestNow ? ({ open: '🖐', pinch: '🤏', fist: '✊', point: '☝️', peace: '✌️', three: '🤟', 'thumbs-up': '👍' }[gestNow] || gestNow) : '—'}${hold.g && !hold.fired && ['point', 'peace', 'three', 'thumbs-up'].includes(hold.g) && hold.g !== { drive: 'point', camera: 'peace', arm: 'three' }[S.mode] ? ` ${Math.min(100, Math.round((now - hold.since) / 7))} %` : ''}`;
-    $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', r.dataset.k === gestNow || r.dataset.k === S.mode));
+    if (S.status === 'lost' && S.mode === 'walk') cmd = t('✋ Montrez la main ouverte pour piloter', '✋ Show an open hand to drive');
+    else if (S.mode === 'copy' && now - lastHand > 500) cmd = t('✋ Montrez vos mains : le robot copie vos bras', '✋ Show your hands: the robot copies your arms');
+    else if (S.mode === 'walk' && gestNow === 'open' && !armed) cmd = t('🎯 Placez la main au centre du cadre pour armer la marche', '🎯 Put the hand in the centre of the frame to arm walking');
+    else if (S.mode === 'walk' && gestNow === 'fist') cmd = t('✊ ARRÊT', '✊ STOP');
+    else if (S.mode === 'walk') cmd = Math.abs(a.v || 0) < 0.05 && Math.abs(a.w || 0) < 0.05 ? (carried ? t(`📦 ${carried.id} en main · ✌️ copie pour le déposer`, `📦 ${carried.id} in hand · ✌️ copy to put it down`) : t('■ Immobile · main au centre', '■ Still · hand in the centre')) : `${(a.v || 0) > 0.05 ? '▲ ' + t('Avance', 'Forward') : (a.v || 0) < -0.05 ? '▼ ' + t('Recule', 'Back') : ''}${Math.abs(a.w || 0) > 0.05 ? ` ${(a.w || 0) > 0 ? '↺ ' + t('gauche', 'left') : '↻ ' + t('droite', 'right')}` : ''} · ${fmt(Math.abs(S.v) * 3.6, 1)} km/h`;
+    else if (carried) cmd = Math.hypot(S.x - VESSEL.x, S.z - VESSEL.z) < 2.2 ? t(`🖐 Ouvrez la main au-dessus du caisson pour y déposer ${carried.id}`, `🖐 Open the hand above the vessel to drop ${carried.id}`) : t(`📦 ${carried.id} en main · ☝️ marche vers le caisson`, `📦 ${carried.id} in hand · ☝️ walk to the vessel`);
+    else if (nearGrab) cmd = nearGrab.d < 0.3 ? t(`✊ Fermez la main pour saisir ${nearGrab.p.id}`, `✊ Close the hand to grab ${nearGrab.p.id}`) : t(`↗ ${nearGrab.p.id} à ${Math.round(nearGrab.d * 100)} cm de la main`, `↗ ${nearGrab.p.id} ${Math.round(nearGrab.d * 100)} cm from the hand`);
+    else cmd = t('🪞 Le robot copie vos gestes', '🪞 The robot copies your gestures');
+    $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', (S.mode === 'walk' && (S.status === 'lost' || gestNow === 'fist')));
+    $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${gestNow ? ({ open: '🖐', pinch: '🤏', fist: '✊', point: '☝️', peace: '✌️', three: '🤟', 'thumbs-up': '👍' }[gestNow] || gestNow) : '—'}${hold.g && !hold.fired && ['point', 'peace', 'thumbs-up'].includes(hold.g) && hold.g !== { walk: 'point', copy: 'peace' }[S.mode] ? ` ${Math.min(100, Math.round((now - hold.since) / 7))} %` : ''}`;
+    $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', r.dataset.k === gestNow || r.dataset.k === S.mode || (r.dataset.k === 'head' && now - S.faceT < 800) || (r.dataset.k === 'fingers' && S.mode === 'copy' && now - lastHand < 500)));
     // Sight: lock on a package.
     $('ret').classList.toggle('lock', !!lock);
     $('f-prog').textContent = lock ? `${t('INSPECTION', 'INSPECTING')} ${lock.id} ${Math.round(lock.hold / 2 * 100)} %` : '';
     const near = POIS.filter((p) => !p.done && p.dist != null).sort((x, y) => x.dist - y.dist)[0];
-    $('f-info').textContent = S.view === 'robot' ? t('VUE EXTÉRIEURE', 'OUTSIDE VIEW') : near ? `${near.id} · ${fmt(near.dist, 0)} m${near.dist > 12 ? ' · ' + t('trop loin', 'too far') : ''}` : '';
+    $('f-info').textContent = S.view === 'robot' ? t('VUE EXTÉRIEURE', 'OUTSIDE VIEW') : near ? `${near.id} · ${fmt(near.dist, 0)} m${near.dist > 8 ? ' · ' + t('trop loin', 'too far') : ''}` : '';
     // Minimap: north up, 140 m across.
     const MW = mini.width, sc = MW / 150;
     mctx.clearRect(0, 0, MW, MW);
@@ -805,16 +935,17 @@ ga.on("hand", ({ hands }) => {
     mctx.fillStyle = 'rgba(200,200,190,.55)';
     for (const [a0, a1, b0, b1] of colliders) { const [x, y] = P(a0, b0); mctx.fillRect(x, y, (a1 - a0) * sc, (b1 - b0) * sc); }
     mctx.strokeStyle = 'rgba(163,230,53,.6)'; mctx.lineWidth = 2; mctx.beginPath(); trail.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? mctx.lineTo(px, py) : mctx.moveTo(px, py); }); mctx.stroke();
-    for (const p of POIS) { const [x, y] = P(p.x, p.z); mctx.fillStyle = p.done ? '#4ade80' : '#f87171'; mctx.beginPath(); mctx.arc(x, y, 7, 0, 7); mctx.fill(); mctx.fillStyle = '#000'; mctx.font = 'bold 9px monospace'; mctx.textAlign = 'center'; mctx.fillText(p.id.slice(1), x, y + 3); }
+    { const [x, y] = P(VESSEL.x, VESSEL.z); mctx.fillStyle = '#e8b923'; mctx.beginPath(); mctx.arc(x, y, 6, 0, 7); mctx.fill(); }
+    for (const p of POIS) { const [x, y] = P(p.obj.position.x, p.obj.position.z); mctx.fillStyle = p.secured ? '#4ade80' : p.done ? '#fbbf24' : '#f87171'; mctx.beginPath(); mctx.arc(x, y, 7, 0, 7); mctx.fill(); mctx.fillStyle = '#000'; mctx.font = 'bold 9px monospace'; mctx.textAlign = 'center'; mctx.fillText(p.id.slice(1), x, y + 3); }
     mctx.rotate(-S.yaw); // the robot arrow (+ the camera cone)
-    mctx.fillStyle = 'rgba(253,224,71,.25)'; mctx.beginPath(); mctx.moveTo(0, 0); const ca = -S.pan, fov = S.fov * DEG / 2; mctx.arc(0, 0, 40, Math.PI / 2 + ca - fov, Math.PI / 2 + ca + fov); mctx.closePath(); mctx.fill();
+    mctx.fillStyle = 'rgba(253,224,71,.25)'; mctx.beginPath(); mctx.moveTo(0, 0); const ca = -S.headYaw, fov = S.fov * DEG / 2; mctx.arc(0, 0, 40, Math.PI / 2 + ca - fov, Math.PI / 2 + ca + fov); mctx.closePath(); mctx.fill();
     mctx.fillStyle = '#fde047'; mctx.beginPath(); mctx.moveTo(0, 12); mctx.lineTo(-8, -8); mctx.lineTo(0, -4); mctx.lineTo(8, -8); mctx.closePath(); mctx.fill();
     mctx.restore();
     mctx.fillStyle = '#d9f99d'; mctx.font = 'bold 18px monospace'; mctx.textAlign = 'center'; mctx.fillText('N', MW / 2, 22);
   }
   function paintPois() {
-    $('pois').innerHTML = POIS.map((p) => `<li class="${p.done ? 'ok' : ''}"><span class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : '❓'}</span><span><b>${p.done ? '✅' : '🔴'} ${p.id} · ${t(p.fr, p.en)}</b><small>${p.done ? t(`Inspecté à ${mmss(p.at)} · ${fmt(p.dist)} m`, `Inspected at ${mmss(p.at)} · ${fmt(p.dist)} m`) : t('À inspecter', 'To inspect')}</small></span></li>`).join('');
-    $('m-score').textContent = `${POIS.filter((p) => p.done).length}/3`;
+    $('pois').innerHTML = POIS.map((p) => `<li class="${p.secured ? 'ok' : ''}"><span class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : '❓'}</span><span><b>${p.secured ? '🛡' : p.held ? '📦' : p.done ? '✅' : '🔴'} ${p.id} · ${t(p.fr, p.en)}</b><small>${[p.done ? t(`inspecté à ${mmss(p.at)} (${fmt(p.dist)} m)`, `inspected at ${mmss(p.at)} (${fmt(p.dist)} m)`) : t('à inspecter', 'to inspect'), p.secured ? t(`dans le caisson à ${mmss(p.securedAt)}`, `in the vessel at ${mmss(p.securedAt)}`) : p.held ? t('en main', 'in hand') : t('à rapporter au caisson', 'to bring to the vessel')].join(' · ')}</small></span></li>`).join('');
+    $('m-score').textContent = `${t('inspectés', 'inspected')} ${POIS.filter((p) => p.done).length}/3 · ${t('neutralisés', 'put away')} ${POIS.filter((p) => p.secured).length}/3`;
   }
   const journal = [];
   function log(text, img) {
@@ -824,13 +955,13 @@ ga.on("hand", ({ hands }) => {
     $('log').prepend(li);
   }
   function toast(s) { const el = $('toast'); el.textContent = s; el.style.opacity = 1; clearTimeout(toast.tm); toast.tm = setTimeout(() => (el.style.opacity = 0), 2200); }
-  $('b-export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ robot: 'UGV-07', distanceM: Math.round(S.dist), battery: Math.round(S.battery), packages: POIS.map((p) => ({ id: p.id, inspected: p.done, atS: p.at, distanceM: p.dist && +p.dist.toFixed(1) })), log: journal }, null, 1)], { type: 'application/json' })); a.download = 'mission-ugv07.json'; a.click(); };
+  $('b-export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ robot: 'H-07', distanceM: Math.round(S.dist), battery: Math.round(S.battery), packages: POIS.map((p) => ({ id: p.id, inspected: p.done, inspectedAtS: p.at, distanceM: p.dist && +p.dist.toFixed(1), putAway: p.secured, putAwayAtS: p.securedAt ?? null })), log: journal }, null, 1)], { type: 'application/json' })); a.download = 'mission-h07.json'; a.click(); };
   function reset() {
-    Object.assign(S, { x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, battery: 100, dist: 0, t0: performance.now(), applied: null, target: { v: 0, w: 0, pan: 0, tilt: -5 * DEG, fov: 48, arm: null } });
-    S.arm = { yaw: 0, sh: 35 * DEG, el: -70 * DEG, roll: 0, grip: 0 };
-    POIS.forEach((p) => Object.assign(p, { done: false, hold: 0, photo: null, at: null })); POIS.forEach((p) => p.led.material.color.set(0xff2020));
-    queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('drive');
-    log(t('Mission démarrée : 3 colis à inspecter', 'Mission started: 3 packages to inspect'));
+    Object.assign(S, { x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, phase: 0, amp: 0, headYaw: 0, headPitch: -8 * DEG, battery: 100, dist: 0, t0: performance.now(), applied: null, target: { v: 0, w: 0 } });
+    for (const a of [arms.L, arms.R]) { a.held = null; a.closed = false; a.wasClosed = false; a.cur.set(a.side * 0.3, SH_Y - 0.57, 0.05); }
+    POIS.forEach((p) => { Object.assign(p, { done: false, hold: 0, photo: null, at: null, held: null, secured: false, securedAt: null }); p.obj.position.set(p.x, p.baseY, p.z); p.led.material.color.set(0xff2020); });
+    queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('walk'); camSnap = true;
+    log(t('Mission démarrée : 3 colis à inspecter puis à rapporter au caisson', 'Mission started: 3 packages to inspect, then bring to the vessel'));
   }
   $('b-reset').onclick = reset;
 
@@ -847,7 +978,7 @@ ga.on("hand", ({ hands }) => {
     if (now - lastTrail > 500) { lastTrail = now; trail.push([S.x, S.z]); if (trail.length > 400) trail.shift(); }
     if (now - lastHud > 100) { lastHud = now; hud(now); }
   });
-  window.robot = { get armed() { return armed; }, get gesture() { return gestNow; }, get hold() { return hold; }, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()), stage };
+  window.robot = { get armed() { return armed; }, get gesture() { return gestNow; }, get hold() { return hold; }, get nearGrab() { return nearGrab; }, arms, VESSEL, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()), stage };
 </script>
 </body>
 </html>
