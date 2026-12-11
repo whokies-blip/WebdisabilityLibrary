@@ -953,7 +953,8 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   $('b-photo').onclick = () => photo();
 
   // ================= Display =================
-  const orbit = { yaw: 0, pitch: 0.28, dist: 4.6, drag: null };
+  const ORBIT0 = { yaw: 0, pitch: 0.16, dist: 3.1 };
+  const orbit = { ...ORBIT0, drag: null };
   canvas.addEventListener('pointerdown', (e) => { orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
   canvas.addEventListener('pointermove', (e) => { if (!orbit.drag) return; orbit.yaw = orbit.drag.yaw - (e.clientX - orbit.drag.x) * 0.006; orbit.pitch = clamp(orbit.drag.pitch + (e.clientY - orbit.drag.y) * 0.004, 0.05, 1.3); });
   canvas.addEventListener('pointerup', () => { orbit.drag = null; canvas.style.cursor = 'grab'; });
@@ -970,7 +971,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
       if (colliders.some(([a0, a1, b0, b1]) => b1 - b0 > 1.2 && a1 - a0 > 1.2 && x > a0 - 0.3 && x < a1 + 0.3 && z > b0 - 0.3 && z < b1 + 0.3)) { const kk = Math.max(0.3, k - 0.08); want.x = S.x + (want.x - S.x) * kk; want.z = S.z + (want.z - S.z) * kk; want.y = Math.max(heightAt(want.x, want.z) + 0.6, robot.position.y + 1.45 + Math.sin(orbit.pitch) * d * kk); break; }
     }
     camera.position.lerp(want, camSnap ? 1 : 1 - Math.exp(-dt * 6));
-    camTarget.lerp(tmpW.set(S.x, robot.position.y + 1.25, S.z), camSnap ? 1 : 1 - Math.exp(-dt * 8)); camSnap = false;
+    camTarget.lerp(tmpW.set(S.x, robot.position.y + 1.2, S.z), camSnap ? 1 : 1 - Math.exp(-dt * 8)); camSnap = false;
     camera.lookAt(camTarget);
   }
   // Night vision: a green, grainy overlay on the robot camera view.
@@ -1097,7 +1098,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     Object.assign(S, { x: START.x, z: START.z, yaw: START.yaw, v: 0, w: 0, phase: 0, amp: 0, headYaw: 0, headPitch: -8 * DEG, battery: 100, dist: 0, t0: performance.now(), applied: null, target: { v: 0, w: 0 } });
     for (const a of [arms.L, arms.R]) { a.held = null; a.heldBy = null; a.anim = null; a.closed = false; a.cur.set(a.side * 0.3, SH_Y - 0.57, 0.05); }
     POIS.forEach((p) => { Object.assign(p, { done: false, hold: 0, photo: null, at: null, held: null, secured: false, securedAt: null }); p.obj.position.set(p.x, p.baseY, p.z); p.led.material.color.set(0xff2020); });
-    queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('walk'); camSnap = true;
+    queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('walk'); Object.assign(orbit, ORBIT0); setView('chase'); camSnap = true;
     log(t('Mission démarrée : 3 colis à inspecter puis à rapporter au caisson', 'Mission started: 3 packages to inspect, then bring to the vessel'));
   }
   $('b-reset').onclick = reset;
