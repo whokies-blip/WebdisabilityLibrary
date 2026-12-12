@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Humanoid robot that copies your moves · HeadTrack.js</title>
+  <title>Teleoperated defence humanoid robot · HeadTrack.js</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <style>
@@ -54,6 +54,42 @@
     .log { margin: 8px 0 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; font: 12.5px/1.45 ui-monospace, monospace; color: #cbd5e1; }
     .log li { border-bottom: 1px solid var(--line); padding: 3px 0; }
     .log li b { color: #a3e635; font-weight: 600; }
+    /* Combat overlays */
+    #aim { position: absolute; width: 54px; height: 54px; transform: translate(-50%, -50%); border: 2px solid rgba(217,249,157,.95); border-radius: 50%; pointer-events: none; z-index: 3; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+    #aim::before, #aim::after { content: ''; position: absolute; background: rgba(217,249,157,.95); }
+    #aim::before { left: 50%; top: -12px; bottom: -12px; width: 2px; transform: translateX(-50%); }
+    #aim::after { top: 50%; left: -12px; right: -12px; height: 2px; transform: translateY(-50%); }
+    #aim.enemy { border-color: #ff3b30; box-shadow: 0 0 0 4px rgba(255,59,48,.35); } #aim.enemy::before, #aim.enemy::after { background: #ff3b30; }
+    #aim.ied { border-color: #ff8a00; } #aim.ied::before, #aim.ied::after { background: #ff8a00; }
+    #aim span, #aim { font: 700 12px ui-monospace, monospace; color: #fff; }
+    #aim > i { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); white-space: nowrap; text-shadow: 0 1px 3px #000; font-style: normal; }
+    #alert { left: 50%; top: 58px; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: rgba(127,29,29,.85); border: 1px solid #f87171; color: #fff; font-size: 15px; white-space: nowrap; animation: blink .5s steps(2) infinite; z-index: 4; }
+    @keyframes blink { 50% { background: rgba(185,28,28,.95); } }
+    #vign { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(220,20,20,.75) 100%); z-index: 2; }
+    #dead { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(10,10,12,.72); color: #fff; font: 800 26px/1.4 system-ui, sans-serif; z-index: 6; }
+    #dead small { display: block; font: 500 15px system-ui, sans-serif; color: #cbd5e1; }
+    /* Command post */
+    .c2 { margin-top: 16px; }
+    .c2 h3 { margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .c2 h3 small { color: var(--muted); font-weight: 500; font-size: 13px; }
+    .c2grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; }
+    #c2map { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid rgba(190,242,100,.25); background: #0b1210; }
+    #c2map.arm { cursor: crosshair; outline: 2px solid #7dd3fc; }
+    .c2orders { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .c2orders button { font: 600 13px system-ui, sans-serif; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: #12161d; color: var(--ink); cursor: pointer; }
+    .c2orders button.on { background: #0e3a52; border-color: #7dd3fc; }
+    .c2orders button.pending { border-color: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.3); animation: blink 1s steps(2) infinite; }
+    .c2orders button.danger { border-color: #ef4444; color: #fecaca; }
+    .c2link { font: 12.5px/1.6 ui-monospace, monospace; color: #cbd5e1; background: #0b1210; border: 1px solid rgba(190,242,100,.2); border-radius: 10px; padding: 8px 10px; }
+    .c2link .k { color: #8b949e; }
+    #c2rtt { width: 100%; height: 46px; display: block; margin: 6px 0; background: #0b1210; border-radius: 8px; }
+    .c2log { list-style: none; margin: 6px 0 0; padding: 0; height: 300px; overflow: auto; font: 11.5px/1.45 ui-monospace, monospace; color: #cbd5e1; background: #05080a; border: 1px solid rgba(190,242,100,.2); border-radius: 10px; }
+    .c2log li { padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .c2log .ts { color: #6b7280; } .c2log .ty { font-weight: 700; color: #e5e7eb; }
+    .c2log .dir.up { color: #a3e635; } .c2log .dir.down { color: #7dd3fc; }
+    .c2log li.alert { background: rgba(127,29,29,.35); } .c2log li.warn { background: rgba(120,80,0,.3); } .c2log li.ok { background: rgba(20,83,45,.35); } .c2log li.order .ty { color: #7dd3fc; } .c2log li.telem { color: #8b949e; }
+    .obj { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+    @media (max-width: 900px) { .c2grid { grid-template-columns: minmax(0, 1fr); } #alert { font-size: 12px; white-space: normal; max-width: 90%; } }
     .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #d9f99d; font: 700 15px ui-monospace, monospace; background: #0b0d10; z-index: 5; }
     @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } #feed { width: 40%; } #mini { width: 110px; height: 110px; } #h-tl { font-size: 11px; min-width: 0; } #cam { width: 34%; min-width: 120px; } #h-cmd { font-size: 13px; top: auto; bottom: 12px; } }
     @media (max-width: 560px) {
@@ -72,12 +108,12 @@
 <body>
 <script>
   window.SHOWCASE = {
-    title: { fr: 'Robot humanoïde qui copie vos mouvements', en: 'Humanoid robot that copies your moves' },
+    title: { fr: 'Robot humanoïde de défense téléopéré', en: 'Teleoperated defence humanoid robot' },
     options: { hands: 2, mouseHandArea: '#cam', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeysOnly: true,
     mouseKeys: {
-      fr: 'la souris joue la tête : placez-la au milieu de l\'écran pendant la calibration, puis descendez-la pour avancer, montez-la pour reculer, à gauche ou à droite pour tourner. Maintenez <kbd>S</kbd> = sourire (changer de mode), <kbd>O</kbd> = bouche ouverte (saisir / déposer), <kbd>E</kbd> = sourcils levés (photo), <kbd>B</kbd> = yeux fermés (arrêt). Dans le petit cadre caméra (en bas à gauche), la souris devient la main droite : le bras du robot la suit, <kbd>F</kbd> = poing (saisir), <kbd>1</kbd>–<kbd>5</kbd> = doigts. Flèches du clavier : marcher.',
-      en: 'the mouse plays the head: keep it in the middle of the screen during calibration, then move it down to go forward, up to go back, left or right to turn. Hold <kbd>S</kbd> = smile (switch mode), <kbd>O</kbd> = open mouth (grab / put down), <kbd>E</kbd> = raised eyebrows (photo), <kbd>B</kbd> = eyes closed (stop). Inside the small camera frame (bottom left), the mouse becomes the right hand: the robot arm follows it, <kbd>F</kbd> = fist (grab), <kbd>1</kbd>–<kbd>5</kbd> = fingers. Arrow keys: walk.',
+      fr: 'la souris joue la tête : placez-la au milieu de l\'écran pendant la calibration, puis descendez-la pour avancer, montez-la pour reculer, à gauche ou à droite pour tourner. Maintenez <kbd>S</kbd> = sourire (changer de mode), <kbd>O</kbd> = bouche ouverte (saisir / déposer), <kbd>E</kbd> = sourcils levés (photo), <kbd>B</kbd> = yeux fermés (arrêt). Dans le petit cadre caméra (en bas à gauche), la souris devient la main droite : le bras du robot la suit, <kbd>F</kbd> = poing (saisir), <kbd>1</kbd>–<kbd>5</kbd> = doigts. Mode tir : la main vise, <kbd>J</kbd> = pincer (tirer), <kbd>Espace</kbd> = tirer, <kbd>U</kbd> tenu = pouce levé (mode tir). Flèches du clavier : marcher.',
+      en: 'the mouse plays the head: keep it in the middle of the screen during calibration, then move it down to go forward, up to go back, left or right to turn. Hold <kbd>S</kbd> = smile (switch mode), <kbd>O</kbd> = open mouth (grab / put down), <kbd>E</kbd> = raised eyebrows (photo), <kbd>B</kbd> = eyes closed (stop). Inside the small camera frame (bottom left), the mouse becomes the right hand: the robot arm follows it, <kbd>F</kbd> = fist (grab), <kbd>1</kbd>–<kbd>5</kbd> = fingers. Fire mode: the hand aims, <kbd>J</kbd> = pinch (fire), <kbd>Space</kbd> = fire, hold <kbd>U</kbd> = thumbs up (fire mode). Arrow keys: walk.',
     },
   };
 </script>
@@ -86,8 +122,8 @@
 
 <main class="wrap">
   <div class="demo-head">
-    <h1>🦾 <span lang="fr">Robot humanoïde qui copie vos mouvements</span><span lang="en">Humanoid robot that copies your moves</span></h1>
-    <p><span lang="fr">Simulation de téléopération à la tête : un robot humanoïde se pilote avec les mouvements de la tête de l'opérateur, filmé par une simple webcam, les mains restent libres. Tête baissée pour avancer, tournée pour tourner ; en mode observation, la tête du robot et sa caméra copient la vôtre. Le robot recopie aussi vos bras, vos mains et vos doigts. Les expressions du visage déclenchent les actions. Mission : inspecter trois colis suspects, puis les rapporter dans le caisson de confinement.</span><span lang="en">Head-driven teleoperation simulation: a humanoid robot is driven by the operator's head movements, filmed by a plain webcam, hands stay free. Head down to go forward, turned to turn; in look mode the robot head and its camera copy yours. The robot also copies your arms, hands and fingers. Facial expressions trigger the actions. Mission: inspect three suspicious packages, then bring them to the containment vessel.</span></p>
+    <h1>🦾 <span lang="fr">Robot humanoïde de défense téléopéré</span><span lang="en">Teleoperated defence humanoid robot</span></h1>
+    <p><span lang="fr">Démonstrateur défense, scénario d'entraînement fictif : un robot humanoïde téléopéré sans manette, avec une simple webcam. La tête le fait marcher et oriente sa caméra, ses bras copient les vôtres, la main vise et un pincement tire, sous l'autorité du poste de commandement. Le robot peut aussi patrouiller seul sur ordre. Sur le terrain : combattants hostiles, engins explosifs improvisés (EEI) enterrés et tirs de mortier. En dessous, le poste de commandement montre la liaison de données entre le C2 et le robot.</span><span lang="en">Defence demonstrator, fictional training scenario: a humanoid robot teleoperated without any controller, with a plain webcam. The head makes it walk and aims its camera, its arms copy yours, the hand aims and a pinch fires, under the command post's authority. The robot can also patrol on its own when ordered. On the ground: hostile combatants, buried improvised explosive devices (IEDs) and mortar fire. Below, the command post shows the data link between the C2 and the robot.</span></p>
   </div>
 
   <div class="sim" id="sim" data-gaze-ignore>
@@ -99,10 +135,14 @@
     <canvas id="mini" width="340" height="340"></canvas>
     <div id="cam"><canvas id="fcv"></canvas><div class="mode" id="c-mode"></div></div>
     <div class="hud panel" id="toast"></div>
+    <div id="aim" hidden></div>
+    <div class="hud" id="alert" hidden></div>
+    <div id="vign"></div>
+    <div id="dead" hidden><div>💥 <span lang="fr">H-07 hors de combat</span><span lang="en">H-07 out of action</span><small><span lang="fr">Blindage détruit. Cliquez sur « Recommencer ».</span><span lang="en">Armour destroyed. Click "Restart".</span></small></div></div>
   </div>
 
   <div class="ctl" data-gaze-ignore>
-    <span class="seg" id="modes"><button data-m="walk">🚶 <span lang="fr">Marche</span><span lang="en">Walk</span></button><button data-m="look">👀 <span lang="fr">Observation</span><span lang="en">Look</span></button></span>
+    <span class="seg" id="modes"><button data-m="walk">🚶 <span lang="fr">Marche</span><span lang="en">Walk</span></button><button data-m="look">👀 <span lang="fr">Observation</span><span lang="en">Look</span></button><button data-m="fire">🎯 <span lang="fr">Tir</span><span lang="en">Fire</span></button></span>
     <span class="seg" id="views"><button data-v="chase" class="on">🛰 <span lang="fr">Derrière</span><span lang="en">Behind</span></button><button data-v="front">🪞 <span lang="fr">Face</span><span lang="en">Front</span></button><button data-v="robot">📹 <span lang="fr">Caméra du robot</span><span lang="en">Robot camera</span></button></span>
     <span class="seg" id="filters"><button data-f="day" class="on">☀️ <span lang="fr">Jour</span><span lang="en">Day</span></button><button data-f="night">🌙 <span lang="fr">Vision nocturne</span><span lang="en">Night vision</span></button></span>
     <label><span lang="fr">Latence radio</span><span lang="en">Radio latency</span> <select id="lat"><option value="0">0 ms</option><option value="150" selected>150 ms</option><option value="400">400 ms</option><option value="900">900 ms</option></select></label>
@@ -112,6 +152,29 @@
     <button class="btn" id="b-reset">↺ <span lang="fr">Recommencer</span><span lang="en">Restart</span></button>
   </div>
 
+
+  <div class="card c2" data-gaze-ignore>
+    <h3>🛰 <span lang="fr">Poste de commandement (C2) ↔ robot H-07</span><span lang="en">Command post (C2) ↔ H-07 robot</span> <small><span lang="fr">liaison de données tactique simulée : ordres, accusés de réception, télémétrie, comptes rendus</span><span lang="en">simulated tactical data link: orders, acknowledgements, telemetry, reports</span></small></h3>
+    <div class="c2grid">
+      <div>
+        <canvas id="c2map" width="640" height="480"></canvas>
+        <div class="c2orders" id="c2orders">
+          <button data-o="patrol">🧭 <span lang="fr">Patrouille auto</span><span lang="en">Auto patrol</span></button>
+          <button data-o="goto" id="o-goto">📍 <span lang="fr">Aller au point (carte)</span><span lang="en">Go to point (map)</span></button>
+          <button data-o="home">🏠 <span lang="fr">Retour base</span><span lang="en">Return to base</span></button>
+          <button data-o="stop">■ <span lang="fr">Stop</span><span lang="en">Stop</span></button>
+          <button data-o="auth" id="o-auth"></button>
+          <button data-o="estop" class="danger">🛑 <span lang="fr">Arrêt d'urgence</span><span lang="en">Emergency stop</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="c2link" id="c2link"></div>
+        <canvas id="c2rtt" width="600" height="46" title="RTT"></canvas>
+        <label style="font-size:13px;color:var(--muted)"><input type="checkbox" id="c2telem" checked> <span lang="fr">Afficher la télémétrie (1 message / s)</span><span lang="en">Show telemetry (1 message / s)</span></label>
+        <ul class="c2log" id="c2log"></ul>
+      </div>
+    </div>
+  </div>
   <div class="grid2">
     <div class="card">
       <h3 style="margin:0"><span lang="fr">Les commandes</span><span lang="en">The commands</span></h3>
@@ -119,7 +182,8 @@
       <p class="muted" style="margin:8px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">Cadrez-vous de la tête à la taille, bras compris. Au démarrage, gardez la tête droite face à l'écran une seconde : c'est la position neutre (bouton « Recalibrer la tête » pour la refaire). Le robot ne marche qu'après un retour tête droite. Visage perdu ou yeux fermés : arrêt immédiat.</span><span lang="en">Frame yourself from head to waist, arms included. At start, keep your head straight at the screen for one second: that is the neutral position ("Recentre the head" to redo it). The robot only walks after the head has come back straight. Face lost or eyes closed: immediate stop.</span></p>
     </div>
     <div class="card">
-      <h3 style="margin:0"><span lang="fr">Mission : colis suspects</span><span lang="en">Mission: suspicious packages</span> <span id="m-score" style="color:var(--muted);font-weight:600"></span></h3>
+      <h3 style="margin:0"><span lang="fr">Mission : sécuriser la zone</span><span lang="en">Mission: secure the area</span> <span id="m-score" style="color:var(--muted);font-weight:600"></span></h3>
+      <ul class="obj"><li>🎯 <span lang="fr">Neutraliser les combattants hostiles (tir autorisé par le C2)</span><span lang="en">Neutralise the hostile combatants (fire authorised by C2)</span></li><li>💣 <span lang="fr">Détecter les engins explosifs (EEI) et les faire sauter à distance (tir à plus de 5 m)</span><span lang="en">Detect the explosive devices (IEDs) and blow them up from a distance (shot from over 5 m)</span></li><li>⚠️ <span lang="fr">Esquiver les tirs de mortier : quittez le cercle rouge</span><span lang="en">Dodge mortar fire: leave the red circle</span></li><li>📦 <span lang="fr">Inspecter les colis suspects et les rapporter au caisson</span><span lang="en">Inspect the suspicious packages and bring them to the vessel</span></li></ul>
       <p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)"><span lang="fr">1. Approchez à moins de 8 m et regardez le colis 2 secondes (mode observation pour viser avec la tête) : il est photographié. 2. Approchez à moins d'un mètre, tendez la main vers le colis et fermez le poing (ou ouvrez la bouche : le robot le saisit tout seul). 3. Marchez jusqu'au caisson jaune près du départ, main au-dessus, et rouvrez la main (ou la bouche).</span><span lang="en">1. Get within 8 m and look at the package for 2 seconds (look mode to aim with your head): it is photographed. 2. Get within one metre, reach for the package and close your fist (or open your mouth: the robot grabs it by itself). 3. Walk to the yellow vessel near the start, hand above it, and open your hand (or mouth).</span></p>
       <ul class="pois" id="pois"></ul>
       <h3 style="margin:14px 0 0"><span lang="fr">Journal de mission</span><span lang="en">Mission log</span> <button class="btn" id="b-export" style="float:right;padding:4px 10px;font-size:13px">⬇ JSON</button></h3>
@@ -128,9 +192,9 @@
   </div>
 
   <div class="biz">
-    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Défense et sécurité civile (reconnaissance, inspection de colis à distance, déminage), industrie (robots d'inspection en zone dangereuse : nucléaire, chimie, tunnels), et formation des opérateurs sur simulateur avant le terrain. Les mains restent libres de tout boîtier : utile avec des gants ou en pilotant depuis un poste mobile.</span><span lang="en">Defence and civil protection (reconnaissance, remote package inspection, bomb disposal), industry (inspection robots in hazardous areas: nuclear, chemicals, tunnels), and operator training on a simulator before the field. Hands stay free of any controller: useful with gloves or from a mobile station.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne à chaque image l'orientation de la tête (lacet, tangage) et les expressions du visage. La page retient la position neutre de la tête, puis l'écart à cette position sert de joystick : zone morte de ±10°, pleine vitesse à 24°. Les expressions sont prises en compte quand elles sont tenues (sourire 0,8 s, bouche 0,6 s, sourcils 1 s) pour ne pas réagir à une mimique. Les bras viennent du modèle du corps de MediaPipe (épaule, coude, poignet en 3D) chargé sur la même vidéo, les doigts de l'événement <code>hand</code>. Les commandes passent par une liaison radio simulée, avec sa latence.</span><span lang="en">The <code>face</code> event gives, on every frame, the head orientation (yaw, pitch) and the facial expressions. The page keeps the neutral head position, then the offset from it is the joystick: ±10° dead zone, full speed at 24°. Expressions count when held (smile 0.8 s, mouth 0.6 s, eyebrows 1 s) so a passing expression does nothing. The arms come from the MediaPipe body model (shoulder, elbow, wrist in 3D) run on the same video, the fingers from the <code>hand</code> event. Commands go through a simulated radio link, with its latency.</span></p></div>
-    <div class="card"><h3><span lang="fr">Limites</span><span lang="en">Limits</span></h3><p><span lang="fr">Démonstration technique, pas un système de commande certifié. Il faut rester à peu près face à la caméra, dans une bonne lumière. Parler longtemps la bouche ouverte peut déclencher une saisie. Un vrai robot ajouterait un arrêt d'urgence matériel, un chiffrement de la liaison et une validation des commandes.</span><span lang="en">Technical demo, not a certified control system. You must stay roughly facing the camera, in good light. Talking with the mouth open for a while can trigger a grab. A real robot would add a hardware emergency stop, link encryption and command validation.</span></p></div>
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Armées et forces de sécurité (robots de reconnaissance, de déminage et d'appui, simulateurs d'entraînement des opérateurs), industriels de la défense, et plus largement la téléopération en zone dangereuse (nucléaire, chimie, secours). Mains et tête suffisent : pas de manette, utilisable avec des gants ou depuis un véhicule.</span><span lang="en">Armed and security forces (reconnaissance, bomb-disposal and support robots, operator training simulators), defence manufacturers, and teleoperation in hazardous areas at large (nuclear, chemicals, rescue). Head and hands are enough: no controller, usable with gloves or from a vehicle.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>face</code> donne l'orientation de la tête et les expressions : l'écart à la position neutre sert de joystick (zone morte ±10°). Les bras viennent du modèle du corps de MediaPipe, les doigts et la visée de l'événement <code>hand</code> : la position de la main déplace le réticule, la distance pouce-index déclenche le tir. Les ordres du poste de commandement, la télémétrie et les comptes rendus passent par une liaison de données simulée, avec sa latence, ses pertes et ses accusés de réception ; la marche automatique suit un itinéraire en contournant les obstacles.</span><span lang="en">The <code>face</code> event gives the head orientation and expressions: the offset from the neutral pose is a joystick (±10° dead zone). The arms come from the MediaPipe body model, the fingers and aiming from the <code>hand</code> event: the hand position moves the reticle, the thumb–index distance fires. Command post orders, telemetry and reports go through a simulated data link, with its latency, losses and acknowledgements; auto walk follows a route around obstacles.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites et éthique</span><span lang="en">Limits and ethics</span></h3><p><span lang="fr">Simulation d'entraînement fictive, sans lien avec aucun système d'arme réel. Le tir reste soumis à l'autorisation explicite du poste de commandement : un humain décide, conformément au principe de contrôle humain sur l'emploi de la force. Les adversaires sont des silhouettes d'entraînement. Un vrai système ajouterait arrêt d'urgence matériel, chiffrement certifié de la liaison et validation des commandes.</span><span lang="en">Fictional training simulation, with no link to any real weapon system. Firing stays subject to the command post's explicit authorisation: a human decides, in line with the principle of human control over the use of force. The adversaries are training silhouettes. A real system would add a hardware emergency stop, certified link encryption and command validation.</span></p></div>
   </div>
   <div id="code-slot"></div>
 </main>
@@ -534,6 +598,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   const MODES = {
     walk: { fr: 'Marche', en: 'Walk', ic: '🚶' },
     look: { fr: 'Observation', en: 'Look', ic: '👀' },
+    fire: { fr: 'Tir', en: 'Fire', ic: '🎯' },
   };
   const GESTURES = [
     ['🙇', t('Baisser la tête', 'Tilt the head down'), t('Marche : avancer. Plus la tête est baissée, plus le robot va vite.', 'Walk: go forward. The lower the head, the faster.'), 'down'],
@@ -545,6 +610,8 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     ['💪', t('Bouger les bras', 'Move your arms'), t('Le robot copie vos bras : épaules, coudes, poignets (avec la caméra, modèle du corps ; sinon, la position de vos mains).', 'The robot copies your arms: shoulders, elbows, wrists (with the camera, body model; otherwise your hand positions).'), 'arms'],
     ['🖐', t('Bouger les doigts', 'Move your fingers'), t('Chaque doigt du robot plie comme le vôtre, son poignet tourne comme le vôtre.', 'Each robot finger bends like yours, its wrist turns like yours.'), 'fingers'],
     ['✊', t('Fermer le poing', 'Close your fist'), t('Près d\'un colis, la main du robot le saisit. Rouvrir la main le lâche (dans le caisson s\'il est au-dessus).', 'Near a package, the robot hand grabs it. Opening the hand lets go (into the vessel if above it).'), 'fist'],
+    ['👍', t('Pouce levé (tenir 1 s)', 'Thumbs up (hold 1 s)'), t('Mode tir ↔ mode marche. La vue passe sur la caméra du robot.', 'Fire mode ↔ walk mode. The view switches to the robot camera.'), 'thumb'],
+    ['🎯', t('Main (mode tir)', 'Hand (fire mode)'), t('La main déplace le réticule ; pincer pouce et index = tirer. Le tir exige l\'autorisation du poste de commandement.', 'The hand moves the reticle; pinch thumb and index = fire. Firing needs the command post\'s authorisation.'), 'aim'],
     ['😌', t('Fermer les yeux', 'Close the eyes'), t('Arrêt immédiat. Revenir tête droite pour repartir.', 'Immediate stop. Come back to a straight head to go again.'), 'eyes'],
   ];
   $('gest').innerHTML = GESTURES.map(([ic, g, d, k]) => `<tr data-k="${k}"><td>${ic} ${g}</td><td>${d}</td></tr>`).join('');
@@ -559,7 +626,10 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   $('b-center').onclick = () => recenter(true);
   function setMode(m, why) {
     if (S.mode === m) return;
-    S.mode = m; armed = false;
+    const was = S.mode; S.mode = m; armed = false;
+    // Fire mode aims through the robot camera; leaving it restores the previous view.
+    if (m === 'fire' && was !== 'fire') { C.prevView = S.view; setView('robot'); }
+    else if (was === 'fire' && m !== 'fire') setView(C.prevView || 'chase');
     $('modes').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
     toast(`${MODES[m].ic} ${t('Mode', 'Mode')} ${t(MODES[m].fr, MODES[m].en)}`);
     log(t(`Mode ${MODES[m].fr.toLowerCase()}${why ? ' (sourire)' : ''}`, `${MODES[m].en} mode${why ? ' (smile)' : ''}`));
@@ -604,7 +674,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     else if (centred) armed = true;
     if (S.mode === 'walk' && armed) { T.v = dzh(-head.dp) * (head.dp < 0 ? 1.7 : 0.7); T.w = -dzh(head.dy) * 1.1; T.stop = false; }
     else { T.v = 0; T.w = 0; T.stop = true; }
-    T.head = S.mode === 'look'
+    T.head = S.mode !== 'walk'
       ? { yaw: clamp(-head.dy * 1.2, -75, 75) * DEG, pitch: clamp(head.dp * 1.2, -45, 35) * DEG }
       : { yaw: clamp(-head.dy * 0.6, -40, 40) * DEG, pitch: -8 * DEG };
     send(T, now);
@@ -786,6 +856,10 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     if (!kb && lost && !applied.stop) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'lost'; }
     else S.status = applied.stop ? 'stop' : 'go';
     if (!kb && lost) { applied.v = 0; applied.w = 0; }
+    // Supervised autonomy: an order from the command post drives the legs (the head still looks around).
+    const ac = autoCommand();
+    if (ac) { applied = { ...applied, v: ac.v, w: ac.w, stop: false }; S.status = 'auto'; }
+    if (C.dead) { applied = { ...applied, v: 0, w: 0, stop: true }; S.status = 'dead'; }
     S.applied = applied;
     // Walking.
     const acc = Math.abs(applied.v) < Math.abs(S.v) ? 3 : 1.3;
@@ -821,7 +895,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     for (const k of ['L', 'R']) {
       const a = arms[k], c = armsOn ? applied.arms[k] : null;
       const swing = Math.sin(S.phase + (k === 'L' ? 0 : Math.PI)) * 0.16 * S.amp * dirS;
-      const tg = armTarget(a, now);
+      const fireT = fireArmTarget(k), tg = armTarget(a, now) || fireT;
       if (tg) tmpV.copy(tg); else if (c) tmpV.set(c.x, c.y, c.z); else if (a.held) tmpV.set(a.side * 0.12, 1.22, 0.4); else tmpV.set(a.side * 0.3, SH_Y - 0.57, 0.05 + swing);
       a.pole = !tg && c && c.pole ? (a.poleV ||= new THREE.Vector3()).fromArray(c.pole) : null;
       const dv = tmpV.sub(a.cur), m = dv.length(), max = (tg ? 1.6 : c ? 3.2 : 3.5) * dt;
@@ -829,7 +903,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
       a.cur.add(dv);
       a.roll = rate(a.roll, c && !tg ? c.roll : 0, 4, dt);
       a.copyClosed = c && c.curl ? c.closed : null;
-      const closed = a.held || (a.anim && a.anim.kind === 'grab' && a.anim.closing) || (!a.anim && a.copyClosed);
+      const closed = a.held || (a.anim && a.anim.kind === 'grab' && a.anim.closing) || (!a.anim && a.copyClosed) || !!fireT;
       const goal = a.anim ? (closed ? [0.9, 1, 1, 1, 1] : [0, 0.05, 0.05, 0.05, 0.05]) : c && c.curl ? (a.held ? c.curl.map((v) => Math.max(v, 0.85)) : c.curl) : closed ? [0.9, 1, 1, 1, 1] : [0.25, 0.3, 0.3, 0.3, 0.3];
       a.curl = a.curl.map((v, i) => rate(v, goal[i], 7, dt));
       a.closed = !!closed;
@@ -840,6 +914,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     robot.position.set(S.x, heightAt(S.x, S.z), S.z); robot.rotation.y = S.yaw;
     robot.updateMatrixWorld(true);
     grabLogic(now);
+    combatStep(dt, now);
     // The shadow box follows the robot.
     sun.position.copy(robot.position).addScaledVector(SUN_DIR, 120); sun.target.position.copy(robot.position);
     // Packages: blink, and inspection when centred in the robot camera.
@@ -952,6 +1027,494 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   function photo(why) { const src = snapshot(); photos.push({ src, at: (performance.now() - S.t0) / 1000 }); log(`📸 ${why || t('Photo', 'Photo')}`, src); toast('📸 ' + t('Photo enregistrée dans le journal', 'Photo saved in the log')); }
   $('b-photo').onclick = () => photo();
 
+  // ================= Combat training scenario (fictional) =================
+  // Hostile combatants, improvised explosive devices (IEDs), indirect fire, the robot's weapon aimed
+  // with the hand, supervised autonomy (patrol, go to point) and the command-and-control (C2) data link.
+  // Firing always needs the command post's authorisation: a human stays in the loop.
+  const C = { hp: 100, ammo: 30, mag: 30, reserve: 120, reloadUntil: 0, lastShot: 0, fireAuth: false, authPending: false, dead: false, kills: 0, shots: 0, hits: 0, alertUntil: 0, alertText: '', aim: { x: 0.5, y: 0.5, on: false }, nextMortar: 0, shake: 0, prevView: 'chase', auto: null, pinch: false, thumbSince: 0, thumbFired: false, hitFlash: 0, done: false };
+  const fxList = []; // short-lived effects: tracers, flashes, fireballs, smoke
+  const audio = (() => { let ctx = null; return (kind) => {
+    try {
+      ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      const n = ctx.sampleRate * (kind === 'boom' ? 1.2 : kind === 'shot' ? 0.12 : 0.18), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = kind === 'beep' ? Math.sin(i / ctx.sampleRate * 2 * Math.PI * 880) * 0.3 * (1 - i / n) : (Math.random() * 2 - 1) * Math.pow(1 - i / n, kind === 'boom' ? 2.2 : 5);
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'lowpass'; f.frequency.value = kind === 'boom' ? 420 : kind === 'eshot' ? 1600 : 3200; g.gain.value = kind === 'boom' ? 0.9 : kind === 'eshot' ? 0.25 : 0.45;
+      s.buffer = b; s.connect(f).connect(g).connect(ctx.destination); s.start();
+    } catch {}
+  }; })();
+  // Line of sight between two ground points: blocked by tall obstacles (buildings, containers), not by low ones.
+  function lineOfSight(ax, az, bx, bz) {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.5);
+    for (let i = 1; i < n; i++) {
+      const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+      if (colliders.some(([a0, a1, b0, b1]) => Math.min(a1 - a0, b1 - b0) > 1.6 && x > a0 && x < a1 && z > b0 && z < b1)) return false;
+    }
+    return true;
+  }
+  const blocked = (x, z, r = 0.35) => colliders.some(([a0, a1, b0, b1]) => x > a0 - r && x < a1 + r && z > b0 - r && z < b1 + r) || Math.hypot(x, z) > 64;
+
+  // ---------- Hostile combatants (stylised training silhouettes) ----------
+  const ENEMY_SPOTS = [[-22, -14], [-31, -14.5], [-18, -31], [17, -21], [27, -21.5], [24, 9], [35, 9], [-25, 21]];
+  const uniform = new THREE.MeshStandardMaterial({ color: 0x5e5340, roughness: 0.92 });
+  const vestM = new THREE.MeshStandardMaterial({ color: 0x3b3a2e, roughness: 0.85 });
+  const helmetM = new THREE.MeshStandardMaterial({ color: 0x46483a, roughness: 0.7, metalness: 0.2 });
+  const maskM = new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.9 });
+  const gunM = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.6 });
+  const markerM = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.9, depthTest: false });
+  /** The closest point to (x, z) with nothing within 1.5 m (rocks are scattered at random). */
+  function freeSpot(x, z) {
+    for (let r = 0; r < 8; r += 0.5) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!blocked(px, pz, 1.5)) return [px, pz]; if (r === 0) break; }
+    return [x, z];
+  }
+  ENEMY_SPOTS.forEach((p, i) => { ENEMY_SPOTS[i] = freeSpot(...p); });
+  function makeEnemy([x, z], i) {
+    const g = new THREE.Group(), fig = new THREE.Group(); g.add(fig);
+    for (const s of [-1, 1]) { const leg = cap(0.085, 0.62, uniform); leg.position.set(s * 0.1, 0.42, 0); fig.add(leg); }
+    const torso = cap(0.19, 0.32, uniform); torso.position.y = 1.13; fig.add(torso);
+    const vest = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.42, 0.3, 2, 0.05), vestM)); vest.position.y = 1.15; fig.add(vest);
+    const headM = ball(0.12, maskM); headM.position.y = 1.58; fig.add(headM);
+    const helm = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmetM)); helm.position.y = 1.6; fig.add(helm);
+    for (const s of [-1, 1]) { const arm = cap(0.065, 0.42, uniform); arm.position.set(s * 0.2, 1.2, 0.18); arm.rotation.x = -1.2; fig.add(arm); }
+    const gun = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.72), gunM)); gun.position.set(0.05, 1.28, 0.42); fig.add(gun);
+    const muzzle = new THREE.Object3D(); muzzle.position.set(0.05, 1.28, 0.8); fig.add(muzzle);
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), markerM); marker.position.y = 2.15; marker.visible = false; marker.renderOrder = 10; g.add(marker);
+    g.position.set(x, heightAt(x, z), z); scene.add(g);
+    return { id: `HOS-${i + 1}`, g, fig, muzzle, marker, x, z, home: [x, z], yaw: Math.random() * 6, hp: 2, state: 'idle', detected: false, reported: false, nextShot: 0, fall: 0, wanderT: 0, tx: x, tz: z, flinch: 0, losSince: 0 };
+  }
+  const enemies = ENEMY_SPOTS.map(makeEnemy);
+
+  // ---------- Improvised explosive devices ----------
+  const IED_SPOTS = [[8.3, 36], [6.5, 4], [-9.5, -11], [13, -38]];
+  const iedMat = new THREE.MeshStandardMaterial({ color: 0x4c4a44, roughness: 0.9 });
+  const ieds = IED_SPOTS.map(([x, z], i) => {
+    const g = new THREE.Group();
+    const can = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 14), iedMat)); can.position.y = 0.02; g.add(can);
+    const wire = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.008, 4, 18, Math.PI * 1.3), new THREE.MeshBasicMaterial({ color: 0xb91c1c })); wire.rotation.x = -Math.PI / 2; wire.position.y = 0.04; g.add(wire);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.3), new THREE.MeshBasicMaterial({ color: 0x222222 })); ant.position.set(0.1, 0.17, 0); g.add(ant);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a00, transparent: true, opacity: 0.85, depthWrite: false })); ring.position.y = 0.06; ring.visible = false; g.add(ring);
+    g.position.set(x, heightAt(x, z) - 0.04, z); scene.add(g);
+    return { id: `EEI-${i + 1}`, g, ring, x, z, state: 'armed', detected: false };
+  });
+
+  // ---------- Robot weapon (shown in fire mode), held in the right hand along the forearm ----------
+  const weapon = new THREE.Group();
+  { const b = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.6, 0.09), gunM)); b.position.y = -0.2; weapon.add(b);
+    const barrel = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 10), gunM)); barrel.position.y = -0.62; weapon.add(barrel);
+    const scope = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 10), gunM)); scope.position.set(0, -0.18, 0.07); weapon.add(scope); }
+  const muzzleR = new THREE.Object3D(); muzzleR.position.y = -0.8; weapon.add(muzzleR);
+  weapon.visible = false; arms.R.hand.add(weapon);
+  // The robot camera does not see its own weapon (layer 1): the aiming view stays clear.
+  weapon.traverse((o) => o.layers.set(1)); camera.layers.enable(1);
+
+  // ---------- Effects ----------
+  const fxGroup = new THREE.Group(); scene.add(fxGroup);
+  function tracer(a, b, color) {
+    const geo = new THREE.BufferGeometry().setFromPoints([a.clone(), b.clone()]);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1 }));
+    fxGroup.add(line); fxList.push({ obj: line, life: 0.12, max: 0.12, kind: 'fade' });
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe08a })); fl.position.copy(a);
+    fxGroup.add(fl); fxList.push({ obj: fl, life: 0.06, max: 0.06, kind: 'fade' });
+  }
+  function puff(p, color = 0x8a7f70, size = 0.25) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(size, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false })); m.position.copy(p);
+    fxGroup.add(m); fxList.push({ obj: m, life: 0.6, max: 0.6, kind: 'grow', k: 2.5 });
+  }
+  function explosion(p, big = 1) {
+    const fire = new THREE.Mesh(new THREE.SphereGeometry(0.9 * big, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    fire.position.copy(p); fire.position.y += 0.5; fxGroup.add(fire); fxList.push({ obj: fire, life: 0.55, max: 0.55, kind: 'grow', k: 4 });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.35 * big, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff1c1, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    core.position.copy(fire.position); fxGroup.add(core); fxList.push({ obj: core, life: 0.3, max: 0.3, kind: 'grow', k: 3 });
+    for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.4 * big, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8c8478, transparent: true, opacity: 0.45, depthWrite: false })); s.position.set(p.x + (Math.random() - 0.5) * 1.6 * big, p.y + 0.4 + Math.random(), p.z + (Math.random() - 0.5) * 1.6 * big); fxGroup.add(s); fxList.push({ obj: s, life: 2.4, max: 2.4, kind: 'smoke', k: 2.2 }); }
+    const light = new THREE.PointLight(0xffa040, 60 * big, 18 * big); light.position.copy(p).y += 1.2; fxGroup.add(light); fxList.push({ obj: light, life: 0.3, max: 0.3, kind: 'light', k: 60 * big });
+    const crater = new THREE.Mesh(new THREE.CircleGeometry(1.1 * big, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x15130f, transparent: true, opacity: 0.75, depthWrite: false })); crater.position.set(p.x, heightAt(p.x, p.z) + 0.03, p.z); scene.add(crater); craters.push(crater);
+    const dist = Math.hypot(p.x - S.x, p.z - S.z); C.shake = Math.max(C.shake, clamp(1.2 - dist / 25, 0, 1));
+    audio('boom');
+  }
+  const craters = [];
+  function fxStep(dt) {
+    if (C.freezeFx) return; // test hook: keep effects on screen for a screenshot
+    for (let i = fxList.length - 1; i >= 0; i--) {
+      const f = fxList[i]; f.life -= dt; const k = Math.max(0, f.life / f.max);
+      if (f.kind === 'fade') f.obj.material.opacity = k;
+      else if (f.kind === 'grow') { f.obj.scale.setScalar(1 + (1 - k) * f.k); f.obj.material.opacity = k * 0.9; }
+      else if (f.kind === 'smoke') { f.obj.scale.setScalar(1 + (1 - k) * f.k); f.obj.position.y += dt * 0.8; f.obj.material.opacity = k * 0.4; }
+      else if (f.kind === 'light') f.obj.intensity = f.k * k;
+      if (f.life <= 0) { fxGroup.remove(f.obj); f.obj.geometry?.dispose?.(); f.obj.material?.dispose?.(); fxList.splice(i, 1); }
+    }
+  }
+
+  // ---------- Damage, alerts ----------
+  function damage(n, why, now) {
+    if (C.dead || n <= 0) return;
+    C.hp = Math.max(0, C.hp - n); C.hitFlash = 1;
+    c2Msg('up', 'DOMMAGE', t(`${why} · −${Math.round(n)} % · blindage ${Math.round(C.hp)} %`, `${why} · −${Math.round(n)} % · armour ${Math.round(C.hp)} %`), 'alert');
+    if (C.hp <= 0) {
+      C.dead = true; C.auto = null;
+      toast(t('💥 H-07 hors de combat', '💥 H-07 out of action'));
+      log(t('H-07 hors de combat', 'H-07 out of action'));
+      c2Msg('up', 'ÉTAT', t('H-07 HORS DE COMBAT · liaison maintenue', 'H-07 OUT OF ACTION · link kept'), 'alert');
+    }
+  }
+  function alertBanner(text, ms, now) { C.alertText = text; C.alertUntil = now + ms; audio('beep'); }
+
+  // ---------- Shooting ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), oV = new THREE.Vector3(), dV = new THREE.Vector3(), pV = new THREE.Vector3();
+  function raySphere(o, d, c, r) { const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z, b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r, disc = b * b - cc; if (disc < 0) return Infinity; const t1 = -b - Math.sqrt(disc); return t1 > 0 ? t1 : Infinity; }
+  /** Nearest thing along a ray: a hostile, an IED, a tall obstacle or the ground. */
+  function castRay(o, d, maxT = 150) {
+    let best = { t: maxT, kind: 'none' };
+    for (const e of enemies) {
+      if (e.state === 'down') continue;
+      const base = e.g.position;
+      for (const [y, r, part] of [[1.13, 0.3, 'body'], [1.6, 0.17, 'head'], [0.45, 0.2, 'legs']]) { const tt = raySphere(o, d, pV.set(base.x, base.y + y, base.z), r); if (tt < best.t) best = { t: tt, kind: 'enemy', e, part }; }
+    }
+    for (const ied of ieds) { if (ied.state === 'armed' || ied.state === 'detected') { const tt = raySphere(o, d, pV.set(ied.x, ied.g.position.y + 0.08, ied.z), 0.38); if (tt < best.t) best = { t: tt, kind: 'ied', ied }; } }
+    for (const [a0, a1, b0, b1] of colliders) {
+      if (Math.min(a1 - a0, b1 - b0) < 1.6) continue;
+      let t0 = 0, t1 = best.t;
+      for (const [o1, d1, lo, hi] of [[o.x, d.x, a0, a1], [o.z, d.z, b0, b1]]) {
+        if (Math.abs(d1) < 1e-9) { if (o1 < lo || o1 > hi) { t0 = Infinity; break; } continue; }
+        let ta = (lo - o1) / d1, tb = (hi - o1) / d1; if (ta > tb) [ta, tb] = [tb, ta];
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (t0 < t1 && t0 > 0 && o.y + d.y * t0 < heightAt(o.x + d.x * t0, o.z + d.z * t0) + 8) best = { t: t0, kind: 'wall' };
+    }
+    for (let tt = 0.5; tt < best.t; tt += 0.4) { const y = o.y + d.y * tt; if (y < heightAt(o.x + d.x * tt, o.z + d.z * tt)) { best = { t: tt, kind: 'ground' }; break; } }
+    best.point = o.clone().addScaledVector(d, Math.min(best.t, maxT));
+    return best;
+  }
+  const bigCam = () => (S.view === 'robot' ? robotCam : camera);
+  function aimRay() {
+    const cam = bigCam(); ndc.set(C.aim.x * 2 - 1, -(C.aim.y * 2 - 1));
+    ray.setFromCamera(ndc, cam);
+    return { o: ray.ray.origin.clone(), d: ray.ray.direction.clone() };
+  }
+  function fire(now) {
+    if (C.dead || S.mode !== 'fire') return;
+    if (!C.fireAuth) {
+      if (!C.authPending) { C.authPending = true; c2Msg('up', 'TIR', t('DEMANDE D\'AUTORISATION DE TIR', 'FIRE AUTHORISATION REQUEST'), 'warn'); paintC2(); }
+      toast(t('⛔ Tir non autorisé : demande envoyée au poste de commandement', '⛔ Fire not authorised: request sent to the command post'));
+      return;
+    }
+    if (now < C.reloadUntil || now - C.lastShot < 200) return;
+    if (C.ammo <= 0) { reload(now); return; }
+    C.ammo--; C.shots++; C.lastShot = now;
+    const { o, d } = aimRay(), hit = castRay(o, d);
+    const m = muzzleR.getWorldPosition(new THREE.Vector3());
+    tracer(m, hit.point, 0xfff1a8); audio('shot');
+    if (hit.kind === 'enemy') hitEnemy(hit.e, hit.part, now);
+    else if (hit.kind === 'ied') { hit.ied.state = 'neutralized'; hit.ied.g.visible = false; explosion(hit.point, 0.8); const dd = Math.hypot(hit.ied.x - S.x, hit.ied.z - S.z); if (dd < 5) damage(60 * (1 - dd / 5), t(`Détonation ${hit.ied.id} trop proche`, `${hit.ied.id} detonated too close`), now); log(t(`${hit.ied.id} neutralisé par tir à ${fmt(dd, 0)} m`, `${hit.ied.id} neutralised by a shot at ${fmt(dd, 0)} m`)); c2Msg('up', 'EEI', t(`${hit.ied.id} NEUTRALISÉ · détonation contrôlée à ${fmt(dd, 0)} m`, `${hit.ied.id} NEUTRALISED · controlled detonation at ${fmt(dd, 0)} m`), 'ok'); toast(t(`💥 ${hit.ied.id} neutralisé`, `💥 ${hit.ied.id} neutralised`)); checkDone(); }
+    else if (hit.kind !== 'none') puff(hit.point, hit.kind === 'wall' ? 0xb9b2a5 : 0x8a7f70, 0.12);
+    if (C.ammo === 0) reload(now);
+  }
+  function reload(now) { if (C.reserve <= 0 || now < C.reloadUntil) return; C.reloadUntil = now + 1800; setTimeout(() => { const n = Math.min(C.mag - C.ammo, C.reserve); C.ammo += n; C.reserve -= n; }, 1800); toast(t('🔄 Rechargement…', '🔄 Reloading…')); }
+  function hitEnemy(e, part, now) {
+    C.hits++; e.flinch = 1; e.detected = true;
+    e.hp -= part === 'head' ? 2 : part === 'legs' ? 0.5 : 1;
+    if (e.state === 'idle') { e.state = 'alert'; e.nextShot = now + 900; }
+    if (e.hp <= 0) {
+      e.state = 'down'; e.marker.visible = false; C.kills++;
+      log(t(`${e.id} neutralisé`, `${e.id} neutralised`)); toast(t(`✅ ${e.id} neutralisé`, `✅ ${e.id} neutralised`));
+      c2Msg('up', 'CONTACT', t(`${e.id} NEUTRALISÉ · ${fmt(Math.hypot(e.x - S.x, e.z - S.z), 0)} m`, `${e.id} NEUTRALISED · ${fmt(Math.hypot(e.x - S.x, e.z - S.z), 0)} m`), 'ok');
+      checkDone();
+    }
+  }
+  function checkDone() {
+    if (C.done) return;
+    if (enemies.every((e) => e.state === 'down') && ieds.every((i) => i.state === 'neutralized' || i.state === 'exploded')) {
+      C.done = true; toast(t('🎖 Zone sécurisée', '🎖 Area secured')); log(t('Zone sécurisée : menaces et EEI neutralisés', 'Area secured: threats and IEDs neutralised'));
+      c2Msg('up', 'ÉTAT', t('ZONE SÉCURISÉE · fin de mission', 'AREA SECURED · end of mission'), 'ok');
+    }
+  }
+
+  // ---------- Hostile behaviour ----------
+  const robotChest = () => new THREE.Vector3(S.x, robot.position.y + 1.35, S.z);
+  function enemyStep(e, dt, now) {
+    if (e.state === 'down') {
+      if (e.fall < 1) { e.fall = Math.min(1, e.fall + dt * 2.5); e.fig.rotation.x = -e.fall * Math.PI / 2; e.fig.position.y = 0.12 * e.fall; }
+      return;
+    }
+    const dx = S.x - e.x, dz = S.z - e.z, d = Math.hypot(dx, dz);
+    const los = d < 48 && lineOfSight(e.x, e.z, S.x, S.z);
+    const active = now - S.t0 > 6000 && !C.dead;
+    if (los && d < 34 && active) { e.losSince ||= now; } else e.losSince = 0;
+    if (e.state === 'idle') {
+      // Patrol around the post.
+      if (now > e.wanderT) { e.wanderT = now + 2500 + Math.random() * 3000; e.tx = e.home[0] + (Math.random() - 0.5) * 4; e.tz = e.home[1] + (Math.random() - 0.5) * 4; }
+      moveTo(e, e.tx, e.tz, 0.6, dt);
+      if (e.losSince && now - e.losSince > 700) { e.state = 'alert'; e.nextShot = now + 2000 + Math.random() * 1500; }
+    } else {
+      e.yaw = Math.atan2(dx, dz);
+      // Keep a fighting distance: advance from afar, fall back when too close, side-step otherwise.
+      if (d > 22) moveTo(e, S.x, S.z, 1.2, dt);
+      else if (d < 9) moveTo(e, e.x - dx / d * 3, e.z - dz / d * 3, 1.1, dt);
+      else if (now > e.wanderT) { e.wanderT = now + 1800 + Math.random() * 2000; const s = Math.random() < 0.5 ? -1 : 1; e.tx = e.x + dz / d * 2.5 * s; e.tz = e.z - dx / d * 2.5 * s; }
+      else moveTo(e, e.tx, e.tz, 0.9, dt);
+      if (los && active && now > e.nextShot) {
+        e.nextShot = now + 2500 + Math.random() * 2000;
+        const moving = Math.abs(S.v) > 0.5, p = clamp(0.42 - d * 0.012 - (moving ? 0.18 : 0), 0.06, 0.4);
+        const from = e.muzzle.getWorldPosition(new THREE.Vector3()), to = robotChest();
+        const hitIt = Math.random() < p;
+        if (!hitIt) to.add(new THREE.Vector3((Math.random() - 0.5) * 2.5, (Math.random() - 0.3) * 1.5, (Math.random() - 0.5) * 2.5));
+        tracer(from, to, 0xff6a3d); audio('eshot');
+        if (!e.detected) { e.detected = true; reportContact(e, t('tir hostile repéré', 'hostile fire spotted')); }
+        if (hitIt) damage(2 + Math.random() * 2, t(`Impact, tir de ${e.id}`, `Hit, fire from ${e.id}`), now); else puff(to, 0x8a7f70, 0.08);
+      }
+    }
+    // Robot sensors: a hostile in the camera's field of view, in sight and in range, is designated.
+    if (!e.detected && los && d < 40) {
+      const a = Math.atan2(-dx, -dz) - (S.yaw + S.headYaw); // bearing from the robot head
+      if (Math.abs(wrapPi(a)) < 0.6) { e.detected = true; reportContact(e, t('détection optique', 'optical detection')); }
+    }
+    e.marker.visible = e.detected; e.marker.rotation.y += dt * 2;
+    if (e.flinch > 0) { e.flinch = Math.max(0, e.flinch - dt * 4); e.fig.rotation.x = -0.25 * e.flinch; }
+    e.g.position.set(e.x, heightAt(e.x, e.z), e.z); e.g.rotation.y = e.yaw;
+  }
+  function moveTo(e, tx, tz, sp, dt) {
+    const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
+    if (d < 0.3) return;
+    if (e.state === 'idle') e.yaw = Math.atan2(dx, dz);
+    const nx = e.x + dx / d * sp * dt, nz = e.z + dz / d * sp * dt;
+    if (!blocked(nx, nz) && Math.hypot(nx - S.x, nz - S.z) > 2.5) { e.x = nx; e.z = nz; }
+  }
+  function reportContact(e, how) {
+    const d = Math.hypot(e.x - S.x, e.z - S.z), brg = Math.round((((Math.atan2(e.x - S.x, -(e.z - S.z)) / DEG) % 360) + 360) % 360);
+    c2Msg('up', 'CONTACT', t(`${e.id} · ${how} · gisement ${String(brg).padStart(3, '0')}° · ${fmt(d, 0)} m`, `${e.id} · ${how} · bearing ${String(brg).padStart(3, '0')}° · ${fmt(d, 0)} m`), 'alert');
+    log(t(`Contact : ${e.id} à ${fmt(d, 0)} m`, `Contact: ${e.id} at ${fmt(d, 0)} m`));
+  }
+
+  // ---------- Indirect fire ----------
+  const strikes = [];
+  function mortarStep(now) {
+    const alerted = enemies.some((e) => e.state === 'alert');
+    if (!alerted || C.dead) { C.nextMortar = Math.max(C.nextMortar, now + 6000); return; }
+    if (now > C.nextMortar) {
+      C.nextMortar = now + 14000 + Math.random() * 8000;
+      const x = S.x + (Math.random() - 0.5) * 6, z = S.z + (Math.random() - 0.5) * 6;
+      strike(x, z, now);
+    }
+  }
+  function strike(x, z, now) {
+    // Danger area: a red ring seen through the ground and a translucent column.
+    const ring = new THREE.Group();
+    const band = new THREE.Mesh(new THREE.RingGeometry(4.1, 4.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2d2d, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }));
+    band.renderOrder = 9; ring.add(band); ring.material = band.material;
+    // Eight red light beams around the danger area, visible from far.
+    const beamM = new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 6), beamM); beam.position.set(Math.cos(a) * 4.3, 2, Math.sin(a) * 4.3); ring.add(beam); }
+    ring.position.set(x, heightAt(x, z) + 0.1, z); scene.add(ring);
+    strikes.push({ x, z, at: now + 2400, ring });
+    alertBanner(t('⚠️ TIR INDIRECT ENTRANT — DÉPLACEZ LE ROBOT', '⚠️ INCOMING INDIRECT FIRE — MOVE THE ROBOT'), 2400, now);
+    c2Msg('down', 'ALERTE', t(`TIR INDIRECT ENTRANT · impact estimé ${fmt(Math.hypot(x - S.x, z - S.z), 0)} m de H-07`, `INCOMING INDIRECT FIRE · estimated impact ${fmt(Math.hypot(x - S.x, z - S.z), 0)} m from H-07`), 'alert');
+  }
+  function strikesStep(now) {
+    for (let i = strikes.length - 1; i >= 0; i--) {
+      const s = strikes[i]; s.ring.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(now / 120));
+      if (now >= s.at) {
+        scene.remove(s.ring); strikes.splice(i, 1);
+        explosion(new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), 1.3);
+        const d = Math.hypot(s.x - S.x, s.z - S.z);
+        if (d < 4.5) damage(28 * (1 - d / 4.5) + 4, t('Impact de mortier', 'Mortar impact'), now);
+        else c2Msg('up', 'IMPACT', t(`Impact à ${fmt(d, 0)} m · aucun dommage`, `Impact at ${fmt(d, 0)} m · no damage`), 'info');
+      }
+    }
+  }
+
+  // ---------- IEDs: detection and trigger ----------
+  function iedStep(now) {
+    for (const ied of ieds) {
+      if (ied.state !== 'armed' && ied.state !== 'detected') continue;
+      const d = Math.hypot(ied.x - S.x, ied.z - S.z);
+      if (!ied.detected && d < 9) {
+        ied.detected = true; ied.state = 'detected'; ied.ring.visible = true;
+        alertBanner(t(`⚠️ ${ied.id} DÉTECTÉ À ${fmt(d, 0)} M — NE PAS APPROCHER`, `⚠️ ${ied.id} DETECTED AT ${fmt(d, 0)} M — KEEP AWAY`), 2600, now);
+        log(t(`${ied.id} détecté à ${fmt(d, 0)} m`, `${ied.id} detected at ${fmt(d, 0)} m`));
+        c2Msg('up', 'EEI', t(`${ied.id} DÉTECTÉ · détecteur de métaux · ${fmt(d, 0)} m · position ${fmt(ied.x, 0)} / ${fmt(ied.z, 0)}`, `${ied.id} DETECTED · metal detector · ${fmt(d, 0)} m · position ${fmt(ied.x, 0)} / ${fmt(ied.z, 0)}`), 'alert');
+        if (C.auto) { C.auto = null; S.applied && Object.assign(S.applied, { v: 0, w: 0, stop: true }); c2Msg('up', 'ÉTAT', t('Marche auto interrompue : EEI sur l\'itinéraire', 'Auto walk stopped: IED on the route'), 'warn'); }
+      }
+      if (d < 1.3) {
+        ied.state = 'exploded'; ied.g.visible = false;
+        explosion(new THREE.Vector3(ied.x, heightAt(ied.x, ied.z), ied.z), 1.1);
+        damage(55, t(`${ied.id} déclenché sous le robot`, `${ied.id} triggered under the robot`), now);
+        log(t(`${ied.id} a explosé sous le robot`, `${ied.id} went off under the robot`));
+      }
+    }
+  }
+
+  // ---------- Supervised autonomy (orders from the C2) ----------
+  const ROUTE = [[8, 40], [8, 14], [-4, 2], [-12, -30], [6, -37], [30, -8], [22, 28], [8, 50]];
+  function autoCommand() {
+    const A = C.auto; if (!A || C.dead) return null;
+    const [tx, tz] = A.pts[A.i], dx = tx - S.x, dz = tz - S.z, d = Math.hypot(dx, dz);
+    if (d < 1.4) {
+      c2Msg('up', 'ACK', t(`Point ${A.label}${A.pts.length > 1 ? ` ${A.i + 1}/${A.pts.length}` : ''} atteint`, `Waypoint ${A.label}${A.pts.length > 1 ? ` ${A.i + 1}/${A.pts.length}` : ''} reached`), 'info');
+      A.i++; if (A.i >= A.pts.length) { if (A.loop) A.i = 0; else { C.auto = null; return { v: 0, w: 0 }; } }
+      return autoCommand();
+    }
+    let want = Math.atan2(dx, dz);
+    // Obstacle avoidance: if the way ahead is blocked, pick the closest free heading.
+    const free = (a) => !blocked(S.x + Math.sin(a) * 1.6, S.z + Math.cos(a) * 1.6, 0.4) && !blocked(S.x + Math.sin(a) * 0.8, S.z + Math.cos(a) * 0.8, 0.4);
+    if (!free(want)) for (const off of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2]) { if (free(want + off)) { want += off; break; } }
+    const diff = wrapPi(want - S.yaw);
+    return { v: Math.abs(diff) < 0.5 ? 1.4 : Math.abs(diff) < 1.2 ? 0.5 : 0, w: clamp(diff * 1.6, -1.1, 1.1) };
+  }
+
+  // ---------- The C2 data link ----------
+  const c2 = { log: [], up: 0, down: 0, bytesUp: 0, bytesDown: 0, rtt: [], lastTelem: 0, seq: 0 };
+  function c2Msg(dir, type, text, level = 'info') {
+    const at = (performance.now() - S.t0) / 1000, seq = ++c2.seq;
+    c2.log.push({ at, dir, type, text, level, seq });
+    if (c2.log.length > 160) c2.log.shift();
+    const bytes = 64 + text.length * 2;
+    if (dir === 'up') { c2.up++; c2.bytesUp += bytes; } else { c2.down++; c2.bytesDown += bytes; }
+    c2.dirty = true;
+  }
+  /** Orders are sent over the radio link: the robot gets them after the latency, then acknowledges. */
+  function c2Order(kind, data) {
+    const text = {
+      patrol: t('PATROUILLE · itinéraire ALPHA (8 points)', 'PATROL · route ALPHA (8 waypoints)'),
+      goto: data && t(`ALLER AU POINT · ${fmt(data[0], 0)} / ${fmt(data[1], 0)}`, `GO TO POINT · ${fmt(data[0], 0)} / ${fmt(data[1], 0)}`),
+      home: t('RETOUR BASE', 'RETURN TO BASE'),
+      stop: t('ARRÊT', 'STOP'),
+      auth: t('AUTORISATION DE TIR ACCORDÉE', 'FIRE AUTHORISATION GRANTED'),
+      deny: t('TIR INTERDIT', 'FIRE FORBIDDEN'),
+      estop: t('ARRÊT D\'URGENCE', 'EMERGENCY STOP'),
+    }[kind];
+    c2Msg('down', 'ORDRE', text, kind === 'estop' ? 'alert' : 'order');
+    const lat = latency() + 40 + Math.random() * 30;
+    c2.rtt.push(lat * 2); if (c2.rtt.length > 60) c2.rtt.shift();
+    setTimeout(() => {
+      if (kind === 'patrol') C.auto = { pts: ROUTE.map((p) => [...p]), i: nearestRouteIndex(), loop: true, label: 'ALPHA' };
+      else if (kind === 'goto') C.auto = { pts: [data], i: 0, loop: false, label: 'WP' };
+      else if (kind === 'home') C.auto = { pts: [[START.x, START.z - 2]], i: 0, loop: false, label: t('BASE', 'BASE') };
+      else if (kind === 'stop' || kind === 'estop') { C.auto = null; if (S.applied) Object.assign(S.applied, { v: 0, w: 0, stop: true }); S.v = kind === 'estop' ? 0 : S.v; }
+      else if (kind === 'auth') { C.fireAuth = true; C.authPending = false; }
+      else if (kind === 'deny') { C.fireAuth = false; C.authPending = false; }
+      if (C.auto && C.dead) C.auto = null;
+      c2Msg('up', 'ACK', t(`Ordre reçu et exécuté · ${text}`, `Order received and executed · ${text}`), 'info');
+      if (kind === 'auth') toast(t('✅ Tir autorisé par le poste de commandement', '✅ Fire authorised by the command post'));
+      paintC2();
+    }, lat);
+  }
+  const nearestRouteIndex = () => ROUTE.reduce((b, p, i) => (Math.hypot(p[0] - S.x, p[1] - S.z) < Math.hypot(ROUTE[b][0] - S.x, ROUTE[b][1] - S.z) ? i : b), 0);
+  function telemetry(now) {
+    if (now - c2.lastTelem < 1000) return;
+    c2.lastTelem = now;
+    const lat = latency(), jitter = Math.random() * 25; c2.rtt.push(lat * 2 + jitter); if (c2.rtt.length > 60) c2.rtt.shift();
+    const threats = enemies.filter((e) => e.detected && e.state !== 'down').length;
+    c2Msg('up', 'TELEM', `X ${fmt(S.x, 1)} Z ${fmt(S.z, 1)} · CAP ${String(heading()).padStart(3, '0')}° · V ${fmt(Math.abs(S.v) * 3.6, 1)} km/h · BAT ${Math.round(S.battery)} % · BLIND ${Math.round(C.hp)} % · MUN ${C.ammo}/${C.reserve} · ${t('MENACES', 'THREATS')} ${threats}`, 'telem');
+  }
+
+  // ---------- Fire mode: aiming with the hand ----------
+  function aimStep(now) {
+    const h = now - handsT < 400 ? (handsNow.find((x) => x.side === 'right') || handsNow[0]) : null;
+    // Thumbs up held 1 s switches the fire mode on and off.
+    if (h && (h.gesture === 'thumbs-up' || (h.count === 1 && h.extended?.thumb))) { C.thumbSince ||= now; if (!C.thumbFired && now - C.thumbSince > 1000) { C.thumbFired = true; setMode(S.mode === 'fire' ? 'walk' : 'fire', true); } }
+    else { C.thumbSince = 0; C.thumbFired = false; }
+    if (S.mode !== 'fire') { C.aim.on = false; return; }
+    if (h) {
+      C.aim.on = true;
+      C.aim.x = clamp(0.5 + (h.x - 0.5) * 1.7, 0.03, 0.97); C.aim.y = clamp(0.5 + (h.y - 0.5) * 1.7, 0.05, 0.95);
+      const pinch = h.pinch < 0.3 || h.gesture === 'pinch';
+      if (pinch && (!C.pinch || now - C.lastShot > 380)) fire(now);
+      C.pinch = pinch;
+    } else C.pinch = false;
+  }
+  /** In fire mode the right arm points the weapon at what the reticle covers; the left arm supports it. */
+  function fireArmTarget(k) {
+    if (S.mode !== 'fire' || C.dead) return null;
+    const { o, d } = aimRay(), p = o.addScaledVector(d, 30);
+    const loc = body.worldToLocal(p), sh = new THREE.Vector3(arms.R.side * SH_X, SH_Y, 0);
+    const dir = loc.sub(sh).normalize(); if (dir.z < 0.2) { dir.z = 0.2; dir.normalize(); }
+    const wR = sh.clone().addScaledVector(dir, 0.5);
+    return k === 'R' ? wR : wR.clone().add(new THREE.Vector3(0.14, -0.06, -0.12));
+  }
+
+  function combatStep(dt, now) {
+    for (const e of enemies) enemyStep(e, dt, now);
+    iedStep(now); mortarStep(now); strikesStep(now); fxStep(dt); aimStep(now); telemetry(now);
+    weapon.visible = S.mode === 'fire';
+    C.hitFlash = Math.max(0, C.hitFlash - dt * 1.8); C.shake = Math.max(0, C.shake - dt * 1.5);
+  }
+  function resetCombat() {
+    Object.assign(C, { hp: 100, ammo: 30, reserve: 120, reloadUntil: 0, lastShot: 0, fireAuth: false, authPending: false, dead: false, kills: 0, shots: 0, hits: 0, alertUntil: 0, nextMortar: performance.now() + 25000, shake: 0, auto: null, hitFlash: 0, done: false });
+    enemies.forEach((e, i) => { Object.assign(e, { x: ENEMY_SPOTS[i][0], z: ENEMY_SPOTS[i][1], hp: 2, state: 'idle', detected: false, fall: 0, losSince: 0, flinch: 0, nextShot: 0 }); e.fig.rotation.x = 0; e.fig.position.y = 0; e.marker.visible = false; e.g.position.set(e.x, heightAt(e.x, e.z), e.z); });
+    ieds.forEach((i) => { i.state = 'armed'; i.detected = false; i.g.visible = true; i.ring.visible = false; });
+    for (const s of strikes) scene.remove(s.ring); strikes.length = 0;
+    for (const c of craters) scene.remove(c); craters.length = 0;
+    c2.log.length = 0; c2.up = c2.down = c2.bytesUp = c2.bytesDown = 0; c2.rtt.length = 0;
+    c2Msg('down', 'ORDRE', t('MISSION SÉCURISATION · reconnaissance du site, neutralisation des menaces et des EEI · tir soumis à autorisation', 'SECURING MISSION · site reconnaissance, neutralise threats and IEDs · fire subject to authorisation'), 'order');
+    c2Msg('up', 'ACK', t('H-07 en ligne · liaison chiffrée établie', 'H-07 online · encrypted link established'), 'info');
+  }
+
+  // ---------- The C2 panel ----------
+  const c2map = $('c2map'), c2ctx = c2map.getContext('2d');
+  let gotoArmed = false;
+  const MAPR = 70; // metres from the centre to the edge of the tactical map
+  function mapXY(x, z) { const W = c2map.width, H = c2map.height, s = Math.min(W, H) / (2 * MAPR); return [W / 2 + x * s, H / 2 + z * s]; }
+  c2map.addEventListener('click', (e) => {
+    if (!gotoArmed) return;
+    const r = c2map.getBoundingClientRect(), W = c2map.width, H = c2map.height, s = Math.min(W, H) / (2 * MAPR);
+    const x = ((e.clientX - r.left) / r.width * W - W / 2) / s, z = ((e.clientY - r.top) / r.height * H - H / 2) / s;
+    gotoArmed = false; c2map.classList.remove('arm'); $('o-goto').classList.remove('on');
+    c2Order('goto', [x, z]);
+  });
+  $('c2orders').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.o;
+    if (k === 'goto') { gotoArmed = !gotoArmed; c2map.classList.toggle('arm', gotoArmed); b.classList.toggle('on', gotoArmed); return; }
+    if (k === 'auth') { c2Order(C.fireAuth ? 'deny' : 'auth'); return; }
+    c2Order(k);
+  };
+  function paintC2() {
+    $('o-auth').innerHTML = C.fireAuth ? t('⛔ Interdire le tir', '⛔ Forbid fire') : t('✅ Autoriser le tir', '✅ Authorise fire');
+    $('o-auth').classList.toggle('pending', C.authPending && !C.fireAuth);
+    $('c2roe').innerHTML = C.fireAuth ? `<b style="color:#4ade80">${t('TIR AUTORISÉ', 'FIRE AUTHORISED')}</b>` : C.authPending ? `<b style="color:#fbbf24">${t('DEMANDE DE TIR EN ATTENTE', 'FIRE REQUEST PENDING')}</b>` : `<b style="color:#f87171">${t('TIR INTERDIT', 'FIRE FORBIDDEN')}</b>`;
+  }
+  function drawC2(now) {
+    const W = c2map.width, H = c2map.height, s = Math.min(W, H) / (2 * MAPR);
+    c2ctx.fillStyle = '#0b1210'; c2ctx.fillRect(0, 0, W, H);
+    c2ctx.strokeStyle = 'rgba(163,230,53,.12)'; c2ctx.lineWidth = 1;
+    for (let g = -60; g <= 60; g += 10) { const [x0, y0] = mapXY(g, -MAPR), [x1, y1] = mapXY(g, MAPR); c2ctx.beginPath(); c2ctx.moveTo(x0, y0); c2ctx.lineTo(x1, y1); c2ctx.stroke(); const [a0, b0] = mapXY(-MAPR, g), [a1, b1] = mapXY(MAPR, g); c2ctx.beginPath(); c2ctx.moveTo(a0, b0); c2ctx.lineTo(a1, b1); c2ctx.stroke(); }
+    c2ctx.strokeStyle = 'rgba(217,249,157,.4)'; c2ctx.beginPath(); c2ctx.arc(...mapXY(0, 0), 66 * s, 0, 7); c2ctx.stroke();
+    c2ctx.fillStyle = 'rgba(200,200,190,.45)'; for (const [a0, a1, b0, b1] of colliders) { const [x, y] = mapXY(a0, b0); c2ctx.fillRect(x, y, (a1 - a0) * s, (b1 - b0) * s); }
+    // Route and current order.
+    c2ctx.setLineDash([4, 4]); c2ctx.strokeStyle = 'rgba(125,211,252,.45)'; c2ctx.beginPath(); ROUTE.forEach(([x, z], i) => { const [px, py] = mapXY(x, z); i ? c2ctx.lineTo(px, py) : c2ctx.moveTo(px, py); }); c2ctx.closePath(); c2ctx.stroke(); c2ctx.setLineDash([]);
+    if (C.auto) { const [tx, tz] = C.auto.pts[C.auto.i]; c2ctx.strokeStyle = '#7dd3fc'; c2ctx.lineWidth = 2; c2ctx.beginPath(); c2ctx.moveTo(...mapXY(S.x, S.z)); c2ctx.lineTo(...mapXY(tx, tz)); c2ctx.stroke(); c2ctx.fillStyle = '#7dd3fc'; c2ctx.beginPath(); c2ctx.arc(...mapXY(tx, tz), 5, 0, 7); c2ctx.fill(); }
+    c2ctx.fillStyle = '#e8b923'; c2ctx.beginPath(); c2ctx.arc(...mapXY(VESSEL.x, VESSEL.z), 4, 0, 7); c2ctx.fill();
+    for (const p of POIS) { const [x, y] = mapXY(p.obj.position.x, p.obj.position.z); c2ctx.fillStyle = p.secured ? '#4ade80' : p.done ? '#fbbf24' : '#a78bfa'; c2ctx.fillRect(x - 3, y - 3, 6, 6); }
+    for (const i of ieds) { if (!i.detected) continue; const [x, y] = mapXY(i.x, i.z); c2ctx.fillStyle = i.state === 'detected' ? '#ff8a00' : '#555'; c2ctx.beginPath(); c2ctx.moveTo(x, y - 6); c2ctx.lineTo(x - 5, y + 4); c2ctx.lineTo(x + 5, y + 4); c2ctx.closePath(); c2ctx.fill(); }
+    for (const st of strikes) { const [x, y] = mapXY(st.x, st.z); c2ctx.strokeStyle = '#ff2d2d'; c2ctx.lineWidth = 2; c2ctx.beginPath(); c2ctx.arc(x, y, 4.5 * s, 0, 7); c2ctx.stroke(); }
+    for (const e of enemies) { if (!e.detected) continue; const [x, y] = mapXY(e.x, e.z); c2ctx.fillStyle = e.state === 'down' ? '#666' : '#ff3b30'; c2ctx.beginPath(); c2ctx.moveTo(x, y - 6); c2ctx.lineTo(x + 6, y); c2ctx.lineTo(x, y + 6); c2ctx.lineTo(x - 6, y); c2ctx.closePath(); c2ctx.fill(); if (e.state !== 'down') { c2ctx.fillStyle = '#fca5a5'; c2ctx.font = '10px monospace'; c2ctx.fillText(e.id, x + 7, y + 3); } }
+    // The robot, its heading and its camera cone.
+    const [rx, ry] = mapXY(S.x, S.z); c2ctx.save(); c2ctx.translate(rx, ry); c2ctx.rotate(-S.yaw);
+    c2ctx.fillStyle = 'rgba(253,224,71,.18)'; c2ctx.beginPath(); c2ctx.moveTo(0, 0); c2ctx.arc(0, 0, 40 * s, Math.PI / 2 - S.headYaw - 0.52, Math.PI / 2 - S.headYaw + 0.52); c2ctx.closePath(); c2ctx.fill();
+    c2ctx.fillStyle = C.dead ? '#888' : '#fde047'; c2ctx.beginPath(); c2ctx.moveTo(0, 9); c2ctx.lineTo(-6, -6); c2ctx.lineTo(0, -3); c2ctx.lineTo(6, -6); c2ctx.closePath(); c2ctx.fill(); c2ctx.restore();
+    c2ctx.fillStyle = '#d9f99d'; c2ctx.font = 'bold 11px monospace'; c2ctx.fillText('N ↑  ' + t('grille 10 m', 'grid 10 m'), 8, 16);
+    if (gotoArmed) { c2ctx.fillStyle = '#7dd3fc'; c2ctx.fillText(t('Cliquez sur la carte pour envoyer H-07', 'Click the map to send H-07'), 8, H - 10); }
+    // Link status.
+    const lat = latency(), rtt = c2.rtt.length ? c2.rtt[c2.rtt.length - 1] : lat * 2, dist = Math.hypot(S.x - START.x, S.z - START.z), loss = clamp(dist * 0.03 + lat / 400, 0, 9);
+    $('c2link').innerHTML = `<div><span class="k">${t('LIAISON', 'LINK')}</span> <b style="color:#4ade80">● ${t('ÉTABLIE', 'UP')}</b> · AES-256 · ${t('saut de fréquence', 'frequency hopping')}</div>
+      <div><span class="k">RTT</span> <b>${Math.round(rtt)} ms</b> · <span class="k">${t('PERTES', 'LOSS')}</span> <b>${fmt(loss, 1)} %</b> · <span class="k">${t('DÉBIT', 'RATE')}</span> <b>${fmt(1.4 - loss * 0.08, 1)} Mbit/s</b></div>
+      <div><span class="k">${t('MESSAGES', 'MESSAGES')}</span> ↑ ${c2.up} (${fmt(c2.bytesUp / 1024, 1)} ko) · ↓ ${c2.down} (${fmt(c2.bytesDown / 1024, 1)} ko)</div>
+      <div><span class="k">${t('MODE', 'MODE')}</span> <b>${C.auto ? t('AUTONOMIE SUPERVISÉE', 'SUPERVISED AUTONOMY') + ' · ' + C.auto.label : t('TÉLÉOPÉRATION', 'TELEOPERATION')}</b></div>
+      <div><span class="k">ROE</span> <span id="c2roe"></span></div>`;
+    paintC2();
+    // RTT sparkline.
+    const sp = $('c2rtt'), sc2 = sp.getContext('2d'), SW = sp.width, SH = sp.height;
+    sc2.clearRect(0, 0, SW, SH); sc2.strokeStyle = '#7dd3fc'; sc2.lineWidth = 2; sc2.beginPath();
+    c2.rtt.forEach((v, i) => { const x = (i / 59) * SW, y = SH - clamp(v / 2000, 0, 1) * (SH - 4) - 2; i ? sc2.lineTo(x, y) : sc2.moveTo(x, y); }); sc2.stroke();
+    // Message log.
+    if (c2.dirty) {
+      c2.dirty = false;
+      const showTelem = $('c2telem').checked;
+      $('c2log').innerHTML = c2.log.filter((m) => showTelem || m.type !== 'TELEM').slice(-60).reverse().map((m) => `<li class="${m.level}"><span class="ts">${mmss(m.at)}.${String(Math.floor((m.at % 1) * 1000)).padStart(3, '0')}</span> <span class="dir ${m.dir}">${m.dir === 'up' ? 'H-07 → C2' : 'C2 → H-07'}</span> <span class="ty">${m.type}</span> ${m.text}</li>`).join('');
+    }
+  }
+  $('c2telem').onchange = () => { c2.dirty = true; };
+  addEventListener('keydown', (e) => { if (e.code === 'Space' && S.mode === 'fire' && kbActive()) { e.preventDefault(); fire(performance.now()); } if (e.key === 'r' && S.mode === 'fire') reload(performance.now()); });
+
   // ================= Display =================
   const ORBIT0 = { yaw: 0, pitch: 0.16, dist: 3.1 };
   const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -978,6 +1541,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     camera.position.lerp(want, camSnap ? 1 : 1 - Math.exp(-dt * 6));
     camTarget.lerp(tmpW.set(S.x, robot.position.y + 1.2, S.z), camSnap ? 1 : 1 - Math.exp(-dt * 8)); camSnap = false;
     camera.lookAt(camTarget);
+    if (C.shake > 0) { camera.position.x += (Math.random() - 0.5) * C.shake * 0.25; camera.position.y += (Math.random() - 0.5) * C.shake * 0.25; }
   }
   // Night vision: a green, grainy overlay on the robot camera view.
   const nvScene = new THREE.Scene(), nvCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -1033,12 +1597,14 @@ ga.on("face", ({ face, pose, blendshapes }) => {
   function hud(now) {
     const hdg = heading();
     const lat = latency(), q = clamp(100 - Math.hypot(S.x, S.z) * 0.25 - lat / 30, 20, 100);
-    const st = S.status === 'lost' ? t('MAIN PERDUE · ARRÊT', 'HAND LOST · STOP') : S.status === 'stop' ? t('ARRÊT', 'STOPPED') : t('EN MOUVEMENT', 'MOVING');
+    const st = S.status === 'dead' ? t('HORS DE COMBAT', 'OUT OF ACTION') : S.status === 'auto' ? t('AUTONOMIE · ', 'AUTONOMY · ') + (C.auto?.label || '') : S.status === 'lost' ? t('MAIN PERDUE · ARRÊT', 'HAND LOST · STOP') : S.status === 'stop' ? t('ARRÊT', 'STOPPED') : t('EN MOUVEMENT', 'MOVING');
     $('h-tl').innerHTML = `<div><b>H-07</b> · ${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en).toUpperCase()}</div>
       <div><span class="k">${t('VITESSE', 'SPEED')}</span> <b>${fmt(Math.abs(S.v) * 3.6, 1)} km/h</b> ${S.v < -0.05 ? '◀' : ''}</div>
       <div><span class="k">${t('CAP', 'HEADING')}</span> <b>${String(hdg).padStart(3, '0')}°</b> · <span class="k">${t('TÊTE', 'HEAD')}</span> ${Math.round(-S.headYaw / DEG)}° / ${Math.round(S.headPitch / DEG)}°</div>
       <div><span class="k">${t('OPÉRATEUR', 'OPERATOR')}</span> ${neutral ? `↔ ${Math.round(head.dy)}° ↕ ${Math.round(head.dp)}°` : t('calibration…', 'calibrating…')} · ${arms.R.held || arms.L.held ? '📦 ' + (arms.R.held || arms.L.held).id : t('mains vides', 'hands empty')}</div>
       <div><span class="k">${t('BRAS', 'ARMS')}</span> ${['L', 'R'].map((k) => `${k === 'L' ? t('G', 'L') : t('D', 'R')} ${({ body: t('corps', 'body'), hand: t('main', 'hand'), auto: 'auto' })[arms[k].src] || '—'}${arms[k].copyClosed ? ' ✊' : ''}`).join(' · ')}${poseState === 'loading' ? ' · ' + t('modèle du corps…', 'body model…') : ''}</div>
+      <div><span class="k">${t('BLINDAGE', 'ARMOUR')}</span> <span class="bar"><i style="width:${C.hp}%;background:${C.hp < 30 ? '#f87171' : C.hp < 60 ? '#fbbf24' : '#a3e635'}"></i></span> ${Math.round(C.hp)} % · <span class="k">${t('MUN.', 'AMMO')}</span> ${C.ammo}/${C.reserve}</div>
+      <div><span class="k">${t('MENACES', 'THREATS')}</span> <b style="color:${enemies.some((e) => e.detected && e.state !== 'down') ? '#fca5a5' : '#a3e635'}">${enemies.filter((e) => e.detected && e.state !== 'down').length}</b> · <span class="k">${t('NEUTRALISÉES', 'DOWN')}</span> ${C.kills}/${enemies.length} · <span class="k">EEI</span> ${ieds.filter((i) => i.detected).length}/${ieds.length}</div>
       <div><span class="k">${t('BATTERIE', 'BATTERY')}</span> <span class="bar"><i style="width:${S.battery}%;background:${S.battery < 20 ? '#f87171' : '#a3e635'}"></i></span> ${Math.round(S.battery)} %</div>
       <div><span class="k">${t('LIAISON', 'LINK')}</span> <span class="bar"><i style="width:${q}%"></i></span> ${lat} ms</div>
       <div><span class="k">${t('ÉTAT', 'STATUS')}</span> <b style="color:${S.status === 'go' ? '#a3e635' : '#fca5a5'}">${st}</b></div>
@@ -1050,7 +1616,10 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     let cmd;
     const near = nearestPackage();
     const eyesShut = eyesSince && now - eyesSince > 350;
-    if (now - lastFace > 500) cmd = t('🙂 Visage non vu : regardez la caméra', '🙂 Face not seen: look at the camera');
+    if (C.dead) cmd = t('💥 H-07 hors de combat · Recommencer', '💥 H-07 out of action · Restart');
+    else if (S.mode === 'fire') cmd = !C.fireAuth ? (C.authPending ? t('⏳ Tir : autorisation demandée au C2', '⏳ Fire: authorisation requested from C2') : t('⛔ Tir interdit tant que le C2 ne l\'autorise pas', '⛔ Fire forbidden until C2 authorises it')) : now < C.reloadUntil ? t('🔄 Rechargement…', '🔄 Reloading…') : C.aim.on ? t('🎯 Visez avec la main · pincez pour tirer', '🎯 Aim with the hand · pinch to fire') : t('✋ Montrez la main pour viser', '✋ Show your hand to aim');
+    else if (C.auto) cmd = t(`🧭 Marche auto · ${C.auto.label} · ${fmt(Math.hypot(C.auto.pts[C.auto.i][0] - S.x, C.auto.pts[C.auto.i][1] - S.z), 0)} m`, `🧭 Auto walk · ${C.auto.label} · ${fmt(Math.hypot(C.auto.pts[C.auto.i][0] - S.x, C.auto.pts[C.auto.i][1] - S.z), 0)} m`);
+    else if (now - lastFace > 500) cmd = t('🙂 Visage non vu : regardez la caméra', '🙂 Face not seen: look at the camera');
     else if (!neutral) cmd = t('🎯 Tête droite face à l\'écran : calibration…', '🎯 Head straight at the screen: calibrating…');
     else if (eyesShut) cmd = t('😌 Yeux fermés : ARRÊT', '😌 Eyes closed: STOP');
     else if (arms.R.anim) cmd = arms.R.anim.kind === 'grab' ? t('🦾 Le robot saisit le colis…', '🦾 The robot grabs the package…') : t('🦾 Le robot dépose le colis…', '🦾 The robot puts the package down…');
@@ -1063,7 +1632,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     else cmd = S.mode === 'walk' ? t('🙇 Baissez la tête pour avancer, tournez-la pour tourner', '🙇 Tilt the head down to go, turn it to turn') : t('👀 La tête du robot suit la vôtre', '👀 The robot head follows yours');
     $('h-cmd').textContent = cmd; $('h-cmd').classList.toggle('stop', eyesShut || now - lastFace > 500);
     $('c-mode').textContent = `${MODES[S.mode].ic} ${t(MODES[S.mode].fr, MODES[S.mode].en)} · ${armed ? t('armé', 'armed') : S.mode === 'walk' ? t('non armé', 'not armed') : t('robot immobile', 'robot still')}`;
-    const active = { arms: !!(arms.L.src === 'body' || arms.R.src === 'body' || arms.L.src === 'hand' || arms.R.src === 'hand'), fingers: now - handsT < 400, fist: !!(arms.L.copyClosed || arms.R.copyClosed), down: S.mode === 'walk' && armed && head.dp < -DEAD, up: S.mode === 'walk' && armed && head.dp > DEAD, turn: Math.abs(head.dy) > DEAD, smile: expr.smileP > 0, mouth: expr.mouthP > 0 || !!arms.R.anim, brows: expr.browsP > 0, eyes: eyesShut };
+    const active = { thumb: C.thumbSince > 0, aim: S.mode === 'fire' && C.aim.on, arms: !!(arms.L.src === 'body' || arms.R.src === 'body' || arms.L.src === 'hand' || arms.R.src === 'hand'), fingers: now - handsT < 400, fist: !!(arms.L.copyClosed || arms.R.copyClosed), down: S.mode === 'walk' && armed && head.dp < -DEAD, up: S.mode === 'walk' && armed && head.dp > DEAD, turn: Math.abs(head.dy) > DEAD, smile: expr.smileP > 0, mouth: expr.mouthP > 0 || !!arms.R.anim, brows: expr.browsP > 0, eyes: eyesShut };
     $('gest').querySelectorAll('tr').forEach((r) => r.classList.toggle('on', !!active[r.dataset.k]));
     // Sight: lock on a package.
     $('ret').classList.toggle('lock', !!lock);
@@ -1080,12 +1649,27 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     for (const [a0, a1, b0, b1] of colliders) { const [x, y] = P(a0, b0); mctx.fillRect(x, y, (a1 - a0) * sc, (b1 - b0) * sc); }
     mctx.strokeStyle = 'rgba(163,230,53,.6)'; mctx.lineWidth = 2; mctx.beginPath(); trail.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? mctx.lineTo(px, py) : mctx.moveTo(px, py); }); mctx.stroke();
     { const [x, y] = P(VESSEL.x, VESSEL.z); mctx.fillStyle = '#e8b923'; mctx.beginPath(); mctx.arc(x, y, 6, 0, 7); mctx.fill(); }
+    for (const e of enemies) { if (!e.detected) continue; const [x, y] = P(e.x, e.z); mctx.fillStyle = e.state === 'down' ? '#777' : '#ff3b30'; mctx.beginPath(); mctx.moveTo(x, y - 8); mctx.lineTo(x + 8, y); mctx.lineTo(x, y + 8); mctx.lineTo(x - 8, y); mctx.closePath(); mctx.fill(); }
+    for (const i of ieds) { if (!i.detected || i.state !== 'detected') continue; const [x, y] = P(i.x, i.z); mctx.fillStyle = '#ff8a00'; mctx.beginPath(); mctx.moveTo(x, y - 8); mctx.lineTo(x - 7, y + 6); mctx.lineTo(x + 7, y + 6); mctx.closePath(); mctx.fill(); }
+    for (const st of strikes) { const [x, y] = P(st.x, st.z); mctx.strokeStyle = '#ff2d2d'; mctx.lineWidth = 3; mctx.beginPath(); mctx.arc(x, y, 4.5 * sc, 0, 7); mctx.stroke(); }
     for (const p of POIS) { const [x, y] = P(p.obj.position.x, p.obj.position.z); mctx.fillStyle = p.secured ? '#4ade80' : p.done ? '#fbbf24' : '#f87171'; mctx.beginPath(); mctx.arc(x, y, 7, 0, 7); mctx.fill(); mctx.fillStyle = '#000'; mctx.font = 'bold 9px monospace'; mctx.textAlign = 'center'; mctx.fillText(p.id.slice(1), x, y + 3); }
     mctx.rotate(-S.yaw); // the robot arrow (+ the camera cone)
     mctx.fillStyle = 'rgba(253,224,71,.25)'; mctx.beginPath(); mctx.moveTo(0, 0); const ca = -S.headYaw, fov = S.fov * DEG / 2; mctx.arc(0, 0, 40, Math.PI / 2 + ca - fov, Math.PI / 2 + ca + fov); mctx.closePath(); mctx.fill();
     mctx.fillStyle = '#fde047'; mctx.beginPath(); mctx.moveTo(0, 12); mctx.lineTo(-8, -8); mctx.lineTo(0, -4); mctx.lineTo(8, -8); mctx.closePath(); mctx.fill();
     mctx.restore();
     mctx.fillStyle = '#d9f99d'; mctx.font = 'bold 18px monospace'; mctx.textAlign = 'center'; mctx.fillText('N', MW / 2, 22);
+    // Combat overlays.
+    const aimEl = $('aim'); aimEl.hidden = !(S.mode === 'fire' && !C.dead);
+    if (!aimEl.hidden) {
+      aimEl.style.left = `${C.aim.x * 100}%`; aimEl.style.top = `${C.aim.y * 100}%`;
+      const { o, d } = aimRay(), h = castRay(o, d, 120);
+      aimEl.className = h.kind === 'enemy' ? 'enemy' : h.kind === 'ied' ? 'ied' : '';
+      aimEl.innerHTML = `<i>${h.kind === 'enemy' ? h.e.id : h.kind === 'ied' ? h.ied.id : ''} ${h.kind !== 'none' ? fmt(h.t, 0) + ' m' : ''}${C.fireAuth ? '' : ' · ' + t('TIR NON AUTORISÉ', 'FIRE NOT AUTHORISED')}</i>`;
+    }
+    $('alert').textContent = now < C.alertUntil ? C.alertText : ''; $('alert').hidden = now >= C.alertUntil;
+    $('vign').style.opacity = C.hitFlash * 0.85;
+    $('dead').hidden = !C.dead;
+    drawC2(now);
   }
   function paintPois() {
     $('pois').innerHTML = POIS.map((p) => `<li class="${p.secured ? 'ok' : ''}"><span class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : '❓'}</span><span><b>${p.secured ? '🛡' : p.held ? '📦' : p.done ? '✅' : '🔴'} ${p.id} · ${t(p.fr, p.en)}</b><small>${[p.done ? t(`inspecté à ${mmss(p.at)} (${fmt(p.dist)} m)`, `inspected at ${mmss(p.at)} (${fmt(p.dist)} m)`) : t('à inspecter', 'to inspect'), p.secured ? t(`dans le caisson à ${mmss(p.securedAt)}`, `in the vessel at ${mmss(p.securedAt)}`) : p.held ? t('en main', 'in hand') : t('à rapporter au caisson', 'to bring to the vessel')].join(' · ')}</small></span></li>`).join('');
@@ -1105,7 +1689,8 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     for (const a of [arms.L, arms.R]) { a.held = null; a.heldBy = null; a.anim = null; a.closed = false; a.cur.set(a.side * 0.3, SH_Y - 0.57, 0.05); }
     POIS.forEach((p) => { Object.assign(p, { done: false, hold: 0, photo: null, at: null, held: null, secured: false, securedAt: null }); p.obj.position.set(p.x, p.baseY, p.z); p.led.material.color.set(0xff2020); });
     queue.length = 0; trail.length = 0; journal.length = 0; $('log').innerHTML = ''; paintPois(); setMode('walk'); Object.assign(orbit, ORBIT0); setView('chase'); camSnap = true;
-    log(t('Mission démarrée : 3 colis à inspecter puis à rapporter au caisson', 'Mission started: 3 packages to inspect, then bring to the vessel'));
+    resetCombat();
+    log(t('Mission démarrée : sécuriser la zone (menaces, EEI, colis suspects)', 'Mission started: secure the area (threats, IEDs, suspicious packages)'));
   }
   $('b-reset').onclick = reset;
 
@@ -1122,7 +1707,7 @@ ga.on("face", ({ face, pose, blendshapes }) => {
     if (now - lastTrail > 500) { lastTrail = now; trail.push([S.x, S.z]); if (trail.length > 400) trail.shift(); }
     if (now - lastHud > 100) { lastHud = now; hud(now); }
   });
-  window.robot = { get armed() { return armed; }, get neutral() { return neutral; }, setBodyPose, get poseState() { return poseState; }, head, expr, nearestPackage, action: () => action(performance.now()), recenter, arms, VESSEL, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()) };
+  window.robot = { alertBanner: (txt, ms) => alertBanner(txt, ms, performance.now()), explosion: (x, z) => explosion(new THREE.Vector3(x, heightAt(x, z), z), 1.2), get fxCount() { return fxList.length; }, get handsNow() { return handsNow; }, lineOfSight, robotCam, camera, C, enemies, ieds, strikes, strike: (x, z) => strike(x, z, performance.now()), c2, c2Order, fire: () => fire(performance.now()), castRay, aimRay, autoCommand, ROUTE, get armed() { return armed; }, get neutral() { return neutral; }, setBodyPose, get poseState() { return poseState; }, head, expr, nearestPackage, action: () => action(performance.now()), recenter, arms, VESSEL, S, POIS, colliders, heightAt, setMode, setView, setFilter, photo, reset, get lock() { return lock; }, get journal() { return journal; }, send: (T) => send(T, performance.now()) };
 </script>
 </body>
 </html>
