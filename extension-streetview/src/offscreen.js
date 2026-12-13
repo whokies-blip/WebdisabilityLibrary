@@ -10,7 +10,7 @@ const tracker = new WebcamTracker({
   numFaces: 1, timerLoop: true,
 });
 const reader = new PoseReader();
-let neutral = null, calib = null, smileSince = 0, smileDone = false;
+let neutral = null, calib = null, smileSince = 0, smileDone = false, zr = 1;
 const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
 function recenter() { neutral = null; calib = null; }
 
@@ -22,9 +22,9 @@ tracker.on('frame', (f) => {
   const pose = reader.read(head, f.landmarks, aspect);
   // Neutral head: the average of the first second (head straight at the screen).
   if (!neutral) {
-    calib ??= { since: now, y: 0, p: 0, n: 0 };
-    calib.y += pose.yaw; calib.p += pose.pitch; calib.n++;
-    if (now - calib.since > 1000 && calib.n >= 8) { neutral = { yaw: calib.y / calib.n, pitch: calib.p / calib.n }; calib = null; send({ type: 'sv:calibrated' }); }
+    calib ??= { since: now, y: 0, p: 0, s: 0, n: 0 };
+    calib.y += pose.yaw; calib.p += pose.pitch; calib.s += head.faceScale || 0; calib.n++;
+    if (now - calib.since > 1000 && calib.n >= 8) { neutral = { yaw: calib.y / calib.n, pitch: calib.p / calib.n, scale: calib.s / calib.n }; calib = null; zr = 1; send({ type: 'sv:calibrated' }); }
     send({ type: 'sv:head', face: true, calibrating: true, k: calib ? Math.min(1, (now - calib.since) / 1000) : 1, t: now });
     return;
   }
@@ -32,9 +32,20 @@ tracker.on('frame', (f) => {
   const smile = ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2, mouth = b.jawOpen || 0;
   // A smile held 1 s re-centres the neutral head position.
   if (smile > 0.5 && mouth < 0.35) { smileSince ||= now; if (!smileDone && now - smileSince > 1000) { smileDone = true; recenter(); send({ type: 'sv:recentred' }); } } else { smileSince = 0; smileDone = false; }
-  send({ type: 'sv:head', face: true, dy: pose.yaw - neutral.yaw, dp: pose.pitch - neutral.pitch, mouth, t: now });
+  // Distance: how much bigger the face is than in the neutral position (leaning in = zoom).
+  if (neutral.scale > 0 && head.faceScale > 0) zr += (head.faceScale / neutral.scale - zr) * 0.25;
+  send({ type: 'sv:head', face: true, dy: pose.yaw - neutral.yaw, dp: pose.pitch - neutral.pitch, zr, mouth, t: now });
 });
 tracker.on('status', (status) => send({ type: 'sv:cam', status }));
+// Camera thumbnail for the page (small JPEG, about 8 per second, mirrored like a selfie).
+const thumb = Object.assign(document.createElement('canvas'), { width: 192, height: 144 });
+const tctx = thumb.getContext('2d');
+setInterval(() => {
+  const v = tracker.video; if (!tracker.running || !v || v.readyState < 2 || !v.videoWidth) return;
+  const s = Math.max(thumb.width / v.videoWidth, thumb.height / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
+  tctx.save(); tctx.translate(thumb.width, 0); tctx.scale(-1, 1); tctx.drawImage(v, (thumb.width - w) / 2, (thumb.height - h) / 2, w, h); tctx.restore();
+  send({ type: 'sv:thumb', src: thumb.toDataURL('image/jpeg', 0.6) });
+}, 125);
 
 let starting = null;
 function startCam() {

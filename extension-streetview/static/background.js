@@ -13,7 +13,7 @@ async function ensureOffscreen() {
 async function stop() { if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument(); }
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.target === 'offscreen') return false;
-  if (msg.type === 'sv:head' || msg.type === 'sv:calibrated' || msg.type === 'sv:recentred') {
+  if (msg.type === 'sv:head' || msg.type === 'sv:thumb' || msg.type === 'sv:calibrated' || msg.type === 'sv:recentred') {
     if (activeTab?.id != null && MAPS.test(activeTab.url || '')) chrome.tabs.sendMessage(activeTab.id, msg).catch(() => {});
     else if (!activeTab) refreshActive();
   }

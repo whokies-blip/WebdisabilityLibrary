@@ -33,10 +33,10 @@ await new Promise((r) => setTimeout(r, 1500));
 await sw.evaluate(async () => { if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument(); });
 const view = () => page.evaluate(() => { const m = location.href.match(/@([-\d.]+),([-\d.]+),[\d.]+a,([\d.]+)y,([\d.]+)h,([\d.]+)t/); return m && { fov: +m[3], h: +m[4], t: +m[5] }; });
 const state = () => page.evaluate(() => JSON.parse(document.documentElement.dataset.headtrackSv || 'null'));
-const head = (dy, dp, ms, mouth = 0) => sw.evaluate(async ([dy, dp, ms, mouth]) => {
+const head = (dy, dp, ms, mouth = 0, zr = 1) => sw.evaluate(async ([dy, dp, ms, mouth, zr]) => {
   const [tab] = await chrome.tabs.query({ url: 'https://www.google.com/maps/*' });
-  const end = Date.now() + ms; while (Date.now() < end) { await chrome.tabs.sendMessage(tab.id, { type: 'sv:head', face: true, dy, dp, mouth, t: Date.now() }).catch(() => {}); await new Promise((r) => setTimeout(r, 33)); }
-}, [dy, dp, ms, mouth]);
+  const end = Date.now() + ms; while (Date.now() < end) { await chrome.tabs.sendMessage(tab.id, { type: 'sv:head', face: true, dy, dp, mouth, zr, t: Date.now() }).catch(() => {}); await new Promise((r) => setTimeout(r, 33)); }
+}, [dy, dp, ms, mouth, zr]);
 // Headings are compared modulo 360°: test turns stay under half a turn.
 // Wait until the drag is over and the address has caught up (slow in a headless browser).
 const settle = async () => { for (let i = 0; i < 80; i++) { await page.waitForTimeout(250); if (!(await state())?.busy) break; } await page.waitForTimeout(1800); };
@@ -66,6 +66,13 @@ check('joystick mode: head right = keeps turning right', turn(v6.h, v7.h) > 40, 
 await head(0, 0, 1000);
 const s0 = (await state()).steps; await head(0, 0, 1500, 0.7);
 check('open mouth: step forward sent', (await state()).steps > s0, String((await state()).steps));
+const z0 = await view(); await head(0, 0, 1500, 0, 1.3); await settle(); const z1 = await view();
+check('leaning in (face 30 % bigger): the view zooms in', z1.fov < z0.fov - 15, `fov ${z0.fov} → ${z1.fov} · steps ${(await state()).zoomSteps}`);
+await head(0, 0, 1500, 0, 1.0); await settle(); const z2 = await view();
+check('leaning back: the view zooms out again', z2.fov > z1.fov + 15, `fov ${z1.fov} → ${z2.fov} · steps ${(await state()).zoomSteps}`);
+await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ url: 'https://www.google.com/maps/*' }); await chrome.tabs.sendMessage(tab.id, { type: 'sv:thumb', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }); });
+await page.waitForTimeout(500);
+check('camera thumbnail shown in the page', (await state())?.thumb === true);
 check('compass shown in the page', await page.evaluate(() => !!document.querySelector('headtrack-streetview')));
 await sw.evaluate(() => chrome.storage.local.set({ enabled: false }));
 await page.waitForTimeout(600);

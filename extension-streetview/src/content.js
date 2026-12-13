@@ -5,7 +5,7 @@ function main() {
   const FR = (navigator.language || '').toLowerCase().startsWith('fr');
   const tr = (fr, en) => (FR ? fr : en);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let settings = { mode: 'natural', gain: 3, invertX: false, invertY: false, forward: true, hud: true };
+  let settings = { mode: 'natural', gain: 3, invertX: false, invertY: false, forward: true, hud: true, zoom: true, cam: true };
   let enabled = false;
   chrome.storage.local.get(['enabled', 'settings']).then((s) => { enabled = !!s.enabled; settings = { ...settings, ...(s.settings || {}) }; paint(); });
   chrome.storage.onChanged.addListener((c) => { if (c.enabled) enabled = !!c.enabled.newValue; if (c.settings) settings = { ...settings, ...(c.settings.newValue || {}) }; paint(); });
@@ -50,10 +50,11 @@ function main() {
   // Natural mode: the view follows the head (× gain); past ±25° it keeps turning, to look all around.
   // Joystick mode: the head offset sets a turning speed.
   const target = { h: 0, p: 0 }, applied = { h: 0, p: 0 };
-  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0;
+  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0, zoomSteps = 0, zoomWant = 0, lastWheel = 0, zr = 1, stepWait = null;
   const EDGE = 25, DEAD = 4;
   chrome.runtime.onMessage.addListener((m) => {
-    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { target.h = applied.h; target.p = 0; toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
+    if (m.type === 'sv:thumb') { if (hudCam && settings.cam && hud?.style.display !== 'none') hudCam.src = m.src; return; }
+    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { target.h = applied.h; target.p = 0; while (zoomSteps > 0) { wheel(1); zoomSteps--; } toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
     if (m.type !== 'sv:head') return;
     const now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     face = m.face; calibrating = !!m.calibrating;
@@ -90,13 +91,28 @@ function main() {
       }
       measure = null;
     }
+    // Leaning towards the screen zooms in (one wheel notch per 10 % of face size), leaning back zooms out.
+    if (settings.zoom && m.zr) {
+      const want = clamp(Math.floor((m.zr - 1.04) / 0.1) + (m.zr > 1.04 ? 1 : 0), 0, 4);
+      zoomWant = zoomSteps > want && m.zr > 1.04 + (zoomSteps - 1) * 0.1 - 0.03 ? zoomSteps : want; // a little hysteresis
+      if (zoomWant !== zoomSteps && now - lastWheel > 180) { lastWheel = now; wheel(zoomWant > zoomSteps ? -1 : 1); zoomSteps += zoomWant > zoomSteps ? 1 : -1; }
+      zr = m.zr;
+    }
     // Mouth open (held 0.4 s): step forward, about one step per second while it stays open.
-    if (settings.forward && m.mouth > 0.4) { mouthSince ||= now; if (now - mouthSince > 400 && now - lastStep > 1100) { lastStep = now; stepForward(); } } else mouthSince = 0;
+    // One step at a time: the next step waits until Street View has moved to (and loaded) the new
+    // panorama, so steps never pile up into jerky jumps.
+    if (stepWait) { const v = view(); if ((v && (v.lat !== stepWait.lat || v.lng !== stepWait.lng)) || now - stepWait.at > 3000) stepWait = null; }
+    if (settings.forward && m.mouth > 0.4) { mouthSince ||= now; if (now - mouthSince > 400 && now - lastStep > 900 && !stepWait) { lastStep = now; stepForward(); } } else mouthSince = 0;
     paint(m);
   });
+  function wheel(dir) {
+    const c = pano(); if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 100, deltaMode: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: window }));
+  }
   function stepForward() {
     const c = pano(); if (!c) return;
-    const before = view();
+    const before = view(); if (before) stepWait = { lat: before.lat, lng: before.lng, at: performance.now() };
     c.focus?.();
     for (const type of ['keydown', 'keyup']) c.dispatchEvent(new KeyboardEvent(type, { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38, which: 38, bubbles: true, cancelable: true }));
     steps++; toast(tr('⬆ Pas en avant', '⬆ Step forward'));
@@ -110,19 +126,22 @@ function main() {
   }
 
   // ---------- Small HUD ----------
-  let hud = null, hudDot = null, hudTxt = null, toastEl = null;
+  let hud = null, hudDot = null, hudTxt = null, toastEl = null, hudCam = null, hudZoom = null;
   function build() {
     hud = document.createElement('headtrack-streetview');
-    hud.style.cssText = 'all: initial; position: fixed; right: 16px; bottom: 96px; z-index: 2147483647; pointer-events: none;';
+    hud.style.cssText = 'all: initial; position: fixed; right: 16px; top: 72px; z-index: 2147483647; pointer-events: none;';
     const root = hud.attachShadow({ mode: 'closed' });
     root.innerHTML = `<style>
       .b { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 14px; background: rgba(15,18,24,.82); color: #fff; font: 600 13px/1.3 system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
       .j { position: relative; width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); flex: none; }
       .j::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 1px dashed rgba(255,255,255,.4); }
       .d { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #4ade80; left: 50%; top: 50%; transition: background .2s; }
-      .t { position: absolute; right: 0; bottom: 64px; white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: rgba(15,18,24,.85); color: #fff; font: 600 13px system-ui, sans-serif; opacity: 0; transition: opacity .25s; }
-    </style><div class="t"></div><div class="b"><div class="j"><i class="d"></i></div><span class="s"></span></div>`;
-    hudDot = root.querySelector('.d'); hudTxt = root.querySelector('.s'); toastEl = root.querySelector('.t');
+      .cam { display: block; width: 192px; height: 144px; border-radius: 12px; margin: 0 0 8px auto; object-fit: cover; background: #111; box-shadow: 0 4px 18px rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.25); }
+      .cam[hidden] { display: none; }
+      .z { margin-left: 4px; color: #fde047; }
+      .t { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: rgba(15,18,24,.85); color: #fff; font: 600 13px system-ui, sans-serif; opacity: 0; transition: opacity .25s; }
+    </style><div class="t"></div><img class="cam" alt=""><div class="b"><div class="j"><i class="d"></i></div><span class="s"></span><span class="z"></span></div>`;
+    hudDot = root.querySelector('.d'); hudTxt = root.querySelector('.s'); toastEl = root.querySelector('.t'); hudCam = root.querySelector('.cam'); hudZoom = root.querySelector('.z');
     document.documentElement.appendChild(hud);
   }
   function toast(s) { if (!hud) build(); toastEl.textContent = s; toastEl.style.opacity = 1; clearTimeout(toast.tm); toast.tm = setTimeout(() => (toastEl.style.opacity = 0), 1800); }
@@ -134,8 +153,10 @@ function main() {
     const R = 18;
     hudDot.style.left = `${50 + clamp(dyNow / 30, -1, 1) * R / 0.46}%`; hudDot.style.top = `${50 - clamp(dpNow / 30, -1, 1) * R / 0.46}%`;
     hudDot.style.background = !face ? '#f87171' : calibrating ? '#7dd3fc' : '#4ade80';
+    hudCam.hidden = !settings.cam;
+    hudZoom.textContent = zoomSteps ? `🔍 ×${(1 / Math.pow(0.68, zoomSteps)).toFixed(1).replace('.', FR ? ',' : '.')}` : '';
     hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : settings.mode === 'joystick' ? tr('Street View · joystick', 'Street View · joystick') : tr('Street View · regard libre', 'Street View · free look');
   }
   // State for the end-to-end test (read from the page).
-  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ scale: +scale.toFixed(3), applied, active: active(), face, calibrating, steps, busy: !!drag || Math.hypot(pending.x, pending.y) > 0.5 }); }, 300);
+  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ scale: +scale.toFixed(3), applied, active: active(), face, calibrating, steps, zoomSteps, thumb: !!hudCam?.src, busy: !!drag || Math.hypot(pending.x, pending.y) > 0.5 }); }, 300);
 }

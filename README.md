@@ -292,7 +292,9 @@ node test/face-verifier.test.mjs  # recognition decisions: grimaces cannot keep 
 `extension-streetview/` is a third extension, **HeadTrack Street View**: look around Google Maps Street View by moving your head. Download: https://headtrackjs.vercel.app/downloads/HeadTrack-StreetView-chrome-extension.zip (unzip, `chrome://extensions`, Developer mode, Load unpacked).
 
 - **Free look** (default): the view follows the head (× 3, adjustable), and past ±25° it keeps turning so you can look all around; raise or lower the head to look up or down. **Joystick** mode: the head offset sets a turning speed.
-- Open your mouth (held 0.4 s) to step forward; a held smile re-centres the head. Shortcut **Alt+Shift+S**.
+- **Lean towards the screen to zoom** (one wheel notch per 10 % of face size, up to 4), lean back to zoom out.
+- Open your mouth (held 0.4 s) to step forward: each step waits until the new panorama has loaded, so steps don't pile up. A held smile re-centres the head. Shortcut **Alt+Shift+S**.
+- A **camera thumbnail** (mirrored, about 8 fps) shows in the page above the compass; it can be hidden in the popup.
 - How: the camera runs in an offscreen document (head pose relative to the neutral position); in the Maps tab a content script plays the same drags a mouse would make on the panorama, smoothed (≤ 30 px per frame), and corrects its degrees-per-pixel estimate by comparing the heading asked for with the one Street View writes in the address.
 
 ```bash
