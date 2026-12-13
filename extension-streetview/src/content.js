@@ -1,5 +1,5 @@
-// HeadTrack Street View — runs in Google Maps. Turns head movements into Street View moves by
-// sending the same drags a mouse would make on the panorama.
+// HeadTrack Street View — runs in Google Maps. Turns head movements into Street View moves with
+// the keys Street View already understands (← → to turn, + − to zoom, ↑ to step forward).
 if (!window.__headtrackStreetView) { window.__headtrackStreetView = true; main(); }
 function main() {
   const FR = (navigator.language || '').toLowerCase().startsWith('fr');
@@ -15,95 +15,81 @@ function main() {
   const pano = () => { const cs = [...document.querySelectorAll('canvas')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > innerWidth * 0.5 && r.height > innerHeight * 0.5; }); return cs.sort((a, b) => b.width * b.height - a.width * a.height)[0] || null; };
   const active = () => enabled && !!view() && !!pano();
 
-  // ---------- Synthetic drag on the panorama ----------
-  let drag = null; // { c, x, y, cx, cy, last }
-  function fire(c, type, x, y, buttons) {
-    const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, screenX: x, screenY: y, button: 0, buttons, pointerId: 1, pointerType: 'mouse', isPrimary: true, view: window };
-    c.dispatchEvent(new PointerEvent('pointer' + type, o)); c.dispatchEvent(new MouseEvent('mouse' + type, o));
-  }
-  // Movements are queued and played as a smooth drag, at most ~30 px per frame (Maps ignores jumps).
-  const pending = { x: 0, y: 0 };
-  function moveBy(dx, dy) { pending.x += dx; pending.y += dy; }
-  function pump() {
-    const m = Math.hypot(pending.x, pending.y);
-    if (drag?.ending) { if (performance.now() - drag.ending > 150) release(); }
-    else if (m > 0.5) { const k = Math.min(1, 30 / m), sx = pending.x * k, sy = pending.y * k; pending.x -= sx; pending.y -= sy; dragStep(sx, sy); } else { pending.x = 0; pending.y = 0; }
-    requestAnimationFrame(pump);
-  }
-  requestAnimationFrame(pump);
-  function dragStep(dx, dy) {
+  // ---------- Keyboard control (no mouse) ----------
+  // Street View turns while ← / → is held (it speeds up to ~95°/s and stops as soon as the key is
+  // released) and zooms one notch per + / − press. Keys never "fling" and do not depend on the zoom
+  // level, unlike mouse drags.
+  const KEYS = { left: ['ArrowLeft', 'ArrowLeft', 37], right: ['ArrowRight', 'ArrowRight', 39], up: ['ArrowUp', 'ArrowUp', 38], plus: ['+', 'Equal', 187], minus: ['-', 'Minus', 189] };
+  function key(name, type) {
     const c = pano(); if (!c) return;
-    const r = c.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    if (!drag || drag.c !== c) { drag = { c, x: cx, y: cy, cx, cy }; fire(c, 'down', cx, cy, 1); }
-    // Re-anchor near the edges so the pointer never leaves the panorama.
-    // Before lifting the pointer, hold it still: a pointer lifted while moving makes Street View
-    // "fling" and keep spinning on its own.
-    if (Math.abs(drag.x + dx - cx) > r.width * 0.3 || Math.abs(drag.y + dy - cy) > r.height * 0.3) { pending.x += dx; pending.y += dy; drag.ending = performance.now(); return; }
-    drag.x += dx; drag.y += dy; drag.last = performance.now();
-    fire(c, 'move', drag.x, drag.y, 1);
+    const [k, code, kc] = KEYS[name];
+    c.dispatchEvent(new KeyboardEvent(type, { key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true }));
   }
-  let lastDragEnd = 0;
-  function release() { if (!drag) return; fire(drag.c, 'move', drag.x, drag.y, 1); fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; lastDragEnd = performance.now(); }
-  setInterval(() => { if (drag && !drag.ending && performance.now() - drag.last > 250) release(); }, 100);
+  let held = null; // 'left' | 'right' | null
+  function hold(dir) {
+    if (held === dir) return;
+    if (held) key(held, 'keyup');
+    held = dir; if (dir) key(dir, 'keydown');
+  }
+  function tap(name) { key(name, 'keydown'); setTimeout(() => key(name, 'keyup'), 60); }
 
-  // Degrees per pixel of drag: about 1.8 × field of view / width, then corrected from what the address shows.
-  let scale = 1, measure = null;
-  const degPerPx = () => { const v = view(), c = pano(); return (1.79 * (v?.fov || 90) / (c?.getBoundingClientRect().width || innerWidth)) * scale; };
+  // Live heading, read from Street View's compass (it rotates by −heading as the view turns);
+  // the address only catches up 1–2 s later, so it is the fallback.
+  let compassEl = null;
+  function heading() {
+    // The compass gets its rotation only once the view has turned; until then the view has not
+    // moved, so the address is up to date.
+    if (!compassEl?.isConnected) compassEl = [...document.querySelectorAll('div[jsaction]')].find((d) => /rotate\(/.test(d.style.transform || '')) || null;
+    const m = compassEl && /rotate\(([-\d.]+)deg\)/.exec(compassEl.style.transform || '');
+    return m ? ((360 - +m[1]) % 360 + 360) % 360 : view()?.h;
+  }
+  const wrap = (d) => ((d + 540) % 360) - 180;
 
   // ---------- Head → view ----------
   // Natural mode: the view follows the head (× gain); past ±25° it keeps turning, to look all around.
-  // Joystick mode: the head offset sets a turning speed.
-  const target = { h: 0, p: 0 }, applied = { h: 0, p: 0 };
-  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0, zoomSteps = 0, zoomWant = 0, lastWheel = 0, zoomWait = null, zr = 1, stepWait = null;
+  // Joystick mode: turns while the head is turned.
+  let goal = null; // absolute heading the view should reach (natural mode)
+  let base = null; // heading that matches a straight head
+  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0, zoomSteps = 0, zoomWant = 0, lastZoom = 0, zr = 1, stepWait = null;
   const EDGE = 25, DEAD = 4;
+  function stopAll() { hold(null); goal = null; }
   chrome.runtime.onMessage.addListener((m) => {
     if (m.type === 'sv:thumb') { if (hudCam && settings.cam && hud?.style.display !== 'none') hudCam.src = m.src; return; }
-    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { target.h = applied.h; target.p = 0; while (zoomSteps > 0) { wheel(1); zoomSteps--; } toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
+    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { hold(null); base = heading() ?? null; while (zoomSteps > 0) { tap('minus'); zoomSteps--; } toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
     if (m.type !== 'sv:head') return;
-    const now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
     face = m.face; calibrating = !!m.calibrating;
-    if (!active() || !m.face || m.calibrating) { paint(m); return; }
-    let dy = m.dy * (settings.invertX ? -1 : 1), dp = m.dp * (settings.invertY ? -1 : 1);
-    dyNow = dy; dpNow = dp;
-    const g = settings.gain;
+    if (!active() || !m.face || m.calibrating) { stopAll(); paint(m); return; }
+    const dy = m.dy * (settings.invertX ? -1 : 1);
+    dyNow = dy; dpNow = m.dp * (settings.invertY ? -1 : 1);
+    const H = heading();
+    if (H == null) { stopAll(); paint(m); return; }
     if (settings.mode === 'joystick') {
-      const dz = (v) => (Math.abs(v) < 8 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 8) / 17));
-      target.h += dz(dy) * 120 * dt; target.p = clamp(target.p + dz(dp) * 60 * dt, -60, 60);
+      hold(dy > 8 ? 'right' : dy < -8 ? 'left' : null);
     } else {
-      // The part within ±EDGE is followed; anything beyond turns the base of the view.
-      target.base = (target.base ?? applied.h) + (Math.abs(dy) > EDGE ? Math.sign(dy) * (Math.abs(dy) - EDGE) * 6 * dt : 0);
+      base ??= H;
+      // Beyond the edge, the base itself turns, so the view keeps going round.
+      if (Math.abs(dy) > EDGE) base = (base + Math.sign(dy) * (Math.abs(dy) - EDGE) * 6 * dt + 360) % 360;
       const follow = Math.abs(dy) < DEAD ? 0 : clamp(dy, -EDGE, EDGE);
-      target.h = target.base + g * follow;
-      target.p = clamp(g * 0.8 * (Math.abs(dp) < DEAD ? 0 : dp), -60, 60);
-    }
-    // After a zoom, rotation waits until the address shows the new field of view: degrees per pixel
-    // depend on it, and turning with the old value would over-turn.
-    if (zoomWait) { const v = view(); if ((v && v.fov !== zoomWait.fov && now - lastWheel > 600) || now - lastWheel > 2500) zoomWait = null; }
-    const dH = target.h - applied.h, dP = target.p - applied.p, k = degPerPx();
-    if (!zoomWait && (Math.abs(dH) > 0.3 || Math.abs(dP) > 0.3)) {
-      // Dragging left turns the view right; dragging down looks up.
-      const px = -dH / k, py = dP / k;
-      // A measurement starts when the view is still (the address is up to date).
-      if (!measure && !drag) { const v = view(); if (v) measure = { h0: v.h, sent: 0 }; }
-      if (measure) measure.sent += dH;
-      moveBy(px, py); applied.h = target.h; applied.p = target.p;
-    }
-    // Self-correction: once the drag is over and the address has caught up (~1.5 s), compare the
-    // heading change asked for with the real one, and adjust the degrees-per-pixel estimate.
-    if (measure && !drag && !zoomWait && pending.x === 0 && now - lastDragEnd > 1500) {
-      const v = view();
-      if (v && Math.abs(measure.sent) > 15) {
-        let got = v.h - measure.h0; got = ((got + 540) % 360) - 180;
-        if (Math.sign(got) === Math.sign(measure.sent) && Math.abs(got) > 5) scale = clamp(scale * Math.pow(clamp(Math.abs(got) / Math.abs(measure.sent), 0.5, 2), 0.6), 0.4, 2.5);
-      }
-      measure = null;
+      goal = (base + settings.gain * follow + 360) % 360;
+      const err = wrap(goal - H);
+      // Hold the key until close to the goal (small hysteresis so it does not chatter).
+      if (held ? Math.abs(err) < 2 || Math.sign(err) !== (held === 'right' ? 1 : -1) : Math.abs(err) < 5) hold(null);
+      else hold(err > 0 ? 'right' : 'left');
     }
     // Leaning towards the screen zooms in (one wheel notch per 10 % of face size), leaning back zooms out.
     if (settings.zoom && m.zr) {
       const want = clamp(Math.floor((m.zr - 1.04) / 0.1) + (m.zr > 1.04 ? 1 : 0), 0, 4);
       zoomWant = zoomSteps > want && m.zr > 1.04 + (zoomSteps - 1) * 0.1 - 0.03 ? zoomSteps : want; // a little hysteresis
-      if (zoomWant !== zoomSteps && now - lastWheel > 180 && !drag && Math.hypot(pending.x, pending.y) < 0.5) { lastWheel = now; wheel(zoomWant > zoomSteps ? -1 : 1); zoomSteps += zoomWant > zoomSteps ? 1 : -1; }
+      if (zoomWant !== zoomSteps && now - lastZoom > 250) { lastZoom = now; tap(zoomWant > zoomSteps ? 'plus' : 'minus'); zoomSteps += zoomWant > zoomSteps ? 1 : -1; }
       zr = m.zr;
+      // Street View sometimes misses a + / − press (for instance while a turn key is held): once the
+      // address shows the zoom, check it matches the level asked for and correct it.
+      const FOV = [90, 63, 38, 22, 15], v = view();
+      if (v && !held && now - lastZoom > 1500) {
+        const want = FOV[zoomSteps];
+        if (v.fov > want * 1.25) { lastZoom = now; tap('plus'); } else if (v.fov < want / 1.15) { lastZoom = now; tap('minus'); }
+      }
     }
     // Mouth open (held 0.4 s): step forward, about one step per second while it stays open.
     // One step at a time: the next step waits until Street View has moved to (and loaded) the new
@@ -112,17 +98,14 @@ function main() {
     if (settings.forward && m.mouth > 0.4) { mouthSince ||= now; if (now - mouthSince > 400 && now - lastStep > 900 && !stepWait) { lastStep = now; stepForward(); } } else mouthSince = 0;
     paint(m);
   });
-  function wheel(dir) {
-    const c = pano(); if (!c) return;
-    if (!zoomWait) zoomWait = { fov: view()?.fov }; measure = null; // a zoom spoils the self-correction measurement
-    const r = c.getBoundingClientRect();
-    c.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 100, deltaMode: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: window }));
-  }
+  // Safety: never leave a key held if head data stops coming or the extension is turned off.
+  setInterval(() => { if (held && (!active() || performance.now() - last > 300)) hold(null); }, 100);
+  addEventListener('blur', () => hold(null));
   function stepForward() {
     const c = pano(); if (!c) return;
     const before = view(); if (before) stepWait = { lat: before.lat, lng: before.lng, at: performance.now() };
     c.focus?.();
-    for (const type of ['keydown', 'keyup']) c.dispatchEvent(new KeyboardEvent(type, { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38, which: 38, bubbles: true, cancelable: true }));
+    tap('up');
     steps++; toast(tr('⬆ Pas en avant', '⬆ Step forward'));
     // If the arrow key did nothing, double-click on the road ahead (what a mouse user would do).
     setTimeout(() => {
@@ -166,5 +149,5 @@ function main() {
     hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : settings.mode === 'joystick' ? tr('Street View · joystick', 'Street View · joystick') : tr('Street View · regard libre', 'Street View · free look');
   }
   // State for the end-to-end test (read from the page).
-  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ scale: +scale.toFixed(3), applied, active: active(), face, calibrating, steps, zoomSteps, thumb: !!hudCam?.src, busy: !!drag || !!zoomWait || Math.hypot(pending.x, pending.y) > 0.5 }); }, 300);
+  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ heading: heading() ?? null, goal, held, compass: !!compassEl?.isConnected, active: active(), face, calibrating, steps, zoomSteps, thumb: !!hudCam?.src, busy: !!held }); }, 300);
 }
