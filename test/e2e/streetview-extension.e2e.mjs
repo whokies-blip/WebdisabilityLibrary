@@ -70,6 +70,13 @@ const z0 = await view(); await head(0, 0, 1500, 0, 1.3); await settle(); const z
 check('leaning in (face 30 % bigger): the view zooms in', z1.fov < z0.fov - 15, `fov ${z0.fov} → ${z1.fov} · steps ${(await state()).zoomSteps}`);
 await head(0, 0, 1500, 0, 1.0); await settle(); const z2 = await view();
 check('leaning back: the view zooms out again', z2.fov > z1.fov + 15, `fov ${z1.fov} → ${z2.fov} · steps ${(await state()).zoomSteps}`);
+// Turning while leaning in and out (real life), then head straight: the view comes back and stays put.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { mode: 'natural', gain: 3, forward: true, hud: true, zoom: true, cam: true } })); await page.waitForTimeout(500);
+await head(0, 0, 1000); await settle(); const q0 = await view();
+for (let i = 0; i < 3; i++) { await head(12, 3, 700, 0, 1.35); await head(-8, -2, 700, 0, 1.0); }
+await head(0, 0, 2500, 0, 1.0); await settle(); const q1 = await view(); await head(0, 0, 4000, 0, 1.0); await settle(); const q2 = await view();
+check('turning while zooming, then head straight: back near the start', Math.abs(turn(q0.h, q1.h)) < 10, `${turn(q0.h, q1.h).toFixed(1)}°`);
+check('…and the view does not keep turning on its own', Math.abs(turn(q1.h, q2.h)) < 2, `${turn(q1.h, q2.h).toFixed(1)}° in 4 s`);
 await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ url: 'https://www.google.com/maps/*' }); await chrome.tabs.sendMessage(tab.id, { type: 'sv:thumb', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }); });
 await page.waitForTimeout(500);
 check('camera thumbnail shown in the page', (await state())?.thumb === true);

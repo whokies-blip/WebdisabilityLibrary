@@ -26,7 +26,8 @@ function main() {
   function moveBy(dx, dy) { pending.x += dx; pending.y += dy; }
   function pump() {
     const m = Math.hypot(pending.x, pending.y);
-    if (m > 0.5) { const k = Math.min(1, 30 / m), sx = pending.x * k, sy = pending.y * k; pending.x -= sx; pending.y -= sy; dragStep(sx, sy); } else { pending.x = 0; pending.y = 0; }
+    if (drag?.ending) { if (performance.now() - drag.ending > 150) release(); }
+    else if (m > 0.5) { const k = Math.min(1, 30 / m), sx = pending.x * k, sy = pending.y * k; pending.x -= sx; pending.y -= sy; dragStep(sx, sy); } else { pending.x = 0; pending.y = 0; }
     requestAnimationFrame(pump);
   }
   requestAnimationFrame(pump);
@@ -35,12 +36,15 @@ function main() {
     const r = c.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (!drag || drag.c !== c) { drag = { c, x: cx, y: cy, cx, cy }; fire(c, 'down', cx, cy, 1); }
     // Re-anchor near the edges so the pointer never leaves the panorama.
-    if (Math.abs(drag.x + dx - cx) > r.width * 0.3 || Math.abs(drag.y + dy - cy) > r.height * 0.3) { fire(c, 'up', drag.x, drag.y, 0); drag = { c, x: cx, y: cy, cx, cy }; fire(c, 'down', cx, cy, 1); }
+    // Before lifting the pointer, hold it still: a pointer lifted while moving makes Street View
+    // "fling" and keep spinning on its own.
+    if (Math.abs(drag.x + dx - cx) > r.width * 0.3 || Math.abs(drag.y + dy - cy) > r.height * 0.3) { pending.x += dx; pending.y += dy; drag.ending = performance.now(); return; }
     drag.x += dx; drag.y += dy; drag.last = performance.now();
     fire(c, 'move', drag.x, drag.y, 1);
   }
   let lastDragEnd = 0;
-  setInterval(() => { if (drag && performance.now() - drag.last > 250) { fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; lastDragEnd = performance.now(); } }, 100);
+  function release() { if (!drag) return; fire(drag.c, 'move', drag.x, drag.y, 1); fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; lastDragEnd = performance.now(); }
+  setInterval(() => { if (drag && !drag.ending && performance.now() - drag.last > 250) release(); }, 100);
 
   // Degrees per pixel of drag: about 1.8 × field of view / width, then corrected from what the address shows.
   let scale = 1, measure = null;
@@ -50,7 +54,7 @@ function main() {
   // Natural mode: the view follows the head (× gain); past ±25° it keeps turning, to look all around.
   // Joystick mode: the head offset sets a turning speed.
   const target = { h: 0, p: 0 }, applied = { h: 0, p: 0 };
-  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0, zoomSteps = 0, zoomWant = 0, lastWheel = 0, zr = 1, stepWait = null;
+  let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, mouthSince = 0, lastStep = 0, steps = 0, zoomSteps = 0, zoomWant = 0, lastWheel = 0, zoomWait = null, zr = 1, stepWait = null;
   const EDGE = 25, DEAD = 4;
   chrome.runtime.onMessage.addListener((m) => {
     if (m.type === 'sv:thumb') { if (hudCam && settings.cam && hud?.style.display !== 'none') hudCam.src = m.src; return; }
@@ -72,8 +76,11 @@ function main() {
       target.h = target.base + g * follow;
       target.p = clamp(g * 0.8 * (Math.abs(dp) < DEAD ? 0 : dp), -60, 60);
     }
+    // After a zoom, rotation waits until the address shows the new field of view: degrees per pixel
+    // depend on it, and turning with the old value would over-turn.
+    if (zoomWait) { const v = view(); if ((v && v.fov !== zoomWait.fov && now - lastWheel > 600) || now - lastWheel > 2500) zoomWait = null; }
     const dH = target.h - applied.h, dP = target.p - applied.p, k = degPerPx();
-    if (Math.abs(dH) > 0.3 || Math.abs(dP) > 0.3) {
+    if (!zoomWait && (Math.abs(dH) > 0.3 || Math.abs(dP) > 0.3)) {
       // Dragging left turns the view right; dragging down looks up.
       const px = -dH / k, py = dP / k;
       // A measurement starts when the view is still (the address is up to date).
@@ -83,7 +90,7 @@ function main() {
     }
     // Self-correction: once the drag is over and the address has caught up (~1.5 s), compare the
     // heading change asked for with the real one, and adjust the degrees-per-pixel estimate.
-    if (measure && !drag && pending.x === 0 && now - lastDragEnd > 1500) {
+    if (measure && !drag && !zoomWait && pending.x === 0 && now - lastDragEnd > 1500) {
       const v = view();
       if (v && Math.abs(measure.sent) > 15) {
         let got = v.h - measure.h0; got = ((got + 540) % 360) - 180;
@@ -95,7 +102,7 @@ function main() {
     if (settings.zoom && m.zr) {
       const want = clamp(Math.floor((m.zr - 1.04) / 0.1) + (m.zr > 1.04 ? 1 : 0), 0, 4);
       zoomWant = zoomSteps > want && m.zr > 1.04 + (zoomSteps - 1) * 0.1 - 0.03 ? zoomSteps : want; // a little hysteresis
-      if (zoomWant !== zoomSteps && now - lastWheel > 180) { lastWheel = now; wheel(zoomWant > zoomSteps ? -1 : 1); zoomSteps += zoomWant > zoomSteps ? 1 : -1; }
+      if (zoomWant !== zoomSteps && now - lastWheel > 180 && !drag && Math.hypot(pending.x, pending.y) < 0.5) { lastWheel = now; wheel(zoomWant > zoomSteps ? -1 : 1); zoomSteps += zoomWant > zoomSteps ? 1 : -1; }
       zr = m.zr;
     }
     // Mouth open (held 0.4 s): step forward, about one step per second while it stays open.
@@ -107,6 +114,7 @@ function main() {
   });
   function wheel(dir) {
     const c = pano(); if (!c) return;
+    if (!zoomWait) zoomWait = { fov: view()?.fov }; measure = null; // a zoom spoils the self-correction measurement
     const r = c.getBoundingClientRect();
     c.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 100, deltaMode: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: window }));
   }
@@ -158,5 +166,5 @@ function main() {
     hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : settings.mode === 'joystick' ? tr('Street View · joystick', 'Street View · joystick') : tr('Street View · regard libre', 'Street View · free look');
   }
   // State for the end-to-end test (read from the page).
-  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ scale: +scale.toFixed(3), applied, active: active(), face, calibrating, steps, zoomSteps, thumb: !!hudCam?.src, busy: !!drag || Math.hypot(pending.x, pending.y) > 0.5 }); }, 300);
+  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ scale: +scale.toFixed(3), applied, active: active(), face, calibrating, steps, zoomSteps, thumb: !!hudCam?.src, busy: !!drag || !!zoomWait || Math.hypot(pending.x, pending.y) > 0.5 }); }, 300);
 }
