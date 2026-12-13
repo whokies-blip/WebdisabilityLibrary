@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "HeadTrack Street View" },
+  "extShortName": { "message": "Street View tête" },
+  "extDescription": { "message": "Regardez autour de vous dans Google Maps Street View en bougeant la tête, avec votre webcam. Ouvrez la bouche pour avancer. Traitement local." },
+  "cmdToggle": { "message": "Activer ou désactiver le pilotage de Street View à la tête" }
+}

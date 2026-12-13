@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>HeadTrack Street View</title><link rel="stylesheet" href="ui.css">
+<style>body { width: 330px; } .seg { display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; } .seg button { flex: 1; font: inherit; font-weight: 700; padding: 8px; border: 0; background: #fff; cursor: pointer; } .seg button.on { background: var(--accent); color: #fff; }</style></head>
+<body>
+<header><img src="icons/icon48.png" alt=""><b>HeadTrack Street View</b></header>
+<main>
+  <button id="toggle" class="toggle"></button>
+  <p class="muted" id="help"></p>
+  <div class="seg" id="mode"><button data-m="natural"></button><button data-m="joystick"></button></div>
+  <button id="center" class="btn"></button>
+  <fieldset>
+    <legend id="l-set"></legend>
+    <label class="f"><span><span id="l-gain"></span> <b id="v-gain"></b></span><input id="gain" type="range" min="1.5" max="6" step="0.5"></label>
+    <label class="c"><input type="checkbox" id="forward"> <span id="l-forward"></span></label>
+    <label class="c"><input type="checkbox" id="invertX"> <span id="l-ix"></span></label>
+    <label class="c"><input type="checkbox" id="invertY"> <span id="l-iy"></span></label>
+    <label class="c"><input type="checkbox" id="hud"> <span id="l-hud"></span></label>
+  </fieldset>
+  <button id="setup" class="btn"></button>
+</main>
+<footer><span id="l-by"></span> <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a></footer>
+<script src="popup.js"></script>
+</body>
+</html>

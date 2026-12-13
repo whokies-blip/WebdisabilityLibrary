@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "HeadTrack Street View" },
+  "extShortName": { "message": "Street View head" },
+  "extDescription": { "message": "Look around Google Maps Street View by moving your head, with your webcam. Open your mouth to step forward. Processed locally." },
+  "cmdToggle": { "message": "Turn head control of Street View on or off" }
+}

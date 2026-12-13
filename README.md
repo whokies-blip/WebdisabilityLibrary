@@ -287,6 +287,22 @@ node test/face-verifier.test.mjs  # recognition decisions: grimaces cannot keep 
 
 `test/e2e/privacy-recognition.e2e.mjs` runs the extension on fake-camera videos made from photos: on test photos of one man in very different conditions (light, angle, smile, face paint) the descriptor distance to his enrolment was 0.33–0.46, and 57 other people were at 0.52 or more (median 0.70). The owner threshold is 0.45, a stranger is declared above 0.5.
 
+### Street View extension
+
+`extension-streetview/` is a third extension, **HeadTrack Street View**: look around Google Maps Street View by moving your head. Download: https://headtrackjs.vercel.app/downloads/HeadTrack-StreetView-chrome-extension.zip (unzip, `chrome://extensions`, Developer mode, Load unpacked).
+
+- **Free look** (default): the view follows the head (× 3, adjustable), and past ±25° it keeps turning so you can look all around; raise or lower the head to look up or down. **Joystick** mode: the head offset sets a turning speed.
+- Open your mouth (held 0.4 s) to step forward; a held smile re-centres the head. Shortcut **Alt+Shift+S**.
+- How: the camera runs in an offscreen document (head pose relative to the neutral position); in the Maps tab a content script plays the same drags a mouse would make on the panorama, smoothed (≤ 30 px per frame), and corrects its degrees-per-pixel estimate by comparing the heading asked for with the one Street View writes in the address.
+
+```bash
+npm run build:streetview-extension   # → extension-streetview/build/ + downloads/HeadTrack-StreetView-chrome-extension.zip
+```
+
+```bash
+npm run test:streetview-extension    # opens real Google Maps Street View, sends head movements, reads the heading and pitch in the address
+```
+
 ### Desktop app (Windows, macOS)
 
 `desktop/` turns the privacy shield into a desktop app with **Electron**: it blurs the **whole screen, every app included**, not only web pages. It reuses the extension's code as is (detector, recognition, settings panel) through a small `chrome.*` shim in `desktop/src/preload.js`.

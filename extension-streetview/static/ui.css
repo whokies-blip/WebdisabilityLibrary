@@ -1,0 +1,27 @@
+:root { --accent: #4f6bff; --ink: #14171f; --muted: #5a606b; --line: #e2e4ea; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: #f5f6f9; }
+header { background: var(--ink); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+header img { width: 28px; height: 28px; }
+header b { font-size: 16px; }
+main { padding: 14px 16px; display: grid; gap: 12px; }
+.toggle { width: 100%; min-height: 54px; border-radius: 14px; border: 0; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; background: var(--accent); color: #fff; }
+.toggle.on { background: #c62828; }
+.btn { width: 100%; min-height: 40px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 8px; }
+.row .btn { flex: 1; }
+label.f { display: grid; gap: 4px; font-weight: 600; }
+label.c { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+label.c input { width: 18px; height: 18px; }
+input[type=range] { width: 100%; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; background: #fff; }
+legend { font-weight: 800; padding: 0 4px; }
+.muted { color: var(--muted); font-size: 13px; }
+.status { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.pill.ok { background: #e3f7ea; color: #137a3a; } .pill.ko { background: #fde6e6; color: #b42318; } .pill.off { background: #eceef2; color: #555; }
+.meter { height: 6px; border-radius: 99px; background: #eceef2; overflow: hidden; margin-top: 4px; }
+.meter i { display: block; height: 100%; width: 0; background: #22a55a; }
+footer { padding: 4px 16px 14px; font-size: 12px; color: var(--muted); text-align: center; }
+a { color: var(--accent); }

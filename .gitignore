@@ -6,3 +6,4 @@ extension-privacy/build/
 desktop/app/
 desktop/dist/
 desktop/node_modules/
+extension-streetview/build/

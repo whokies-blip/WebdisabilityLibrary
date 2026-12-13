@@ -26,6 +26,8 @@
     "test:extension": "node test/e2e/extension.e2e.mjs",
     "build:privacy-extension": "node scripts/build-privacy-extension.js",
     "test:privacy-extension": "node test/e2e/privacy-extension.e2e.mjs",
+    "build:streetview-extension": "node scripts/build-streetview-extension.js",
+    "test:streetview-extension": "node test/e2e/streetview-extension.e2e.mjs",
     "test:captcha": "node test/e2e/captcha.e2e.mjs"
   },
   "keywords": [
