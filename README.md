@@ -292,10 +292,10 @@ node test/face-verifier.test.mjs  # recognition decisions: grimaces cannot keep 
 `extension-streetview/` is a third extension, **HeadTrack Street View**: look around Google Maps Street View by moving your head. Download: https://headtrackjs.vercel.app/downloads/HeadTrack-StreetView-chrome-extension.zip (unzip, `chrome://extensions`, Developer mode, Load unpacked).
 
 - **Free look** (default): the view follows the head (× 3, adjustable), and past ±25° it keeps turning so you can look all around. **Joystick** mode: the view turns while the head is turned.
-- **Lean towards the screen to zoom** (one + / − press per 10 % of face size, up to 4; the zoom level is checked against the address and corrected), lean back to zoom out.
+- **Lean towards the screen to zoom**: a continuous digital zoom of the panorama (×1 to ×2.5) that follows how close the face is; lean back to zoom out.
 - Open your mouth (held 0.4 s) to step forward: each step waits until the new panorama has loaded, so steps don't pile up. A held smile re-centres the head. Shortcut **Alt+Shift+S**.
 - A **camera thumbnail** (mirrored, about 8 fps) shows in the page above the compass; it can be hidden in the popup.
-- How: the camera runs in an offscreen document (head pose relative to the neutral position); in the Maps tab a content script uses only the keys Street View understands — it holds ← or → until the live heading (read from Street View's compass) reaches the one the head asks for, taps + / − to zoom and ↑ to step. No mouse events are sent, so there is no fling or drift. Looking up and down is not available (Street View has no key for it).
+- How: the camera runs in an offscreen document (head pose relative to the neutral position); in the Maps tab a content script runs a closed loop every frame: it reads the live heading from Street View's compass, compares it with the heading the head asks for, and drags the panorama by an amount proportional to the gap (smooth, eases in at the end; a stray "fling" is corrected on the next frame instead of piling up). Head jitter is smoothed adaptively and the centre is soft. While it drags, the real mouse is kept out of the drag; a real click pauses head control for 2.5 s. Looking up and down is not available.
 
 ```bash
 npm run build:streetview-extension   # → extension-streetview/build/ + downloads/HeadTrack-StreetView-chrome-extension.zip

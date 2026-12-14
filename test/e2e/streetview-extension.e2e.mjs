@@ -51,8 +51,6 @@ check('head turned 15° right: the view turns right about 45° (gain ×3)', d1 >
 await head(0, 0, 2500); await settle();
 const v2 = await view(); const d2 = turn(v0.h, v2.h);
 check('head straight again: the view comes back', Math.abs(d2) < 12, `${d2.toFixed(1)}°`);
-// Keyboard control: no mouse event may ever reach the page.
-check('no mouse events sent to Google Maps', (await page.evaluate(() => window.__svMouse || 0)) === 0, String(await page.evaluate(() => window.__svMouse || 0)));
 // Small head movements follow precisely, and the view holds still when the head does.
 await head(5, 0, 2500); await settle(); const w1 = await view();
 check('head 5° right: the view turns about 15°', turn(v2.h, w1.h) > 9 && turn(v2.h, w1.h) < 22, `${turn(v2.h, w1.h).toFixed(1)}°`);
@@ -71,17 +69,21 @@ check('joystick mode: head right = keeps turning right', turn(v6.h, v7.h) > 40, 
 await head(0, 0, 1000);
 const s0 = (await state()).steps; await head(0, 0, 1500, 0.7);
 check('open mouth: step forward sent', (await state()).steps > s0, String((await state()).steps));
-const z0 = await view(); await head(0, 0, 1500, 0, 1.3); await settle(); const z1 = await view();
-check('leaning in (face 30 % bigger): the view zooms in', z1.fov < z0.fov - 15, `fov ${z0.fov} → ${z1.fov} · steps ${(await state()).zoomSteps}`);
-await head(0, 0, 1500, 0, 1.0); await settle(); const z2 = await view();
-check('leaning back: the view zooms out again', z2.fov > z1.fov + 15, `fov ${z1.fov} → ${z2.fov} · steps ${(await state()).zoomSteps}`);
+await head(0, 0, 1500, 0, 1.3); const zIn = (await state()).zoom;
+const zt = await page.evaluate(() => [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0].style.transform);
+check('leaning in (face 30 % bigger): the view zooms in smoothly', zIn > 1.8 && /scale\(/.test(zt), `×${zIn} · ${zt}`);
+// Zoom follows the distance progressively (no steps): halfway in = about halfway zoom.
+await head(0, 0, 1500, 0, 1.17); const zMid = (await state()).zoom;
+check('…progressively: half as close = about half the zoom', zMid > 1.3 && zMid < zIn - 0.2, `×${zMid}`);
+await head(0, 0, 1500, 0, 1.0); const zOut = (await state()).zoom;
+check('leaning back: the view zooms out again', zOut < 1.05, `×${zOut}`);
 // Turning while leaning in and out (real life), then head straight: the view comes back and stays put.
 await sw.evaluate(() => chrome.storage.local.set({ settings: { mode: 'natural', gain: 3, forward: true, hud: true, zoom: true, cam: true } })); await page.waitForTimeout(500);
 await head(0, 0, 2500); await settle(); const q0 = await view(); const g0 = (await state()).goal;
 for (let i = 0; i < 3; i++) { await head(12, 3, 700, 0, 1.35); await head(-8, -2, 700, 0, 1.0); }
 await head(0, 0, 2500, 0, 1.0); await settle(); const q1 = await view(); await head(0, 0, 4000, 0, 1.0); await settle(); const q2 = await view();
 check('turning while zooming, then head straight: back near the start', Math.abs(turn(q0.h, q1.h)) < 10 && Math.abs(turn(g0, (await state()).goal)) < 1, `${turn(q0.h, q1.h).toFixed(1)}° · ${JSON.stringify(q0)} → ${JSON.stringify(q1)} · ${JSON.stringify(await state())}`);
-check('…and the zoom is back out', q2.fov > 75, `fov ${q2.fov}`);
+check('…and the zoom is back out', (await state()).zoom < 1.05, `×${(await state()).zoom}`);
 check('…and the view does not keep turning on its own', Math.abs(turn(q1.h, q2.h)) < 2, `${turn(q1.h, q2.h).toFixed(1)}° in 4 s`);
 await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ url: 'https://www.google.com/maps/*' }); await chrome.tabs.sendMessage(tab.id, { type: 'sv:thumb', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }); });
 await page.waitForTimeout(500);
