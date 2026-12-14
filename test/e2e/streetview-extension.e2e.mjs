@@ -45,27 +45,22 @@ const turn = (a, b) => { let d = b - a; return ((d + 540) % 360) - 180; };
 const v0 = await view(); console.log('  start', JSON.stringify(v0));
 await head(0, 0, 800);
 check('active on Street View', (await state())?.active === true, JSON.stringify(await state()));
-await head(15, 0, 2500); await settle();
-const v1 = await view(); const d1 = turn(v0.h, v1.h);
-check('head turned 15° right: the view turns right about 45° (gain ×3)', d1 > 25 && d1 < 70, `${d1.toFixed(1)}° · ${JSON.stringify(v1)}`);
-await head(0, 0, 2500); await settle();
-const v2 = await view(); const d2 = turn(v0.h, v2.h);
-check('head straight again: the view comes back', Math.abs(d2) < 12, `${d2.toFixed(1)}°`);
-// Small head movements follow precisely, and the view holds still when the head does.
-await head(5, 0, 2500); await settle(); const w1 = await view();
-check('head 5° right: the view turns about 15°', turn(v2.h, w1.h) > 9 && turn(v2.h, w1.h) < 22, `${turn(v2.h, w1.h).toFixed(1)}°`);
-await head(5, 0, 3000); await settle(); const w2 = await view();
-check('head held still: the view holds still', Math.abs(turn(w1.h, w2.h)) < 2, `${turn(w1.h, w2.h).toFixed(1)}°`);
-await head(0, 0, 2000); await settle();
-const v4 = await view();
-await head(-32, 0, 1500); await settle();
-const v5 = await view(); const d5 = turn(v4.h, v5.h);
-check('head far left (beyond 25°): the view keeps turning left', d5 < -60, `${d5.toFixed(1)}°`);
-await head(0, 0, 1500); await settle();
-await sw.evaluate(() => chrome.storage.local.set({ settings: { mode: 'joystick', gain: 3, forward: true, hud: true } }));
-await page.waitForTimeout(500);
-const v6 = await view(); await head(20, 0, 1200); await settle(); const v7 = await view();
-check('joystick mode: head right = keeps turning right', turn(v6.h, v7.h) > 40, `${turn(v6.h, v7.h).toFixed(1)}°`);
+// Joystick: the head sets a turning speed; head straight stops the view where it is.
+const ang = async () => (await state()).heading;
+let a0 = await ang(); await head(15, 0, 2000); let a1 = await ang();
+check('head 15° right: the view keeps turning right', turn(a0, a1) > 30, `${turn(a0, a1).toFixed(1)}° in 2 s`);
+await head(0, 0, 1500); const a2 = await ang(); await head(0, 0, 3000); const a3 = await ang();
+check('head straight: the view stops and stays put', Math.abs(turn(a2, a3)) < 2, `${turn(a2, a3).toFixed(1)}° in 3 s`);
+// Little coasting: once the head is straight, the view stops within a few degrees.
+a0 = await ang(); await head(15, 0, 1500); const b1 = await ang(); await head(0, 0, 1500); const b2 = await ang();
+check('head back straight: the view stops quickly (little coasting)', Math.abs(turn(b1, b2)) < 25, `${turn(b1, b2).toFixed(1)}° after the head came back`);
+a0 = await ang(); await head(8, 0, 2000); a1 = await ang(); const slow = turn(a0, a1);
+await head(0, 0, 1500); a0 = await ang(); await head(25, 0, 1000); a1 = await ang(); const fast = turn(a0, a1) * 2;
+check('turning the head further turns faster', fast > slow * 2 && slow > 3, `8° → ${slow.toFixed(1)}°, 25° → ${fast.toFixed(1)}° in 2 s`);
+await head(0, 0, 1500); a0 = await ang(); await head(-20, 0, 2000); a1 = await ang();
+check('head left: the view turns left', turn(a0, a1) < -30, `${turn(a0, a1).toFixed(1)}°`);
+await head(0, 0, 1500); a0 = await ang(); await head(3, 0, 2500); a1 = await ang();
+check('small head jitter (3°): the view does not move', Math.abs(turn(a0, a1)) < 2, `${turn(a0, a1).toFixed(1)}°`);
 await head(0, 0, 1000);
 const s0 = (await state()).steps; await head(0, 0, 1500, 0.7);
 check('open mouth: step forward sent', (await state()).steps > s0, String((await state()).steps));
@@ -77,14 +72,11 @@ await head(0, 0, 1500, 0, 1.17); const zMid = (await state()).zoom;
 check('…progressively: half as close = about half the zoom', zMid > 1.3 && zMid < zIn - 0.2, `×${zMid}`);
 await head(0, 0, 1500, 0, 1.0); const zOut = (await state()).zoom;
 check('leaning back: the view zooms out again', zOut < 1.05, `×${zOut}`);
-// Turning while leaning in and out (real life), then head straight: the view comes back and stays put.
-await sw.evaluate(() => chrome.storage.local.set({ settings: { mode: 'natural', gain: 3, forward: true, hud: true, zoom: true, cam: true } })); await page.waitForTimeout(500);
-await head(0, 0, 2500); await settle(); const q0 = await view(); const g0 = (await state()).goal;
-for (let i = 0; i < 3; i++) { await head(12, 3, 700, 0, 1.35); await head(-8, -2, 700, 0, 1.0); }
-await head(0, 0, 2500, 0, 1.0); await settle(); const q1 = await view(); await head(0, 0, 4000, 0, 1.0); await settle(); const q2 = await view();
-check('turning while zooming, then head straight: back near the start', Math.abs(turn(q0.h, q1.h)) < 10 && Math.abs(turn(g0, (await state()).goal)) < 1, `${turn(q0.h, q1.h).toFixed(1)}° · ${JSON.stringify(q0)} → ${JSON.stringify(q1)} · ${JSON.stringify(await state())}`);
+// Turning while leaning in and out (real life), then head straight: the view stops and stays put.
+for (let i = 0; i < 3; i++) { await head(15, 3, 700, 0, 1.35); await head(-12, -2, 700, 0, 1.0); }
+await head(0, 0, 1500, 0, 1.0); const q1 = await ang(); await head(0, 0, 4000, 0, 1.0); const q2 = await ang();
 check('…and the zoom is back out', (await state()).zoom < 1.05, `×${(await state()).zoom}`);
-check('…and the view does not keep turning on its own', Math.abs(turn(q1.h, q2.h)) < 2, `${turn(q1.h, q2.h).toFixed(1)}° in 4 s`);
+check('turning while zooming, then head straight: the view does not keep turning on its own', Math.abs(turn(q1, q2)) < 2, `${turn(q1, q2).toFixed(1)}° in 4 s`);
 await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ url: 'https://www.google.com/maps/*' }); await chrome.tabs.sendMessage(tab.id, { type: 'sv:thumb', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }); });
 await page.waitForTimeout(500);
 check('camera thumbnail shown in the page', (await state())?.thumb === true);

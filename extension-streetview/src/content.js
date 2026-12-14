@@ -5,7 +5,7 @@ function main() {
   const FR = (navigator.language || '').toLowerCase().startsWith('fr');
   const tr = (fr, en) => (FR ? fr : en);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let settings = { mode: 'natural', gain: 3, invertX: false, invertY: false, forward: true, hud: true, zoom: true, cam: true };
+  let settings = { gain: 3, invertX: false, invertY: false, forward: true, hud: true, zoom: true, cam: true };
   let enabled = false;
   chrome.storage.local.get(['enabled', 'settings']).then((s) => { enabled = !!s.enabled; settings = { ...settings, ...(s.settings || {}) }; paint(); });
   chrome.storage.onChanged.addListener((c) => { if (c.enabled) enabled = !!c.enabled.newValue; if (c.settings) settings = { ...settings, ...(c.settings.newValue || {}) }; paint(); });
@@ -62,27 +62,24 @@ function main() {
   }
   function dragIdle() {
     if (!drag) return;
-    if (++drag.still >= 7) { fire(drag.c, 'move', drag.x, drag.y, 1); fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; }
+    if (++drag.still >= 5) { fire(drag.c, 'move', drag.x, drag.y, 1); fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; }
   }
   // While the extension drags, the real mouse moving over the page must not take part in the drag.
   for (const t of ['pointermove', 'mousemove']) addEventListener(t, (e) => { if (drag && e.isTrusted) e.stopImmediatePropagation(); }, true);
   // A real click pauses head control for a moment, so the user can use the mouse.
   let userUntil = 0;
-  addEventListener('pointerdown', (e) => { if (!e.isTrusted) return; userUntil = performance.now() + 2500; if (drag) { fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; } goal = null; base = null; }, true);
+  addEventListener('pointerdown', (e) => { if (!e.isTrusted) return; userUntil = performance.now() + 2500; if (drag) { fire(drag.c, 'up', drag.x, drag.y, 0); drag = null; } goal = null; }, true);
   const degPerPx = () => { const v = view(), c = pano(); return 1.79 * (v?.fov || 90) / (c?.getBoundingClientRect().width || innerWidth); };
 
   // ---------- Head → view ----------
-  // Natural mode: the view follows the head (× gain); past ±25° it keeps turning, to look all around.
-  // Joystick mode: the head offset sets a turning speed.
-  let goal = null; // absolute heading the view should reach (natural mode)
-  let base = null; // heading that matches a straight head
+  // Joystick: turning the head makes the view turn, faster the further it is turned.
+  let goal = null; // heading the view is driven to; the joystick moves it at the chosen speed
   let joyW = 0; // joystick turning speed, °/s
   let last = 0, face = false, calibrating = false, dyNow = 0, dpNow = 0, yawS = 0, zrS = 1, zoom = 1, mouthSince = 0, lastStep = 0, steps = 0, zr = 1, stepWait = null;
-  const EDGE = 25;
   function stopAll() { goal = null; joyW = 0; }
   chrome.runtime.onMessage.addListener((m) => {
     if (m.type === 'sv:thumb') { if (hudCam && settings.cam && hud?.style.display !== 'none') hudCam.src = m.src; return; }
-    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { base = null; goal = null; yawS = 0; zrS = 1; toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
+    if (m.type === 'sv:calibrated' || m.type === 'sv:recentred') { goal = null; yawS = 0; zrS = 1; toast(m.type === 'sv:calibrated' ? tr('🎯 Tête calibrée : tournez la tête pour regarder autour', '🎯 Head calibrated: turn your head to look around') : tr('🎯 Recentré', '🎯 Re-centred')); return; }
     if (m.type !== 'sv:head') return;
     const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
     face = m.face; calibrating = !!m.calibrating;
@@ -95,18 +92,14 @@ function main() {
     dyNow = dy; dpNow = m.dp * (settings.invertY ? -1 : 1);
     const H = heading();
     if (H == null) { stopAll(); paint(m); return; }
-    if (settings.mode === 'joystick') {
-      goal = null;
-      joyW = Math.abs(dy) < 8 ? 0 : Math.sign(dy) * Math.min(1, (Math.abs(dy) - 8) / 17) * 120;
-    } else {
-      joyW = 0;
-      base ??= H;
-      // Beyond the edge, the base itself turns, so the view keeps going round.
-      if (Math.abs(dy) > EDGE) base = (base + Math.sign(dy) * (Math.abs(dy) - EDGE) * 6 * dt + 360) % 360;
-      // Soft centre: tiny head jitters barely move the view, beyond ~4° it follows one to one.
-      const follow = clamp(dy, -EDGE, EDGE) * Math.min(1, (Math.abs(dy) / 4) ** 2);
-      goal = (base + settings.gain * follow + 360) % 360;
-    }
+    // Joystick: the head offset sets a turning speed (×gain sets the top speed), with a soft start.
+    const a = Math.abs(dy), top = 40 * settings.gain;
+    joyW = a < 5 ? 0 : Math.sign(dy) * Math.min(1, ((a - 5) / 20) ** 1.5) * top;
+    // The target heading moves at that speed; the frame loop drives the view to it, so the view
+    // stops exactly where the head says stop, and any stray movement is corrected.
+    goal = goal == null ? H : goal;
+    goal = (goal + joyW * dt + 360) % 360;
+    const lead = wrap(goal - H); if (Math.abs(lead) > 20) goal = (H + Math.sign(lead) * 20 + 360) % 360;
     // Leaning in: continuous zoom, ×1 at the calibrated distance up to ×2.5 when about 40 % closer.
     if (m.zr) { zr = m.zr; zrS += (m.zr - zrS) * (1 - Math.exp(-dt / 0.25)); }
     // Mouth open (held 0.4 s): step forward, about one step per second while it stays open.
@@ -131,8 +124,7 @@ function main() {
     if (c && (zoom > 1.001 || zoomEl)) { c.style.transformOrigin = '50% 50%'; c.style.transform = zoom > 1.001 ? `scale(${zoom.toFixed(4)})` : ''; zoomEl = zoom > 1.001 ? c : null; }
     // Turning.
     let w = 0;
-    if (on && goal != null) { const H = heading(); if (H != null) { const err = wrap(goal - H); w = Math.abs(err) < 0.3 ? 0 : clamp(err * 6, -220, 220); } }
-    else if (on) w = joyW;
+    if (on && goal != null) { const H = heading(); if (H != null) { const err = wrap(goal - H); w = clamp(joyW + (Math.abs(err) < 0.3 ? 0 : err * 8), -300, 300); } }
     // The digital zoom magnifies the drag too, so it is divided out.
     const px = -(w * dt) / degPerPx() / zoom;
     if (Math.abs(px) > 0.05) dragMove(px); else dragIdle();
@@ -183,7 +175,7 @@ function main() {
     hudDot.style.background = !face ? '#f87171' : calibrating ? '#7dd3fc' : '#4ade80';
     hudCam.hidden = !settings.cam;
     hudZoom.textContent = zoom > 1.05 ? `🔍 ×${zoom.toFixed(1).replace('.', FR ? ',' : '.')}` : '';
-    hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : settings.mode === 'joystick' ? tr('Street View · joystick', 'Street View · joystick') : tr('Street View · regard libre', 'Street View · free look');
+    hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : tr('Street View · joystick', 'Street View · joystick');
   }
   // State for the end-to-end test (read from the page).
   setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ heading: heading() ?? null, goal, compass: !!compassEl?.isConnected, active: active(), face, calibrating, steps, zoom: +zoom.toFixed(2), thumb: !!hudCam?.src, busy: !!drag }); }, 300);

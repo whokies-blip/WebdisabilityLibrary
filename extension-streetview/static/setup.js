@@ -10,10 +10,9 @@ document.getElementById('m').innerHTML = FR ? `
   <ol>
     <li>Ouvrez <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a> et passez en Street View (glissez le petit bonhomme jaune sur une rue).</li>
     <li>Gardez la tête droite face à l'écran une seconde : c'est la position neutre.</li>
-    <li><b>Tournez la tête</b> à gauche ou à droite pour regarder autour. Allez plus loin que 25° et la vue continue de tourner.</li>
+    <li><b>Tournez la tête</b> à gauche ou à droite : la vue tourne, d'autant plus vite que la tête est tournée. Tête droite, elle s'arrête.</li>
     <li><b>Approchez-vous de l'écran</b> pour zoomer, reculez pour dézoomer.</li>
     <li><b>Ouvrez la bouche</b> pour avancer d'un pas. Un <b>sourire tenu</b> recentre la tête.</li>
-    <li>Mode <b>joystick</b> dans l'extension : la tête donne une vitesse de rotation au lieu d'une direction.</li>
   </ol>
   <p class="muted">Créé par <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a>. Extension indépendante, non affiliée à Google.</p>` : `
   <h1>Welcome 👋</h1>
@@ -26,10 +25,9 @@ document.getElementById('m').innerHTML = FR ? `
   <ol>
     <li>Open <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a> and switch to Street View (drag the yellow figure onto a street).</li>
     <li>Keep your head straight at the screen for a second: that is the neutral position.</li>
-    <li><b>Turn your head</b> left or right to look around. Go past 25° and the view keeps turning.</li>
+    <li><b>Turn your head</b> left or right: the view turns, faster the further the head is turned. Head straight, it stops.</li>
     <li><b>Lean towards the screen</b> to zoom in, lean back to zoom out.</li>
     <li><b>Open your mouth</b> to step forward. A <b>held smile</b> re-centres the head.</li>
-    <li><b>Joystick</b> mode in the extension: the head gives a turning speed instead of a direction.</li>
   </ol>
   <p class="muted">Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a>. Independent extension, not affiliated with Google.</p>`;
 const $ = (id) => document.getElementById(id);
