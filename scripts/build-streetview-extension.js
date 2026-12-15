@@ -30,6 +30,15 @@ try { await access(MODEL_CACHE); } catch {
   await writeFile(MODEL_CACHE, Buffer.from(await res.arrayBuffer()));
 }
 await cp(MODEL_CACHE, join(OUT, 'vendor/face_landmarker.task'));
+// Hand model, for the thumbs-up photo.
+const HAND_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const HAND_CACHE = 'extension/vendor-cache/hand_landmarker.task';
+try { await access(HAND_CACHE); } catch {
+  const res = await fetch(HAND_URL);
+  if (!res.ok) throw new Error(`hand model download failed: ${res.status}`);
+  await writeFile(HAND_CACHE, Buffer.from(await res.arrayBuffer()));
+}
+await cp(HAND_CACHE, join(OUT, 'vendor/hand_landmarker.task'));
 
 // Icons from extension-streetview/icon.svg.
 const { chromium } = createRequire(import.meta.url)('playwright');

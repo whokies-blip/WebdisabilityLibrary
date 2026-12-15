@@ -5,7 +5,7 @@ function main() {
   const FR = (navigator.language || '').toLowerCase().startsWith('fr');
   const tr = (fr, en) => (FR ? fr : en);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let settings = { gain: 3, invertX: false, invertY: false, forward: true, hud: true, zoom: true, cam: true };
+  let settings = { snap: true, gain: 3, invertX: false, invertY: false, forward: true, hud: true, zoom: true, cam: true };
   let enabled = false;
   chrome.storage.local.get(['enabled', 'settings']).then((s) => { enabled = !!s.enabled; settings = { ...settings, ...(s.settings || {}) }; paint(); });
   chrome.storage.onChanged.addListener((c) => { if (c.enabled) enabled = !!c.enabled.newValue; if (c.settings) settings = { ...settings, ...(c.settings.newValue || {}) }; paint(); });
@@ -35,11 +35,14 @@ function main() {
   // Live heading: Street View's compass rotates by −heading as the view turns; the address only
   // catches up 1–2 s later. The compass gets its rotation once the view has first turned; until
   // then the view has not moved, so the address is right.
-  let compassEl = null;
+  let compassEl = null, est = null, lastTurn = 0;
   function heading() {
     if (!compassEl?.isConnected) compassEl = [...document.querySelectorAll('div[jsaction]')].find((d) => /rotate\(/.test(d.style.transform || '')) || null;
     const m = compassEl && /rotate\(([-\d.]+)deg\)/.exec(compassEl.style.transform || '');
-    return m ? ((360 - +m[1]) % 360 + 360) % 360 : view()?.h;
+    if (m) return ((360 - +m[1]) % 360 + 360) % 360;
+    // No compass reading yet (it appears after the first turn): the address while the view is still,
+    // otherwise the address plus the turning asked for since (the address lags 1–2 s behind).
+    return est ?? view()?.h;
   }
   const wrap = (d) => ((d + 540) % 360) - 180;
 
@@ -126,6 +129,11 @@ function main() {
     let w = 0;
     if (on && goal != null) { const H = heading(); if (H != null) { const err = wrap(goal - H); w = clamp(joyW + (Math.abs(err) < 0.3 ? 0 : err * 8), -300, 300); } }
     // The digital zoom magnifies the drag too, so it is divided out.
+    if (!compassEl?.isConnected) {
+      const v = view();
+      if (Math.abs(w) > 0.5) { lastTurn = ts; est = ((est ?? v?.h ?? 0) + w * dt + 360) % 360; }
+      else if (ts - lastTurn > 2500) est = null;
+    }
     const px = -(w * dt) / degPerPx() / zoom;
     if (Math.abs(px) > 0.05) dragMove(px); else dragIdle();
   }
@@ -146,7 +154,7 @@ function main() {
   }
 
   // ---------- Small HUD ----------
-  let hud = null, hudDot = null, hudTxt = null, toastEl = null, hudCam = null, hudZoom = null;
+  let hud = null, hudDot = null, hudTxt = null, toastEl = null, hudCam = null, hudZoom = null, hudSnap = null, flashEl = null, snapHidden = false, snaps = 0, thumbK = 0;
   function build() {
     hud = document.createElement('headtrack-streetview');
     hud.style.cssText = 'all: initial; position: fixed; right: 16px; top: 72px; z-index: 2147483647; pointer-events: none;';
@@ -159,12 +167,40 @@ function main() {
       .cam { display: block; width: 192px; height: 144px; border-radius: 12px; margin: 0 0 8px auto; object-fit: cover; background: #111; box-shadow: 0 4px 18px rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.25); }
       .cam[hidden] { display: none; }
       .z { margin-left: 4px; color: #fde047; }
+      .p { display: none; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(15,18,24,.85); color: #fff; font: 600 13px system-ui, sans-serif; }
+      .p.on { display: flex; } .p i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; } .p i b { display: block; height: 100%; width: 0; background: #facc15; }
+      .t img { display: block; width: 168px; margin-top: 6px; border-radius: 6px; }
       .t { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: rgba(15,18,24,.85); color: #fff; font: 600 13px system-ui, sans-serif; opacity: 0; transition: opacity .25s; }
-    </style><div class="t"></div><img class="cam" alt=""><div class="b"><div class="j"><i class="d"></i></div><span class="s"></span><span class="z"></span></div>`;
-    hudDot = root.querySelector('.d'); hudTxt = root.querySelector('.s'); toastEl = root.querySelector('.t'); hudCam = root.querySelector('.cam'); hudZoom = root.querySelector('.z');
+    </style><div class="t"></div><img class="cam" alt=""><div class="b"><div class="j"><i class="d"></i></div><span class="s"></span><span class="z"></span></div><div class="p">👍 <i><b></b></i></div>`;
+    hudDot = root.querySelector('.d'); hudTxt = root.querySelector('.s'); toastEl = root.querySelector('.t'); hudCam = root.querySelector('.cam'); hudZoom = root.querySelector('.z'); hudSnap = root.querySelector('.p');
     document.documentElement.appendChild(hud);
   }
-  function toast(s) { if (!hud) build(); toastEl.textContent = s; toastEl.style.opacity = 1; clearTimeout(toast.tm); toast.tm = setTimeout(() => (toastEl.style.opacity = 0), 1800); }
+  function toast(s, img, ms = 1800) {
+    if (!hud) build(); toastEl.textContent = s;
+    if (img) { const im = document.createElement('img'); im.src = img; toastEl.append(im); }
+    toastEl.style.opacity = 1; clearTimeout(toast.tm); toast.tm = setTimeout(() => (toastEl.style.opacity = 0), ms);
+  }
+  // ---------- Thumbs-up photo ----------
+  // The background takes the screenshot; the overlay is hidden for it, so the camera picture never
+  // ends up in the photo. A white flash and a preview confirm it.
+  chrome.runtime.onMessage.addListener((m, _s, reply) => {
+    if (m.type === 'sv:snap-hide') {
+      snapHidden = true; if (hud) hud.style.visibility = 'hidden';
+      requestAnimationFrame(() => requestAnimationFrame(() => reply({ ok: true }))); return true;
+    }
+    if (m.type === 'sv:snap-show') { snapHidden = false; if (hud) hud.style.visibility = ''; return false; }
+    if (m.type === 'sv:snapped') {
+      snaps++;
+      flashEl ??= Object.assign(document.createElement('div'), { style: 'all: initial; position: fixed; inset: 0; background: #fff; z-index: 2147483646; pointer-events: none; opacity: 0; transition: opacity .35s;' });
+      if (!flashEl.isConnected) document.documentElement.append(flashEl);
+      flashEl.style.transition = 'none'; flashEl.style.opacity = '0.85';
+      requestAnimationFrame(() => { flashEl.style.transition = 'opacity .45s'; flashEl.style.opacity = '0'; });
+      toast(tr('📸 Photo enregistrée dans Téléchargements › HeadTrack-StreetView', '📸 Photo saved to Downloads › HeadTrack-StreetView'), m.src, 3500);
+      return false;
+    }
+    if (m.type === 'sv:snap-failed') { toast(m.needPermission ? tr('📸 Pour la photo au pouce, cochez « Pouce levé = photo » dans le menu de l’extension', '📸 For thumbs-up photos, tick “Thumbs up = screenshot” in the extension menu') : tr('📸 Photo impossible : ', '📸 Photo failed: ') + m.message, null, 5000); return false; }
+    return false;
+  });
   function paint(m) {
     const show = enabled && settings.hud && !!view();
     if (!show) { if (hud) hud.style.display = 'none'; return; }
@@ -174,9 +210,11 @@ function main() {
     hudDot.style.left = `${50 + clamp(dyNow / 30, -1, 1) * R / 0.46}%`; hudDot.style.top = `${50 - clamp(dpNow / 30, -1, 1) * R / 0.46}%`;
     hudDot.style.background = !face ? '#f87171' : calibrating ? '#7dd3fc' : '#4ade80';
     hudCam.hidden = !settings.cam;
+    thumbK = settings.snap === false ? 0 : (m?.thumb || 0);
+    hudSnap.classList.toggle('on', thumbK > 0); hudSnap.querySelector('b').style.width = `${Math.round(thumbK * 100)}%`;
     hudZoom.textContent = zoom > 1.05 ? `🔍 ×${zoom.toFixed(1).replace('.', FR ? ',' : '.')}` : '';
     hudTxt.textContent = !face ? tr('Visage non vu', 'Face not seen') : calibrating ? tr('Tête droite… calibration', 'Head straight… calibrating') : !pano() ? tr('Ouvrez Street View', 'Open Street View') : tr('Street View · joystick', 'Street View · joystick');
   }
   // State for the end-to-end test (read from the page).
-  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ heading: heading() ?? null, goal, compass: !!compassEl?.isConnected, active: active(), face, calibrating, steps, zoom: +zoom.toFixed(2), thumb: !!hudCam?.src, busy: !!drag }); }, 300);
+  setInterval(() => { if (enabled) document.documentElement.dataset.headtrackSv = JSON.stringify({ heading: heading() ?? null, goal, compass: !!compassEl?.isConnected, active: active(), face, calibrating, steps, zoom: +zoom.toFixed(2), thumb: !!hudCam?.src, snaps, busy: !!drag }); }, 300);
 }

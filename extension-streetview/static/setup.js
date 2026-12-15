@@ -12,6 +12,7 @@ document.getElementById('m').innerHTML = FR ? `
     <li>Gardez la tête droite face à l'écran une seconde : c'est la position neutre.</li>
     <li><b>Tournez la tête</b> à gauche ou à droite : la vue tourne, d'autant plus vite que la tête est tournée. Tête droite, elle s'arrête.</li>
     <li><b>Approchez-vous de l'écran</b> pour zoomer, reculez pour dézoomer.</li>
+    <li><b>Levez le pouce 👍</b> devant la caméra : une photo de l'écran est enregistrée dans Téléchargements › HeadTrack-StreetView.</li>
     <li><b>Ouvrez la bouche</b> pour avancer d'un pas. Un <b>sourire tenu</b> recentre la tête.</li>
   </ol>
   <p class="muted">Créé par <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a>. Extension indépendante, non affiliée à Google.</p>` : `
@@ -27,6 +28,7 @@ document.getElementById('m').innerHTML = FR ? `
     <li>Keep your head straight at the screen for a second: that is the neutral position.</li>
     <li><b>Turn your head</b> left or right: the view turns, faster the further the head is turned. Head straight, it stops.</li>
     <li><b>Lean towards the screen</b> to zoom in, lean back to zoom out.</li>
+    <li><b>Give a thumbs up 👍</b> to the camera: a screenshot is saved to Downloads › HeadTrack-StreetView.</li>
     <li><b>Open your mouth</b> to step forward. A <b>held smile</b> re-centres the head.</li>
   </ol>
   <p class="muted">Created by <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a>. Independent extension, not affiliated with Google.</p>`;

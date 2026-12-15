@@ -2,14 +2,18 @@
 // movements to the tab (as the camera would), then reads the real heading and pitch Street View
 // shows in its address. Usage: node scripts/build-streetview-extension.js && node test/e2e/streetview-extension.e2e.mjs
 import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ext = resolve('extension-streetview/build');
+// A copy of the build where the "all sites" access (asked from the menu for the thumbs-up photo,
+// which a test cannot click through) is already granted.
+const ext = mkdtempSync(join(tmpdir(), 'hsv-ext-'));
+cpSync(resolve('extension-streetview/build'), ext, { recursive: true });
+{ const mf = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8')); mf.host_permissions.push('<all_urls>'); writeFileSync(join(ext, 'manifest.json'), JSON.stringify(mf)); }
 let ok = true; const check = (n, c, x = '') => { console.log(c ? 'OK  ' : 'FAIL', n, x); if (!c) ok = false; };
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'hsv-')), {
-  channel: 'chromium', headless: true, viewport: { width: 1280, height: 800 }, locale: 'fr-FR',
+  channel: 'chromium', headless: true, viewport: { width: 1280, height: 800 }, locale: 'fr-FR', acceptDownloads: true,
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 let [sw] = ctx.serviceWorkers(); sw ||= await ctx.waitForEvent('serviceworker');
@@ -47,6 +51,8 @@ await head(0, 0, 800);
 check('active on Street View', (await state())?.active === true, JSON.stringify(await state()));
 // Joystick: the head sets a turning speed; head straight stops the view where it is.
 const ang = async () => (await state()).heading;
+// Warm-up: the first turn makes Street View load more imagery, which stalls the software-rendered test browser.
+await head(15, 0, 1500); await head(0, 0, 2000);
 let a0 = await ang(); await head(15, 0, 2000); let a1 = await ang();
 check('head 15° right: the view keeps turning right', turn(a0, a1) > 30, `${turn(a0, a1).toFixed(1)}° in 2 s`);
 await head(0, 0, 1500); const a2 = await ang(); await head(0, 0, 3000); const a3 = await ang();
@@ -81,6 +87,11 @@ await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ url: 'ht
 await page.waitForTimeout(500);
 check('camera thumbnail shown in the page', (await state())?.thumb === true);
 check('compass shown in the page', await page.evaluate(() => !!document.querySelector('headtrack-streetview')));
+// Thumbs up → photo of the screen, saved as a PNG in Downloads/HeadTrack-StreetView/.
+const shot = await sw.evaluate(async () => { const r = await self.__snap(); if (!r) return null; for (let i = 0; i < 40; i++) { const [d] = await chrome.downloads.search({ id: r.id }); if (d?.state === 'complete') return { file: r.filename, bytes: d.fileSize, mime: d.mime }; await new Promise((x) => setTimeout(x, 250)); } return { pending: true, ...r }; });
+check('thumbs up: a photo of the screen is saved', !!shot?.file && /HeadTrack-StreetView\/streetview_[-\d.]+_[-\d.]+_.+\.png$/.test(shot.file) && shot.bytes > 20000, JSON.stringify(shot));
+await page.waitForTimeout(400);
+check('…the page confirms it (flash + preview)', (await state())?.snaps === 1);
 await sw.evaluate(() => chrome.storage.local.set({ enabled: false }));
 await page.waitForTimeout(600);
 const v8 = await view(); await head(15, 0, 1500); await settle(); const v9 = await view();

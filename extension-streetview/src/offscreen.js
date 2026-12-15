@@ -7,6 +7,7 @@ import { PoseReader } from '../../src/core/pose.js';
 const url = (p) => chrome.runtime.getURL(p);
 const tracker = new WebcamTracker({
   visionBundleUrl: url('vendor/vision_bundle.mjs'), wasmBaseUrl: url('vendor/wasm'), modelAssetUrl: url('vendor/face_landmarker.task'),
+  handModelAssetUrl: url('vendor/hand_landmarker.task'), hands: 1,
   numFaces: 1, timerLoop: true,
 });
 const reader = new PoseReader();
@@ -14,9 +15,22 @@ let neutral = null, calib = null, smileSince = 0, smileDone = false, zr = 1;
 const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => {});
 function recenter() { neutral = null; calib = null; }
 
+// Thumbs up held 0.6 s: take a photo of the screen. Then the thumb must come down before the next one.
+let thumbSince = 0, thumbArmed = true;
+function thumbs(f, now) {
+  const up = (f.hands || []).some((h) => h.thumbUp || h.gesture === 'thumbs-up');
+  if (!up) { thumbSince = 0; thumbArmed = true; return 0; }
+  if (!thumbArmed) return 0;
+  thumbSince ||= now;
+  const k = Math.min(1, (now - thumbSince) / 600);
+  if (k >= 1) { thumbArmed = false; send({ type: 'sv:snap' }); }
+  return k;
+}
+
 tracker.on('frame', (f) => {
   const now = f.t;
-  if (!f.face || !f.raw) { send({ type: 'sv:head', face: false, t: now }); return; }
+  const thumb = thumbs(f, now);
+  if (!f.face || !f.raw) { send({ type: 'sv:head', face: false, thumb, t: now }); return; }
   const head = Object.fromEntries(RAW_KEYS.map((k, i) => [k, f.raw[i]]));
   const v = tracker.video, aspect = v?.videoWidth ? v.videoWidth / v.videoHeight : 4 / 3;
   const pose = reader.read(head, f.landmarks, aspect);
@@ -25,7 +39,7 @@ tracker.on('frame', (f) => {
     calib ??= { since: now, y: 0, p: 0, s: 0, n: 0 };
     calib.y += pose.yaw; calib.p += pose.pitch; calib.s += head.faceScale || 0; calib.n++;
     if (now - calib.since > 1000 && calib.n >= 8) { neutral = { yaw: calib.y / calib.n, pitch: calib.p / calib.n, scale: calib.s / calib.n }; calib = null; zr = 1; send({ type: 'sv:calibrated' }); }
-    send({ type: 'sv:head', face: true, calibrating: true, k: calib ? Math.min(1, (now - calib.since) / 1000) : 1, t: now });
+    send({ type: 'sv:head', face: true, calibrating: true, thumb, k: calib ? Math.min(1, (now - calib.since) / 1000) : 1, t: now });
     return;
   }
   const b = f.blendshapes || {};
@@ -34,7 +48,7 @@ tracker.on('frame', (f) => {
   if (smile > 0.5 && mouth < 0.35) { smileSince ||= now; if (!smileDone && now - smileSince > 1000) { smileDone = true; recenter(); send({ type: 'sv:recentred' }); } } else { smileSince = 0; smileDone = false; }
   // Distance: how much bigger the face is than in the neutral position (leaning in = zoom).
   if (neutral.scale > 0 && head.faceScale > 0) zr += (head.faceScale / neutral.scale - zr) * 0.25;
-  send({ type: 'sv:head', face: true, dy: pose.yaw - neutral.yaw, dp: pose.pitch - neutral.pitch, zr, mouth, t: now });
+  send({ type: 'sv:head', face: true, dy: pose.yaw - neutral.yaw, dp: pose.pitch - neutral.pitch, zr, mouth, thumb, t: now });
 });
 tracker.on('status', (status) => send({ type: 'sv:cam', status }));
 // Camera thumbnail for the page (small JPEG, about 8 per second, mirrored like a selfie).
