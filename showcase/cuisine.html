@@ -110,8 +110,8 @@
     options: { hands: 1, trackFace: false, mouseHandArea: '#stage', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
     mouseKeysOnly: true,
     mouseKeys: {
-      fr: 'la souris simule une main ouverte au-dessus de l\'image caméra. Balayez vite vers la gauche pour l\'étape suivante, vers la droite pour revenir. Maintenez <kbd>U</kbd> (pouce levé) pour la chauffe, <kbd>V</kbd> pour le mixeur, <kbd>J</kbd> (pince) en montant ou descendant pour régler, <kbd>F</kbd> (poing) pour tout arrêter',
-      en: 'the mouse simulates an open hand over the camera image. Swipe fast to the left for the next step, to the right to go back. Hold <kbd>U</kbd> (thumbs up) for heating, <kbd>V</kbd> for the mixer, <kbd>J</kbd> (pinch) while moving up or down to adjust, <kbd>F</kbd> (fist) to stop everything',
+      fr: 'la souris simule une main ouverte au-dessus de l\'image caméra. Balayez vite vers la gauche pour l\'étape suivante, vers la droite pour revenir. Maintenez <kbd>U</kbd> (pouce levé) pour la chauffe, <kbd>V</kbd> pour le mixeur, <kbd>J</kbd> (pince) en montant ou descendant pour régler, <kbd>F</kbd> (poing) 3 s pour tout arrêter',
+      en: 'the mouse simulates an open hand over the camera image. Swipe fast to the left for the next step, to the right to go back. Hold <kbd>U</kbd> (thumbs up) for heating, <kbd>V</kbd> for the mixer, <kbd>J</kbd> (pinch) while moving up or down to adjust, <kbd>F</kbd> (fist) for 3 s to stop everything',
     },
   };
 </script>
@@ -171,7 +171,7 @@
         <div><b>👍</b><span><span lang="fr">Pouce levé (maintenu ½ s) : chauffe marche / arrêt</span><span lang="en">Thumbs up (held ½ s): heating on / off</span></span></div>
         <div><b>✌️</b><span><span lang="fr">V (maintenu ½ s) : mixeur marche / arrêt</span><span lang="en">V sign (held ½ s): mixer on / off</span></span></div>
         <div><b>🤏</b><span><span lang="fr">Pince + monter / descendre : régler la vitesse (ou la température si seul la chauffe tourne)</span><span lang="en">Pinch + move up / down: set the speed (or the temperature when only heating runs)</span></span></div>
-        <div><b>✊</b><span><span lang="fr">Poing (½ s) : tout arrêter</span><span lang="en">Fist (½ s): stop everything</span></span></div>
+        <div><b>✊</b><span><span lang="fr">Poing (maintenu 3 s) : tout arrêter</span><span lang="en">Fist (held 3 s): stop everything</span></span></div>
         <div><b>⏱</b><span><span lang="fr">Le minuteur tourne quand la chauffe ou le mixeur marche</span><span lang="en">The timer runs while heating or mixing</span></span></div>
       </div>
     </div>
@@ -179,7 +179,7 @@
 
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Fabricants de robots cuiseurs, de fours et de frigos connectés, sites et apps de recettes, marques alimentaires.</span><span lang="en">Makers of kitchen robots, smart ovens and fridges, recipe sites and apps, food brands.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne la position de la paume (<code>x</code>) et le geste (<code>gesture</code> : open, thumbs-up, peace, fist, pinch). Pouce levé, V ou poing tenus ½ s déclenchent une seule fois. Un balayage, c'est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s, plutôt à l'horizontale. Une pause de 0,9 s laisse la main revenir sans changer d'étape.</span><span lang="en">The <code>hand</code> event gives the palm position (<code>x</code>) and the gesture (<code>gesture</code>: open, thumbs-up, peace, fist, pinch). Thumbs up, V sign or fist held ½ s trigger once. A swipe is an open hand crossing a quarter of the image in under 0.4 s, mostly sideways. A 0.9 s pause lets the hand come back without changing step.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne la position de la paume (<code>x</code>) et le geste (<code>gesture</code> : open, thumbs-up, peace, fist, pinch). Pouce levé ou V tenus ½ s, poing tenu 3 s, déclenchent une seule fois. Un balayage, c'est une main ouverte qui parcourt un quart de l'image en moins de 0,4 s, plutôt à l'horizontale. Une pause de 0,9 s laisse la main revenir sans changer d'étape.</span><span lang="en">The <code>hand</code> event gives the palm position (<code>x</code>) and the gesture (<code>gesture</code>: open, thumbs-up, peace, fist, pinch). Thumbs up or V sign held ½ s, fist held 3 s, trigger once. A swipe is an open hand crossing a quarter of the image in under 0.4 s, mostly sideways. A 0.9 s pause lets the hand come back without changing step.</span></p></div>
     <div class="card"><h3><span lang="fr">Et aussi</span><span lang="en">Also works for</span></h3><p><span lang="fr">Notices de montage, tutoriels de bricolage, mécanique, gestes médicaux, laboratoires, cuisines professionnelles.</span><span lang="en">Assembly manuals, DIY tutorials, car repair, medical procedures, labs, professional kitchens.</span></p></div>
   </div>
   <div id="code-slot"></div>
@@ -203,13 +203,14 @@ ga.on("hand", ({ t, hands }) => {
   }
 });
 
-// Thumbs up / V sign held 500 ms = heating / mixer on or off, fist = stop everything.
+// Thumbs up / V sign held 500 ms = heating / mixer on or off, fist held 3 s = stop everything.
 const actions = { "thumbs-up": toggleHeating, peace: toggleMixer, fist: stopAll };
+const holdMs = { "thumbs-up": 500, peace: 500, fist: 3000 };
 let held = null, since = 0, done = false;
 ga.on("hand", ({ t, hands }) => {
   const g = hands[0]?.gesture;
   if (g !== held) { held = g; since = t; done = false; }
-  if (actions[g] && !done && t - since > 500) { actions[g](); done = true; }
+  if (actions[g] && !done && t - since > holdMs[g]) { actions[g](); done = true; }
 });
 </script>
 <script src="../dist/gazeaccess.js"></script>
@@ -346,7 +347,12 @@ ga.on("hand", ({ t, hands }) => {
   // ---- Hand gestures ----------------------------------------------------------------------------
   // Open hand + quick sideways move: change step. Thumbs up / V / fist held 0.5 s: heating, mixer,
   // stop. Pinch + vertical move: speed (or temperature when only heating runs).
-  const HOLD_MS = 500;
+  // Thumbs up / V: ½ s. Fist (stop everything): 3 s, so a hand closing for a moment does not stop the robot.
+  const HOLD_MS = { 'thumbs-up': 500, peace: 500, fist: 3000 };
+  // A held gesture survives a brief misreading (a frame or two of another gesture, or no hand).
+  const GRACE_MS = 300;
+  let holdSeen = 0;
+  function dropHold(now) { if ((holdG || latched) && now - holdSeen < GRACE_MS) return; holdG = null; latched = null; }
   const HOLDS = { 'thumbs-up': () => setHeat(!R.heat), peace: () => setMix(!R.mix), fist: stopAll };
   let hist = [], coolUntil = 0, lastSwipe = 0, mode = '', msgUntil = 0;
   let holdG = null, holdSince = 0, latched = null, pinchStart = null, hold = null;
@@ -365,11 +371,11 @@ ga.on("hand", ({ t, hands }) => {
   function onHands(hands, now) {
     const h = hands[0];
     hold = null;
-    if (!h) { hist = []; holdG = latched = null; pinchStart = null; return idle('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera')); }
+    if (!h) { hist = []; dropHold(now); pinchStart = null; return idle('idle', t('✋ Montrez la main à la caméra', '✋ Show your hand to the camera')); }
 
     // Pinch: drag up or down to adjust.
     if (isPinch(h)) {
-      hist = []; holdG = null; latched = null;
+      hist = []; dropHold(now);
       if (!pinchStart) pinchStart = { y: h.y, speed: R.speed, target: R.target };
       const dy = pinchStart.y - h.y;                    // hand up = more
       const what = R.heat && !R.mix ? 'temp' : 'speed';
@@ -386,15 +392,19 @@ ga.on("hand", ({ t, hands }) => {
     // Held gestures: a short hold triggers once; the hand has to change gesture to trigger again.
     if (HOLDS[h.gesture]) {
       hist = [];
+      holdSeen = now;
       if (latched === h.gesture) return;
       if (holdG !== h.gesture) { holdG = h.gesture; holdSince = now; }
-      const k = (now - holdSince) / HOLD_MS;
+      const k = (now - holdSince) / HOLD_MS[h.gesture];
       hold = { p: Math.min(1, k), x: h.x, y: h.y, g: h.gesture };
       if (k >= 1) { latched = h.gesture; holdG = null; HOLDS[h.gesture](); }
-      else idle('hold', ({ 'thumbs-up': t('👍 Maintenez… chauffe', '👍 Hold… heating'), peace: t('✌️ Maintenez… mixeur', '✌️ Hold… mixer'), fist: t('✊ Maintenez… stop', '✊ Hold… stop') })[h.gesture]);
+      else {
+        const left = Math.ceil((HOLD_MS.fist - (now - holdSince)) / 1000);
+        idle(h.gesture === 'fist' ? `hold-fist-${left}` : 'hold', ({ 'thumbs-up': t('👍 Maintenez… chauffe', '👍 Hold… heating'), peace: t('✌️ Maintenez… mixeur', '✌️ Hold… mixer'), fist: t(`✊ Maintenez le poing… arrêt dans ${left} s`, `✊ Keep the fist… stop in ${left} s`) })[h.gesture]);
+      }
       return;
     }
-    holdG = null; latched = null;
+    dropHold(now);
 
     if (!isOpen(h)) { hist = []; return idle('closed', t('✋ Ouvrez la main pour balayer', '✋ Open your hand to swipe')); }
     hist.push({ t: now, x: h.x, y: h.y });
