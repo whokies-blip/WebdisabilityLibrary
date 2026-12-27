@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store aisle: who looks at what · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .wrap { max-width: 1560px; }
+    .demo-head { padding-top: 16px; } .demo-head h1 { font-size: 28px; } .demo-head p { max-width: none; }
+    .duo { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; margin: 16px 0; align-items: start; }
+    .side-t { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 15px; font-weight: 700; min-height: 40px; flex-wrap: wrap; }
+    .side-t .sp { flex: 1; }
+    .side-t .tbtn { font-size: 13px; }
+    #stage { aspect-ratio: 4 / 3; max-height: max(440px, calc(100vh - 265px)); width: 100%; min-height: 260px; }
+    #stage canvas { pointer-events: none; }
+    #stage video { transform: scaleX(-1); }
+    #msg { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: center; pointer-events: none; }
+    #msg span { background: rgba(0, 0, 0, .72); color: #fff; font-weight: 600; font-size: 16px; padding: 9px 16px; border-radius: 12px; text-align: center; }
+    #msg span:empty { display: none; }
+    #teach { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 18px; gap: 10px; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,0) 45%); text-align: center; }
+    #teach b { font-size: 22px; color: #fff; }
+    #teach .bar { width: min(420px, 80%); height: 10px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
+    #teach .bar i { display: block; height: 100%; width: 0; background: #fff; }
+    .shelf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .own { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px 8px 5px 5px; }
+    .own img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; }
+    .own input { background: transparent; border: 0; border-bottom: 1px dashed var(--line); color: var(--ink); font: inherit; font-size: 15px; width: 130px; padding: 3px 0; }
+    .own button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; padding: 6px; }
+    .auto { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+    .sim { display: grid; gap: 8px; margin-top: 10px; }
+    .sim .r { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 15px; }
+    .sim .r > b { min-width: 92px; }
+
+    /* The manager's screen: a light back-office window, clearly another system. */
+    .boss { background: #f4f6fb; color: #172033; border-radius: 18px; overflow: hidden; border: 1px solid #d9dfec; display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 265px), 900px); }
+    .boss header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #e1e6f0; font-weight: 700; flex-wrap: wrap; }
+    .boss header .n { font-weight: 500; color: #56607a; font-size: 14px; }
+    .boss .list { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; }
+    .boss .empty { color: #56607a; text-align: center; padding: 60px 24px; font-size: 16px; }
+    .vis { background: #fff; border: 1px solid #e1e6f0; border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
+    .vis .head { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; background: #e6eaf3; border: 3px solid #c9d1e2; display: block; }
+    .vis.on .head { border-color: #1a8a4c; }
+    .vis .who { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .vis .who b { font-size: 19px; }
+    .vis .who span { font-size: 13.5px; color: #56607a; }
+    .vis .who .here { color: #146c3b; font-weight: 700; }
+    .it { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0 0; }
+    .it .th { width: 44px; height: 44px; border-radius: 9px; background: #e6eaf3 center / cover; display: grid; place-items: center; font-size: 24px; }
+    .it .nm { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .it .nm small { font-weight: 400; color: #56607a; font-size: 13px; }
+    .it .tr { height: 8px; border-radius: 4px; background: #e6eaf3; margin-top: 5px; overflow: hidden; }
+    .it .tr i { display: block; height: 100%; background: #2a63d6; border-radius: 0 4px 4px 0; transition: width .25s linear; }
+    .it .tm { text-align: right; font-variant-numeric: tabular-nums; min-width: 92px; }
+    .it .tm b { font-size: 18px; } .it .tm small { display: block; font-size: 13px; color: #56607a; }
+    .it.live .th { outline: 3px solid #2a63d6; }
+    .none { color: #56607a; font-size: 14.5px; padding-top: 8px; }
+    .tot { border-top: 1px solid #e1e6f0; background: #fff; padding: 10px 16px; font-size: 14px; max-height: 32%; overflow: auto; }
+    .tot table { width: 100%; border-collapse: collapse; }
+    .tot th { text-align: left; font-weight: 500; color: #56607a; font-size: 13px; padding: 2px 0; }
+    .tot td { padding: 4px 0; border-top: 1px solid #eef1f7; } .tot td + td, .tot th + th { text-align: right; font-variant-numeric: tabular-nums; }
+    .boss .bb { font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+    .notice { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
+    body.patron .shop, body.patron .demo-head, body.patron .biz, body.patron #code-slot, body.patron .notice, body.patron #b-open { display: none; }
+    body.patron .duo { grid-template-columns: minmax(0, 1fr); } body.patron .boss { height: calc(100vh - 150px); }
+    @media (max-width: 980px) { .duo { grid-template-columns: minmax(0, 1fr); } .boss { height: auto; max-height: 90vh; } }
+    @media (max-width: 480px) { .vis { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; } .vis .head { width: 64px; height: 64px; } .it .tm { min-width: 74px; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>
+  // ?patron=1: only the manager's screen, fed by the aisle page open in another window.
+  window.PATRON = new URLSearchParams(location.search).has('patron');
+  if (PATRON) document.body.classList.add('patron');
+  window.SHOWCASE = {
+    title: { fr: 'Rayon de magasin', en: 'Store aisle' },
+    options: PATRON ? false : { toolbar: false, showCursor: false, winkClicks: false, keyboard: false, maxFaces: 3, hands: 2, cameraPreview: false },
+    mouseHint: false,
+  };
+</script>
+<main class="wrap" data-gaze-ignore>
+  <div class="demo-head">
+    <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one.</span></p>
+  </div>
+  <div class="duo">
+    <section class="shop">
+      <div class="side-t">🎥 <span lang="fr">Caméra du rayon</span><span lang="en">Aisle camera</span><span class="sp"></span><button class="tbtn" id="b-teach" type="button">＋ <span lang="fr">Apprendre un produit</span><span lang="en">Teach a product</span></button></div>
+      <div class="hstage" id="stage"><video muted playsinline autoplay></video><canvas></canvas>
+        <div id="teach" hidden><b id="teach-t"></b><div class="bar"><i id="teach-i"></i></div><button class="tbtn" id="teach-x" type="button" style="background:#111115"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
+        <div id="msg" role="status"><span></span></div></div>
+      <div class="sim" id="sim" hidden></div>
+      <div class="shelf" id="shelf"></div>
+      <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : 10 secondes suffisent.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": it takes 10 seconds.</span></p>
+    </section>
+    <section>
+      <div class="side-t">🖥 <span lang="fr">Écran du patron</span><span lang="en">Manager's screen</span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
+      <div class="boss">
+        <header><span lang="fr">Visiteurs du rayon</span><span lang="en">Aisle visitors</span> <span class="n" id="b-n"></span><span style="flex:1"></span><button class="bb" id="b-clear" type="button">🗑 <span lang="fr">Tout effacer</span><span lang="en">Erase all</span></button></header>
+        <div class="list" id="list"><div class="empty" id="empty"></div></div>
+        <div class="tot" id="tot" hidden><table><thead><tr><th><span lang="fr">Tous visiteurs confondus</span><span lang="en">All visitors together</span></th><th><span lang="fr">Visiteurs</span><span lang="en">Visitors</span></th><th><span lang="fr">Regardé</span><span lang="en">Looked at</span></th></tr></thead><tbody id="tot-b"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+  <p class="notice">🔒 <span lang="fr">Tout est calculé dans votre navigateur. Les têtes et les numéros restent en mémoire et disparaissent quand vous fermez la page ; rien n'est envoyé. Seuls les produits appris sont gardés sur cet appareil.</span><span lang="en">Everything is computed in your browser. Heads and IDs stay in memory and vanish when you close the page; nothing is sent. Only the products you teach are kept on this device.</span></p>
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Magasins, marques qui testent un emballage ou une place en rayon, salons, laboratoires d'études de marché avec des participants volontaires.</span><span lang="en">Shops, brands testing packaging or shelf placement, trade shows, market research labs with volunteer participants.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Un réseau de neurones transforme chaque visage en 128 nombres : un visage déjà vu retrouve son numéro, un nouveau en reçoit un autre. Un second modèle reconnaît l'objet tenu près de la main. Le temps « regardé » compte quand le produit est en main et que la tête n'est pas tournée ailleurs. L'intérêt augmente avec ce temps et avec chaque reprise en main : fort à partir d'environ 8 secondes.</span><span lang="en">A neural network turns each face into 128 numbers: a face seen before gets its ID back, a new one gets another. A second model recognises the object held near the hand. "Looked at" time counts while the product is in hand and the head is not turned elsewhere. Interest grows with that time and each time the product is picked up again: strong from about 8 seconds.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites et loi</span><span lang="en">Limits and law</span></h3><p><span lang="fr">Deux bouteilles différentes sont toutes deux « Bouteille » tant qu'elles ne sont pas apprises. La direction de la tête est une estimation du regard. Dans l'Union européenne, reconnaître des clients par leur visage traite des données biométriques (RGPD, art. 9) : en vrai magasin, il faut en principe leur consentement explicite. À faire valider par un juriste.</span><span lang="en">Two different bottles are both "Bottle" until taught. Head direction is an estimate of gaze. In the European Union, recognising shoppers by their face processes biometric data (GDPR art. 9): a real shop generally needs their explicit consent. Have it checked by a lawyer.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ maxFaces: 3, hands: 2, showCursor: false, toolbar: false });
+await ga.start();
+
+ga.tracker.on("frame", async ({ faces, hands }) => {
+  const objects = detector.detectForVideo(ga.tracker.video, performance.now()).detections; // MediaPipe ObjectDetector
+  for (const landmarks of faces || []) {
+    const d = await faceDescriptor(ga.tracker.video, landmarks);   // 128 numbers for this face
+    const visitor = visitors.find((v) => distance(d, v) < 0.45) ?? newVisitor(d);
+    const product = objects.find((o) => nearHand(o, hands) && closestFace(o) === landmarks);
+    if (product && !headTurnedAway(landmarks, product)) visitor.looked[product.name] += dt;
+  }
+  manager.postMessage(visitors);                                   // BroadcastChannel, or your server
+});
+</script>
+<script type="module">if (!window.PATRON) import("../extension-privacy/src/face-id.js").then((F) => { window.FaceId = F; return F.loadFaceId(new URL("../vendor/face-api/", location.href)); }).catch((e) => { window.faceIdError = true; console.error("face recognition model", e); });</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script>
+  const { t, lang } = SC;
+  const $ = (id) => document.getElementById(id);
+  const sec = (ms) => (ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('headtrack-rayon') : null;
+
+  // ================= Interest: looked-at time, plus a bonus each time the product is picked up again =================
+  function interest(it) {
+    const p = Math.min(100, it.look / 1000 * 8.5 + Math.max(0, it.picks - 1) * 12);
+    return { p, label: p >= 65 ? t('★★★ Fort', '★★★ Strong') : p >= 28 ? t('★★ Moyen', '★★ Medium') : t('★ Faible', '★ Low') };
+  }
+
+  // ================= The manager's screen: drawn from a snapshot, here or in another window =================
+  // Rows are created once and updated in place, in order of arrival: nothing jumps while you read.
+  const rows = new Map();
+  function renderManager(snap) {
+    const ids = new Set(snap.visitors.map((v) => v.id));
+    for (const [id, r] of rows) if (!ids.has(id)) { r.el.remove(); rows.delete(id); }
+    $('empty').hidden = snap.visitors.length > 0;
+    $('empty').textContent = PATRON && !snap.live ? t('En attente de la caméra du rayon : gardez la page de la démo ouverte dans une autre fenêtre de ce navigateur.', 'Waiting for the aisle camera: keep the demo page open in another window of this browser.') : t('Aucun visiteur pour l\'instant. Le premier visage vu dans le rayon apparaîtra ici.', 'No visitor yet. The first face seen in the aisle will appear here.');
+    const here = snap.visitors.filter((v) => v.here).length;
+    $('b-n').textContent = snap.visitors.length ? t(`${snap.visitors.length} au total · ${here} dans le rayon`, `${snap.visitors.length} in total · ${here} in the aisle`) : '';
+    const totals = new Map();
+    for (const v of snap.visitors) {
+      let r = rows.get(v.id);
+      if (!r) {
+        const el = document.createElement('article'); el.className = 'vis';
+        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div></div>`;
+        el.querySelector('b').textContent = `${t('Visiteur', 'Visitor')} ${v.id}`;
+        el.querySelector('img').alt = `${t('Visiteur', 'Visitor')} ${v.id}`;
+        el.querySelector('.ar').textContent = `${t('arrivé à', 'arrived at')} ${new Date(v.first).toLocaleTimeString(lang)}`;
+        $('list').append(el); rows.set(v.id, r = { el, items: new Map(), img: '' });
+      }
+      r.el.classList.toggle('on', v.here);
+      const st = r.el.querySelector('.st'); st.textContent = v.here ? t('● dans le rayon', '● in the aisle') : t('parti', 'left'); st.classList.toggle('here', v.here);
+      if (v.img && v.img !== r.img) r.el.querySelector('img').src = r.img = v.img;
+      r.el.querySelector('.none').hidden = v.items.length > 0;
+      const pids = new Set(v.items.map((i) => i.pid));
+      for (const [pid, x] of r.items) if (!pids.has(pid)) { x.remove(); r.items.delete(pid); }
+      for (const it of v.items) {
+        let x = r.items.get(it.pid);
+        if (!x) {
+          x = document.createElement('div'); x.className = 'it';
+          x.innerHTML = '<div class="th"></div><div><div class="nm"></div><div class="tr"><i></i></div></div><div class="tm"><b></b><small></small></div>';
+          r.el.querySelector('.its').append(x); r.items.set(it.pid, x);
+        }
+        const k = interest(it), th = x.querySelector('.th');
+        x.classList.toggle('live', it.live);
+        if (it.thumb) { if (th.dataset.u !== it.thumb) { th.dataset.u = it.thumb; th.style.backgroundImage = `url(${it.thumb})`; th.textContent = ''; } } else th.textContent = it.emoji;
+        x.querySelector('.nm').innerHTML = `${esc(it.name)} <small>${it.picks > 1 ? t(`· pris ${it.picks} fois`, `· picked up ${it.picks} times`) : ''}</small>`;
+        x.querySelector('i').style.width = `${k.p}%`;
+        x.querySelector('.tm b').textContent = sec(it.look); x.querySelector('.tm small').textContent = k.label;
+        x.title = t(`En main ${sec(it.hold)}, regardé ${sec(it.look)}`, `Held ${sec(it.hold)}, looked at ${sec(it.look)}`);
+        const T = totals.get(it.pid) || { name: it.name, n: 0, look: 0 }; T.n++; T.look += it.look; totals.set(it.pid, T);
+      }
+    }
+    $('tot').hidden = !totals.size;
+    $('tot-b').innerHTML = [...totals.values()].map((x) => `<tr><td>${esc(x.name)}</td><td>${x.n}</td><td>${sec(x.look)}</td></tr>`).join('');
+  }
+
+  if (PATRON) {
+    document.title = t('Écran du patron · HeadTrack.js', "Manager's screen · HeadTrack.js");
+    let last = 0;
+    channel?.addEventListener('message', ({ data }) => { if (data.type === 'snapshot') { last = Date.now(); renderManager({ ...data.snap, live: true }); } });
+    channel?.postMessage({ type: 'hello' });
+    renderManager({ visitors: [] });
+    setInterval(() => { if (last && Date.now() - last > 4000) $('b-n').textContent = t('Caméra du rayon déconnectée', 'Aisle camera disconnected'); }, 1000);
+    $('b-clear').onclick = () => channel?.postMessage({ type: 'clear' });
+  } else (() => {
+    // ================= Products =================
+    // Classes of the general detector (COCO) that make sense in a hand.
+    const COCO = {
+      bottle: ['Bouteille', 'Bottle', '🍾'], 'wine glass': ['Verre', 'Glass', '🍷'], cup: ['Tasse', 'Cup', '☕'], bowl: ['Bol', 'Bowl', '🥣'],
+      fork: ['Fourchette', 'Fork', '🍴'], knife: ['Couteau', 'Knife', '🔪'], spoon: ['Cuillère', 'Spoon', '🥄'],
+      banana: ['Banane', 'Banana', '🍌'], apple: ['Pomme', 'Apple', '🍎'], orange: ['Orange', 'Orange', '🍊'], sandwich: ['Sandwich', 'Sandwich', '🥪'],
+      broccoli: ['Brocoli', 'Broccoli', '🥦'], carrot: ['Carotte', 'Carrot', '🥕'], 'hot dog': ['Hot-dog', 'Hot dog', '🌭'], pizza: ['Pizza', 'Pizza', '🍕'], donut: ['Donut', 'Donut', '🍩'], cake: ['Gâteau', 'Cake', '🍰'],
+      book: ['Livre', 'Book', '📕'], 'cell phone': ['Téléphone', 'Phone', '📱'], remote: ['Télécommande', 'Remote', '🎛'], mouse: ['Souris', 'Mouse', '🖱'], keyboard: ['Clavier', 'Keyboard', '⌨'], clock: ['Horloge', 'Clock', '🕒'],
+      vase: ['Vase', 'Vase', '🏺'], scissors: ['Ciseaux', 'Scissors', '✂'], 'teddy bear': ['Peluche', 'Teddy bear', '🧸'], 'hair drier': ['Sèche-cheveux', 'Hair dryer', '💨'], toothbrush: ['Brosse à dents', 'Toothbrush', '🪥'],
+      'sports ball': ['Ballon', 'Ball', '⚽'], frisbee: ['Frisbee', 'Frisbee', '🥏'], umbrella: ['Parapluie', 'Umbrella', '☂'], handbag: ['Sac à main', 'Handbag', '👜'], 'tennis racket': ['Raquette', 'Racket', '🎾'],
+    };
+    const KEY = 'ht-rayon-products';
+    let own = [], empty = []; // taught products [{id, name, thumb, vecs, coco}], and the empty hand to compare with
+    try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); own = s.own || []; empty = s.empty || []; } catch { /* unreadable: start afresh */ }
+    const saveOwn = () => { try { localStorage.setItem(KEY, JSON.stringify({ own, empty })); } catch (e) { console.warn('[rayon] products not saved', e); } };
+    const info = (pid) => {
+      if (pid.startsWith('own:')) { const p = own.find((x) => 'own:' + x.id === pid); return { name: p?.name || t('Produit retiré', 'Removed product'), emoji: '📦', thumb: p?.thumb }; }
+      const c = COCO[pid]; return { name: t(c[0], c[1]), emoji: c[2] };
+    };
+
+    // ================= People =================
+    let visitors = [], tracks = [], nextV = 1;
+    const SAME = 0.45, OTHER = 0.5;
+    const distTo = (d, v) => Math.min(...v.descs.map((o) => FaceId.faceDistance(d, o)));
+    const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    function newVisitor(descs = []) {
+      const v = { id: 'V-' + String(nextV++).padStart(2, '0'), descs: [...descs], img: '', imgQ: 0, first: Date.now(), items: new Map(), met: new Set() };
+      visitors.push(v); return v;
+    }
+    const itemOf = (map, pid) => { let it = map.get(pid); if (!it) map.set(pid, it = { pid, look: 0, hold: 0, picks: 0, thumb: '', thumbQ: 0, end: -1e9 }); return it; };
+    function mergeItems(to, from) {
+      for (const [pid, a] of from) { const b = itemOf(to, pid); b.look += a.look; b.hold += a.hold; b.picks += a.picks; b.end = Math.max(b.end, a.end); if (a.thumbQ > b.thumbQ) { b.thumb = a.thumb; b.thumbQ = a.thumbQ; } }
+    }
+    const itemsOf = (tr) => (tr.visitor ? tr.visitor.items : tr.pend);
+    function assign(tr, v) {
+      tr.visitor = v; mergeItems(v.items, tr.pend); tr.pend = new Map();
+      if (tr.img && tr.imgQ > v.imgQ) { v.img = tr.img; v.imgQ = tr.imgQ; }
+    }
+    // Two people seen at the same time are never the same visitor.
+    const free = (tr) => visitors.filter((v) => !tracks.some((o) => o !== tr && o.visitor === v) && !(tr.visitor && tr.visitor.met.has(v.id)));
+    function identify(tr, d) {
+      tr.buf.push(d); if (tr.buf.length > 7) tr.buf.shift();
+      if (tr.visitor) {
+        const v = tr.visitor, own = distTo(d, v);
+        tr.dist = own;
+        // The same visitor at a new angle or in another light: remember it, so they are recognised next time.
+        if (own > 0.3 && own < SAME && v.descs.length < 24) v.descs.push(d);
+        // A face slid into someone else's place without the tracking noticing.
+        tr.bad = own > 0.58 ? tr.bad + 1 : 0;
+        if (tr.bad >= 4) { tr.visitor = null; tr.buf = [d]; tr.bad = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; return; }
+        // Counted twice by mistake (a poor first view): join the two rows, the older ID stays.
+        if (tr.buf.length >= 5) for (const w of free(tr)) if (w !== v && median(tr.buf.map((x) => distTo(x, w))) < 0.4) {
+          const [keep, drop] = visitors.indexOf(w) < visitors.indexOf(v) ? [w, v] : [v, w];
+          mergeItems(keep.items, drop.items); keep.descs = [...keep.descs, ...drop.descs].slice(0, 24); drop.met.forEach((x) => keep.met.add(x));
+          if (drop.imgQ > keep.imgQ) { keep.img = drop.img; keep.imgQ = drop.imgQ; }
+          visitors = visitors.filter((x) => x !== drop); tr.visitor = keep; break;
+        }
+        return;
+      }
+      if (tr.buf.length < 3) return;
+      const scored = free(tr).map((v) => ({ v, d: median(tr.buf.map((x) => distTo(x, v))) })).sort((a, b) => a.d - b.d);
+      const best = scored[0];
+      if (best && best.d < SAME) assign(tr, best.v);
+      else if (!best || best.d > OTHER || tr.buf.length >= 7) assign(tr, best && best.d < 0.475 ? best.v : newVisitor(tr.buf));
+    }
+
+    // ================= Geometry (camera image, 0..1, not mirrored) =================
+    const faceBox = (lm) => { let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const i of [10, 152, 234, 454, 127, 356, 58, 288]) { const p = lm[i]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; };
+    const cx = (b) => b.x + b.w / 2, cy = (b) => b.y + b.h / 2;
+    const grow = (b, k) => ({ x: cx(b) - b.w * k / 2, y: cy(b) - b.h * k / 2, w: b.w * k, h: b.h * k });
+    const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const iou = (a, b) => { const i = inter(a, b); return i / (a.w * a.h + b.w * b.h - i || 1); };
+    /** Head turn in degrees, positive towards the right of the camera image. */
+    function yawOf(lm) { const a = lm[234], b = lm[454], half = Math.abs(b.x - a.x) / 2 || 1e-6; return Math.asin(Math.max(-1, Math.min(1, (lm[1].x - (a.x + b.x) / 2) / half))) * 57.3; }
+    function handBox(h) { let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const p of h.landmarks) { const x = 1 - p.x; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
+
+    // ================= Image crops =================
+    const video = $('stage').querySelector('video'), cv = $('stage').querySelector('canvas'), ctx = cv.getContext('2d');
+    const src = () => ga.tracker?.video;
+    function crop(b, size, round) {
+      const v = src(); if (!v?.videoWidth) return '';
+      const c = Object.assign(document.createElement('canvas'), { width: size, height: size }), g = c.getContext('2d');
+      const W = v.videoWidth, H = v.videoHeight, s = Math.max(b.w * W, b.h * H), x = cx(b) * W, y = cy(b) * H;
+      if (round) { g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, 7); g.clip(); }
+      g.fillStyle = '#e6eaf3'; g.fillRect(0, 0, size, size);
+      const k = size / s; g.drawImage(v, size / 2 - x * k, size / 2 - y * k, W * k, H * k);
+      return c.toDataURL('image/webp', 0.85);
+    }
+    /** The whole head, hair included, without the rest of the scene. */
+    function headShot(tr) {
+      const q = Math.sqrt(tr.box.w * tr.box.h) * Math.max(0.05, Math.cos(tr.yaw / 57.3 * 1.6));
+      const o = tr.visitor || tr;
+      if (q < o.imgQ * 1.15) return;
+      const b = grow(tr.box, 1.45); b.y -= tr.box.h * 0.1;
+      const img = crop(b, 200, true); if (img) { o.img = img; o.imgQ = q; }
+    }
+
+    // ================= Recognition models for products =================
+    const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21', MODELS = 'https://storage.googleapis.com/mediapipe-models/';
+    let detector = null, embedder = null, models = 'off';
+    async function loadModels() {
+      if (models !== 'off') return; models = 'loading';
+      try {
+        const vision = await import(`${MP}/vision_bundle.mjs`), files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
+        const make = async (kind, path, o) => { const f = (delegate) => vision[kind].createFromOptions(files, { baseOptions: { modelAssetPath: MODELS + path, delegate }, ...o }); try { return await f('GPU'); } catch { return f('CPU'); } };
+        [detector, embedder] = await Promise.all([
+          make('ObjectDetector', 'object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite', { runningMode: 'VIDEO', scoreThreshold: 0.25, maxResults: 12, categoryAllowlist: Object.keys(COCO) }),
+          make('ImageEmbedder', 'image_embedder/mobilenet_v3_large/float32/1/mobilenet_v3_large.tflite', { runningMode: 'IMAGE', l2Normalize: true }),
+        ]);
+        models = 'ready';
+      } catch (e) { models = 'error'; console.error('[rayon] product models', e); }
+    }
+    const eCanvas = Object.assign(document.createElement('canvas'), { width: 224, height: 224 }), eCtx = eCanvas.getContext('2d', { willReadFrequently: true });
+    /** The square around the hand, with room for what it holds. */
+    const handSquare = (hb) => { const v = src(), a = v.videoWidth / v.videoHeight, s = Math.max(hb.w * a, hb.h) * 1.7; return { x: cx(hb) - s / a / 2, y: cy(hb) - s / 2, w: s / a, h: s }; };
+    function embed(sq) {
+      const v = src(), W = v.videoWidth, H = v.videoHeight;
+      eCtx.fillStyle = '#808080'; eCtx.fillRect(0, 0, 224, 224);
+      const k = 224 / (sq.w * W); eCtx.drawImage(v, -sq.x * W * k, -sq.y * H * k, W * k, H * k);
+      return Array.from(embedder.embed(eCanvas).embeddings[0].floatEmbedding, (x) => Math.round(x * 1e4) / 1e4);
+    }
+    const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+    const near = (e, vecs) => { const s = vecs.map((v) => dot(e, v)).sort((a, b) => b - a).slice(0, 3); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; };
+    let lastSim = null;
+    function matchOwn(e) {
+      const s = own.map((p) => ({ p, s: near(e, p.vecs) })).sort((a, b) => b.s - a.s), n = near(e, empty);
+      lastSim = { best: s[0]?.s, second: s[1]?.s, empty: n };
+      return s[0] && s[0].s > 0.52 && s[0].s - n > 0.08 ? s[0] : null;
+    }
+
+    // ================= Teaching a product =================
+    let teach = null;
+    const steps = { empty: () => t('1/2 · Montrez votre main vide : ouvrez-la, fermez-la', '1/2 · Show your empty hand: open it, close it'), product: () => (empty.length && !teach?.didEmpty ? '' : '2/2 · ') + t('Prenez le produit en main et tournez-le doucement', 'Hold the product in your hand and turn it slowly') };
+    $('b-teach').onclick = () => {
+      if (ga.tracker?.kind === 'mouse') return flash(t('L\'apprentissage a besoin de la caméra', 'Teaching needs the camera'));
+      if (ga.state !== 'running' || models !== 'ready') return flash(t('La reconnaissance des produits se charge, réessayez dans un instant', 'Product recognition is loading, try again in a moment'));
+      teach = { step: empty.length >= 10 ? 'product' : 'empty', vecs: [], neg: [], t0: 0, coco: {}, thumb: '' };
+      for (const tr of tracks) tr.holds.clear();
+      $('teach').hidden = false; $('teach-t').textContent = steps[teach.step](); $('teach-i').style.width = '0';
+    };
+    $('teach-x').onclick = () => { teach = null; $('teach').hidden = true; };
+    function teachTick(hands, dets, now) {
+      if (now - teach.t0 < 180) return;
+      const sq = regions(hands)[0]; if (!sq) return;
+      teach.t0 = now; teach.sq = sq; const e = embed(sq), N = teach.step === 'empty' ? 14 : 24, list = teach.step === 'empty' ? teach.neg : teach.vecs;
+      list.push(e);
+      if (teach.step === 'product') {
+        const d = dets.find((x) => inter(x.box, sq) > 0.5 * x.box.w * x.box.h); if (d) teach.coco[d.pid] = (teach.coco[d.pid] || 0) + 1;
+        if (list.length === 8) teach.thumb = crop(sq, 96);
+      }
+      $('teach-i').style.width = `${list.length / N * 100}%`;
+      if (list.length < N) return;
+      if (teach.step === 'empty') { empty = teach.neg; teach.didEmpty = true; teach.step = 'pause'; teach.until = now + 2500; $('teach-t').textContent = steps.product(); $('teach-i').style.width = '0'; return; }
+      const p = { id: Date.now().toString(36), name: `${t('Produit', 'Product')} ${own.length + 1}`, thumb: teach.thumb, vecs: teach.vecs, coco: Object.keys(teach.coco) };
+      own.push(p); saveOwn(); teach = null; $('teach').hidden = true; paintShelf();
+      const i = $('shelf').querySelector('.own:last-child input'); i?.focus({ preventScroll: true }); i?.select();
+      flash(t('Produit appris. Donnez-lui un nom sous la caméra.', 'Product learnt. Name it below the camera.'));
+    }
+    function paintShelf() {
+      $('shelf').innerHTML = '';
+      for (const p of own) {
+        const el = document.createElement('span'); el.className = 'own';
+        el.innerHTML = `<img alt=""><input maxlength="40" aria-label="${t('Nom du produit', 'Product name')}"><button type="button" aria-label="${t('Oublier ce produit', 'Forget this product')}">✕</button>`;
+        el.querySelector('img').src = p.thumb; const i = el.querySelector('input'); i.value = p.name;
+        i.oninput = () => { p.name = i.value.trim() || t('Produit', 'Product'); saveOwn(); };
+        i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
+        el.querySelector('button').onclick = () => { own = own.filter((x) => x !== p); const pid = 'own:' + p.id; for (const tr of tracks) { tr.holds.delete(pid); tr.pend.delete(pid); } for (const v of visitors) v.items.delete(pid); saveOwn(); paintShelf(); };
+        $('shelf').append(el);
+      }
+    }
+    paintShelf();
+
+    // ================= What is held =================
+    let dets = [], lastDet = 0, lastEmb = 0, handSeen = [], objs = [];
+    /** Follows each object for 3 s: how far it moved, compared with its size. Things on a shelf stay still. */
+    function follow(now) {
+      for (const d of dets) {
+        let o = objs.find((x) => x.pid === d.pid && x.t !== now && Math.hypot(cx(x.box) - cx(d.box), cy(x.box) - cy(d.box)) < Math.max(d.box.w, d.box.h) * 1.2);
+        if (!o) objs.push(o = { pid: d.pid, path: [] });
+        o.box = d.box; o.t = now; o.path.push([now, cx(d.box), cy(d.box)]); while (o.path.length > 4 && now - o.path[0][0] > 3000) o.path.shift();
+        const X = o.path.map((q) => q[1]), Y = o.path.map((q) => q[2]);
+        d.move = Math.max((Math.max(...X) - Math.min(...X)) / d.box.w, (Math.max(...Y) - Math.min(...Y)) / d.box.h);
+      }
+      objs = objs.filter((o) => now - o.t < 1500);
+    }
+    /** Where a product may be: around each hand, around each detected object, else in front of the chest. */
+    function regions(hands) {
+      const out = hands.map((h) => handSquare(h));
+      for (const d of dets) if (d.s > 0.3 && !out.some((r) => inter(r, d.box) > 0.5 * d.box.w * d.box.h) && tracks.some((tr) => inFront(tr, d.box))) out.push(handSquare(d.box));
+      if (!out.length) for (const tr of tracks) out.push(handSquare({ x: tr.box.x, y: tr.box.y + tr.box.h * 1.1, w: tr.box.w, h: tr.box.h * 0.9 }));
+      return out.slice(0, 4);
+    }
+    const inFront = (tr, b) => Math.abs(cx(b) - cx(tr.box)) < tr.box.w * 2.2 && b.h > tr.box.h * 0.3;
+    function products(hands, now) {
+      const ts = performance.now();
+      if (now - lastDet > 140) {
+        lastDet = now; const v = src(), W = v.videoWidth, H = v.videoHeight;
+        dets = detector.detectForVideo(v, ts).detections.map((d) => ({ pid: d.categories[0].categoryName, s: d.categories[0].score, box: { x: d.boundingBox.originX / W, y: d.boundingBox.originY / H, w: d.boundingBox.width / W, h: d.boundingBox.height / H } })).filter((d) => COCO[d.pid] && d.box.w * d.box.h < 0.6);
+        follow(now);
+      } else if (!teach) return null;
+      if (teach) return [];
+      // A product often hides the hand that holds it: where a hand was stays valid for a moment.
+      handSeen = [...hands.map((b) => ({ b, t: now })), ...handSeen.filter((h) => now - h.t < 1200 && !hands.some((b) => inter(grow(b, 1.5), h.b) > 0))];
+      const out = [];
+      const known = (d) => tracks.some((tr) => [...tr.holds.values()].some((h) => h.pid === d.pid && h.on && iou(h.box, d.box) > 0.25));
+      const cand = dets.map((d) => ({ ...d, held: known(d), hand: handSeen.find((h) => inter(grow(h.b, 1.15), d.box) > 0.12 * Math.min(h.b.w * h.b.h, d.box.w * d.box.h)) }))
+        // Held: near a hand; or, when the product hides the hand, in front of someone and moving. Once held, the slight sway of an arm is enough.
+        .filter((d) => (d.hand || d.move > (d.held ? 0.06 : 0.3) && tracks.some((tr) => inFront(tr, d.box))) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0));
+      for (const sq of own.length ? regions(hands) : []) {
+        const m = matchOwn(embed(sq)); if (!m) continue;
+        // The detector is sure it is another kind of object than the one taught.
+        const c = dets.find((d) => inter(d.box, sq) > 0.5 * d.box.w * d.box.h);
+        if (c && c.s > 0.6 && !m.p.coco.includes(c.pid)) continue;
+        out.push({ pid: 'own:' + m.p.id, s: m.s, box: c ? c.box : grow(sq, 0.72), area: sq });
+      }
+      for (const d of cand) if (!out.some((o) => iou(o.box, d.box) > 0.4 || (o.area && inter(o.area, d.box) > 0.5 * d.box.w * d.box.h))) out.push(d);
+      return out;
+    }
+
+    // ================= Every frame =================
+    let lastT = 0, pace = 40, busy = false, note = { s: '', until: 0 }, trackId = 0;
+    const flash = (s) => { note = { s, until: performance.now() + 3500 }; };
+    function matchTracks(faces, now) {
+      const list = faces.map((lm) => ({ lm, box: faceBox(lm) })), pairs = [];
+      list.forEach((f, i) => tracks.forEach((tr) => { const d = Math.hypot(cx(f.box) - cx(tr.box), cy(f.box) - cy(tr.box)); if (d < Math.max(0.08, tr.box.w * 0.7)) pairs.push({ i, tr, d }); }));
+      pairs.sort((a, b) => a.d - b.d);
+      const usedF = new Set(), usedT = new Set();
+      for (const p of pairs) if (!usedF.has(p.i) && !usedT.has(p.tr)) { usedF.add(p.i); usedT.add(p.tr); Object.assign(p.tr, { ...list[p.i], yaw: yawOf(list[p.i].lm), last: now }); }
+      list.forEach((f, i) => { if (!usedF.has(i)) tracks.push(newTrack({ ...f, yaw: yawOf(f.lm), last: now })); });
+      for (const tr of tracks) if (now - tr.last > Math.max(700, pace * 3)) endTrack(tr, now);
+      tracks = tracks.filter((tr) => now - tr.last <= Math.max(700, pace * 3));
+      for (const a of tracks) for (const b of tracks) if (a !== b && a.last === now && b.last === now && a.visitor && b.visitor && a.visitor !== b.visitor) a.visitor.met.add(b.visitor.id);
+    }
+    const newTrack = (o) => ({ id: ++trackId, visitor: null, buf: [], bad: 0, pend: new Map(), holds: new Map(), awayT: 0, img: '', imgQ: 0, checked: 0, ...o });
+    function endTrack(tr, now) { for (const h of tr.holds.values()) if (h.on) itemOf(itemsOf(tr), h.pid).end = now; tr.holds.clear(); }
+    /** Products seen in this tick → the person they are closest to. */
+    function give(held, now) {
+      for (const p of held) {
+        const tr = tracks.filter((x) => Math.abs(cx(p.box) - cx(x.box)) < x.box.w * 3.2).sort((a, b) => Math.abs(cx(a.box) - cx(p.box)) / a.box.w - Math.abs(cx(b.box) - cx(p.box)) / b.box.w)[0];
+        if (!tr) continue;
+        let h = tr.holds.get(p.pid);
+        if (!h) tr.holds.set(p.pid, h = { pid: p.pid, n: 0, first: now, on: false });
+        h.n++; h.last = now; h.box = h.box ? { x: h.box.x * .5 + p.box.x * .5, y: h.box.y * .5 + p.box.y * .5, w: h.box.w * .5 + p.box.w * .5, h: h.box.h * .5 + p.box.h * .5 } : p.box; h.s = p.s;
+        // Same place, other name (bottle / vase): the first name confirmed stays.
+        const rival = [...tr.holds.values()].some((o) => o !== h && o.on && iou(o.box, h.box) > 0.45);
+        if (!h.on && !rival && h.n >= 3 && now - h.first > 300) {
+          h.on = true; const it = itemOf(itemsOf(tr), h.pid);
+          if (now - it.end > 2500) it.picks++; // hidden for a moment is not a new pick-up
+        }
+        if (h.on && src()?.videoWidth) { const it = itemOf(itemsOf(tr), h.pid), q = p.s * Math.sqrt(p.box.w * p.box.h); if (q > it.thumbQ * 1.2) { const u = crop(grow(p.box, 1.1), 96); if (u) { it.thumb = u; it.thumbQ = q; } } }
+      }
+    }
+    function count(now, dt) {
+      for (const tr of tracks) {
+        for (const [pid, h] of tr.holds) if (now - h.last > Math.max(h.on ? 1000 : 500, pace * 4)) { if (h.on) itemOf(itemsOf(tr), pid).end = h.last; tr.holds.delete(pid); }
+        const on = [...tr.holds.values()].filter((h) => h.on);
+        const side = (h) => cx(h.box) - cx(tr.box);
+        // Turned away: the head points clearly to the side where the product is not.
+        const off = (h) => Math.abs(tr.yaw) > 60 || (Math.abs(tr.yaw) > 26 && tr.yaw * side(h) <= 0 || Math.abs(tr.yaw) > 38 && Math.abs(side(h)) < tr.box.w * 0.35);
+        // With two products in hand, the one on the side the head points to is the one looked at.
+        const target = on.sort((a, b) => Math.abs(side(a) / tr.box.w - tr.yaw / 25) - Math.abs(side(b) / tr.box.w - tr.yaw / 25))[0];
+        tr.awayT = target && off(target) ? tr.awayT + dt : 0;
+        for (const h of on) { const it = itemOf(itemsOf(tr), h.pid); it.hold += dt; h.look = h === target && tr.awayT < 250; if (h.look) it.look += dt; }
+      }
+    }
+    function onFrame(f) {
+      const now = f.t, dt = Math.min(1000, lastT ? now - lastT : 0); lastT = now; pace = pace * .8 + dt * .2;
+      const faces = (f.faces || (f.landmarks ? [f.landmarks] : [])).filter((l) => l.length >= 468), hands = (f.hands || []).map(handBox);
+      matchTracks(faces, now);
+      if (models === 'ready') try {
+        if (teach?.step === 'pause') { if (now > teach.until) teach.step = 'product'; }
+        const held = products(hands, now);
+        if (teach) { if (teach.step !== 'pause') teachTick(hands, dets, now); } else if (held) give(held, now);
+      } catch (e) { console.error('[rayon] product recognition', e); }
+      if (!teach) count(now, dt);
+      if (!busy && now - lastEmb > 120 && window.FaceId?.faceIdReady()) {
+        const tr = tracks.filter((x) => x.last === now && Math.abs(x.yaw) < 32 && x.box.w * src().videoWidth > 45 && now - x.checked > (x.visitor ? 700 : 150)).sort((a, b) => !!a.visitor - !!b.visitor || a.checked - b.checked)[0];
+        if (tr) { busy = true; lastEmb = now; tr.checked = now; headShot(tr); FaceId.faceDescriptor(src(), tr.lm).then((d) => { if (d && tracks.includes(tr)) identify(tr, d); }).catch((e) => console.error(e)).finally(() => { busy = false; }); }
+      }
+      draw();
+    }
+
+    // ================= Drawing over the camera =================
+    function draw() {
+      const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      ctx.clearRect(0, 0, W, H);
+      const sim = ga.tracker?.kind === 'mouse', v = src(), vw = v?.videoWidth || 4, vh = v?.videoHeight || 3, s = Math.max(W / vw, H / vh), w = vw * s, h = vh * s, ox = (W - w) / 2, oy = (H - h) / 2;
+      const R = (b) => [ox + (1 - b.x - b.w) * w, oy + b.y * h, b.w * w, b.h * h]; // mirrored, like the image
+      const u = Math.max(dpr, W / 640), font = (n) => `700 ${Math.round(n * u)}px system-ui, sans-serif`;
+      const tag = (text, x, y, bg, fg = '#fff', size = 15) => {
+        ctx.font = font(size); const tw = ctx.measureText(text).width + 16 * u, th = (size + 11) * u;
+        x = Math.max(4, Math.min(W - tw - 4, x)); y = Math.max(4, Math.min(H - th - 4, y));
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, y, tw, th, 7 * u); ctx.fill();
+        ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(text, x + 8 * u, y + th / 2 + u);
+      };
+      if (sim) drawSim(R);
+      for (const tr of tracks) {
+        const [x, y, bw, bh] = R(tr.box);
+        ctx.strokeStyle = tr.visitor ? '#34d399' : 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.ellipse(x + bw / 2, y + bh * 0.46, bw * 0.62, bh * 0.68, 0, 0, 7); ctx.stroke();
+        tag(tr.visitor ? tr.visitor.id : t('Identification…', 'Identifying…'), x + bw / 2 - 40 * u, y - bh * 0.24 - 30 * u, tr.visitor ? '#0b7a46' : 'rgba(0,0,0,.7)');
+        if (teach) continue;
+        for (const hd of tr.holds.values()) if (hd.on) {
+          const [a, b, c, d] = R(hd.box), it = itemOf(itemsOf(tr), hd.pid);
+          ctx.setLineDash(hd.look ? [] : [10 * u, 8 * u]); ctx.strokeStyle = hd.look ? '#6d8bff' : '#d4d4d8'; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.roundRect(a, b, c, d, 12 * u); ctx.stroke(); ctx.setLineDash([]);
+          tag(`${info(hd.pid).name} · ${sec(it.look)}`, a, b + d + 6 * u, hd.look ? '#2a4fd0' : 'rgba(0,0,0,.75)', '#fff', 19);
+          if (!hd.look) tag(t('tête tournée : pause', 'head turned: paused'), a, b - 32 * u, 'rgba(0,0,0,.75)', '#fff', 13);
+        }
+      }
+      if (teach && !sim) if (teach.sq) { const [a, b, c, d] = R(teach.sq); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.roundRect(a, b, c, d, 14 * u); ctx.stroke(); }
+      const now = performance.now(), anyHold = tracks.some((x) => [...x.holds.values()].some((k) => k.on));
+      $('msg').firstElementChild.textContent = now < note.until ? note.s : teach ? '' : sim ? '' : ga.state === 'idle' ? t('Cliquez sur ▶ Démarrer en haut', 'Click ▶ Start at the top')
+        : models === 'error' ? t('La reconnaissance des produits n\'a pas pu se charger : vérifiez la connexion et rechargez la page', 'Product recognition could not load: check the connection and reload the page')
+        : window.faceIdError ? t('La reconnaissance des visages n\'a pas pu se charger : rechargez la page', 'Face recognition could not load: reload the page')
+        : models !== 'ready' ? t('Chargement de la reconnaissance des produits (25 Mo la première fois)…', 'Loading product recognition (25 MB the first time)…')
+        : !tracks.length ? t('Le rayon est vide : placez votre visage devant la caméra', 'The aisle is empty: put your face in front of the camera') : !anyHold ? t('Prenez un produit en main et montrez-le bien à la caméra', 'Hold a product and show it clearly to the camera') : '';
+    }
+    let handsNow = [];
+
+    // ================= Without a camera: two made-up shoppers =================
+    const SIM = { a: { x: .72, face: '👩', on: true, pid: null, away: false }, b: { x: .28, face: '👨', on: false, pid: null, away: false } }, SP = ['bottle', 'cup', 'book', 'cell phone'];
+    function simTick() {
+      const now = performance.now(), dt = Math.min(250, now - lastT || 0); lastT = now;
+      for (const k of ['a', 'b']) {
+        const p = SIM[k]; let tr = tracks.find((x) => x.sim === k);
+        if (!p.on) { if (tr) { endTrack(tr, now); tracks = tracks.filter((x) => x !== tr); } continue; }
+        const box = { x: p.x - .075, y: .2, w: .15, h: .26 };
+        if (!tr) { tracks.push(tr = newTrack({ sim: k, box })); p.v = visitors.includes(p.v) ? p.v : newVisitor(); assign(tr, p.v); p.v.img ||= simHead(p.face); }
+        tr.last = now; tr.yaw = p.away ? 45 : 0;
+        if (p.pid) give([{ pid: p.pid, s: 1, box: { x: p.x - .11, y: .6, w: .12, h: .22 } }], now);
+      }
+      count(now, dt); draw();
+    }
+    function simHead(e) { const c = Object.assign(document.createElement('canvas'), { width: 200, height: 200 }), g = c.getContext('2d'); g.fillStyle = '#dfe6f5'; g.fillRect(0, 0, 200, 200); g.font = '150px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 100, 108); return c.toDataURL(); }
+    function drawSim(R) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const p of Object.values(SIM)) if (p.on) {
+        const [x, y, w, h] = R({ x: p.x - .075, y: .2, w: .15, h: .26 }); ctx.font = `${h}px serif`; ctx.save(); ctx.translate(x + w / 2, y + h / 2); if (p.away) ctx.rotate(.35); ctx.fillText(p.face, 0, 0); ctx.restore();
+        if (p.pid) { const [a, b, c, d] = R({ x: p.x - .11, y: .6, w: .12, h: .22 }); ctx.font = `${d * .8}px serif`; ctx.fillText(COCO[p.pid][2], a + c / 2, b + d / 2); }
+      }
+    }
+    function paintSim() {
+      $('sim').innerHTML = Object.entries(SIM).map(([k, p]) => `<div class="r"><b>${p.face} ${t('Client', 'Shopper')} ${k.toUpperCase()}</b><button class="tbtn ${p.on ? 'active' : ''}" data-k="${k}" data-a="on">${p.on ? t('Dans le rayon', 'In the aisle') : t('Faire entrer', 'Let in')}</button>${SP.map((q) => `<button class="tbtn ${p.pid === q ? 'active' : ''}" data-k="${k}" data-p="${q}">${COCO[q][2]} ${info(q).name}</button>`).join('')}<button class="tbtn ${p.away ? 'active' : ''}" data-k="${k}" data-a="away">${t('Tourne la tête', 'Turns away')}</button></div>`).join('');
+    }
+    $('sim').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const p = SIM[b.dataset.k]; if (b.dataset.p) { p.pid = p.pid === b.dataset.p ? null : b.dataset.p; p.on = true; } else p[b.dataset.a] = !p[b.dataset.a]; paintSim(); };
+
+    // ================= Start, and the feed to the manager's screen =================
+    const ga = window.ga;
+    let simTimer = 0, attached = null;
+    function onState() {
+      const tr = ga.tracker, on = ga.state === 'running';
+      if (tr?.kind === 'mouse') { $('sim').hidden = false; if (!simTimer) { paintSim(); simTimer = setInterval(() => { if (ga.state !== 'idle') simTick(); }, 50); } return; }
+      if (on && tr) {
+        if (tr !== attached) { attached = tr; tr.on('frame', (f) => { handsNow = (f.hands || []).map(handBox); onFrame(f); }); }
+        video.srcObject = tr.stream; loadModels();
+      } else if (ga.state === 'idle') { video.srcObject = null; for (const x of tracks) endTrack(x, lastT); tracks = []; draw(); }
+    }
+    ga.on('state', onState); onState(); draw();
+    function snapshot() {
+      return { visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look }; }) }; }) };
+    }
+    const push = () => { const snap = snapshot(); renderManager(snap); channel?.postMessage({ type: 'snapshot', snap }); };
+    setInterval(push, 250);
+    function clearAll() { visitors = []; nextV = 1; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
+    $('b-clear').onclick = clearAll;
+    channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'hello') push(); });
+    $('b-open').onclick = () => window.open('?patron=1', 'headtrack-patron', 'width=900,height=900');
+    window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get sim() { return lastSim; }, get teach() { return teach; }, get hands() { return handsNow; } };
+  })();
+</script>
+</body>
+</html>

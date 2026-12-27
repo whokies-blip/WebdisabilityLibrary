@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 42 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 43 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 42 live demos
+## What you can build: 43 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -56,6 +56,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Stop nail biting](https://headtrackjs.vercel.app/showcase/ongles.html) | A beep each time a fingertip stays at the mouth; episodes counted, time without biting, which fingers, meal-break pause and a 7-day history | `hand` → `landmarks` + face landmarks (mouth) |
 | [Stop touching your face](https://headtrackjs.vercel.app/showcase/stop-visage.html) | A beep when a fingertip stays on a chosen zone of the face (eyes, nose, mouth, cheeks, forehead, chin); presets for hygiene, skin and eyes, stats per zone and a 7-day history | `hand` → `landmarks` + face landmarks |
 | [Guided beauty routine](https://headtrackjs.vercel.app/showcase/routine.html) | Arrows drawn on the face (they follow the head) show which way to apply a cream or make-up, zone by zone; the fingertips are tracked to count strokes the right way, wrong way or sideways, taps around the eyes, time and coverage per zone, then a report with advice | `hand` → `landmarks` + face landmarks |
+| [Store aisle](https://headtrackjs.vercel.app/showcase/rayon.html) | Hold a product in front of the camera: it is recognised (common objects out of the box, your own products after 10 seconds of teaching) and the manager's screen, also in a second window, shows each visitor's head, ID, products, looked-at time and interest; a visitor who comes back keeps their ID. Shops in the EU generally need explicit consent for this | `frame` → `faces`, `hands`; MediaPipe object detector and image embedder; face-api descriptors |
 | [Shop that reads reactions](https://headtrackjs.vercel.app/showcase/boutique.html) | A detailed e-commerce site (filters, search, product pages with variants, reviews and cart) that classifies the shopper's face as curious, disgusted, not interested or looking for info, streams `{ID_CUSTOMER, ID_PRODUCT, FACE_GESTURE}` as JSON and re-ranks products and the layout live; on the product list, the mouse shows which product interests the customer (with a heatmap) and the reaction applies to it | `face` → `blendshapes`, `pose`; mouse events |
 | [Air instrument](https://headtrackjs.vercel.app/showcase/theremine.html) | Theremin-like: hand height = note, fist = silence, follow a nursery rhyme | `hand` → `y`, `curl` |
 | [Teleoperated defence humanoid robot](https://headtrackjs.vercel.app/showcase/robot.html) | Defence demonstrator (fictional training scenario) in a realistic 3D site: the head is the walking joystick and aims the robot camera, the arms copy the operator (MediaPipe body model), the fingers copy the hands. Fire mode: the hand moves the reticle and a thumb–index pinch fires, only once the command post has authorised it (human in the loop). Hostile combatants that spot, advance and shoot, buried IEDs found by the robot's detector (blow them up from a distance), mortar strikes with a warning ring, armour, ammunition. Supervised autonomy (patrol, go to a point clicked on the tactical map, return to base, with obstacle avoidance and an automatic stop on a detected IED). A command post panel shows the simulated C2 data link: tactical map, orders and acknowledgements, telemetry, contact / IED / damage reports, latency, losses and rate | `face` (head pose + blendshapes) + `hand` + MediaPipe pose |
@@ -190,7 +191,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [42 demos above](#what-you-can-build-42-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [43 demos above](#what-you-can-build-43-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -377,7 +378,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 42 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 43 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests

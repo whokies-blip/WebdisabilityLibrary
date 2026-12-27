@@ -17,7 +17,8 @@ export const DEFAULT_ASSETS = {
  *
  * Events:
  *  - "status" {state: 'loading'|'camera'|'running'|'stopped'|'error', message?}
- *  - "frame"  {t, face:false} | {t, face:true, raw, blink, landmarks}, plus `hands` (described
+ *  - "frame"  {t, face:false} | {t, face:true, raw, blink, landmarks, faces} (faces: the landmarks
+ *              of every face found, up to `numFaces`), plus `hands` (described
  *              hands, see core/hands.js) when the `hands` option is on.
  *
  * Options: hands (0 = off, 1 or 2 hands to find), trackFace (false = hands only, faster).
@@ -226,7 +227,7 @@ export class WebcamTracker extends Emitter {
         );
         const blendshapes = {};
         for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
-        this.emit('frame', { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faceCount: result.faceLandmarks.length, hands });
+        this.emit('frame', { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faces: result.faceLandmarks, faceCount: result.faceLandmarks.length, hands });
       } else {
         this.emit('frame', { t: now, face: false, faceCount: 0, hands });
       }
