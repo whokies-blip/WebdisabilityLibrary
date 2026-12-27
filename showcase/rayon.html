@@ -236,12 +236,20 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       for (const [pid, a] of from) { const b = itemOf(to, pid); b.look += a.look; b.hold += a.hold; b.picks += a.picks; b.end = Math.max(b.end, a.end); if (a.thumbQ > b.thumbQ) { b.thumb = a.thumb; b.thumbQ = a.thumbQ; } }
     }
     const itemsOf = (tr) => (tr.visitor ? tr.visitor.items : tr.pend);
+    /** This track is not who we thought: identify it again, and forget what was deduced from the mix-up. */
+    function release(tr) {
+      const v = tr.visitor; if (!v) return;
+      for (const h of tr.holds.values()) if (h.on) itemOf(v.items, h.pid).end = h.last;
+      for (const w of visitors) w.met.delete(v.id); v.met.clear();
+      Object.assign(tr, { visitor: null, okAt: 0, born: performance.now(), buf: [], bad: 0, img: '', imgQ: 0, pend: new Map() }); tr.holds.clear();
+    }
     function assign(tr, v) {
+      for (const o of tracks) if (o !== tr && o.visitor === v) release(o); // only a doubtful one can still have it
       tr.visitor = v; mergeItems(v.items, tr.pend); tr.pend = new Map();
       if (tr.img && tr.imgQ > v.imgQ) { v.img = tr.img; v.imgQ = tr.imgQ; }
     }
     // Two people seen at the same time are never the same visitor.
-    const free = (tr) => visitors.filter((v) => !tracks.some((o) => o !== tr && o.visitor === v) && !(tr.visitor && tr.visitor.met.has(v.id)));
+    const free = (tr) => visitors.filter((v) => !tracks.some((o) => o !== tr && o.visitor === v && !o.bad) && !(tr.visitor && tr.visitor.met.has(v.id)));
     function identify(tr, d) {
       tr.buf.push(d); if (tr.buf.length > 7) tr.buf.shift();
       if (tr.visitor) {
@@ -250,8 +258,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         // The same visitor at a new angle or in another light: remember it, so they are recognised next time.
         if (own > 0.3 && own < SAME && v.descs.length < 24) v.descs.push(d);
         // A face slid into someone else's place without the tracking noticing.
-        tr.bad = own > 0.58 ? tr.bad + 1 : 0;
-        if (tr.bad >= 4) { tr.visitor = null; tr.buf = [d]; tr.bad = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; return; }
+        tr.bad = own > 0.55 ? tr.bad + 1 : 0; if (own < SAME) tr.okAt = performance.now();
+        if (tr.bad >= 3) { release(tr); tr.buf = [d]; return; }
+        if (tr.bad) return;
         // Counted twice by mistake (a poor first view): join the two rows, the older ID stays.
         if (tr.buf.length >= 5) for (const w of free(tr)) if (w !== v && median(tr.buf.map((x) => distTo(x, w))) < 0.4) {
           const [keep, drop] = visitors.indexOf(w) < visitors.indexOf(v) ? [w, v] : [v, w];
@@ -264,6 +273,11 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       if (tr.buf.length < 3) return;
       const scored = free(tr).map((v) => ({ v, d: median(tr.buf.map((x) => distTo(x, v))) })).sort((a, b) => a.d - b.d);
       const best = scored[0];
+      // This face is a visitor whose ID another face in the picture holds, not confirmed since this one arrived: they swapped places. It takes its ID back, and the other face is identified again.
+      if (!(best && best.d < SAME)) {
+        const holder = tracks.find((o) => o !== tr && o.visitor && !(o.okAt > tr.born) && median(tr.buf.map((x) => distTo(x, o.visitor))) < SAME);
+        if (holder) return assign(tr, holder.visitor);
+      }
       if (best && best.d < SAME) assign(tr, best.v);
       else if (!best || best.d > OTHER || tr.buf.length >= 7) assign(tr, best && best.d < 0.475 ? best.v : newVisitor(tr.buf));
     }
@@ -409,7 +423,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const known = (d) => tracks.some((tr) => [...tr.holds.values()].some((h) => h.pid === d.pid && h.on && iou(h.box, d.box) > 0.25));
       const cand = dets.map((d) => ({ ...d, held: known(d), hand: handSeen.find((h) => inter(grow(h.b, 1.15), d.box) > 0.12 * Math.min(h.b.w * h.b.h, d.box.w * d.box.h)) }))
         // Held: near a hand; or, when the product hides the hand, in front of someone and moving. Once held, the slight sway of an arm is enough.
-        .filter((d) => (d.hand || d.move > (d.held ? 0.06 : 0.3) && tracks.some((tr) => inFront(tr, d.box))) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0));
+        .filter((d) => (d.hand || d.move > (d.held ? 0.04 : 0.12) && tracks.some((tr) => inFront(tr, d.box))) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0));
       for (const sq of own.length ? regions(hands) : []) {
         const m = matchOwn(embed(sq)); if (!m) continue;
         // The detector is sure it is another kind of object than the one taught.
@@ -429,13 +443,13 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       list.forEach((f, i) => tracks.forEach((tr) => { const d = Math.hypot(cx(f.box) - cx(tr.box), cy(f.box) - cy(tr.box)); if (d < Math.max(0.08, tr.box.w * 0.7)) pairs.push({ i, tr, d }); }));
       pairs.sort((a, b) => a.d - b.d);
       const usedF = new Set(), usedT = new Set();
-      for (const p of pairs) if (!usedF.has(p.i) && !usedT.has(p.tr)) { usedF.add(p.i); usedT.add(p.tr); Object.assign(p.tr, { ...list[p.i], yaw: yawOf(list[p.i].lm), last: now }); }
+      for (const p of pairs) if (!usedF.has(p.i) && !usedT.has(p.tr)) { usedF.add(p.i); usedT.add(p.tr); if (p.d > p.tr.box.w * 0.3) { p.tr.checked = 0; p.tr.okAt = 0; } Object.assign(p.tr, { ...list[p.i], yaw: yawOf(list[p.i].lm), last: now }); }
       list.forEach((f, i) => { if (!usedF.has(i)) tracks.push(newTrack({ ...f, yaw: yawOf(f.lm), last: now })); });
       for (const tr of tracks) if (now - tr.last > Math.max(700, pace * 3)) endTrack(tr, now);
       tracks = tracks.filter((tr) => now - tr.last <= Math.max(700, pace * 3));
-      for (const a of tracks) for (const b of tracks) if (a !== b && a.last === now && b.last === now && a.visitor && b.visitor && a.visitor !== b.visitor) a.visitor.met.add(b.visitor.id);
+      for (const a of tracks) for (const b of tracks) if (a !== b && a.last === now && b.last === now && a.visitor && b.visitor && a.visitor !== b.visitor && !a.bad && !b.bad) a.visitor.met.add(b.visitor.id);
     }
-    const newTrack = (o) => ({ id: ++trackId, visitor: null, buf: [], bad: 0, pend: new Map(), holds: new Map(), awayT: 0, img: '', imgQ: 0, checked: 0, ...o });
+    const newTrack = (o) => ({ id: ++trackId, visitor: null, buf: [], bad: 0, pend: new Map(), holds: new Map(), awayT: 0, img: '', imgQ: 0, checked: 0, okAt: 0, born: performance.now(), ...o });
     function endTrack(tr, now) { for (const h of tr.holds.values()) if (h.on) itemOf(itemsOf(tr), h.pid).end = now; tr.holds.clear(); }
     /** Products seen in this tick → the person they are closest to. */
     function give(held, now) {
@@ -456,6 +470,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     }
     function count(now, dt) {
       for (const tr of tracks) {
+        if (tr.bad) continue; // someone may have taken this person's place: checking
         for (const [pid, h] of tr.holds) if (now - h.last > Math.max(h.on ? 1000 : 500, pace * 4)) { if (h.on) itemOf(itemsOf(tr), pid).end = h.last; tr.holds.delete(pid); }
         const on = [...tr.holds.values()].filter((h) => h.on);
         const side = (h) => cx(h.box) - cx(tr.box);
@@ -478,7 +493,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       } catch (e) { console.error('[rayon] product recognition', e); }
       if (!teach) count(now, dt);
       if (!busy && now - lastEmb > 120 && window.FaceId?.faceIdReady()) {
-        const tr = tracks.filter((x) => x.last === now && Math.abs(x.yaw) < 32 && x.box.w * src().videoWidth > 45 && now - x.checked > (x.visitor ? 700 : 150)).sort((a, b) => !!a.visitor - !!b.visitor || a.checked - b.checked)[0];
+        const tr = tracks.filter((x) => x.last === now && Math.abs(x.yaw) < 32 && x.box.w * src().videoWidth > 45 && now - x.checked > (x.visitor && !x.bad ? 700 : 100)).sort((a, b) => !!b.bad - !!a.bad || !!a.visitor - !!b.visitor || a.checked - b.checked)[0];
         if (tr) { busy = true; lastEmb = now; tr.checked = now; headShot(tr); FaceId.faceDescriptor(src(), tr.lm).then((d) => { if (d && tracks.includes(tr)) identify(tr, d); }).catch((e) => console.error(e)).finally(() => { busy = false; }); }
       }
       draw();
