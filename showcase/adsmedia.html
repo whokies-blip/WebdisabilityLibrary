@@ -24,6 +24,9 @@
     #g-cats .fav, #g-prods .fav { grid-template-columns: minmax(0, 1fr) 30% 58px; } #g-cats em, #g-prods em { display: none; } /* already sorted */
     #g-cats small, #g-prods small { display: block; line-height: 1.2; }
     .ty { grid-template-columns: 130px minmax(0, 1fr) 30px; }
+    .heat { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; } .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; } .unit h3 { font-size: 15px; margin: 0 0 6px; letter-spacing: 0; } .bd { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 6px; }
+    .hc { font: inherit; text-align: left; border: 0; border-bottom: 5px solid #b9a07a; border-radius: 9px 9px 3px 3px; padding: 9px 10px; min-height: 92px; cursor: pointer; color: #172033; display: flex; flex-direction: column; gap: 2px; position: relative; } .hc:hover { filter: brightness(.96); } .hc:focus-visible, .hc[aria-pressed=true] { outline: 3px solid #2a4fd0; outline-offset: 1px; } .hc .e { font-size: 21px; line-height: 1.1; } .hc .e img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; display: block; } .hc span { font-size: 13px; line-height: 1.25; flex: 1; } .hc b { font-size: 16px; font-variant-numeric: tabular-nums; } .hc u { position: absolute; top: 7px; right: 8px; text-decoration: none; font-size: 12px; font-weight: 700; background: #fff; color: #7a4b00; border-radius: 6px; padding: 1px 6px; }
+    .lg { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: #56607a; font-size: 13px; } .lg i { width: 26px; height: 12px; display: block; } .lg i + i { margin-left: -4px; } .side h3 { font-size: 17px; margin: 0 0 4px; letter-spacing: 0; } .lk { font: inherit; color: inherit; display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eef1f7; padding: 9px 0; cursor: pointer; } .lk:hover b, .lk:focus-visible b { text-decoration: underline; } .side dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .side dt { font-size: 12.5px; color: #56607a; } .side dd { margin: 0; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; } .side .who3 { padding: 5px 0; width: 100%; } .side .who3 span { flex: 1; }
     .promo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; } .opt { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; margin-bottom: 12px; } .opt b { margin-left: 10px; } .opt b:first-child { margin-left: 0; }
     .grp { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 10px; } .grp > div { border: 1px solid #dfe5f0; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; } .grp h3 { font-size: 16px; margin: 0; letter-spacing: 0; } .grp p { margin: 0; font-size: 13.5px; color: #56607a; flex: 1; } .grp .buy { white-space: normal; }
     .phone { background: #172033; border-radius: 22px; padding: 14px 12px 18px; color: #cfd8ee; font-size: 13px; } .phone small { display: block; text-align: center; margin-bottom: 10px; font-size: 13px; } .sms { background: #fff; color: #172033; border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; } .sms b { font-size: 18px; letter-spacing: .03em; }
@@ -43,7 +46,7 @@
     .dl { padding: 22px 24px; } .dl .t { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .dl .t .hdp { width: 128px; height: 128px; } .dl h2 { margin: 0; font-size: 26px; } .dl .x { margin-left: auto; align-self: flex-start; }
     .pk { border-top: 1px solid #e6eaf3; margin-top: 16px; padding-top: 14px; } .pk .h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .pk .h b { flex: 1; font-size: 17px; } .hint2 { color: #56607a; font-size: 14px; }
     .foot { color: #56607a; font-size: 14px; margin-top: 26px; max-width: 980px; }
-    @media (max-width: 1080px) { .promo { grid-template-columns: minmax(0, 1fr); } .c3, .c2 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1080px) { .heat { grid-template-columns: minmax(0, 1fr); } .promo { grid-template-columns: minmax(0, 1fr); } .c3, .c2 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 480px) { .kpi b { font-size: 25px; } .box { padding: 13px 14px; } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -61,6 +64,7 @@
   <section class="box" style="margin-bottom:14px"><h2>🧾 <span lang="fr">Commandes du jour</span><span lang="en">Today's orders</span></h2><div class="tw" id="orders"></div></section>
   <div class="sec"><h2><span lang="fr">Ce qu'ils ont regardé</span><span lang="en">What they looked at</span></h2></div>
   <div class="row k4" id="kpi2"></div>
+  <section class="box" style="margin-bottom:14px"><h2>🔥 <span lang="fr">Carte chaude du rayon</span><span lang="en">Shelf heat map</span></h2><div class="opt" id="h-opt"></div><div class="heat"><div class="units" id="h-map"></div><div class="side" id="h-side"></div></div></section>
   <div class="row c3">
     <section class="box"><h2><span lang="fr">Catégories favorites</span><span lang="en">Favourite categories</span></h2><div id="g-cats"></div></section>
     <section class="box"><h2><span lang="fr">Produits les plus regardés</span><span lang="en">Most looked-at products</span></h2><div id="g-prods"></div></section>
@@ -81,7 +85,7 @@
   const { t, lang } = SC, { sec, esc, eur, put, cardHTML, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
   // ================= Made-up shoppers: always the same ones, so that a demo can be rehearsed =================
   let seed = 20261; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
-  const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯'] };
+  const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯️'] };
   const PRODS = {
     drink: [['Eau pétillante citron', 'Lemon sparkling water', 1.2], ['Jus d\'orange pressé', 'Pressed orange juice', 3.4], ['Thé glacé pêche', 'Peach iced tea', 2.1], ['Café en grains', 'Coffee beans', 8.9]],
     food: [['Biscuits au chocolat', 'Chocolate biscuits', 2.6], ['Tablette noir 70 %', '70% dark chocolate', 3.2], ['Céréales miel', 'Honey cereal', 4.1], ['Pâte à tartiner', 'Hazelnut spread', 4.8]],
@@ -207,6 +211,25 @@
     put($('orders'), `<table class="rt"><thead><tr><th>${t('Client', 'Shopper')}</th><th>${t('Commande', 'Order')}</th><th>${t('Articles', 'Items')}</th><th>${t('Retrouvé grâce à', 'Matched by')}</th><th>${t('Code promo', 'Promo code')}</th><th class="r">${t('Total', 'Total')}</th></tr></thead><tbody>${L.map((c) => `<tr><td>${who(c)}</td><td>${c.order.no}<br><small style="color:#56607a">${hm(c.order.at)}</small></td><td>${itemsTxt(c.order)}</td><td>${c.card?.status === 'ok' ? t('💳 sa carte', '💳 their card') : t('🎥 son visage en caisse', '🎥 their face at the till')}</td><td class="code">${c.order.code || '–'}</td><td class="r"><b>${eur(c.order.total)}</b></td></tr>`).join('')}</tbody></table>`);
   }
 
+  // ================= Shelf heat map: one place per product, always the same =================
+  const EMO = Object.fromEntries(Object.entries({ drink: '🍋 🍊 🍑 🫘', food: '🍪 🍫 🥣 🌰', beauty: '💧 🧴 🚿 🪥', fresh: '🍎 🥛 🥗', tech: '🎧 🔋 🔊', home: '🕯️ ☕ 🧺' }).flatMap(([k, l]) => l.split(' ').map((e, i) => [t(PRODS[k][i][0], PRODS[k][i][1]), e])));
+  const RAMP = ['#fff0e2', '#ffd6b0', '#ffb071', '#f07f3c', '#a8410d']; let metric = 'look', cell = null;
+  const METRICS = { look: [t('Temps regardé', 'Time looked at'), sec], picks: [t('Prises en main', 'Pick-ups'), String], sold: [t('Ventes', 'Sales'), String] };
+  function heat(all) {
+    const P = new Map(ALL.map((n) => [n, { name: n, emoji: EMO[n], look: 0, picks: 0, sold: 0, seen: [], bought: 0 }])), extra = new Map();
+    const get = (x) => P.get(x.name) || extra.get(x.name) || (extra.set(x.name, { name: x.name, emoji: x.emoji || '📦', thumb: x.thumb, look: 0, picks: 0, sold: 0, seen: [], bought: 0 }), extra.get(x.name));
+    for (const c of [...clients, ...all.filter((x) => x.live)]) { for (const x of c.prods) { const g = get(x); g.look += x.look; g.picks += x.picks; g.seen.push([c, x]); } for (const i of c.order?.items || []) { const g = get(i); g.sold += i.qty; if (c.prods.some((x) => x.name === i.name)) g.bought++; } }
+    const L = [...P.values(), ...extra.values()], max = Math.max(1, ...L.map((x) => x[metric])), f = METRICS[metric][1];
+    const weak = [...P.values()].filter((x) => x.seen.length >= 2 && x.bought / x.seen.length < .34).sort((a, b) => b.look * (1 - b.bought / b.seen.length) - a.look * (1 - a.bought / a.seen.length)).slice(0, 5);
+    const one = (x) => { const v = x[metric], k = v ? Math.min(4, Math.ceil(v / max * 5) - 1) : -1; return `<button type="button" class="hc" data-hc="${esc(x.name)}" aria-pressed="${cell === x.name}" style="background:${k < 0 ? '#f1f3f8' : RAMP[k]}${k === 4 ? ';color:#fff' : ''}"><i class="e" style="font-style:normal">${x.thumb ? `<img src="${x.thumb}" alt="">` : x.emoji}</i><span>${esc(x.name)}</span><b>${f(v)}</b>${weak.includes(x) ? `<u>⚠ ${t('peu acheté', 'rarely bought')}</u>` : ''}</button>`; };
+    put($('h-opt'), `<b>${t('Colorer par', 'Colour by')}</b>${Object.entries(METRICS).map(([k, m]) => `<button class="chip" type="button" data-metric="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}<span class="lg">${t('peu', 'low')} ${RAMP.map((c) => `<i style="background:${c}"></i>`).join('')} ${t('beaucoup', 'high')}</span>`);
+    put($('h-map'), Object.keys(PRODS).map((k) => `<div class="unit"><h3>${CATS[k][2]} ${catName(k)}</h3><div class="bd">${PRODS[k].map((q) => one(P.get(t(q[0], q[1])))).join('')}</div></div>`).join('') + (extra.size ? `<div class="unit"><h3><span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> ${t('Rayon filmé', 'Filmed aisle')}</h3><div class="bd">${[...extra.values()].map(one).join('')}</div></div>` : ''));
+    const x = cell && (P.get(cell) || extra.get(cell)), say = (n) => t(`vu par ${n1(n.seen.length, 'client', 'clients')}, acheté par ${n.bought}`, `seen by ${n1(n.seen.length, 'shopper', 'shoppers')}, bought by ${n.bought}`);
+    if (!x) return put($('h-side'), `<h3>⚠ ${t('Très regardés, peu achetés', 'Looked at a lot, rarely bought')}</h3><p class="hint2" style="margin:0 0 8px">${t('Le produit attire mais ne se vend pas : prix, étiquette ou place à revoir.', 'The product attracts but does not sell: check its price, label or place.')}</p>${weak.map((w) => `<button type="button" class="lk" data-hc="${esc(w.name)}"><b>${w.emoji} ${esc(w.name)}</b><br><small style="color:#56607a">${sec(w.look)} · ${say(w)}</small></button>`).join('')}<p class="hint2" style="margin:8px 0 0">${t('Cliquez sur une case pour voir qui a regardé le produit.', 'Click a square to see who looked at the product.')}</p>`);
+    const n = x.seen.length, conv = n ? x.bought / n : 0, tip = !n ? t('Personne ne l\'a pris en main : essayez une place plus visible.', 'Nobody picked it up: try a more visible place.') : n < 2 ? t('Un seul client : trop peu pour conclure.', 'Only one shopper: too few to conclude.') : conv >= .5 ? t('Il fait vendre : gardez cette place.', 'It sells: keep this place.') : conv < .34 ? t('Beaucoup d\'intérêt, peu de ventes : essayez un code promo ou un autre prix.', 'High interest, few sales: try a promo code or another price.') : t('Résultat moyen : à comparer avec une autre place.', 'Average result: compare with another place.');
+    put($('h-side'), `<button class="chip" type="button" data-hc="">← ${t('Très regardés, peu achetés', 'Looked at a lot, rarely bought')}</button><h3 style="margin-top:12px">${x.thumb ? '' : x.emoji} ${esc(x.name)}</h3><p class="hint2" style="margin:0">${tip}</p><dl>${[[t('Temps regardé', 'Time looked at'), sec(x.look)], [t('Prises en main', 'Pick-ups'), x.picks], [t('L\'ont regardé', 'Looked at it'), n1(n, t('client', 'shopper'), t('clients', 'shoppers'))], [t('L\'ont acheté', 'Bought it'), n1(x.bought, t('client', 'shopper'), t('clients', 'shoppers'))]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${x.seen.map(([c, q]) => who(c, `${sec(q.look)}${c.order?.items.some((i) => i.name === x.name) ? ` · ✓ ${t('acheté', 'bought')}` : ''}`)).join('')}`);
+  }
+
   // ================= Shoppers =================
   const tag = (k) => `<span class="cd ${k}">${{ ok: t('💳 Carte retrouvée', '💳 Card found'), maybe: t('💳 À confirmer', '💳 To be confirmed'), no: t('Sans carte', 'No card') }[k]}</span>`;
   const buyLine = (c) => (c.order ? `<div class="l got">🛒 ${eur(c.order.total)}${c.order.code ? ' · 🎟' : ''}</div>` : c.promos.length ? `<div class="l">🎟 ${t('Code envoyé', 'Code sent')}</div>` : c.here ? `<div class="l">${t('Pas encore d\'achat', 'No purchase yet')}</div>` : `<div class="l not">${t('Reparti sans acheter', 'Left without buying')}</div>`);
@@ -222,7 +245,7 @@
   function draw() {
     const all = everyone(), buyers = all.filter((c) => c.order && !c.order.later), O = all.filter((c) => c.order), ca = r2(O.reduce((x, c) => x + c.order.total, 0)), P = all.flatMap((c) => c.promos), used = P.filter((p) => p.used).length;
     put($('kpi'), [[t('Clients venus aujourd\'hui', 'Shoppers today'), all.length], [t('Ont acheté pendant leur visite', 'Bought during their visit'), `${buyers.length} <small>${Math.round(buyers.length / all.length * 100)} %</small>`], [t('Ventes du jour', 'Sales today'), `${eur(ca)} <small>${t('panier moyen', 'average basket')} ${eur(O.length ? r2(ca / O.length) : 0)}</small>`], [t('Codes promo', 'Promo codes'), `${P.length} <small>${t(`envoyé${P.length > 1 ? 's' : ''} · ${used} utilisé${used > 1 ? 's' : ''}`, `sent · ${used} used`)}</small>`]].map(([x, y]) => `<div class="box kpi"><span>${x}</span><b>${y}</b></div>`).join(''));
-    promos(all); orders(all);
+    promos(all); orders(all); heat(all);
     const cats = Object.keys(CATS).map(catName).filter((n) => clients.some((c) => favCat(c) === n));
     put($('flt'), [['all', t('Tous', 'All')], ['bought', t('🛒 Ont acheté', '🛒 Bought')], ['left', t('Repartis sans acheter', 'Left without buying')], ['card', t('💳 Carte retrouvée', '💳 Card found')], ...cats.map((n) => [n, `${CATS[Object.keys(CATS).find((x) => catName(x) === n)][2]} ${n}`])].map(([k, n]) => `<button class="chip" type="button" data-f="${esc(k)}" aria-pressed="${k === filter}">${n}</button>`).join(''));
     const keep = (c) => ({ all: true, bought: !!c.order, left: !c.order && !c.here, card: c.card?.status === 'ok' }[filter] ?? favCat(c) === filter);
@@ -254,6 +277,8 @@
     else if (d.send) { for (const c of everyone()) if (!c.here && favCat(c) === d.send) send(c, [d.send]); paint(); }
     else if (d.back) { comeBack(find(d.back)); paint(); }
     else if (d.f) { filter = d.f; paint(); }
+    else if (d.metric) { metric = d.metric; paint(); }
+    else if (d.hc != null) { cell = d.hc === cell ? null : d.hc || null; paint(); }
     else if (!setOpt(d)) return;
   });
   function setOpt(d) { if (d.pct) pct = +d.pct; else if (d.days) days = +d.days; else return false; paint(); return true; }
@@ -265,7 +290,7 @@
     else return; paint();
   };
   $('dlg').addEventListener('close', () => { open = null; }); $('d-x').onclick = () => $('dlg').close();
-  $('b-reset').onclick = () => { for (const c of clients) if (c.weak) { c.card.status = 'maybe'; c.card.checks[0] = c.weak; } firstOrders(); sent = []; pct = 15; days = 7; filter = 'all'; cardStats(); paint(); };
+  $('b-reset').onclick = () => { for (const c of clients) if (c.weak) { c.card.status = 'maybe'; c.card.checks[0] = c.weak; } firstOrders(); sent = []; cell = null; metric = 'look'; pct = 15; days = 7; filter = 'all'; cardStats(); paint(); };
   // Real visitors of the aisle demo, open in another window of this browser
   channel?.addEventListener('message', ({ data }) => {
     if (data.type !== 'snapshot' || !data.snap.shop) return; lastLive = Date.now(); const S = data.snap.shop;

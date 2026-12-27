@@ -31,6 +31,17 @@
     .own .gal { padding: 0; display: flex; align-items: center; gap: 6px; } .own .gal small { white-space: nowrap; }
     #teachdone input { font: inherit; font-size: 20px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: #18181d; color: var(--ink); width: min(320px, 90%); text-align: center; }
     #teachdone .r { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    #teachdone #td-price { width: 130px; font-size: 16px; }
+    /* The screen shoppers see: at the entrance or on the shelf. Read from two metres away. */
+    .boss.tv { background: radial-gradient(120% 90% at 20% 0, #2b3f8f, #131a3d 60%, #0b0f26); color: #fff; border-color: #2c3a78; } .boss.tv[hidden] { display: none; } #tv-main { flex: 1; min-height: 0; overflow: auto; display: grid; padding: 26px 30px 10px; } .tvf { color: #aebbe6; font-size: 13px; padding: 8px 30px 14px; }
+    .tv h2 { font-size: clamp(32px, 4vw, 58px); line-height: 1.08; margin: 0; letter-spacing: -.02em; color: #fff; text-wrap: balance; } .tv p { font-size: clamp(18px, 1.7vw, 25px); line-height: 1.4; margin: 0; color: #dbe3ff; }
+    .hi { align-self: center; justify-self: center; text-align: center; display: grid; justify-items: center; gap: 18px; animation: tvin .4s ease-out; } .hi > img { width: clamp(110px, 12vw, 190px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 5px solid #fff; } .hi .big { font-size: 84px; line-height: 1; }
+    .off { background: #ffd84d; color: #241a00; border-radius: 18px; padding: 14px 24px; font-size: clamp(18px, 1.7vw, 25px); line-height: 1.35; } .off b { font-size: 1.7em; line-height: 1.1; display: block; }
+    .pr { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; animation: tvin .3s ease-out; } .pr .top { display: grid; grid-template-columns: clamp(130px, 38%, 260px) minmax(0, 1fr); gap: 26px; align-items: center; } .pr .pic { aspect-ratio: 1; border-radius: 24px; background: #fff center / cover; display: grid; place-items: center; font-size: clamp(76px, 8vw, 140px); }
+    .pr h2 { font-size: clamp(28px, 3vw, 46px); overflow-wrap: anywhere; } .pr .price { font-size: clamp(36px, 4vw, 62px); font-weight: 800; line-height: 1.1; margin-top: 12px; font-variant-numeric: tabular-nums; } .pr .price s { font-size: .5em; font-weight: 500; color: #c3cef5; margin-left: 10px; } .pr .st { font-size: 19px; margin-top: 10px; color: #dbe3ff; } .pr .st i { font-style: normal; color: #ffd84d; letter-spacing: 2px; }
+    .pr .slot { align-self: center; min-height: 86px; } .pr .go { display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,.1); border-radius: 18px; padding: 12px 18px; font-size: 19px; min-height: 84px; } .pr .go .m { width: 60px; height: 60px; border-radius: 13px; background: #fff center / cover; display: grid; place-items: center; font-size: 34px; flex: none; } .pr .go small { display: block; color: #c3cef5; font-size: 15px; } .pr .go b:last-child { margin-left: auto; }
+    @keyframes tvin { from { opacity: 0; transform: translateY(10px); } } @media (prefers-reduced-motion: reduce) { .hi, .pr { animation: none; } }
+    @media (max-width: 480px) { #tv-main { padding: 20px 16px 8px; } .tvf { padding: 8px 16px 14px; } .pr .top { gap: 16px; } .tabs2 button { padding: 7px 9px; font-size: 14px; } }
     .shelf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .own { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px 8px 5px 5px; }
     .own img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; }
@@ -112,7 +123,7 @@
 <main class="wrap" data-gaze-ignore>
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
-    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. Cliquez sur 🛒 pour simuler son achat ; s'il repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'écran client accueille les fidèles par leur prénom, puis affiche le prix et les avis du produit en main, avec une remise si on hésite. Cliquez sur 🛒 pour simuler un achat ; si le client repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The shopper screen greets members by first name, then shows the price and reviews of the product in hand, with a discount for those who hesitate. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
     <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir l'interface du magasin : clients, commandes et codes promo</span><span lang="en">Open the store dashboard: shoppers, orders and promo codes</span></a></p>
   </div>
   <div class="duo">
@@ -120,7 +131,7 @@
       <div class="side-t">🎥 <span lang="fr">Caméra du rayon</span><span lang="en">Aisle camera</span><span class="sp"></span><button class="tbtn" id="b-teach" type="button">＋ <span lang="fr">Apprendre un produit</span><span lang="en">Teach a product</span></button></div>
       <div class="hstage" id="stage"><video muted playsinline autoplay></video><canvas></canvas>
         <div id="teach" hidden><div class="say" id="teach-t" role="status"></div><div class="bar"><i id="teach-i"></i></div><button class="tbtn active" id="teach-ok" type="button" hidden><span lang="fr">Terminer avec ces images</span><span lang="en">Finish with these pictures</span></button><button class="tbtn" id="teach-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
-        <form id="teachdone" hidden><div id="td-gal"></div><div id="td-n"></div><label for="td-name"><span lang="fr">Comment s'appelle ce produit ?</span><span lang="en">What is this product called?</span></label><input id="td-name" maxlength="40" autocomplete="off"><select id="td-cat" aria-label="Catégorie / Category"></select><div class="r"><button class="tbtn active" type="submit"><span lang="fr">Enregistrer</span><span lang="en">Save</span></button><button class="tbtn" id="td-more" type="button">＋ <span lang="fr">Images en main</span><span lang="en">In-hand pictures</span></button><button class="tbtn" id="td-again" type="button"><span lang="fr">Recommencer</span><span lang="en">Start again</span></button><button class="tbtn" id="td-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div></form>
+        <form id="teachdone" hidden><div id="td-gal"></div><div id="td-n"></div><label for="td-name"><span lang="fr">Comment s'appelle ce produit ?</span><span lang="en">What is this product called?</span></label><input id="td-name" maxlength="40" autocomplete="off"><div class="r"><select id="td-cat" aria-label="Catégorie / Category"></select><input id="td-price" inputmode="decimal" maxlength="7" autocomplete="off"></div><div class="r"><button class="tbtn active" type="submit"><span lang="fr">Enregistrer</span><span lang="en">Save</span></button><button class="tbtn" id="td-more" type="button">＋ <span lang="fr">Images en main</span><span lang="en">In-hand pictures</span></button><button class="tbtn" id="td-again" type="button"><span lang="fr">Recommencer</span><span lang="en">Start again</span></button><button class="tbtn" id="td-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div></form>
         <div id="msg" role="status"><span></span></div></div>
       <div class="sim" id="sim" hidden></div>
       <div class="shelf" id="shelf"></div>
@@ -130,7 +141,8 @@
       <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : montrez d'abord votre main vide (une seule fois), pour qu'elle ne soit jamais prise pour un produit, puis approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, puis reculez et tenez-le en main comme dans un magasin. Une vingtaine d'images sont gardées ; cliquez sur la photo d'un produit pour les voir, en retirer ou en ajouter.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": first show your empty hand (only once), so that it is never taken for a product, then bring it close to the camera until it fills the frame and turn it, then step back and hold it as in a shop. About twenty pictures are kept; click a product's photo to see, remove or add some.</span></p>
     </section>
     <section>
-      <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 <span lang="fr">Annonceur</span><span lang="en">Advertiser</span></button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
+      <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-tv" data-v="tv" aria-controls="v-tv">📺 <span lang="fr">Écran client</span><span lang="en">Shopper screen</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 <span lang="fr">Annonceur</span><span lang="en">Advertiser</span></button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
+      <div class="boss tv" id="v-tv" role="tabpanel" aria-labelledby="tab-tv" hidden><div id="tv-main" aria-live="polite"></div><small class="tvf"><span lang="fr">Écran de démonstration : prix et avis fictifs</span><span lang="en">Demo screen: made-up prices and reviews</span></small></div>
       <div class="boss" id="v-ads" role="tabpanel" aria-labelledby="tab-ads" hidden>
         <header><span lang="fr">AdsMedia · données clients</span><span lang="en">AdsMedia · shopper data</span> <span class="n" id="a-n"></span></header>
         <div class="list" id="a-list"><div class="prof" id="a-report"><div class="top"><b><span lang="fr">Rapport du magasin</span><span lang="en">Store report</span></b><span id="a-rn"></span></div><div class="pack" style="margin-top:6px"><div class="h"></div><div class="c"></div></div></div><div class="empty" id="a-empty"></div></div>
@@ -283,20 +295,30 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     put($('a-empty'), ads.profiles.length ? '' : ads.waiting ? `${t(`${ads.waiting} client(s) dans le magasin, mais aucun n'a accepté la vente de ses données.`, `${ads.waiting} shopper(s) in the shop, but none agreed to the sale of their data.`)}<br><br><button class="buy" type="button" data-act="consent" data-id="">${t('Simuler l\'accord des clients', 'Simulate the shoppers\' consent')}</button>` : t('Aucun client pour l\'instant.', 'No shopper yet.'));
     $('a-empty').hidden = !!ads.profiles.length;
   }
+  // ================= The shopper's screen: a greeting, then the product in hand =================
+  function renderScreen(d) {
+    const box = $('tv-main'), pic = (x, cls) => `<div class="${cls}"${x.thumb ? ` style="background-image:url(${x.thumb})"` : ''}>${x.thumb ? '' : x.emoji}</div>`, p = d?.product;
+    if (p) return put(box, `<div class="pr"><div class="top">${pic(p, 'pic')}<div><h2>${esc(p.name)}</h2><div class="price">${eur(p.price)}${p.offer ? `<s>${eur(p.full)}</s>` : ''}</div><div class="st"><i>${'★'.repeat(Math.round(p.stars))}${'☆'.repeat(5 - Math.round(p.stars))}</i> ${p.stars.toLocaleString(lang, { minimumFractionDigits: 1 })} · ${p.reviews} ${t('avis', 'reviews')}</div></div></div>
+      <div class="slot">${p.paid ? `<div class="off">✓ <b style="display:inline">${t('Bon choix, merci !', 'Good choice, thank you!')}</b></div>` : p.offer?.kind === 'code' ? `<div class="off"><b>−${p.offer.pct} % ${t('avec votre code', 'with your code')}</b>${esc(p.offer.code)}</div>` : p.offer ? `<div class="off"><b>${t('Vous hésitez ?', 'Not sure?')} −${p.offer.pct} %</b>${t('sur ce produit, maintenant', 'on this product, right now')}</div>` : ''}</div>
+      ${p.goes ? `<div class="go">${pic(p.goes, 'm')}<span><small>${t('Va bien avec', 'Goes well with')}</small><b>${esc(p.goes.name)}</b></span><b>${eur(p.goes.price)}</b></div>` : '<div></div>'}</div>`);
+    const g = d?.guest, how = t('Prenez un produit : son prix et ses avis s\'affichent ici.', 'Pick up a product: its price and reviews appear here.');
+    if (!g) return put(box, `<div class="hi"><div class="big">👋</div><h2>${t('Bienvenue !', 'Welcome!')}</h2><p>${how}</p></div>`);
+    put(box, `<div class="hi">${g.name && g.img ? `<img src="${g.img}" alt="">` : '<div class="big">👋</div>'}<h2>${t('Bonjour', 'Hello')}${g.name ? ' ' + esc(g.name) : ''} !</h2>${g.bought ? `<p>${t('Merci pour votre achat, à bientôt.', 'Thank you for your purchase, see you soon.')}</p>` : g.offer ? `<div class="off"><b>−${g.offer.pct} % ${t('pour vous', 'for you')}</b>${esc(g.offer.cats.join(', '))}<br>${t('Valable jusqu\'au', 'Valid until')} ${esc(g.offer.until)}</div>` : `<p>${g.back ? t('Content de vous revoir.', 'Good to see you again.') + ' ' : ''}${g.fav ? t(`Votre rayon préféré vous attend : ${esc(g.fav)}.`, `Your favourite section is waiting: ${esc(g.fav)}.`) : how}</p>`}</div>`);
+  }
   $('v-ads').onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) adsAct(b.dataset.act, b.dataset.id); };
-  let view = new URLSearchParams(location.search).get('vue') === 'ads' ? 'ads' : 'boss';
-  function show(v) { view = v; for (const k of ['boss', 'ads']) { $('v-' + k).hidden = k !== v; $('tab-' + k).setAttribute('aria-selected', k === v); } }
+  const VUE = new URLSearchParams(location.search).get('vue'); let view = ['ads', 'tv'].includes(VUE) ? VUE : 'boss';
+  function show(v) { view = v; for (const k of ['boss', 'tv', 'ads']) { $('v-' + k).hidden = k !== v; $('tab-' + k).setAttribute('aria-selected', k === v); } }
   document.querySelector('.tabs2').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
   show(view);
 
   if (PATRON) {
-    document.title = view === 'ads' ? 'AdsMedia · HeadTrack.js' : t('Écran du patron · HeadTrack.js', "Manager's screen · HeadTrack.js");
+    document.title = view === 'ads' ? 'AdsMedia · HeadTrack.js' : view === 'tv' ? t('Écran client · HeadTrack.js', 'Shopper screen · HeadTrack.js') : t('Écran du patron · HeadTrack.js', "Manager's screen · HeadTrack.js");
     adsAct = (act, id) => channel?.postMessage({ type: 'ads', act, id });
     bossAct = (id) => channel?.postMessage({ type: 'consent', id }); buyAct = (id, pid) => channel?.postMessage({ type: 'buy', id, pid });
     let last = 0;
-    channel?.addEventListener('message', ({ data }) => { if (data.type === 'snapshot') { last = Date.now(); renderManager({ ...data.snap, live: true }); renderAds(data.snap.ads); } });
+    channel?.addEventListener('message', ({ data }) => { if (data.type === 'snapshot') { last = Date.now(); renderManager({ ...data.snap, live: true }); renderAds(data.snap.ads); renderScreen(data.snap.screen); } });
     channel?.postMessage({ type: 'hello' });
-    renderManager({ visitors: [] });
+    renderManager({ visitors: [] }); renderScreen(null);
     $('a-empty').textContent = t('En attente de la caméra du rayon : gardez la page de la démo ouverte.', 'Waiting for the aisle camera: keep the demo page open.');
     setInterval(() => { if (last && Date.now() - last > 4000) $('b-n').textContent = $('a-n').textContent = t('Caméra du rayon déconnectée', 'Aisle camera disconnected'); }, 1000);
     $('b-clear').onclick = () => channel?.postMessage({ type: 'clear' });
@@ -377,7 +399,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         // Counted twice by mistake (a poor first view): join the two rows, the older ID stays.
         if (tr.buf.length >= 5) for (const w of free(tr)) if (w !== v && median(tr.buf.map((x) => distTo(x, w))) < 0.4) {
           const [keep, drop] = visitors.indexOf(w) < visitors.indexOf(v) ? [w, v] : [v, w];
-          mergeItems(keep.items, drop.items); keep.stay += drop.stay; keep.first = Math.min(keep.first, drop.first); keep.consent = keep.consent && drop.consent; Object.assign(keep.bought, drop.bought); if (!keep.card && drop.card) { keep.card = drop.card; keep.cardD = drop.cardD; keep.cardOk = drop.cardOk; } keep.descs = [...keep.descs, ...drop.descs].slice(0, 24); drop.met.forEach((x) => keep.met.add(x));
+          mergeItems(keep.items, drop.items); keep.stay += drop.stay; keep.first = Math.min(keep.first, drop.first); keep.consent = keep.consent && drop.consent; Object.assign(keep.bought, drop.bought); keep.order ||= drop.order; if (!keep.promos?.length) keep.promos = drop.promos; if (!keep.card && drop.card) { keep.card = drop.card; keep.cardD = drop.cardD; keep.cardOk = drop.cardOk; } keep.descs = [...keep.descs, ...drop.descs].slice(0, 24); drop.met.forEach((x) => keep.met.add(x));
           if (drop.imgQ > keep.imgQ) { keep.img = drop.img; keep.imgQ = drop.imgQ; }
           visitors = visitors.filter((x) => x !== drop); tr.visitor = keep; break;
         }
@@ -609,7 +631,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     /** All the pictures that will be kept: a bad one is removed with a click. */
     function review() {
       Object.assign(teach, { done: true, box: null }); $('teach').hidden = true; $('teachdone').hidden = false;
-      const e = teach.edit; $('td-cat').value = e ? e.cat || 'other' : $('td-cat').value; if (!teach.named) { teach.named = true; $('td-name').value = e?.name || ''; if (!e) $('td-cat').value = ''; }
+      const e = teach.edit; $('td-cat').value = e ? e.cat || 'other' : $('td-cat').value; if (!teach.named) { teach.named = true; $('td-name').value = e?.name || ''; $('td-price').value = e?.price ? e.price.toLocaleString(lang, { useGrouping: false }) : ''; $('td-price').placeholder = t('Prix (€)', 'Price (€)'); $('td-price').setAttribute('aria-label', t('Prix en euros, affiché sur l\'écran client', 'Price in euros, shown on the shopper screen')); if (!e) $('td-cat').value = ''; }
       $('td-name').placeholder = `${t('Produit', 'Product')} ${own.length + 1}`; $('td-more').hidden = ga.state !== 'running' || models !== 'ready'; paintGallery(); if (!e) $('td-name').focus({ preventScroll: true });
     }
     function paintGallery() {
@@ -622,7 +644,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     $('teachdone').onsubmit = (e) => {
       e.preventDefault(); if (!teach?.done) return;
       const p = teach.edit || { id: Date.now().toString(36) }, views = teach.views, known = own.includes(p);
-      Object.assign(p, { name: $('td-name').value.trim() || p.name || $('td-name').placeholder, cat: $('td-cat').value || p.cat || 'other', views, thumb: views[0].img, clean: true }); remember(p); if (!known) own.push(p);
+      Object.assign(p, { name: $('td-name').value.trim() || p.name || $('td-name').placeholder, cat: $('td-cat').value || p.cat || 'other', views, thumb: views[0].img, clean: true, price: parseFloat($('td-price').value.replace(',', '.')) || undefined }); remember(p); if (!known) own.push(p);
       saveOwn(); stopTeach(); paintShelf(); flash(known ? t('Produit mis à jour', 'Product updated') : t('Produit appris. Prenez-le en main normalement pour l\'essayer.', 'Product learnt. Hold it normally to try it.'));
     };
     function editOwn(p) { teach = { vecs: [], views: [...p.views], edit: p }; for (const tr of tracks) tr.holds.clear(); review(); }
@@ -893,12 +915,38 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     // Withdrawn consent: the profile leaves AdsMedia, bought or not.
     bossAct = (id) => { const v = visitors.find((x) => x.id === id); if (v) { v.consent = !v.consent; if (v.card && v.cardOk) { v.card.ads = v.consent; paintCards(); } push(); } };
     // Purchases, with made-up prices, and promo codes sent from the store dashboard (adsmedia.html).
-    const PRICES = { drink: 2.5, food: 3.2, beauty: 7.9, home: 9.5, tech: 29.9, books: 12.5, leisure: 14.9, fashion: 19.9, other: 6.9 }, r2 = (x) => Math.round(x * 100) / 100; let nextO = 3001;
+    const PRICES = { drink: 2.5, food: 3.2, beauty: 7.9, home: 9.5, tech: 29.9, books: 12.5, leisure: 14.9, fashion: 19.9, other: 6.9 };
+    const PRICE = { bottle: 1.8, 'wine glass': 6.5, cup: 7.5, bowl: 8.9, fork: 2.9, knife: 11.9, spoon: 2.9, banana: 0.6, apple: 0.5, orange: 0.7, sandwich: 4.2, pizza: 5.9, donut: 1.5, cake: 12.5, book: 14.9, 'cell phone': 299, remote: 19.9, mouse: 24.9, keyboard: 39.9, clock: 18.9, vase: 21.9, scissors: 4.9, 'teddy bear': 16.9, 'hair drier': 34.9, toothbrush: 3.2, umbrella: 15.9, handbag: 59.9 };
+    const PAIR = { bottle: 'apple', cup: 'book', book: 'cup', apple: 'banana', banana: 'orange', orange: 'apple', 'cell phone': 'keyboard', keyboard: 'mouse', mouse: 'keyboard', 'wine glass': 'bottle' }, PAIR_CAT = { drink: 'apple', food: 'bottle', beauty: 'toothbrush', home: 'vase', tech: 'mouse', books: 'cup', leisure: 'sports ball', fashion: 'umbrella', other: 'cup' };
+    const priceOf = (pid) => (pid.startsWith('own:') ? own.find((x) => 'own:' + x.id === pid)?.price : PRICE[pid]) || PRICES[catOf(pid)];
+    const HESITATE = 12000, NUDGE = 10; // looked at for 12 s, or picked up 3 times: 10% off
+    /** The best offer for this visitor on this product, never added together: their promo code, or the nudge when they hesitate. */
+    function offerOf(v, pid) {
+      const it = v.items.get(pid), p = (v.promos || []).find((x) => x.cats.includes(CATS[catOf(pid)])), nudge = it && (it.look >= HESITATE || it.picks >= 3);
+      if (p && !(nudge && p.pct < NUDGE)) return { pct: p.pct, kind: 'code', code: p.code }; return nudge ? { pct: NUDGE, kind: 'nudge', code: `${t('ECRAN', 'SCREEN')}${NUDGE}` } : null;
+    }
+    const cut = (pid, o) => r2(priceOf(pid) * (1 - (o?.pct || 0) / 100));
+    let shown = null; // what stays on screen for a moment when the product is put down or hidden
+    function screenFeed() {
+      const near = tracks.filter((x) => x.visitor && !x.bad).sort((a, b) => b.box.h - a.box.h), now = performance.now(); let hit = null;
+      for (const tr of near) { const h = [...tr.holds.values()].filter((x) => x.on).sort((a, b) => !!b.look - !!a.look || b.heldFor - a.heldFor)[0]; if (h) { hit = { v: tr.visitor, pid: h.pid, at: now }; break; } }
+      if (hit) shown = hit; else if (shown && (now - shown.at > 2500 || !visitors.includes(shown.v) || !shown.v.items.has(shown.pid))) shown = null;
+      let product = null;
+      if (shown) {
+        const { v, pid } = shown, k = info(pid), paid = v.order?.items.find((i) => i.pid === pid), offer = paid ? null : offerOf(v, pid), n = [...pid].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), mates = own.map((x) => 'own:' + x.id).filter((x) => x !== pid), mate = pid.startsWith('own:') ? mates.find((x) => catOf(x) === catOf(pid)) || mates[0] || PAIR_CAT[catOf(pid)] : PAIR[pid] || PAIR_CAT[catOf(pid)], m = mate && mate !== pid && info(mate);
+        product = { pid, name: k.name, emoji: k.emoji, thumb: k.thumb || '', full: priceOf(pid), price: paid ? paid.price : cut(pid, offer), offer, paid: !!paid, stars: 3.8 + n % 11 / 10, reviews: 12 + n % 260, goes: m && { name: m.name, emoji: m.emoji, thumb: m.thumb || '', price: priceOf(mate) } };
+      }
+      // Greeted by name only when their card was found for sure; first name only, this screen is public.
+      const member = near.find((x) => x.visitor.card && x.visitor.cardOk), v = (member || near[0])?.visitor; let guest = null;
+      if (v) { const fav = [...byCat(seenItems(v)).values()].sort((a, b) => b.look - a.look)[0], back = v.visits > 1; guest = { name: member ? v.card.name.trim().split(/\s+/)[0] : '', img: member ? v.card.photo || v.img : '', back, fav: member && back && fav ? fav.name : '', offer: member ? (v.promos || []).find((x) => !x.used) || null : null, bought: !!v.order }; }
+      return { product, guest };
+    }
+    const r2 = (x) => Math.round(x * 100) / 100; let nextO = 3001;
     buyAct = (id, pid) => {
       const v = visitors.find((x) => x.id === id); if (!v || !v.items.has(pid)) return;
-      const cat = catOf(pid), o = (v.order ||= { no: 'C-' + nextO++, items: [] }), d = new Date();
+      const o = (v.order ||= { no: 'C-' + nextO++, items: [] }), d = new Date();
       if (o.items.some((i) => i.pid === pid)) o.items = o.items.filter((i) => i.pid !== pid);
-      else { const p = (v.promos || []).find((x) => x.cats.includes(CATS[cat])); o.items.push({ pid, name: info(pid).name, qty: 1, price: r2(PRICES[cat] * (1 - (p?.pct || 0) / 100)), code: p?.code }); }
+      else { const p = offerOf(v, pid); o.items.push({ pid, name: info(pid).name, qty: 1, price: cut(pid, p), code: p?.code }); }
       o.at = d.getHours() * 60 + d.getMinutes(); o.total = r2(o.items.reduce((a, i) => a + i.price, 0)); o.code = o.items.find((i) => i.code)?.code; for (const p of v.promos || []) p.used = o.items.some((i) => i.code === p.code);
       if (!o.items.length) v.order = null; push();
     };
@@ -907,9 +955,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const v = visitors.find((x) => x.id === id); if (!v?.card || !v.cardOk || !v.card.promo || v.order || v.promos?.length) return;
       (v.promos ||= []).push(p); $('sms').hidden = false; $('sms').innerHTML = `<small>📱 ${t('Reçu par', 'Received by')} ${esc(v.card.name)}<button type="button" aria-label="${t('Fermer', 'Close')}">✕</button></small>${p.html}`; $('sms').querySelector('button').onclick = () => { $('sms').hidden = true; }; push();
     }
-    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => ({ name: info(i.pid).name, look: i.look, picks: i.picks })), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
+    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks }; }), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
     function snapshot() {
-      return { ads: adsFeed(), shop: shopFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
+      return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
     }
     // ================= Loyalty cards: the photo on the card against the face in the aisle. Kept in memory only. =================
     let cards = [], nextC = 1, shots = null, editing = null;
@@ -989,12 +1037,12 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     };
     $('nc-file').onchange = (e) => { if (e.target.files[0]) fromFile(e.target.files[0]); };
 
-    const push = () => { matchCards(); applyGrants(); const snap = snapshot(); renderManager(snap); renderAds(snap.ads); channel?.postMessage({ type: 'snapshot', snap }); };
+    const push = () => { matchCards(); applyGrants(); const snap = snapshot(); renderManager(snap); renderAds(snap.ads); renderScreen(snap.screen); channel?.postMessage({ type: 'snapshot', snap }); };
     setInterval(push, 250);
     function clearAll() { visitors = []; nextV = 1; spent = 0; $('sms').hidden = true; reportBought = false; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.stay = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
     $('b-clear').onclick = clearAll;
     channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); if (data.type === 'buy') buyAct(data.id, data.pid); if (data.type === 'promo') getPromo(data.id, data.promo); if (data.type === 'confirm') { const v = visitors.find((x) => x.id === data.id); if (v?.card) { v.cardOk = true; push(); } } });
-    $('b-open').onclick = () => window.open(view === 'ads' ? '?patron=1&vue=ads' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
+    $('b-open').onclick = () => window.open(view === 'boss' ? '?patron=1' : '?patron=1&vue=' + view, 'headtrack-' + view, 'width=900,height=900');
     window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get bare() { return bare; }, get sim() { return lastSim; }, get teach() { return teach; }, get cards() { return cards; }, get hands() { return handsNow; } };
   })();
 </script>
