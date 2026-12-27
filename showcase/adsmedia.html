@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AdsMedia: in-store shopper insights · HeadTrack.js</title>
+  <title>AdsMedia: the store's dashboard · HeadTrack.js</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
   <link rel="stylesheet" href="ads-ui.css">
@@ -14,11 +14,9 @@
     .hd { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 22px 0 16px; }
     .hd h1 { font-size: 30px; margin: 0; } .hd p { margin: 4px 0 0; color: #56607a; font-size: 15.5px; } .hd .sp { flex: 1; }
     .fake { background: #fdeecb; color: #7a4b00; font-weight: 700; font-size: 13px; border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
-    .wal { background: #fff; border: 1px solid #dfe5f0; border-radius: 14px; padding: 10px 16px; font-size: 14px; color: #56607a; display: flex; gap: 18px; align-items: center; }
-    .wal b { display: block; font-size: 21px; color: #172033; font-variant-numeric: tabular-nums; }
     .row { display: grid; gap: 14px; margin-bottom: 14px; } .k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .box { background: #fff; border: 1px solid #dfe5f0; border-radius: 14px; padding: 16px 18px; min-width: 0; } .box h2 { font-size: 17px; margin: 0 0 10px; letter-spacing: 0; }
-    .kpi span { color: #56607a; font-size: 14px; } .kpi b { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -.02em; }
+    .kpi span { color: #56607a; font-size: 14px; } .kpi b { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -.02em; } .kpi small { font-size: 14.5px; font-weight: 500; letter-spacing: 0; color: #56607a; }
     .hours { display: flex; align-items: flex-end; gap: 6px; height: 178px; } .hours div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 12px; color: #56607a; min-width: 0; }
     .hours i { display: block; background: #2a63d6; border-radius: 4px 4px 0 0; margin: 2px 0 4px; } .hours div:hover i { background: #1d469b; } .hours em { font-style: normal; color: #172033; font-weight: 600; }
     .c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #g-win em { display: none; } #g-win small { display: block; line-height: 1.2; }
@@ -26,7 +24,12 @@
     #g-cats .fav, #g-prods .fav { grid-template-columns: minmax(0, 1fr) 30% 58px; } #g-cats em, #g-prods em { display: none; } /* already sorted */
     #g-cats small, #g-prods small { display: block; line-height: 1.2; }
     .ty { grid-template-columns: 130px minmax(0, 1fr) 30px; }
-    .aud { display: flex; flex-direction: column; gap: 10px; } .aud h3 { font-size: 16.5px; margin: 0; letter-spacing: 0; } .aud p { margin: 0; color: #56607a; font-size: 14px; flex: 1; }
+    .promo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; } .opt { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; margin-bottom: 12px; } .opt b { margin-left: 10px; } .opt b:first-child { margin-left: 0; }
+    .grp { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 10px; } .grp > div { border: 1px solid #dfe5f0; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; } .grp h3 { font-size: 16px; margin: 0; letter-spacing: 0; } .grp p { margin: 0; font-size: 13.5px; color: #56607a; flex: 1; } .grp .buy { white-space: normal; }
+    .phone { background: #172033; border-radius: 22px; padding: 14px 12px 18px; color: #cfd8ee; font-size: 13px; } .phone small { display: block; text-align: center; margin-bottom: 10px; font-size: 13px; } .sms { background: #fff; color: #172033; border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; } .sms b { font-size: 18px; letter-spacing: .03em; }
+    .who3 { display: flex; align-items: center; gap: 10px; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; } .who3:hover b, .who3:focus-visible b { text-decoration: underline; } .who3 .mh { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; overflow: hidden; } #orders td, #p-sent td { vertical-align: middle; } .r { text-align: right !important; } .rt .r { padding-right: 0; } .code { font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+    #orders .rt, #p-sent .rt { min-width: 640px; } .gr .tg { white-space: nowrap; display: inline-block; line-height: 1.5; }
+    .cl .got { color: #146c3b; font-weight: 600; } .cl .not { color: #7a4b00; font-weight: 600; }
     .stk { display: flex; padding-left: 12px; } .stk > * { width: 46px; height: 46px; margin-left: -12px; border: 2px solid #fff; border-radius: 50%; } .stk span { display: grid; place-items: center; background: #e6eaf3; font-size: 13px; font-weight: 700; }
     .sec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 26px 0 12px; } .sec h2 { font-size: 22px; margin: 0; }
     .chip { font: inherit; font-size: 14px; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 99px; padding: 6px 13px; cursor: pointer; } .chip[aria-pressed=true] { background: #172033; color: #fff; border-color: #172033; }
@@ -40,8 +43,8 @@
     .dl { padding: 22px 24px; } .dl .t { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .dl .t .hdp { width: 128px; height: 128px; } .dl h2 { margin: 0; font-size: 26px; } .dl .x { margin-left: auto; align-self: flex-start; }
     .pk { border-top: 1px solid #e6eaf3; margin-top: 16px; padding-top: 14px; } .pk .h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .pk .h b { flex: 1; font-size: 17px; } .hint2 { color: #56607a; font-size: 14px; }
     .foot { color: #56607a; font-size: 14px; margin-top: 26px; max-width: 980px; }
-    @media (max-width: 1080px) { .c3, .c2 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 480px) { #aud { grid-template-columns: minmax(0, 1fr); } .kpi b { font-size: 25px; } .box { padding: 13px 14px; } .wal { width: 100%; justify-content: space-between; } }
+    @media (max-width: 1080px) { .promo { grid-template-columns: minmax(0, 1fr); } .c3, .c2 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .kpi b { font-size: 25px; } .box { padding: 13px 14px; } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -49,10 +52,15 @@
 <body>
 <script>window.SHOWCASE = { title: { fr: 'AdsMedia', en: 'AdsMedia' }, options: false };</script>
 <main class="wrap">
-  <div class="hd"><div><h1>📣 AdsMedia</h1><p><span lang="fr">Ce que les clients regardent vraiment en magasin.</span><span lang="en">What shoppers really look at in store.</span> <span class="fake"><span lang="fr">Données fictives, visages dessinés</span><span lang="en">Made-up data, drawn faces</span></span></p></div><span class="sp"></span>
-    <div class="wal"><span><span lang="fr">Budget</span><span lang="en">Budget</span><b id="w-left"></b></span><span><span lang="fr">Dépensé</span><span lang="en">Spent</span><b id="w-spent"></b></span></div>
-    <button class="chip" id="b-all" type="button"><span lang="fr">Tout débloquer</span><span lang="en">Unlock everything</span></button><button class="chip" id="b-reset" type="button"><span lang="fr">Remettre à zéro</span><span lang="en">Reset</span></button></div>
+  <div class="hd"><div><h1>🏬 AdsMedia · <span lang="fr">Interface du magasin</span><span lang="en">Store dashboard</span></h1><p><span lang="fr">Qui est venu, ce qu'ils ont regardé, ce qu'ils ont acheté, et qui relancer.</span><span lang="en">Who came, what they looked at, what they bought, and who to win back.</span> <span class="fake"><span lang="fr">Données fictives, visages dessinés</span><span lang="en">Made-up data, drawn faces</span></span></p></div><span class="sp"></span>
+    <button class="chip" id="b-reset" type="button"><span lang="fr">Remettre à zéro</span><span lang="en">Reset</span></button></div>
   <div class="row k4" id="kpi"></div>
+  <section class="box" style="margin-bottom:14px"><h2>🎟 <span lang="fr">Relancer les clients repartis sans acheter</span><span lang="en">Win back shoppers who left without buying</span></h2>
+    <div class="promo"><div><div class="opt" id="p-opt"></div><div class="grp" id="p-grp"></div><div class="hint2" id="p-why"></div></div><div class="phone"><small><span lang="fr">Message reçu par le client</span><span lang="en">Message the shopper gets</span></small><div class="sms" id="p-sms"></div></div></div>
+    <div id="p-sent"></div></section>
+  <section class="box" style="margin-bottom:14px"><h2>🧾 <span lang="fr">Commandes du jour</span><span lang="en">Today's orders</span></h2><div class="tw" id="orders"></div></section>
+  <div class="sec"><h2><span lang="fr">Ce qu'ils ont regardé</span><span lang="en">What they looked at</span></h2></div>
+  <div class="row k4" id="kpi2"></div>
   <div class="row c3">
     <section class="box"><h2><span lang="fr">Catégories favorites</span><span lang="en">Favourite categories</span></h2><div id="g-cats"></div></section>
     <section class="box"><h2><span lang="fr">Produits les plus regardés</span><span lang="en">Most looked-at products</span></h2><div id="g-prods"></div></section>
@@ -62,28 +70,27 @@
     <section class="box"><h2>💳 <span lang="fr">Rapprochement avec les cartes de fidélité</span><span lang="en">Match with loyalty cards</span></h2><div id="g-card"></div></section>
     <section class="box"><h2><span lang="fr">Regardés par des clients fidèles qui ne les achètent jamais</span><span lang="en">Looked at by loyal shoppers who never buy them</span></h2><div id="g-win"></div></section>
   </div>
-  <div class="sec"><h2><span lang="fr">Audiences à acheter</span><span lang="en">Audiences to buy</span></h2></div>
-  <div class="row k4" id="aud"></div>
   <div class="sec"><h2><span lang="fr">Clients</span><span lang="en">Shoppers</span></h2><span id="flt" style="display:contents"></span></div>
   <div class="people" id="people"></div>
-  <p class="foot"><span lang="fr">Simulation : budget, prix, clients, noms et cartes fictifs. Les visiteurs filmés par la démo <a href="rayon.html" target="_blank">Rayon de magasin</a> dans ce navigateur apparaissent ici en direct, avec leur tête, s'ils ont donné leur accord. En vrai, vendre l'image et le comportement d'un client exige son accord explicite et une validation juridique ; reconnaître un client d'après la photo de sa carte traite des données biométriques et demande un accord à part.</span><span lang="en">Simulation: made-up budget, prices, shoppers, names and cards. Visitors filmed by the <a href="rayon.html" target="_blank">Store aisle</a> demo in this browser appear here live, with their head, if they consented. In real life, selling a shopper's image and behaviour requires their explicit consent and legal review; recognising a shopper from the photo on their card processes biometric data and needs a separate consent.</span></p>
+  <p class="foot"><span lang="fr">Simulation : clients, noms, cartes, prix et commandes fictifs ; aucun message n'est vraiment envoyé. Les visiteurs filmés par la démo <a href="rayon.html" target="_blank">Rayon de magasin</a> dans ce navigateur apparaissent ici en direct, avec leur tête et leurs achats. En vrai, envoyer un code promo demande l'accord du client à recevoir des offres ; reconnaître un client d'après la photo de sa carte traite des données biométriques et demande un accord à part.</span><span lang="en">Simulation: made-up shoppers, names, cards, prices and orders; no message is really sent. Visitors filmed by the <a href="rayon.html" target="_blank">Store aisle</a> demo in this browser appear here live, with their head and purchases. In real life, sending a promo code requires the shopper's agreement to receive offers; recognising a shopper from the photo on their card processes biometric data and needs a separate consent.</span></p>
 </main>
-<dialog id="dlg" aria-labelledby="d-h"><div class="dl"><div class="t"><span id="d-img"></span><div><h2 id="d-h"></h2><div class="hint2" id="d-s"></div><div id="d-all" style="margin-top:10px"></div></div><button class="chip x" id="d-x" type="button">✕ <span lang="fr">Fermer</span><span lang="en">Close</span></button></div><div id="d-p"></div></div></dialog>
+<dialog id="dlg" aria-labelledby="d-h"><div class="dl"><div class="t"><span id="d-img"></span><div><h2 id="d-h"></h2><div class="hint2" id="d-s"></div></div><button class="chip x" id="d-x" type="button">✕ <span lang="fr">Fermer</span><span lang="en">Close</span></button></div><div id="d-p"></div></div></dialog>
 <script src="showcase.js"></script>
 <script src="ads-ui.js"></script>
 <script>
-  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, PACKS, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id), KEYS = Object.keys(PACKS);
+  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
   // ================= Made-up shoppers: always the same ones, so that a demo can be rehearsed =================
   let seed = 20261; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
   const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯'] };
   const PRODS = {
-    drink: [['Eau pétillante citron', 'Lemon sparkling water'], ['Jus d\'orange pressé', 'Pressed orange juice'], ['Thé glacé pêche', 'Peach iced tea'], ['Café en grains', 'Coffee beans']],
-    food: [['Biscuits au chocolat', 'Chocolate biscuits'], ['Tablette noir 70 %', '70% dark chocolate'], ['Céréales miel', 'Honey cereal'], ['Pâte à tartiner', 'Hazelnut spread']],
-    beauty: [['Crème hydratante', 'Moisturiser'], ['Shampooing doux', 'Gentle shampoo'], ['Gel douche amande', 'Almond shower gel'], ['Dentifrice menthe', 'Mint toothpaste']],
-    fresh: [['Pommes croquantes', 'Crunchy apples'], ['Yaourt grec', 'Greek yoghurt'], ['Salade composée', 'Mixed salad']],
-    tech: [['Écouteurs sans fil', 'Wireless earbuds'], ['Batterie externe', 'Power bank'], ['Enceinte portable', 'Portable speaker']],
-    home: [['Bougie vanille', 'Vanilla candle'], ['Mug en céramique', 'Ceramic mug'], ['Lessive écologique', 'Eco detergent']],
+    drink: [['Eau pétillante citron', 'Lemon sparkling water', 1.2], ['Jus d\'orange pressé', 'Pressed orange juice', 3.4], ['Thé glacé pêche', 'Peach iced tea', 2.1], ['Café en grains', 'Coffee beans', 8.9]],
+    food: [['Biscuits au chocolat', 'Chocolate biscuits', 2.6], ['Tablette noir 70 %', '70% dark chocolate', 3.2], ['Céréales miel', 'Honey cereal', 4.1], ['Pâte à tartiner', 'Hazelnut spread', 4.8]],
+    beauty: [['Crème hydratante', 'Moisturiser', 12.9], ['Shampooing doux', 'Gentle shampoo', 6.5], ['Gel douche amande', 'Almond shower gel', 3.9], ['Dentifrice menthe', 'Mint toothpaste', 2.8]],
+    fresh: [['Pommes croquantes', 'Crunchy apples', 3.1], ['Yaourt grec', 'Greek yoghurt', 2.9], ['Salade composée', 'Mixed salad', 4.5]],
+    tech: [['Écouteurs sans fil', 'Wireless earbuds', 49.9], ['Batterie externe', 'Power bank', 24.9], ['Enceinte portable', 'Portable speaker', 39.9]],
+    home: [['Bougie vanille', 'Vanilla candle', 9.9], ['Mug en céramique', 'Ceramic mug', 7.5], ['Lessive écologique', 'Eco detergent', 11.9]],
   };
+  const PRICE = Object.fromEntries(Object.values(PRODS).flat().map((p) => [t(p[0], p[1]), p[2]]));
   const catName = (c) => t(CATS[c][0], CATS[c][1]);
   // ----- Drawn heads. Hair behind the face, face, hair in front, extras.
   const SKIN = ['#f6d3b8', '#eebf9b', '#d9a074', '#b97a4e', '#8a5534', '#613a24'], HAIR = ['#2b1d17', '#4a2f20', '#7a4a28', '#b77a3c', '#d9b36a', '#8c8f98', '#a5432a'], TOP = ['#33588f', '#a43f4b', '#2f7d62', '#6a4c93', '#d08b32', '#3b3f4d', '#c9617f', '#4b8ea3'], BG = ['#dbe7fb', '#fbe5dc', '#dff3e7', '#efe3f8', '#fdf0cf', '#e3e8ef'];
@@ -103,100 +110,172 @@
     const shelf = [...PRODS[a].map((p) => [a, p]), ...PRODS[b].map((p) => [b, p])].sort(() => rnd() - .5).sort((x, y) => (x[0] === a ? 0 : 1) - (y[0] === a ? 0 : 1));
     const plan = { sure: [[0, 18], [3, 3]], compare: [[0, 6], [1, 5], [0, 5], [1, 7]], unsure: [[0, 5], [0, 4], [0, 7]], explore: [[0, 3], [1, 2.5], [2, 3], [4, 2], [5, 2.6]], away: [[0, 9], [1, 8]], open: [[0, 8], [1, 6], [4, 5]] }[kind];
     const att = kind === 'away' ? rr(.34, .55) : rr(.78, .98), items = new Map(); let c = rr(2, 9) * 1000; const firstPick = c, seq = [];
-    for (const [i, d] of plan) { const [cat, nm] = shelf[i], key = nm[0], ms = d * 1000 * rr(.75, 1.45), it = items.get(key) || { cat, name: t(...nm), look: 0, hold: 0, picks: 0, spans: [] }; it.hold += ms; it.look += ms * att; it.picks++; it.spans.push([c, c + ms]); items.set(key, it); seq.push(key); c += ms + rr(2.7, 6) * 1000; }
+    for (const [i, d] of plan) { const [cat, nm] = shelf[i], key = nm[0], ms = d * 1000 * rr(.75, 1.45), it = items.get(key) || { cat, name: t(nm[0], nm[1]), look: 0, hold: 0, picks: 0, spans: [] }; it.hold += ms; it.look += ms * att; it.picks++; it.spans.push([c, c + ms]); items.set(key, it); seq.push(key); c += ms + rr(2.7, 6) * 1000; }
     const L = [...items.values()], look = L.reduce((x, i) => x + i.look, 0), hold = L.reduce((x, i) => x + i.hold, 0), attention = Math.round(look / hold * 100), switches = seq.filter((k, i) => i && k !== seq[i - 1]).length;
     const cats = new Map(); for (const i of L) { const x = cats.get(i.cat) || { cat: i.cat, name: catName(i.cat), look: 0, picks: 0 }; x.look += i.look; x.picks += i.picks; cats.set(i.cat, x); }
     const style = STYLES[(n * 5 + 1) % STYLES.length], masc = ['short', 'bald', 'side', 'cap'].includes(style);
     const f = { skin: [0, 3, 1, 5, 2, 0, 4, 1][n % 8], hair: n % 9 === 5 ? 5 : style === 'afro' || style === 'curly' ? n % 2 : (n * 3 + 1) % 7, style, top: (n * 3) % 8, top2: (n * 3 + 2) % 8, bg: n % 6, eye: n % 8 === 0 ? 1 : n % 8 === 5 ? 2 : 0, mouth: n % 3, beard: masc && n % 5 !== 1, glasses: n % 4 === 2 };
-    return { id: 'A-' + (104 + n * 7), head: (cls) => face(f, cls), when: `${hour} h ${String(Math.floor(rr(0, 60))).padStart(2, '0')}`, hour, n: L.length, look, face: f, cats: [...cats.values()], prods: L, study: { type: typeOf({ look, hold, attention, switches, top: Math.max(...L.map((i) => i.look)), items: L }), stay: c + rr(2, 20) * 1000, visits: n % 5 === 3 ? 2 : 1, firstPick, attention, picks: seq.length, switches, from: firstPick, to: Math.max(...L.flatMap((i) => i.spans.map((s) => s[1]))), journey: L.map((i) => ({ name: i.name, spans: i.spans })) }, bought: {} };
+    const min = Math.floor(rr(0, 45));
+    return { id: 'A-' + (104 + n * 7), head: (cls) => face(f, cls), when: `${hour} h ${String(min).padStart(2, '0')}`, hour, n: L.length, look, face: f, cats: [...cats.values()], prods: L, study: { type: typeOf({ look, hold, attention, switches, top: Math.max(...L.map((i) => i.look)), items: L }), stay: c + rr(2, 20) * 1000, visits: n % 5 === 3 ? 2 : 1, firstPick, attention, picks: seq.length, switches, from: firstPick, to: Math.max(...L.flatMap((i) => i.spans.map((s) => s[1]))), journey: L.map((i) => ({ name: i.name, spans: i.spans })) }, at: hour * 60 + min };
   });
+  // ----- Orders: half of the shoppers bought something during their visit.
+  const hm = (m) => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`, r2 = (x) => Math.round(x * 100) / 100, total = (items) => r2(items.reduce((a, i) => a + i.price * i.qty, 0));
+  const wait = (n) => 4 + (n * 5) % 11;
+  function firstOrders() {
+    clients.forEach((c, n) => {
+      c.promos = []; c.order = null; if (![0, 1, 5, 6, 8, 10].includes(n % 12)) return;
+      const items = [...c.prods].sort((a, b) => b.look - a.look).slice(0, 1 + n % 2 + (n % 5 === 0)).map((p, i) => ({ name: p.name, qty: !i && n % 4 === 0 && PRICE[p.name] < 10 ? 2 : 1, price: PRICE[p.name] }));
+      c.order = { no: 'C-' + (2041 + n * 3), at: c.at + wait(n), items, total: total(items) };
+    });
+  }
+  firstOrders();
   // ----- Loyalty cards: made-up people. Some shoppers have none, and some matches are too weak to be sure.
   const NAMES = ['Camille R.', 'Lucas M.', 'Inès B.', 'Moussa D.', 'Théo V.', 'Françoise L.', 'Awa S.', 'Karim H.', 'Élise G.', 'Priya N.', 'Noé P.', 'Fatou C.', 'Léa T.', 'Bernard K.', 'Denise A.', 'Hugo F.', 'Tom J.', 'Jade O.', 'Binta W.', 'Idriss Y.', 'Monique E.', 'Chloé Z.', 'Samuel I.', 'Yasmine Q.'];
-  const ALL = Object.values(PRODS).flat().map((n) => t(...n));
+  const ALL = Object.values(PRODS).flat().map((n) => t(n[0], n[1]));
   clients.forEach((c, n) => {
     if ([5, 9, 13, 17, 21].includes(n)) return;
     const f = c.face, sure = ![4, 11, 18].includes(n), score = Math.round(sure ? rr(78, 94) : rr(55, 59));
     // The photo on the card is older: other clothes, with or without glasses, no cap.
     const old = { ...f, top: (f.top + 3) % 8, bg: 5, mouth: (f.mouth + 1) % 2, glasses: n % 3 === 0 ? !f.glasses : f.glasses, style: { cap: 'short', pony: 'long', bun: 'bob' }[f.style] || f.style };
     const rows = c.prods.map((p, i) => ({ name: p.name, look: p.look, n: (i + n) % 2 ? 0 : 1 + Math.floor(rr(1, 6)) })); for (const name of ALL.filter((x) => !c.prods.some((q) => q.name === x)).sort(() => rnd() - .5).slice(0, 2)) rows.push({ name, look: 0, n: 1 + Math.floor(rr(0, 5)) });
-    for (const r of rows) r.k = r.look ? (r.n ? 'habit' : 'win') : 'miss';
-    const usual = rows.find((r) => r.k === 'habit');
+    for (const r of rows) if (PRICE[r.name] > 20) r.n = Math.min(r.n, 1); // nobody buys earbuds every fortnight
+    for (const r of rows) r.k = c.order?.items.some((i) => i.name === r.name) ? 'got' : r.look ? (r.n ? 'habit' : 'win') : 'miss';
+    const usual = rows.find((r) => r.look && r.n);
+    // Earlier orders, in line with the number of purchases shown for each product
+    c.past = [0, 1, 2, 3, 4, 5].map((k) => rows.filter((r) => r.n > k).map((r) => ({ name: r.name, qty: 1, price: PRICE[r.name] }))).filter((x) => x.length).map((items, k) => ({ day: new Date(Date.now() - (4 + n % 6 + k * 13) * 864e5), items, total: total(items) }));
     c.photo = () => face(old, 'cph');
-    c.card = { name: NAMES[n], no: `4021 ${1000 + n * 377} ${10 + n * 3}`, since: t(`Client depuis ${2016 + n % 9}`, `Member since ${2016 + n % 9}`), points: Math.floor(rr(40, 2900)), score, status: sure ? 'ok' : 'maybe', rows, grants: [t('Reconnaissance par photo', 'Recognition by photo'), t('Suivi des produits', 'Product tracking'), t('Partage AdsMedia', 'AdsMedia sharing')].map((x) => [true, x]),
-      checks: [[sure, t('Visage', 'Face'), sure ? t(`ressemblance de ${score} %, au-dessus de la limite de 60 %`, `${score}% likeness, above the 60% limit`) : t(`ressemblance de ${score} %, juste sous la limite de 60 %`, `${score}% likeness, just below the 60% limit`)], [sure, t('Passage en caisse', 'Checkout'), sure ? t(`carte présentée ${Math.floor(rr(3, 14))} min après le rayon`, `card shown ${Math.floor(rr(3, 14))} min after the aisle`) : t('carte non présentée aujourd\'hui', 'card not shown today')], ...(usual ? [[true, t('Habitudes', 'Habits'), t(`${usual.name} : déjà acheté ${usual.n} fois`, `${usual.name}: already bought ${usual.n} times`)]] : [])] };
+    c.card = { name: NAMES[n], no: `4021 ${1000 + n * 377} ${10 + n * 3}`, since: t(`Client depuis ${2016 + n % 9}`, `Member since ${2016 + n % 9}`), points: Math.floor(rr(40, 2900)), score, status: sure ? 'ok' : 'maybe', rows, grants: [t('Reconnaissance par photo', 'Recognition by photo'), t('Suivi des produits', 'Product tracking'), t('Codes promo personnalisés', 'Personal promo codes')].map((x, i) => [i < 2 || n !== 14, x]), promo: n !== 14,
+      checks: [[sure, t('Visage', 'Face'), sure ? t(`ressemblance de ${score} %, au-dessus de la limite de 60 %`, `${score}% likeness, above the 60% limit`) : t(`ressemblance de ${score} %, juste sous la limite de 60 %`, `${score}% likeness, just below the 60% limit`)], [sure && !!c.order, t('Passage en caisse', 'Checkout'), !c.order ? t('aucun achat pendant la visite', 'nothing bought during the visit') : sure ? t(`carte présentée ${wait(n)} min après le rayon`, `card shown ${wait(n)} min after the aisle`) : t('carte non présentée, visage revu en caisse', 'card not shown, face seen again at the till')], ...(usual ? [[true, t('Habitudes', 'Habits'), t(`${usual.name} : déjà acheté ${usual.n} fois`, `${usual.name}: already bought ${usual.n} times`)]] : [])] };
   });
-  const BUDGET = 500, START = [0, 3, 7]; let spent = 0, live = [], liveSpent = 0, filter = 'all', open = null;
-  const reset = () => { spent = 0; clients.forEach((c, i) => { c.bought = START.includes(i) ? { cats: true, prods: true, study: true, card: true } : {}; }); };
-  reset();
-  const topOf = (l) => l.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null), favCat = (c) => topOf(c.cats).cat;
-  const missing = (c, keys = KEYS) => keys.filter((k) => !c.bought[k] && (k !== 'card' || c.card)), cost = (list, keys) => Math.round(list.reduce((a, c) => a + missing(c, keys).reduce((x, k) => x + PACKS[k].price, 0), 0) * 100) / 100;
-  const left = () => Math.round((BUDGET - spent - liveSpent) * 100) / 100;
-  function buy(list, keys = KEYS, off = 1) { const p = Math.round(cost(list, keys) * off * 100) / 100; if (p > left()) return; spent = Math.round((spent + p) * 100) / 100; for (const c of list) for (const k of missing(c, keys)) c.bought[k] = true; paint(); }
-  const btn = (label, data, price, alt) => `<button class="buy${alt ? ' alt' : ''}" type="button" ${data}${price > left() ? ' disabled' : ''}>${label} · ${eur(price)}</button>`;
+  const topOf = (l) => l.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null), favCat = (c) => topOf(c.cats)?.name || '';
+  let live = [], filter = 'all', open = null, pct = 15, days = 7, picked = new Set(), sent = [];
+  const everyone = () => [...live, ...clients], find = (id) => everyone().find((c) => c.id === id), nameOf = (c) => (c.card?.status === 'ok' ? c.card.name : `${t('Client', 'Shopper')} ${c.id}`);
 
   // ================= Dashboard =================
   const n1 = (n, a, b) => `${n} ${n > 1 ? b : a}`;
   function dashboard() {
     const N = clients.length, avg = (f) => clients.reduce((a, c) => a + f(c), 0) / N, sum = (key) => { const m = new Map(); for (const c of clients) for (const i of c[key]) { const x = m.get(i.name) || { name: i.name, look: 0, n: 0 }; x.look += i.look; x.n++; m.set(i.name, x); } return [...m.values()].sort((a, b) => b.look - a.look).map((x) => ({ ...x, note: n1(x.n, t('client', 'shopper'), t('clients', 'shoppers')) })); };
-    $('kpi').innerHTML = [[t('Clients analysés', 'Shoppers analysed'), N], [t('Temps moyen en rayon', 'Average time in aisle'), sec(avg((c) => c.study.stay))], [t('Produits pris en main par client', 'Products picked up per shopper'), avg((c) => c.study.picks).toLocaleString(lang, { maximumFractionDigits: 1 })], [t('Attention portée au produit', 'Attention to the product'), Math.round(avg((c) => c.study.attention)) + ' %']].map(([a, b]) => `<div class="box kpi"><span>${a}</span><b>${b}</b></div>`).join('');
+    $('kpi2').innerHTML = [[t('Repris plusieurs fois', 'Picked up more than once'), clients.filter((c) => c.prods.some((x) => x.picks > 1)).length + ' ' + t('clients', 'shoppers')], [t('Temps moyen en rayon', 'Average time in aisle'), sec(avg((c) => c.study.stay))], [t('Produits pris en main par client', 'Products picked up per shopper'), avg((c) => c.study.picks).toLocaleString(lang, { maximumFractionDigits: 1 })], [t('Attention portée au produit', 'Attention to the product'), Math.round(avg((c) => c.study.attention)) + ' %']].map(([a, b]) => `<div class="box kpi"><span>${a}</span><b>${b}</b></div>`).join('');
     $('g-cats').innerHTML = favs(sum('cats')); $('g-prods').innerHTML = favs(sum('prods').slice(0, 7));
     const ty = Object.keys(TYPES).map((k) => [k, clients.filter((c) => c.study.type === k).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), tm = ty[0][1];
     $('g-types').innerHTML = ty.map(([k, n]) => `<div class="fav ty" title="${esc(TYPES[k][2])}"><span>${TYPES[k][0]} ${TYPES[k][1]}</span><span class="tr"><i style="width:${n / tm * 100}%"></i></span><span>${n}</span></div>`).join('');
     const hs = [...new Set(HOURS)], hm = Math.max(...hs.map((h) => HOURS.filter((x) => x === h).length));
     $('g-hours').innerHTML = hs.map((h) => { const n = HOURS.filter((x) => x === h).length; return `<div title="${h} h : ${n}"><em>${n}</em><i style="height:${n / hm * 64}%"></i>${h} h</div>`; }).join('');
   }
-  dashboard();
-  {
+  function cardStats() {
     const n = (f) => clients.filter(f).length, S = [[t('✓ Carte retrouvée', '✓ Card found'), n((c) => c.card?.status === 'ok')], [t('? À confirmer', '? To be confirmed'), n((c) => c.card?.status === 'maybe')], [t('Sans carte', 'No card'), n((c) => !c.card)]];
     $('g-card').innerHTML = S.map(([a, b]) => `<div class="fav ty"><span>${a}</span><span class="tr"><i style="width:${b / clients.length * 100}%"></i></span><span>${b}</span></div>`).join('') + `<div class="hint2" style="margin-top:8px">${t('Chaque visage filmé est comparé aux photos des cartes. À partir de 60 % de ressemblance, la carte est retrouvée ; entre 55 et 60 %, il faut confirmer.', 'Each filmed face is compared with the photos on the cards. From 60% likeness the card is found; between 55 and 60% it must be confirmed.')}</div>`;
     const win = new Map(); for (const c of clients) if (c.card?.status === 'ok') for (const r of c.card.rows) if (r.k === 'win') { const x = win.get(r.name) || { name: r.name, look: 0, n: 0 }; x.look += r.look; x.n++; win.set(r.name, x); }
     $('g-win').innerHTML = favs([...win.values()].sort((a, b) => b.look - a.look).slice(0, 5).map((x) => ({ ...x, note: n1(x.n, t('client', 'shopper'), t('clients', 'shoppers')) })));
   }
-  const AUD = [
-    ['🥤', t('Amateurs de boissons', 'Drinks lovers'), t('Les boissons sont leur catégorie favorite.', 'Drinks are their favourite category.'), (c) => favCat(c) === 'drink'],
-    ['🧴', t('Beauté et bien-être', 'Beauty and wellness'), t('Attirés d\'abord par l\'hygiène et la beauté.', 'Attracted first by health and beauty.'), (c) => favCat(c) === 'beauty'],
-    ['⚖️', t('Indécis à convaincre', 'Undecided shoppers'), t('Ils comparent ou hésitent : une promotion peut les décider.', 'They compare or hesitate: an offer could win them over.'), (c) => ['compare', 'unsure'].includes(c.study.type)],
-    ['🎯', t('Acheteurs décidés', 'Decided buyers'), t('Un seul produit retient presque toute leur attention.', 'One product holds nearly all their attention.'), (c) => c.study.type === 'sure'],
-  ];
+  dashboard();
+
+  // ================= Promo codes for those who left without buying =================
+  const slug = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/ /)[0].replace(/[^A-Z]/g, '');
+  const until = () => new Date(Date.now() + days * 864e5).toLocaleDateString(lang, { day: 'numeric', month: 'long' }), and = (l) => new Intl.ListFormat(lang).format(l);
+  const codeOf = (c, cats) => `${cats.length > 1 ? 'DUO' : slug(cats[0])}${pct}-${c.id.replace(/\D/g, '')}`;
+  const smsHTML = (c, cats) => t(`Bonjour ${esc(nameOf(c))}, merci de votre visite ! <b>−${pct} %</b> pour vous sur : ${esc(and(cats))}, jusqu'au ${until()}.<br>Code : <b>${codeOf(c, cats)}</b>`, `Hello ${esc(nameOf(c))}, thank you for your visit! <b>−${pct}%</b> for you on: ${esc(and(cats))}, until ${until()}.<br>Code: <b>${codeOf(c, cats)}</b>`);
+  /** Why a code can or cannot be sent: 'ok', or the reason. */
+  const state = (c) => (c.promos.length ? 'sent' : c.order ? 'bought' : !c.card ? 'nocard' : c.card.status !== 'ok' ? 'confirm' : !c.card.promo ? 'refused' : !c.cats.length ? 'nothing' : 'ok');
+  const WHY = { bought: '', sent: '', nocard: t('Sans carte de fidélité : aucun moyen de le contacter.', 'No loyalty card: no way to contact them.'), confirm: t('Carte à confirmer d\'abord : le message pourrait partir à quelqu\'un d\'autre.', 'Confirm the card first: the message could go to someone else.'), refused: t('Ce client a refusé les codes promo à l\'inscription.', 'This shopper declined promo codes when joining.'), nothing: t('N\'a encore regardé aucune catégorie.', 'Has not looked at any category yet.') };
+  function send(c, cats) {
+    if (state(c) !== 'ok' || !cats.length) return;
+    const p = { code: codeOf(c, cats), cats, pct, until: until(), html: smsHTML(c, cats), used: false };
+    if (c.live) channel.postMessage({ type: 'promo', id: c.id, promo: p }); else { c.promos.push(p); sent.push(c.id); }
+  }
+  /** A demo shopper comes back with the code: a new order, at the reduced price. */
+  function comeBack(c) {
+    const p = c.promos[0]; if (!p || c.order) return; const seen = c.prods.filter((x) => p.cats.includes(catName(x.cat))), it = topOf(seen), name = it ? it.name : t(...Object.entries(PRODS).find(([k]) => catName(k) === p.cats[0])[1][0].slice(0, 2)), price = r2(PRICE[name] * (1 - p.pct / 100)), d = new Date();
+    p.used = true; c.order = { no: 'C-' + (2200 + sent.indexOf(c.id)), at: d.getHours() * 60 + d.getMinutes(), items: [{ name, qty: 1, price }], total: price, code: p.code, later: true };
+  }
+  const who = (c, sub) => `<button type="button" class="who3" data-c="${c.id}">${c.head('mh')}<span><b>${esc(nameOf(c))}</b>${sub ? `<br><small style="color:#56607a">${sub}</small>` : ''}</span></button>`;
+  const itemsTxt = (o) => o.items.map((i) => `${i.qty > 1 ? i.qty + ' × ' : ''}${esc(i.name)}`).join(', ');
+  const chips = (key, list, cur, f) => list.map((v) => `<button class="chip" type="button" data-${key}="${v}" aria-pressed="${v === cur}">${f(v)}</button>`).join('');
+  const options = () => `<b>${t('Remise', 'Discount')}</b>${chips('pct', [5, 10, 15, 20, 30], pct, (v) => `−${v} %`)}<b>${t('Valable', 'Valid for')}</b>${chips('days', [3, 7, 15, 30], days, (v) => t(`${v} jours`, `${v} days`))}`;
+  function promos(all) {
+    const lost = all.filter((c) => !c.here && (!c.order || c.order.later) && c.cats.length), groups = new Map(); for (const c of lost) { const k = favCat(c); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+    put($('p-opt'), options());
+    put($('p-grp'), [...groups].map(([k, l]) => { const ok = l.filter((c) => state(c) === 'ok'), done = l.filter((c) => c.promos.length).length, no = l.length - ok.length - done, e = Object.keys(CATS).find((x) => catName(x) === k); return `<div><h3>${e ? CATS[e][2] : '🏷'} ${esc(k)}</h3><div class="stk">${l.slice(0, 5).map((c) => c.head('')).join('')}${l.length > 5 ? `<span>+${l.length - 5}</span>` : ''}</div><p>${t(`Catégorie préférée de ${n1(l.length, 'client reparti', 'clients repartis')} sans acheter.`, `Favourite category of ${n1(l.length, 'shopper', 'shoppers')} who left without buying.`)}${no ? ' ' + t(`${no} non joignable${no > 1 ? 's' : ''}.`, `${no} cannot be contacted.`) : ''}</p>${ok.length ? `<button class="buy" type="button" data-send="${esc(k)}">${t(`Envoyer −${pct} % à ${n1(ok.length, 'client', 'clients')}`, `Send −${pct}% to ${n1(ok.length, 'shopper', 'shoppers')}`)}</button>` : done ? `<span class="tg got" style="align-self:flex-start">✓ ${t(`${n1(done, 'code envoyé', 'codes envoyés')}`, `${n1(done, 'code sent', 'codes sent')}`)}</span>` : `<button class="buy" type="button" disabled>${t('Personne à contacter', 'Nobody to contact')}</button>`}</div>`; }).join(''));
+    const c = lost.find((x) => state(x) === 'ok'), last = sent.length && find(sent[sent.length - 1]); put($('p-sms'), c ? smsHTML(c, [favCat(c)]) : last ? last.promos[0].html : t('Tous les clients joignables ont reçu leur code.', 'Every shopper who can be contacted has received a code.'));
+    const cnt = (s) => lost.filter((x) => state(x) === s).length, W = [[cnt('nocard'), t('sans carte de fidélité', 'without a loyalty card')], [cnt('confirm'), t('dont la carte reste à confirmer', 'whose card must be confirmed')], [cnt('refused'), t('ayant refusé les codes promo', 'who declined promo codes')]].filter((x) => x[0]);
+    put($('p-why'), W.length ? `${t('Non joignables', 'Cannot be contacted')} : ${W.map(([n, w]) => `${n} ${w}`).join(', ')}.` : '');
+    const S = [...all.filter((x) => x.live && x.promos.length), ...sent.map(find)].flatMap((x) => x.promos.map((p) => [x, p]));
+    put($('p-sent'), S.length ? `<h2 style="margin-top:18px">${t('Codes envoyés', 'Codes sent')}</h2><div class="tw"><table class="rt"><thead><tr><th>${t('Client', 'Shopper')}</th><th>${t('Code', 'Code')}</th><th>${t('Catégories', 'Categories')}</th><th>${t('Valable jusqu\'au', 'Valid until')}</th><th></th></tr></thead><tbody>${S.map(([x, p]) => `<tr><td>${who(x)}</td><td class="code">${p.code}</td><td>−${p.pct} % · ${esc(and(p.cats))}</td><td>${p.until}</td><td class="r">${p.used ? `<span class="tg got">✓ ${t('Utilisé', 'Used')} · ${eur(x.order.total)}</span>` : x.live ? `<span class="tg">${t('Envoyé', 'Sent')}</span>` : `<button class="buy alt" type="button" data-back="${x.id}">${t('Simuler son retour', 'Simulate a return visit')}</button>`}</td></tr>`).join('')}</tbody></table></div>` : '');
+  }
+  function orders(all) {
+    const L = all.filter((c) => c.order).sort((a, b) => b.order.at - a.order.at);
+    put($('orders'), `<table class="rt"><thead><tr><th>${t('Client', 'Shopper')}</th><th>${t('Commande', 'Order')}</th><th>${t('Articles', 'Items')}</th><th>${t('Retrouvé grâce à', 'Matched by')}</th><th>${t('Code promo', 'Promo code')}</th><th class="r">${t('Total', 'Total')}</th></tr></thead><tbody>${L.map((c) => `<tr><td>${who(c)}</td><td>${c.order.no}<br><small style="color:#56607a">${hm(c.order.at)}</small></td><td>${itemsTxt(c.order)}</td><td>${c.card?.status === 'ok' ? t('💳 sa carte', '💳 their card') : t('🎥 son visage en caisse', '🎥 their face at the till')}</td><td class="code">${c.order.code || '–'}</td><td class="r"><b>${eur(c.order.total)}</b></td></tr>`).join('')}</tbody></table>`);
+  }
 
   // ================= Shoppers =================
   const tag = (k) => `<span class="cd ${k}">${{ ok: t('💳 Carte retrouvée', '💳 Card found'), maybe: t('💳 À confirmer', '💳 To be confirmed'), no: t('Sans carte', 'No card') }[k]}</span>`;
-  function card(c, isLive) {
-    const b = isLive ? c : { cats: c.bought.cats && c.cats, prods: c.bought.prods && c.prods, study: c.bought.study && c.study, card: c.bought.card && c.card }, fc = b.cats && topOf(b.cats), fp = b.prods && topOf(b.prods), T = b.study && TYPES[b.study.type];
-    const line = (v, w) => (v ? `<div class="l">${v}</div>` : `<div class="l lock">🔒 ${w}</div>`);
-    return `<button type="button" class="cl${isLive ? ' live' : ''}" data-c="${c.id}">${isLive ? `<img class="hdp" src="${c.img}" alt="">` : c.head()}<span style="min-width:0"><b>${b.card && b.card.status === 'ok' ? esc(b.card.name) : `${t('Client', 'Shopper')} ${c.id}`}</b>${tag(isLive ? c.hasCard || 'no' : c.card?.status || 'no')}<small>${isLive ? `<span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> · ` : c.when + ' · '}${n1(c.n, t('produit', 'product'), t('produits', 'products'))}</small>${line(T && `${T[0]} ${T[1]}`, t('Comportement', 'Behaviour'))}${line(fc && `★ ${esc(fc.name)}`, t('Catégorie', 'Category'))}${line(fp && `♥ ${esc(fp.name)}`, t('Produit', 'Product'))}</span></button>`;
+  const buyLine = (c) => (c.order ? `<div class="l got">🛒 ${eur(c.order.total)}${c.order.code ? ' · 🎟' : ''}</div>` : c.promos.length ? `<div class="l">🎟 ${t('Code envoyé', 'Code sent')}</div>` : c.here ? `<div class="l">${t('Pas encore d\'achat', 'No purchase yet')}</div>` : `<div class="l not">${t('Reparti sans acheter', 'Left without buying')}</div>`);
+  function card(c) {
+    const fp = topOf(c.prods), T = TYPES[c.study.type];
+    return `<button type="button" class="cl${c.live ? ' live' : ''}" data-c="${c.id}">${c.head()}<span style="min-width:0"><b>${esc(nameOf(c))}</b>${tag(c.card?.status || 'no')}<small>${c.live ? `<span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> · ` : c.when + ' · '}${n1(c.n, t('produit', 'product'), t('produits', 'products'))}</small>${buyLine(c)}<div class="l">${T[0]} ${T[1]}</div>${fp ? `<div class="l">♥ ${esc(fp.name)}</div>` : ''}</span></button>`;
   }
   function paint() {
-    $('w-left').textContent = eur(left()); $('w-spent').textContent = eur(Math.round((spent + liveSpent) * 100) / 100);
-    put($('aud'), AUD.map(([e, n, d, f], i) => { const l = clients.filter(f), p = Math.round(cost(l) * .8 * 100) / 100, show = l.slice(0, 5); return `<div class="box aud"><h3>${e} ${n}</h3><div class="stk">${show.map((c) => c.head('')).join('')}${l.length > 5 ? `<span>+${l.length - 5}</span>` : ''}</div><p>${d} <b style="color:#172033">${n1(l.length, t('client', 'shopper'), t('clients', 'shoppers'))}</b></p>${p ? btn(t('Acheter (−20 %)', 'Buy (−20%)'), `data-aud="${i}"`, p) : `<button class="buy alt" type="button" data-see="${i}">✓ ${t('Acheté · voir', 'Bought · view')}</button>`}</div>`; }).join(''));
-    const cats = Object.keys(CATS).filter((k) => clients.some((c) => favCat(c) === k));
-    put($('flt'), [['all', t('Tous', 'All')], ['card', t('💳 Carte retrouvée', '💳 Card found')], ['open', t('Débloqués', 'Unlocked')], ...cats.map((k) => [k, `${CATS[k][2]} ${catName(k)}`]), ...(filter.startsWith('aud') ? [[filter, AUD[+filter.slice(3)][1]]] : [])].map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === filter}">${n}</button>`).join(''));
-    const keep = (c) => filter === 'all' || (filter === 'card' ? c.card?.status === 'ok' : filter === 'open' ? Object.keys(c.bought).length > 0 : filter.startsWith('aud') ? AUD[+filter.slice(3)][3](c) : favCat(c) === filter);
-    put($('people'), (filter === 'all' ? live.map((c) => card(c, true)).join('') : '') + clients.filter(keep).map((c) => card(c)).join(''));
+    // Redrawn buttons keep the keyboard focus.
+    const a = document.activeElement, k = a?.dataset && Object.keys(a.dataset)[0], v = k && a.dataset[k], root = a?.closest?.('dialog') || document;
+    draw(); if (k && !a.isConnected) [...root.querySelectorAll(`[data-${k}]`)].find((x) => x.dataset[k] === v)?.focus({ preventScroll: true });
+  }
+  function draw() {
+    const all = everyone(), buyers = all.filter((c) => c.order && !c.order.later), O = all.filter((c) => c.order), ca = r2(O.reduce((x, c) => x + c.order.total, 0)), P = all.flatMap((c) => c.promos), used = P.filter((p) => p.used).length;
+    put($('kpi'), [[t('Clients venus aujourd\'hui', 'Shoppers today'), all.length], [t('Ont acheté pendant leur visite', 'Bought during their visit'), `${buyers.length} <small>${Math.round(buyers.length / all.length * 100)} %</small>`], [t('Ventes du jour', 'Sales today'), `${eur(ca)} <small>${t('panier moyen', 'average basket')} ${eur(O.length ? r2(ca / O.length) : 0)}</small>`], [t('Codes promo', 'Promo codes'), `${P.length} <small>${t(`envoyé${P.length > 1 ? 's' : ''} · ${used} utilisé${used > 1 ? 's' : ''}`, `sent · ${used} used`)}</small>`]].map(([x, y]) => `<div class="box kpi"><span>${x}</span><b>${y}</b></div>`).join(''));
+    promos(all); orders(all);
+    const cats = Object.keys(CATS).map(catName).filter((n) => clients.some((c) => favCat(c) === n));
+    put($('flt'), [['all', t('Tous', 'All')], ['bought', t('🛒 Ont acheté', '🛒 Bought')], ['left', t('Repartis sans acheter', 'Left without buying')], ['card', t('💳 Carte retrouvée', '💳 Card found')], ...cats.map((n) => [n, `${CATS[Object.keys(CATS).find((x) => catName(x) === n)][2]} ${n}`])].map(([k, n]) => `<button class="chip" type="button" data-f="${esc(k)}" aria-pressed="${k === filter}">${n}</button>`).join(''));
+    const keep = (c) => ({ all: true, bought: !!c.order, left: !c.order && !c.here, card: c.card?.status === 'ok' }[filter] ?? favCat(c) === filter);
+    put($('people'), all.filter(keep).map(card).join('') || `<div class="hint2">${t('Aucun client.', 'No shopper.')}</div>`);
     if (open) sheet();
   }
+  function promoHTML(c) {
+    const s = state(c), p = c.promos[0]; if (p) return `<div class="sms" style="background:#eef1f7">${p.html}</div>${p.used ? `<p class="hint2">✓ ${t('Code utilisé', 'Code used')}</p>` : ''}`;
+    if (s !== 'ok') return `<div class="hint2">${WHY[s]}</div>`;
+    const names = [...new Set([...c.cats.map((x) => x.name), ...(c.all || Object.keys(CATS).map(catName))])], cats = names.filter((n) => picked.has(n));
+    return `<div class="hint2" style="margin-bottom:8px">${t('Sur quelles catégories ? Celles qu\'il a regardées sont en premier.', 'On which categories? Those they looked at come first.')}</div><div class="opt">${names.map((n) => `<button class="chip" type="button" data-cat="${esc(n)}" aria-pressed="${picked.has(n)}">${esc(n)}</button>`).join('')}</div><div class="opt">${options()}</div>${cats.length ? `<div class="sms" style="background:#eef1f7;margin-bottom:10px">${smsHTML(c, cats)}</div>` : ''}<button class="buy" type="button" data-one="1"${cats.length ? '' : ' disabled'}>🎟 ${t('Envoyer ce code', 'Send this code')}</button>`;
+  }
   function sheet() {
-    const L = live.find((c) => c.id === open), c = L || clients.find((x) => x.id === open); if (!c) { $('dlg').close(); return; }
-    const has = (k) => (L ? c[k] : c.bought[k]), can = (k) => k !== 'card' || (L ? c.hasCard : c.card), rest = KEYS.filter((k) => !has(k) && can(k)), p = rest.reduce((a, k) => a + PACKS[k].price, 0);
-    put($('d-img'), L ? `<img class="hdp" src="${c.img}" alt="">` : c.head()); $('d-h').textContent = has('card') && c.card.status === 'ok' ? `${c.card.name} · ${c.id}` : `${t('Client', 'Shopper')} ${c.id}`;
-    $('d-s').textContent = `${L ? t('En direct du rayon', 'Live from the aisle') : t(`Venu à ${c.when}`, `Came at ${c.when}`)} · ${n1(c.n, t('produit regardé', 'product looked at'), t('produits regardés', 'products looked at'))}`;
-    put($('d-all'), rest.length > 1 ? btn(t('Tout acheter', 'Buy all'), 'data-b="all"', p) : '');
-    put($('d-p'), ['card', 'study', 'cats', 'prods'].map((k) => `<div class="pk"><div class="h"><b>${PACKS[k].name}</b>${has(k) ? `<small style="color:#146c3b;font-weight:600">✓ ${t('Débloqué', 'Unlocked')}</small>` : can(k) ? btn(t('Acheter', 'Buy'), `data-b="${k}"`, PACKS[k].price) : ''}</div>${!can(k) ? `<div class="hint2">${t('Aucune carte de fidélité ne correspond à ce visage : le client reste un simple numéro.', 'No loyalty card matches this face: the shopper stays a plain number.')}</div>` : !has(k) ? `<div class="hint2">🔒 ${PACKS[k].hint}</div>` : k === 'card' ? cardHTML(c.card, L ? `<img src="${c.img}" alt="">` : c.head(), L ? `<img src="${c.card.photo}" alt="">` : c.photo()) : k === 'study' ? studyHTML(c.study) : favs(c[k].map((x) => ({ ...x, note: noteOf(x) })))}</div>`).join(''));
+    const c = find(open); if (!c) { $('dlg').close(); return; }
+    put($('d-img'), c.head()); $('d-h').textContent = c.card?.status === 'ok' ? `${c.card.name} · ${c.id}` : nameOf(c);
+    $('d-s').textContent = `${c.live ? t('En direct du rayon', 'Live from the aisle') : t(`Venu à ${c.when}`, `Came at ${c.when}`)} · ${n1(c.n, t('produit regardé', 'product looked at'), t('produits regardés', 'products looked at'))}`;
+    const o = c.order, H = [...(o ? [[`<b>${t('Aujourd\'hui', 'Today')} ${hm(o.at)}</b>`, o]] : []), ...(c.card?.status === 'ok' ? c.past || [] : []).map((x) => [x.day.toLocaleDateString(lang, { day: 'numeric', month: 'long' }), x])];
+    const B = [[t('🧾 Commandes passées', '🧾 Orders'), `${o ? '' : `<p style="margin:0 0 8px;color:#7a4b00;font-weight:600">${c.here ? t('Rien acheté pour l\'instant.', 'Nothing bought so far.') : t('Reparti sans rien acheter aujourd\'hui.', 'Left today without buying anything.')}</p>`}${H.length ? `<div class="tw"><table class="rt"><tbody>${H.map(([d, x]) => `<tr><td style="white-space:nowrap">${d}</td><td>${itemsTxt(x)}${x.code ? ` <span class="tg got">🎟 ${x.code}</span>` : ''}</td><td class="r"><b>${eur(x.total)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}`]];
+    if (!o || c.promos.length) B.push([t('🎟 Code promo', '🎟 Promo code'), promoHTML(c)]);
+    B.push([t('💳 Carte de fidélité', '💳 Loyalty card'), c.card ? cardHTML(c.card, c.head(), c.photo()) + (c.card.status === 'ok' ? '' : `<button class="buy" type="button" data-ok="1" style="margin-top:12px">✓ ${t('C\'est bien ce client', 'This is the right shopper')}</button>`) : `<div class="hint2">${t('Aucune carte de fidélité ne correspond à ce visage : le client reste un simple numéro.', 'No loyalty card matches this face: the shopper stays a plain number.')}</div>`]);
+    B.push([t('Étude comportementale', 'Behavioural study'), studyHTML(c.study)], [t('Catégories favorites', 'Favourite categories'), favs(c.cats.map((x) => ({ ...x, note: noteOf(x) })))], [t('Produits favoris', 'Favourite products'), favs(c.prods.map((x) => ({ ...x, note: noteOf(x) })))]);
+    if ($('d-p').children.length !== B.length) $('d-p').innerHTML = B.map(() => '<div class="pk"></div>').join('');
+    B.forEach(([h, x], i) => put($('d-p').children[i], `<div class="h"><b>${h}</b></div>${x}`));
   }
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('headtrack-rayon') : null; let lastLive = 0;
-  $('people').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { open = b.dataset.c; sheet(); $('dlg').showModal(); $('dlg').scrollTop = 0; } };
-  $('dlg').onclick = (e) => { if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('[data-b]'); if (!b) return; if (live.some((c) => c.id === open)) channel.postMessage({ type: 'ads', act: b.dataset.b, id: open }); else buy([clients.find((c) => c.id === open)], b.dataset.b === 'all' ? KEYS : [b.dataset.b]); };
+  document.querySelector('main').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.c) { open = d.c; picked = new Set([favCat(find(open))].filter(Boolean)); $('d-p').innerHTML = ''; sheet(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
+    else if (d.send) { for (const c of everyone()) if (!c.here && favCat(c) === d.send) send(c, [d.send]); paint(); }
+    else if (d.back) { comeBack(find(d.back)); paint(); }
+    else if (d.f) { filter = d.f; paint(); }
+    else if (!setOpt(d)) return;
+  });
+  function setOpt(d) { if (d.pct) pct = +d.pct; else if (d.days) days = +d.days; else return false; paint(); return true; }
+  $('dlg').onclick = (e) => {
+    if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('button'), c = find(open); if (!b || !c || setOpt(b.dataset)) return; const d = b.dataset;
+    if (d.cat) picked.has(d.cat) ? picked.delete(d.cat) : picked.add(d.cat);
+    else if (d.one) send(c, [...picked]);
+    else if (d.ok) { if (c.live) channel.postMessage({ type: 'confirm', id: c.id }); else { c.card.status = 'ok'; c.card.checks[0] = [true, t('Visage', 'Face'), t(`ressemblance de ${c.card.score} %, confirmée par le magasin`, `${c.card.score}% likeness, confirmed by the store`)]; cardStats(); } }
+    else return; paint();
+  };
   $('dlg').addEventListener('close', () => { open = null; }); $('d-x').onclick = () => $('dlg').close();
-  const setFilter = (f) => { filter = f; paint(); };
-  $('flt').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) setFilter(b.dataset.f); };
-  $('aud').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = b.dataset.aud ?? b.dataset.see; if (b.dataset.aud != null) buy(clients.filter(AUD[i][3]), KEYS, .8); setFilter('aud' + i); if (b.dataset.see != null) $('people').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-  $('b-all').onclick = () => buy(clients); $('b-reset').onclick = () => { reset(); filter = 'all'; paint(); };
+  $('b-reset').onclick = () => { for (const c of clients) if (c.weak) { c.card.status = 'maybe'; c.card.checks[0] = c.weak; } firstOrders(); sent = []; pct = 15; days = 7; filter = 'all'; cardStats(); paint(); };
   // Real visitors of the aisle demo, open in another window of this browser
-  channel?.addEventListener('message', ({ data }) => { if (data.type !== 'snapshot') return; lastLive = Date.now(); live = (data.snap.ads?.profiles || []).filter((p) => p.img); liveSpent = data.snap.ads?.spent || 0; paint(); });
+  channel?.addEventListener('message', ({ data }) => {
+    if (data.type !== 'snapshot' || !data.snap.shop) return; lastLive = Date.now(); const S = data.snap.shop;
+    live = S.people.filter((p) => p.img).map((p) => ({ ...p, live: true, all: S.cats, head: (cls = 'hdp') => `<img class="${cls}" src="${p.img}" alt="">`, photo: () => `<img src="${p.card?.photo}" alt="">` })); paint();
+  });
   channel?.postMessage({ type: 'hello' });
   setInterval(() => { if (live.length && Date.now() - lastLive > 5000) { live = []; paint(); } }, 1500);
-  paint();
-  window.adsmedia = { clients, get live() { return live; }, left };
+  for (const c of clients) if (c.card?.status === 'maybe') c.weak = c.card.checks[0];
+  cardStats(); paint();
+  window.adsmedia = { clients, get live() { return live; }, get sent() { return sent; } };
 </script>
 </body>
 </html>

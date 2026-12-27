@@ -54,7 +54,9 @@
     .vis .who b { font-size: 19px; }
     .vis .who span { font-size: 13.5px; color: #56607a; }
     .vis .who .here { color: #146c3b; font-weight: 700; }
-    .it { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0 0; }
+    .cart { font: inherit; font-size: 13.5px; font-weight: 700; min-width: 66px; height: 40px; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 9px; cursor: pointer; padding: 0 6px; } .cart:hover { border-color: #2a63d6; } .cart[aria-pressed=true] { background: #e3f4ea; border-color: #8fcba8; color: #146c3b; }
+    #sms { position: fixed; left: 20px; bottom: 20px; z-index: 60; width: min(340px, calc(100vw - 40px)); background: #fff; color: #172033; border-radius: 16px; padding: 14px 16px; box-shadow: 0 18px 60px rgba(0,0,0,.5); font-size: 15px; line-height: 1.45; } #sms[hidden] { display: none; } #sms small { display: flex; color: #56607a; font-size: 13px; margin-bottom: 6px; } #sms button { margin-left: auto; font: inherit; background: none; border: 0; color: #172033; cursor: pointer; padding: 0 4px; }
+    .it { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0 0; }
     .it .th { width: 44px; height: 44px; border-radius: 9px; background: #e6eaf3 center / cover; display: grid; place-items: center; font-size: 24px; }
     .it .nm { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .it .nm small { font-weight: 400; color: #56607a; font-size: 13px; }
@@ -91,7 +93,7 @@
     body.patron .shop, body.patron .demo-head, body.patron .biz, body.patron #code-slot, body.patron .notice, body.patron #b-open, body.patron .tabs2 { display: none; }
     body.patron .duo { grid-template-columns: minmax(0, 1fr); } body.patron .boss { height: calc(100vh - 150px); }
     @media (max-width: 980px) { .duo { grid-template-columns: minmax(0, 1fr); } .boss { height: auto; max-height: 90vh; } }
-    @media (max-width: 480px) { .vis { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; } .vis .head { width: 64px; height: 64px; } .it .tm { min-width: 74px; } }
+    @media (max-width: 480px) { .it .cart { grid-column: 2 / -1; justify-self: end; } .vis { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; } .vis .head { width: 64px; height: 64px; } .it .tm { min-width: 74px; } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -110,8 +112,8 @@
 <main class="wrap" data-gaze-ignore>
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
-    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'onglet AdsMedia montre ce qu'un annonceur pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The AdsMedia tab shows what an advertiser could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
-    <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir AdsMedia, déjà rempli de clients de démo</span><span lang="en">Open AdsMedia, already filled with demo shoppers</span></a></p>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. Cliquez sur 🛒 pour simuler son achat ; s'il repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
+    <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir l'interface du magasin : clients, commandes et codes promo</span><span lang="en">Open the store dashboard: shoppers, orders and promo codes</span></a></p>
   </div>
   <div class="duo">
     <section class="shop">
@@ -128,9 +130,9 @@
       <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : montrez d'abord votre main vide (une seule fois), pour qu'elle ne soit jamais prise pour un produit, puis approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, puis reculez et tenez-le en main comme dans un magasin. Une vingtaine d'images sont gardées ; cliquez sur la photo d'un produit pour les voir, en retirer ou en ajouter.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": first show your empty hand (only once), so that it is never taken for a product, then bring it close to the camera until it fills the frame and turn it, then step back and hold it as in a shop. About twenty pictures are kept; click a product's photo to see, remove or add some.</span></p>
     </section>
     <section>
-      <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 AdsMedia</button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
+      <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 <span lang="fr">Annonceur</span><span lang="en">Advertiser</span></button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
       <div class="boss" id="v-ads" role="tabpanel" aria-labelledby="tab-ads" hidden>
-        <header><span lang="fr">AdsMedia · données clients</span><span lang="en">AdsMedia · shopper data</span> <span class="n" id="a-n"></span><span style="flex:1"></span><a class="bb" href="adsmedia.html" target="headtrack-ads" style="text-decoration:none">📊 <span lang="fr">Version complète, avec des données de démo</span><span lang="en">Full version, with demo data</span></a></header>
+        <header><span lang="fr">AdsMedia · données clients</span><span lang="en">AdsMedia · shopper data</span> <span class="n" id="a-n"></span></header>
         <div class="list" id="a-list"><div class="prof" id="a-report"><div class="top"><b><span lang="fr">Rapport du magasin</span><span lang="en">Store report</span></b><span id="a-rn"></span></div><div class="pack" style="margin-top:6px"><div class="h"></div><div class="c"></div></div></div><div class="empty" id="a-empty"></div></div>
         <div class="tot" style="color:#56607a;font-size:13.5px"><span lang="fr">Simulation : budget et prix fictifs, aucune vente réelle. Seuls les clients qui ont donné leur accord, photo comprise, apparaissent ici.</span><span lang="en">Simulation: made-up budget and prices, no real sale. Only shoppers who consented, picture included, appear here.</span></div>
       </div>
@@ -155,10 +157,12 @@
     <label class="ck"><input type="checkbox" id="nc-prog" required><span><b><span lang="fr">Adhérer au programme</span><span lang="en">Join the programme</span></b> <em><span lang="fr">obligatoire</span><span lang="en">required</span></em><small><span lang="fr">J'ai 18 ans ou plus. Le magasin garde mon nom, mon numéro de carte et mes points.</span><span lang="en">I am 18 or over. The shop keeps my name, card number and points.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-face"><span><b><span lang="fr">Être reconnu grâce à ma photo</span><span lang="en">Be recognised from my photo</span></b><small><span lang="fr">Ma photo est sur la carte. La caméra du rayon la compare à mon visage pour retrouver ma carte.</span><span lang="en">My photo is on the card. The aisle camera compares it with my face to find my card.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-track"><span><b><span lang="fr">Suivre les produits que je regarde</span><span lang="en">Follow the products I look at</span></b><small><span lang="fr">Produits pris en main, temps passé et achats, pour des offres personnalisées.</span><span lang="en">Products picked up, time spent and purchases, for personalised offers.</span></small></span></label>
+    <label class="ck"><input type="checkbox" id="nc-promo"><span><b><span lang="fr">Recevoir des codes promo personnalisés</span><span lang="en">Get personal promo codes</span></b><small><span lang="fr">Par message, sur les catégories que j'ai regardées sans acheter.</span><span lang="en">By message, on the categories I looked at without buying.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-ads"><span><b><span lang="fr">Partager mon profil avec les annonceurs AdsMedia</span><span lang="en">Share my profile with AdsMedia advertisers</span></b><small><span lang="fr">Nom, photo, favoris et étude comportementale, contre rémunération du magasin.</span><span lang="en">Name, photo, favourites and behavioural study, for which the shop is paid.</span></small></span></label>
     <p id="nc-msg" role="status"></p>
     <div class="r"><button class="buy" type="submit" value="cam">📷 <span lang="fr">Prendre ma photo et m'inscrire</span><span lang="en">Take my photo and join</span></button><button class="buy alt" type="submit" value="file">🖼 <span lang="fr">Choisir une photo</span><span lang="en">Choose a photo</span></button><button class="buy" type="submit" value="none"></button><button class="bb" type="button" id="nc-x"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
     <input type="file" id="nc-file" accept="image/*" hidden></form></dialog>
+  <div id="sms" role="status" hidden></div>
   <div id="code-slot"></div>
 </main>
 
@@ -195,7 +199,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
 
   // ================= The manager's screen: drawn from a snapshot, here or in another window =================
   // Rows are created once and updated in place, in order of arrival: nothing jumps while you read.
-  const rows = new Map(); let bossAct = () => {};
+  const rows = new Map(); let bossAct = () => {}, buyAct = () => {};
   function renderManager(snap) {
     const ids = new Set(snap.visitors.map((v) => v.id));
     for (const [id, r] of rows) if (!ids.has(id)) { r.el.remove(); rows.delete(id); }
@@ -228,7 +232,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         let x = r.items.get(it.pid);
         if (!x) {
           x = document.createElement('div'); x.className = 'it';
-          x.innerHTML = '<div class="th"></div><div><div class="nm"></div><div class="tr"><i></i></div></div><div class="tm"><b></b><small></small></div>';
+          x.innerHTML = '<div class="th"></div><div><div class="nm"></div><div class="tr"><i></i></div></div><div class="tm"><b></b><small></small></div><button class="cart" type="button"></button>'; x.querySelector('.cart').onclick = () => buyAct(v.id, it.pid);
           r.el.querySelector('.its').append(x); r.items.set(it.pid, x);
         }
         const k = interest(it), th = x.querySelector('.th');
@@ -237,6 +241,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         x.querySelector('.nm').innerHTML = `${esc(it.name)} <small>${it.picks > 1 ? t(`· pris ${it.picks} fois`, `· picked up ${it.picks} times`) : ''}</small>`;
         x.querySelector('i').style.width = `${k.p}%`;
         x.querySelector('.tm b').textContent = sec(it.look); x.querySelector('.tm small').textContent = k.label;
+        const bt = x.querySelector('.cart'); bt.setAttribute('aria-pressed', !!it.paid); bt.textContent = it.paid ? `✓ ${eur(it.paid)}` : '🛒'; bt.title = it.paid ? t('Acheté (cliquer pour annuler)', 'Bought (click to cancel)') : t('Simuler son achat', 'Simulate the purchase'); bt.setAttribute('aria-label', `${bt.title} : ${it.name}`);
         x.title = t(`En main ${sec(it.hold)}, regardé ${sec(it.look)}`, `Held ${sec(it.hold)}, looked at ${sec(it.look)}`);
         const T = totals.get(it.pid) || { name: it.name, n: 0, look: 0 }; T.n++; T.look += it.look; totals.set(it.pid, T);
       }
@@ -287,7 +292,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   if (PATRON) {
     document.title = view === 'ads' ? 'AdsMedia · HeadTrack.js' : t('Écran du patron · HeadTrack.js', "Manager's screen · HeadTrack.js");
     adsAct = (act, id) => channel?.postMessage({ type: 'ads', act, id });
-    bossAct = (id) => channel?.postMessage({ type: 'consent', id });
+    bossAct = (id) => channel?.postMessage({ type: 'consent', id }); buyAct = (id, pid) => channel?.postMessage({ type: 'buy', id, pid });
     let last = 0;
     channel?.addEventListener('message', ({ data }) => { if (data.type === 'snapshot') { last = Date.now(); renderManager({ ...data.snap, live: true }); renderAds(data.snap.ads); } });
     channel?.postMessage({ type: 'hello' });
@@ -887,17 +892,33 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     };
     // Withdrawn consent: the profile leaves AdsMedia, bought or not.
     bossAct = (id) => { const v = visitors.find((x) => x.id === id); if (v) { v.consent = !v.consent; if (v.card && v.cardOk) { v.card.ads = v.consent; paintCards(); } push(); } };
+    // Purchases, with made-up prices, and promo codes sent from the store dashboard (adsmedia.html).
+    const PRICES = { drink: 2.5, food: 3.2, beauty: 7.9, home: 9.5, tech: 29.9, books: 12.5, leisure: 14.9, fashion: 19.9, other: 6.9 }, r2 = (x) => Math.round(x * 100) / 100; let nextO = 3001;
+    buyAct = (id, pid) => {
+      const v = visitors.find((x) => x.id === id); if (!v || !v.items.has(pid)) return;
+      const cat = catOf(pid), o = (v.order ||= { no: 'C-' + nextO++, items: [] }), d = new Date();
+      if (o.items.some((i) => i.pid === pid)) o.items = o.items.filter((i) => i.pid !== pid);
+      else { const p = (v.promos || []).find((x) => x.cats.includes(CATS[cat])); o.items.push({ pid, name: info(pid).name, qty: 1, price: r2(PRICES[cat] * (1 - (p?.pct || 0) / 100)), code: p?.code }); }
+      o.at = d.getHours() * 60 + d.getMinutes(); o.total = r2(o.items.reduce((a, i) => a + i.price, 0)); o.code = o.items.find((i) => i.code)?.code; for (const p of v.promos || []) p.used = o.items.some((i) => i.code === p.code);
+      if (!o.items.length) v.order = null; push();
+    };
+    /** Only a member whose card was found, and who accepted promo codes. */
+    function getPromo(id, p) {
+      const v = visitors.find((x) => x.id === id); if (!v?.card || !v.cardOk || !v.card.promo || v.order || v.promos?.length) return;
+      (v.promos ||= []).push(p); $('sms').hidden = false; $('sms').innerHTML = `<small>📱 ${t('Reçu par', 'Received by')} ${esc(v.card.name)}<button type="button" aria-label="${t('Fermer', 'Close')}">✕</button></small>${p.html}`; $('sms').querySelector('button').onclick = () => { $('sms').hidden = true; }; push();
+    }
+    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => ({ name: info(i.pid).name, look: i.look, picks: i.picks })), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
     function snapshot() {
-      return { ads: adsFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look }; }) }; }) };
+      return { ads: adsFeed(), shop: shopFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
     }
     // ================= Loyalty cards: the photo on the card against the face in the aisle. Kept in memory only. =================
     let cards = [], nextC = 1, shots = null, editing = null;
-    const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
+    const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.promo, t('Codes promo personnalisés', 'Personal promo codes')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
     /** What the member allowed applies as soon as their card is found, and stops as soon as they change it. */
     function applyGrants() {
       for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
     }
-    const cardOf = (v) => (v.card ? { name: v.card.name, no: v.card.no, since: t(`Inscrit aujourd'hui à ${v.card.at}`, `Joined today at ${v.card.at}`), photo: v.card.photo, score: likeness(v.cardD), status: v.cardOk ? 'ok' : 'maybe', grants: grantNames(v.card), checks: [[v.cardOk, t('Visage', 'Face'), v.cardOk ? t('comparé en direct avec la photo de la carte', 'compared live with the photo on the card') : t('ressemblance juste sous la limite de 60 %', 'likeness just below the 60% limit')]] } : null);
+    const cardOf = (v) => (v.card ? { name: v.card.name, no: v.card.no, since: t(`Inscrit aujourd'hui à ${v.card.at}`, `Joined today at ${v.card.at}`), photo: v.card.photo, score: likeness(v.cardD), status: v.cardOk ? 'ok' : 'maybe', promo: v.card.promo, grants: grantNames(v.card), checks: [[v.cardOk, t('Visage', 'Face'), v.cardOk ? t('comparé en direct avec la photo de la carte', 'compared live with the photo on the card') : t('ressemblance juste sous la limite de 60 %', 'likeness just below the 60% limit')]] } : null);
     function matchCards() {
       for (const tr of tracks) {
         const v = tr.visitor; if (!v || tr.bad) continue;
@@ -908,8 +929,8 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         else if (v.card && (s.find((x) => x.c === v.card)?.d ?? 1) > 0.55) v.card = null; // clearly someone else
       }
     }
-    const ncSay = (m) => { $('nc-msg').textContent = m; }, BOX = { face: $('nc-face'), track: $('nc-track'), ads: $('nc-ads') };
-    const chosen = () => ({ face: BOX.face.checked, track: BOX.track.checked, ads: BOX.ads.checked });
+    const ncSay = (m) => { $('nc-msg').textContent = m; }, BOX = { face: $('nc-face'), track: $('nc-track'), promo: $('nc-promo'), ads: $('nc-ads') };
+    const chosen = () => ({ face: BOX.face.checked, track: BOX.track.checked, promo: BOX.promo.checked, ads: BOX.ads.checked });
     function addCard(o) { cards.push({ id: nextC, no: `4021 ${String(nextC++).padStart(4, '0')}`, name: $('nc-name').value.trim(), at: new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }), ...chosen(), ...o }); $('newcard').close(); paintCards(); push(); }
     /** The buttons follow the choices: no photo is asked for when recognition is refused. */
     function ncPaint() {
@@ -930,7 +951,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       $('cards').innerHTML = `<button class="tbtn" type="button" id="b-card">💳 ＋ ${t('Rejoindre le programme de fidélité', 'Join the loyalty programme')}</button>`;
       $('b-card').onclick = () => openCard();
       for (const c of cards) {
-        const el = document.createElement('span'); el.className = 'own'; el.innerHTML = `${c.photo ? '<img alt="">' : ''}<span><b></b><small>${c.no} · ${1 + c.face + c.track + c.ads}/4 ${t('autorisations', 'permissions')}</small></span><button type="button" class="ed" aria-label="${t('Mes autorisations', 'My permissions')}" title="${t('Mes autorisations', 'My permissions')}">⚙</button><button type="button" aria-label="${t('Supprimer cette carte', 'Delete this card')}">✕</button>`;
+        const el = document.createElement('span'); el.className = 'own'; el.innerHTML = `${c.photo ? '<img alt="">' : ''}<span><b></b><small>${c.no} · ${1 + c.face + c.track + c.promo + c.ads}/5 ${t('autorisations', 'permissions')}</small></span><button type="button" class="ed" aria-label="${t('Mes autorisations', 'My permissions')}" title="${t('Mes autorisations', 'My permissions')}">⚙</button><button type="button" aria-label="${t('Supprimer cette carte', 'Delete this card')}">✕</button>`;
         if (c.photo) el.querySelector('img').src = c.photo; el.querySelector('b').textContent = c.name; el.querySelector('.ed').onclick = () => openCard(c);
         el.querySelector('button:last-child').onclick = () => { cards = cards.filter((x) => x !== c); for (const v of visitors) if (v.card === c) { v.card = null; v.consent = false; v.bought = {}; } paintCards(); push(); };
         $('cards').append(el);
@@ -970,10 +991,10 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
 
     const push = () => { matchCards(); applyGrants(); const snap = snapshot(); renderManager(snap); renderAds(snap.ads); channel?.postMessage({ type: 'snapshot', snap }); };
     setInterval(push, 250);
-    function clearAll() { visitors = []; nextV = 1; spent = 0; reportBought = false; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.stay = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
+    function clearAll() { visitors = []; nextV = 1; spent = 0; $('sms').hidden = true; reportBought = false; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.stay = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
     $('b-clear').onclick = clearAll;
-    channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); });
-    $('b-open').onclick = () => window.open(view === 'ads' ? 'adsmedia.html' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
+    channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); if (data.type === 'buy') buyAct(data.id, data.pid); if (data.type === 'promo') getPromo(data.id, data.promo); if (data.type === 'confirm') { const v = visitors.find((x) => x.id === data.id); if (v?.card) { v.cardOk = true; push(); } } });
+    $('b-open').onclick = () => window.open(view === 'ads' ? '?patron=1&vue=ads' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
     window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get bare() { return bare; }, get sim() { return lastSim; }, get teach() { return teach; }, get cards() { return cards; }, get hands() { return handsNow; } };
   })();
 </script>

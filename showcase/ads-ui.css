@@ -16,5 +16,5 @@
 .lc .lb { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.22); }
 .chk { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 14px; color: #56607a; } .chk b { color: #172033; } .chk i { font-style: normal; font-weight: 700; }
 .tw { overflow-x: auto; } .rt { width: 100%; border-collapse: collapse; font-size: 14px; } .rt th { text-align: left; font-weight: 600; font-size: 12.5px; color: #56607a; padding: 4px 8px 4px 0; } .rt td { border-top: 1px solid #eef1f7; padding: 7px 8px 7px 0; font-variant-numeric: tabular-nums; }
-.tg { font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #eef1f7; color: #56607a; } .tg.habit { background: #e3f4ea; color: #146c3b; } .tg.win { background: #fdeecb; color: #7a4b00; }
+.tg { font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #eef1f7; color: #56607a; } .tg.habit, .tg.got { background: #e3f4ea; color: #146c3b; } .tg.win { background: #fdeecb; color: #7a4b00; }
 .gr { font-size: 13.5px; color: #56607a; margin-bottom: 10px; line-height: 2; }
