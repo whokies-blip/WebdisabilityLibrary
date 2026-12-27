@@ -9,7 +9,20 @@ window.AdsUI = (function () {
     cats: { price: 0.4, name: t('Catégories favorites', 'Favourite categories'), hint: t('Les rayons qui l\'attirent, avec le temps passé.', 'The categories that attract them, with the time spent.') },
     prods: { price: 0.8, name: t('Produits favoris', 'Favourite products'), hint: t('Chaque produit regardé, le temps et les prises en main.', 'Each product looked at, time and pick-ups.') },
     study: { price: 1.5, name: t('Étude comportementale', 'Behavioural study'), hint: t('Type d\'acheteur, attention, hésitations et parcours.', 'Type of shopper, attention, hesitations and journey.') },
+    card: { price: 3, name: t('Identité et carte de fidélité', 'Identity and loyalty card'), hint: t('Rapprochement du visage filmé avec la photo de la carte : nom, numéro, achats habituels.', 'Match between the filmed face and the photo on the card: name, number, usual purchases.') },
   }, REPORT = 5;
+  /** Likeness shown to people, from the distance between two faces (0 = identical). The match limit, 0.45, reads 60 %. */
+  const likeness = (d) => Math.max(0, Math.min(100, Math.round(100 - d * 89))), LIMIT = 60;
+  /** The two pictures side by side, the card, and what they tell together. cam, photo: HTML of the two heads. */
+  function cardHTML(c, cam, photo) {
+    const st = c.status === 'ok' ? ['#146c3b', '✓', t('Client identifié', 'Shopper identified')] : ['#7a4b00', '?', t('À confirmer', 'To be confirmed')];
+    const say = { habit: t('Achat habituel', 'Usual purchase'), win: t('Regarde sans acheter : à convaincre', 'Looks without buying: to win over'), miss: t('Pas regardé aujourd\'hui', 'Not looked at today') };
+    return `<div class="rap"><figure>${cam}<figcaption>${t('Caméra du rayon', 'Aisle camera')}</figcaption></figure><div class="mid" style="color:${st[0]}"><b>${c.score} %</b><span>${t('de ressemblance', 'likeness')}</span><div class="ln"><i style="width:${c.score}%"></i><u style="left:${LIMIT}%"></u></div><strong>${st[1]} ${st[2]}</strong></div>
+      <div class="lc"><div class="lt">${photo}<div><small>${t('CARTE DE FIDÉLITÉ', 'LOYALTY CARD')}</small><b>${esc(c.name)}</b><span>N° ${esc(c.no)}</span></div></div><div class="lb"><span>${esc(c.since)}</span>${c.points == null ? '' : `<span><b>${c.points.toLocaleString(lang)}</b> pts</span>`}</div></div></div>
+      ${c.grants ? `<div class="gr">${t('Autorisations données à l\'inscription', 'Permissions given when joining')} : ${c.grants.map(([ok, n]) => `<span class="tg${ok ? ' habit' : ''}">${ok ? '✓' : '✕'} ${n}</span>`).join(' ')}</div>` : ''}
+      ${c.checks?.length ? `<ul class="chk">${c.checks.map(([ok, a, b]) => `<li><i style="color:${ok ? '#146c3b' : '#7a4b00'}">${ok ? '✓' : '?'}</i> <b>${a}</b> ${b}</li>`).join('')}</ul>` : ''}
+      ${c.rows?.length ? `<div class="tw"><table class="rt"><thead><tr><th>${t('Produit', 'Product')}</th><th>${t('Regardé aujourd\'hui', 'Looked at today')}</th><th>${t('Achats sur 3 mois', 'Purchases, 3 months')}</th><th></th></tr></thead><tbody>${c.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.look ? sec(r.look) : '–'}</td><td>${r.n || '–'}</td><td><span class="tg ${r.k}">${say[r.k]}</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint2">${t('Carte créée pendant cette session : pas encore d\'achat enregistré.', 'Card created during this session: no purchase recorded yet.')}</div>`}`;
+  }
   const TYPES = {
     few: ['⏳', t('Pas encore assez de données', 'Not enough data yet'), t('Il faut environ 5 secondes de regard sur des produits.', 'About 5 seconds of looking at products are needed.')],
     away: ['💭', t('Distrait', 'Distracted'), t('Il tient des produits mais regarde souvent ailleurs.', 'Holds products but often looks elsewhere.')],
@@ -32,5 +45,5 @@ window.AdsUI = (function () {
   }
   /** The type of shopper, from what was measured. Simple rules, not a validated study. */
   const typeOf = ({ look, hold, attention, switches, top, items }) => look < 5000 ? (hold > 8000 ? 'away' : 'few') : attention < 60 ? 'away' : switches >= 3 && items.length < switches + 1 ? 'compare' : items.some((i) => i.picks >= 3) ? 'unsure' : items.length >= 4 && look / items.length < 4000 ? 'explore' : top / look >= 0.65 ? 'sure' : 'open';
-  return { sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
+  return { cardHTML, likeness, sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
 })();

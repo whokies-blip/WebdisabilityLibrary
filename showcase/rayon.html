@@ -26,7 +26,9 @@
     #teach .bar i { display: block; height: 100%; width: 0; background: #34d399; transition: width .2s; }
     #teach .tbtn, #teachdone .tbtn { background: #111115; font-size: 15px; min-height: 40px; }
     #teachdone { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; background: rgba(9,9,11,.92); text-align: center; }
-    #teachdone img { width: min(220px, 40%); aspect-ratio: 1; border-radius: 16px; object-fit: contain; background: #808080; }
+    #teachdone[hidden], #teach[hidden], #teach [hidden] { display: none; }
+    #td-gal { display: grid; gap: 8px; width: 100%; max-height: 52%; overflow-y: auto; text-align: left; } #td-gal b { font-size: 14px; display: block; margin-bottom: 4px; } #td-gal span { display: flex; flex-wrap: wrap; gap: 5px; } #td-gal button { padding: 0; border: 2px solid transparent; background: none; border-radius: 9px; cursor: pointer; } #td-gal button:hover, #td-gal button:focus-visible { border-color: #f87171; } #td-gal img { width: 58px; height: 58px; border-radius: 7px; display: block; object-fit: cover; background: #808080; } #td-n { font-size: 14px; color: var(--muted); }
+    .own .gal { padding: 0; display: flex; align-items: center; gap: 6px; } .own .gal small { white-space: nowrap; }
     #teachdone input { font: inherit; font-size: 20px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: #18181d; color: var(--ink); width: min(320px, 90%); text-align: center; }
     #teachdone .r { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .shelf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
@@ -67,6 +69,12 @@
     .tot th { text-align: left; font-weight: 500; color: #56607a; font-size: 13px; padding: 2px 0; }
     .tot td { padding: 4px 0; border-top: 1px solid #eef1f7; } .tot td + td, .tot th + th { text-align: right; font-variant-numeric: tabular-nums; }
     .boss .bb { font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+    #newcard { border: 0; border-radius: 18px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: #fff; color: #172033; box-shadow: 0 30px 80px rgba(0,0,0,.6); } #newcard::backdrop { background: rgba(0,0,0,.65); }
+    #newcard form { padding: 20px 22px; display: grid; gap: 11px; font-size: 15px; } #newcard h2 { margin: 0; font-size: 23px; letter-spacing: 0; } #newcard p { margin: 0; color: #56607a; } #newcard #nc-msg { color: #9a3412; font-weight: 600; } #newcard #nc-msg:empty { display: none; }
+    #newcard .who2 { display: flex; gap: 14px; align-items: center; } #newcard .who2 video, #newcard .who2 img { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; background: #e6eaf3; flex: none; } #newcard video { transform: scaleX(-1); } #newcard [hidden] { display: none; } #newcard .who2 label { flex: 1; font-weight: 600; } #newcard #nc-name { display: block; width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 18px; border: 1px solid #b9c3d8; border-radius: 9px; padding: 9px 11px; margin-top: 5px; background: #fff; color: #172033; }
+    #newcard .ck { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; border: 1px solid #dfe5f0; border-radius: 12px; padding: 10px 12px; } #newcard .ck:has(:checked) { border-color: #2a63d6; background: #f3f7ff; } #newcard .ck input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; } #newcard .ck small { display: block; color: #56607a; font-size: 13.5px; line-height: 1.35; } #newcard .ck em { font-style: normal; font-size: 12px; color: #56607a; } #newcard .r { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } #newcard .bb { font: inherit; font-size: 14px; font-weight: 600; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+    .own span { font-size: 15px; } .own small { display: block; color: var(--muted); font-size: 12.5px; }
+    .vis .loy { display: flex; align-items: center; gap: 10px; background: #edf2fd; border: 1px solid #c5d4f6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 8px; font-size: 13.5px; color: #33415f; } .vis .loy[hidden] { display: none; } .vis .loy img { width: 38px; height: 44px; border-radius: 6px; object-fit: cover; } .vis .loy b { font-size: 15.5px; color: #172033; display: block; } .vis .loy strong { margin-left: auto; color: #146c3b; white-space: nowrap; }
     .tabs2 { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     .tabs2 button { font: inherit; font-size: 15px; font-weight: 600; padding: 7px 14px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
     .tabs2 button[aria-selected=true] { background: var(--accent); color: #0b1020; }
@@ -102,20 +110,21 @@
 <main class="wrap" data-gaze-ignore>
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
-    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'onglet AdsMedia montre ce qu'un annonceur pourrait acheter.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The AdsMedia tab shows what an advertiser could buy.</span></p>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'onglet AdsMedia montre ce qu'un annonceur pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The AdsMedia tab shows what an advertiser could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
     <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir AdsMedia, déjà rempli de clients de démo</span><span lang="en">Open AdsMedia, already filled with demo shoppers</span></a></p>
   </div>
   <div class="duo">
     <section class="shop">
       <div class="side-t">🎥 <span lang="fr">Caméra du rayon</span><span lang="en">Aisle camera</span><span class="sp"></span><button class="tbtn" id="b-teach" type="button">＋ <span lang="fr">Apprendre un produit</span><span lang="en">Teach a product</span></button></div>
       <div class="hstage" id="stage"><video muted playsinline autoplay></video><canvas></canvas>
-        <div id="teach" hidden><div class="say" id="teach-t" role="status"></div><div class="bar"><i id="teach-i"></i></div><button class="tbtn" id="teach-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
-        <form id="teachdone" hidden><img id="td-img" alt=""><label for="td-name"><span lang="fr">Voici ce que j'ai appris. Quel est son nom ?</span><span lang="en">This is what I learnt. What is it called?</span></label><input id="td-name" maxlength="40" autocomplete="off"><select id="td-cat" aria-label="Catégorie / Category"></select><div class="r"><button class="tbtn active" type="submit"><span lang="fr">Enregistrer</span><span lang="en">Save</span></button><button class="tbtn" id="td-again" type="button"><span lang="fr">Recommencer</span><span lang="en">Start again</span></button><button class="tbtn" id="td-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div></form>
+        <div id="teach" hidden><div class="say" id="teach-t" role="status"></div><div class="bar"><i id="teach-i"></i></div><button class="tbtn active" id="teach-ok" type="button" hidden><span lang="fr">Terminer avec ces images</span><span lang="en">Finish with these pictures</span></button><button class="tbtn" id="teach-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
+        <form id="teachdone" hidden><div id="td-gal"></div><div id="td-n"></div><label for="td-name"><span lang="fr">Comment s'appelle ce produit ?</span><span lang="en">What is this product called?</span></label><input id="td-name" maxlength="40" autocomplete="off"><select id="td-cat" aria-label="Catégorie / Category"></select><div class="r"><button class="tbtn active" type="submit"><span lang="fr">Enregistrer</span><span lang="en">Save</span></button><button class="tbtn" id="td-more" type="button">＋ <span lang="fr">Images en main</span><span lang="en">In-hand pictures</span></button><button class="tbtn" id="td-again" type="button"><span lang="fr">Recommencer</span><span lang="en">Start again</span></button><button class="tbtn" id="td-x" type="button"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div></form>
         <div id="msg" role="status"><span></span></div></div>
       <div class="sim" id="sim" hidden></div>
       <div class="shelf" id="shelf"></div>
+      <div class="shelf" id="cards"></div>
       <label class="auto" id="l-common" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="c-common" style="width:18px;height:18px"> <span lang="fr">Compter aussi les objets courants (bouteille, tasse, téléphone…), et pas seulement mes produits</span><span lang="en">Also count everyday objects (bottle, cup, phone…), not only my products</span></label>
-      <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, 10 secondes suffisent.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": bring it close to the camera until it fills the frame and turn it, 10 seconds is enough.</span></p>
+      <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, puis reculez et tenez-le en main comme dans un magasin. Une vingtaine d'images sont gardées ; cliquez sur la photo d'un produit pour les voir, en retirer ou en ajouter.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": bring it close to the camera until it fills the frame and turn it, then step back and hold it as in a shop. About twenty pictures are kept; click a product's photo to see, remove or add some.</span></p>
     </section>
     <section>
       <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 AdsMedia</button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
@@ -134,9 +143,21 @@
   <p class="notice">🔒 <span lang="fr">Tout est calculé dans votre navigateur. Les têtes et les numéros restent en mémoire et disparaissent quand vous fermez la page ; rien n'est envoyé. Seuls les produits appris sont gardés sur cet appareil.</span><span lang="en">Everything is computed in your browser. Heads and IDs stay in memory and vanish when you close the page; nothing is sent. Only the products you teach are kept on this device.</span></p>
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Magasins, marques qui testent un emballage ou une place en rayon, salons, laboratoires d'études de marché avec des participants volontaires.</span><span lang="en">Shops, brands testing packaging or shelf placement, trade shows, market research labs with volunteer participants.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Un réseau de neurones transforme chaque visage en 128 nombres : un visage déjà vu retrouve son numéro, un nouveau en reçoit un autre. Un second modèle reconnaît l'objet tenu près de la main. Pour un produit appris, un troisième découpe l'objet et efface tout le reste de l'image avant de le comparer. Le temps « regardé » compte quand le produit est en main et que la tête n'est pas tournée ailleurs. L'intérêt augmente avec ce temps et avec chaque reprise en main : fort à partir d'environ 8 secondes.</span><span lang="en">A neural network turns each face into 128 numbers: a face seen before gets its ID back, a new one gets another. A second model recognises the object held near the hand. For a taught product, a third one cuts the object out and erases the rest of the image before comparing it. "Looked at" time counts while the product is in hand and the head is not turned elsewhere. Interest grows with that time and each time the product is picked up again: strong from about 8 seconds.</span></p></div>
-    <div class="card"><h3><span lang="fr">Limites et loi</span><span lang="en">Limits and law</span></h3><p><span lang="fr">Deux bouteilles différentes sont toutes deux « Bouteille » tant qu'elles ne sont pas apprises. La direction de la tête est une estimation du regard. Dans l'Union européenne, reconnaître des clients par leur visage traite des données biométriques (RGPD, art. 9) : en vrai magasin, il faut en principe leur consentement explicite. Revendre ces informations à des annonceurs demande un accord distinct, que le client peut retirer. À faire valider par un juriste.</span><span lang="en">Two different bottles are both "Bottle" until taught. Head direction is an estimate of gaze. In the European Union, recognising shoppers by their face processes biometric data (GDPR art. 9): a real shop generally needs their explicit consent. Reselling this information to advertisers needs a separate consent, which the shopper can withdraw. Have it checked by a lawyer.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Un réseau de neurones transforme chaque visage en 128 nombres : un visage déjà vu retrouve son numéro, un nouveau en reçoit un autre. Un second modèle reconnaît l'objet tenu près de la main. Pour un produit appris, un troisième découpe l'objet, efface le fond et la main, puis le compare à toutes ses images enregistrées, seul et en main. Le temps « regardé » compte quand le produit est en main et que la tête n'est pas tournée ailleurs. L'intérêt augmente avec ce temps et avec chaque reprise en main : fort à partir d'environ 8 secondes.</span><span lang="en">A neural network turns each face into 128 numbers: a face seen before gets its ID back, a new one gets another. A second model recognises the object held near the hand. For a taught product, a third one cuts the object out, erases the background and the hand, then compares it with all its saved pictures, alone and in hand. "Looked at" time counts while the product is in hand and the head is not turned elsewhere. Interest grows with that time and each time the product is picked up again: strong from about 8 seconds.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites et loi</span><span lang="en">Limits and law</span></h3><p><span lang="fr">Deux bouteilles différentes sont toutes deux « Bouteille » tant qu'elles ne sont pas apprises. La direction de la tête est une estimation du regard. Dans l'Union européenne, reconnaître des clients par leur visage traite des données biométriques (RGPD, art. 9) : en vrai magasin, il faut en principe leur consentement explicite. C'est aussi le cas pour rapprocher un visage de la photo d'une carte de fidélité ; chaque autorisation doit être libre, séparée et retirable, d'où les cases distinctes à l'inscription. Revendre ces informations à des annonceurs demande un accord distinct, que le client peut retirer. À faire valider par un juriste.</span><span lang="en">Two different bottles are both "Bottle" until taught. Head direction is an estimate of gaze. In the European Union, recognising shoppers by their face processes biometric data (GDPR art. 9): a real shop generally needs their explicit consent. So does matching a face with the photo on a loyalty card; each permission must be free, separate and withdrawable, hence the separate boxes when joining. Reselling this information to advertisers needs a separate consent, which the shopper can withdraw. Have it checked by a lawyer.</span></p></div>
   </div>
+  <dialog id="newcard" aria-labelledby="nc-t"><form>
+    <h2 id="nc-t">💳 <span id="nc-title"></span></h2>
+    <p><span lang="fr">Des points à chaque achat et des offres sur ce qui vous plaît. Vous choisissez chaque autorisation : seule l'adhésion est obligatoire, et vous pouvez tout modifier ou supprimer à tout moment.</span><span lang="en">Points on every purchase and offers on what you like. You choose each permission: only membership is required, and you can change or delete everything at any time.</span></p>
+    <div class="who2"><video id="nc-v" muted playsinline autoplay hidden></video><img id="nc-img" alt="" hidden><label for="nc-name"><span lang="fr">Votre nom</span><span lang="en">Your name</span><input id="nc-name" maxlength="30" autocomplete="off" required></label></div>
+    <div class="r"><b><span lang="fr">Vos autorisations</span><span lang="en">Your permissions</span></b><span style="flex:1"></span><button class="bb" type="button" id="nc-all"><span lang="fr">Tout accepter</span><span lang="en">Accept all</span></button><button class="bb" type="button" id="nc-min"><span lang="fr">Adhésion seule</span><span lang="en">Membership only</span></button></div>
+    <label class="ck"><input type="checkbox" id="nc-prog" required><span><b><span lang="fr">Adhérer au programme</span><span lang="en">Join the programme</span></b> <em><span lang="fr">obligatoire</span><span lang="en">required</span></em><small><span lang="fr">J'ai 18 ans ou plus. Le magasin garde mon nom, mon numéro de carte et mes points.</span><span lang="en">I am 18 or over. The shop keeps my name, card number and points.</span></small></span></label>
+    <label class="ck"><input type="checkbox" id="nc-face"><span><b><span lang="fr">Être reconnu grâce à ma photo</span><span lang="en">Be recognised from my photo</span></b><small><span lang="fr">Ma photo est sur la carte. La caméra du rayon la compare à mon visage pour retrouver ma carte.</span><span lang="en">My photo is on the card. The aisle camera compares it with my face to find my card.</span></small></span></label>
+    <label class="ck"><input type="checkbox" id="nc-track"><span><b><span lang="fr">Suivre les produits que je regarde</span><span lang="en">Follow the products I look at</span></b><small><span lang="fr">Produits pris en main, temps passé et achats, pour des offres personnalisées.</span><span lang="en">Products picked up, time spent and purchases, for personalised offers.</span></small></span></label>
+    <label class="ck"><input type="checkbox" id="nc-ads"><span><b><span lang="fr">Partager mon profil avec les annonceurs AdsMedia</span><span lang="en">Share my profile with AdsMedia advertisers</span></b><small><span lang="fr">Nom, photo, favoris et étude comportementale, contre rémunération du magasin.</span><span lang="en">Name, photo, favourites and behavioural study, for which the shop is paid.</span></small></span></label>
+    <p id="nc-msg" role="status"></p>
+    <div class="r"><button class="buy" type="submit" value="cam">📷 <span lang="fr">Prendre ma photo et m'inscrire</span><span lang="en">Take my photo and join</span></button><button class="buy alt" type="submit" value="file">🖼 <span lang="fr">Choisir une photo</span><span lang="en">Choose a photo</span></button><button class="buy" type="submit" value="none"></button><button class="bb" type="button" id="nc-x"><span lang="fr">Annuler</span><span lang="en">Cancel</span></button></div>
+    <input type="file" id="nc-file" accept="image/*" hidden></form></dialog>
   <div id="code-slot"></div>
 </main>
 
@@ -186,7 +207,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       let r = rows.get(v.id);
       if (!r) {
         const el = document.createElement('article'); el.className = 'vis';
-        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
+        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span></div><div class="loy" hidden><img alt=""><span><b></b><span class="no"></span></span><strong></strong></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
         el.querySelector('.ok').onclick = () => bossAct(v.id);
         el.querySelector('b').textContent = `${t('Visiteur', 'Visitor')} ${v.id}`;
         el.querySelector('img').alt = `${t('Visiteur', 'Visitor')} ${v.id}`;
@@ -196,7 +217,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       r.el.classList.toggle('on', v.here);
       const st = r.el.querySelector('.st'); st.textContent = v.here ? t('● dans le rayon', '● in the aisle') : t('parti', 'left'); st.classList.toggle('here', v.here);
       if (v.img && v.img !== r.img) r.el.querySelector('img').src = r.img = v.img;
-      const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia, photo comprise (cliquer pour retirer)', '✓ AdsMedia consent, picture included (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
+      const ly = r.el.querySelector('.loy'); ly.hidden = !v.card;
+      if (v.card) { const im = ly.querySelector('img'); if (im._u !== v.card.photo) im.src = im._u = v.card.photo; const sure = v.card.status === 'ok'; ly.querySelector('b').textContent = v.card.name + (sure ? '' : ' ?'); ly.querySelector('.no').textContent = `💳 ${t('carte', 'card')} ${v.card.no}`; const sg = ly.querySelector('strong'); sg.textContent = sure ? `✓ ${v.card.score} %` : `${t('À confirmer', 'To be confirmed')} · ${v.card.score} %`; sg.style.color = sure ? '' : '#7a4b00'; ly.title = t('Ressemblance entre la caméra et la photo de la carte', 'Likeness between the camera and the photo on the card'); }
+      const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia, photo et carte comprises (cliquer pour retirer)', '✓ AdsMedia consent, picture and card included (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
       r.el.querySelector('.none').hidden = v.items.length > 0;
       const pids = new Set(v.items.map((i) => i.pid));
       for (const [pid, x] of r.items) if (!pids.has(pid)) { x.remove(); r.items.delete(pid); }
@@ -222,7 +245,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   }
 
   // ================= AdsMedia: what an advertiser sees. The feed only carries what was bought. =================
-  const { eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
+  const { cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
   const cards = new Map(); let adsSnap = null, adsAct = () => {};
   function renderAds(ads) {
     adsSnap = ads; if (!ads) return;
@@ -239,12 +262,12 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       }
       el.querySelector('.s').textContent = `${p.here ? t('dans le rayon', 'in the aisle') : t('parti', 'left')} · ${p.n > 1 ? t(`${p.n} produits regardés`, `${p.n} products looked at`) : t(`${p.n} produit regardé`, `${p.n} product looked at`)}`;
       const ph = el.querySelector('.ph'); if (p.img && ph._u !== p.img) ph.src = ph._u = p.img;
-      const left = Object.keys(PACKS).filter((k) => !p[k]), sum = left.reduce((a, k) => a + PACKS[k].price, 0);
+      const left = Object.keys(PACKS).filter((k) => !p[k] && (k !== 'card' || p.hasCard)), sum = left.reduce((a, k) => a + PACKS[k].price, 0);
       put(el.querySelector('.all'), left.length > 1 ? btn(t('Tout acheter', 'Buy all'), 'all', p.id, sum, true) : '');
       for (const k in PACKS) {
         const box = el.querySelector(`[data-k="${k}"]`), P = PACKS[k];
-        put(box.querySelector('.h'), `<b>${P.name}</b>${p[k] ? `<small>✓ ${t('Acheté, mis à jour en direct', 'Bought, updated live')}</small>` : btn(t('Acheter', 'Buy'), k, p.id, P.price)}`);
-        put(box.querySelector('.c'), !p[k] ? `<div class="hint2">🔒 ${P.hint}</div>` : k === 'study' ? studyHTML(p.study) : favs(p[k].map((x) => ({ ...x, note: noteOf(x) }))));
+        put(box.querySelector('.h'), `<b>${P.name}</b>${p[k] ? `<small>✓ ${t('Acheté, mis à jour en direct', 'Bought, updated live')}</small>` : k === 'card' && !p.hasCard ? '' : btn(t('Acheter', 'Buy'), k, p.id, P.price)}`);
+        put(box.querySelector('.c'), k === 'card' && !p.hasCard ? `<div class="hint2">${t('Aucune carte de fidélité ne correspond à ce visage.', 'No loyalty card matches this face.')}</div>` : !p[k] ? `<div class="hint2">🔒 ${P.hint}</div>` : k === 'card' ? cardHTML(p.card, `<img src="${p.img}" alt="">`, `<img src="${p.card.photo}" alt="">`) : k === 'study' ? studyHTML(p.study) : favs(p[k].map((x) => ({ ...x, note: noteOf(x) }))));
       }
     }
     // The whole shop
@@ -286,8 +309,12 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     const KEY = 'ht-rayon-products-2'; localStorage.removeItem('ht-rayon-products'); // products learnt with the old method (background included) are not comparable
     let own = [], common = false; // common: once products are taught, also count everyday objects
     // taught products [{id, name, thumb, vecs}]
-    try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); own = s.own || []; common = !!s.common; } catch { /* unreadable: start afresh */ }
-    const saveOwn = () => { try { localStorage.setItem(KEY, JSON.stringify({ own, common })); } catch (e) { console.warn('[rayon] products not saved', e); } };
+    const pack = (v) => btoa(String.fromCharCode(...v.map((x) => Math.max(0, Math.min(255, Math.round(x * 400) + 128)))));
+    const unpack = (b) => Array.from(atob(b), (c) => (c.charCodeAt(0) - 128) / 400);
+    /** vecs: everything compared with; base: only what was taught, to judge the pictures added on their own later. */
+    function remember(p) { p.vecs = p.views.flatMap((w) => w.v); p.base = p.views.filter((w) => w.k !== 'live').flatMap((w) => w.v); return p; }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); own = (s.own || []).map(({ vecs, views, ...p }) => remember({ ...p, views: views ? views.map((w) => ({ ...w, v: w.v.map(unpack) })) : [{ k: 'solo', img: p.thumb, v: vecs || [] }] })); common = !!s.common; } catch { /* unreadable: start afresh */ }
+    const saveOwn = () => { try { localStorage.setItem(KEY, JSON.stringify({ own: own.map(({ vecs, base, ...p }) => ({ ...p, views: p.views.map((w) => ({ ...w, v: w.v.map(pack) })) })), common })); } catch (e) { console.warn('[rayon] products not saved', e); flash(t('Mémoire du navigateur pleine : supprimez un produit ou des images', 'Browser storage is full: remove a product or some pictures')); } };
     // Product categories, for AdsMedia
     const CATS = { drink: t('Boissons', 'Drinks'), food: t('Alimentation', 'Food'), beauty: t('Hygiène et beauté', 'Health and beauty'), home: t('Maison', 'Home'), tech: t('High-tech', 'Electronics'), books: t('Livres et papeterie', 'Books and stationery'), leisure: t('Jouets et loisirs', 'Toys and leisure'), fashion: t('Mode', 'Fashion'), other: t('Autre', 'Other') };
     const CAT_OF = { bottle: 'drink', 'wine glass': 'home', cup: 'home', bowl: 'home', fork: 'home', knife: 'home', spoon: 'home', vase: 'home', clock: 'home', banana: 'food', apple: 'food', orange: 'food', sandwich: 'food', broccoli: 'food', carrot: 'food', 'hot dog': 'food', pizza: 'food', donut: 'food', cake: 'food', 'cell phone': 'tech', remote: 'tech', mouse: 'tech', keyboard: 'tech', book: 'books', scissors: 'books', toothbrush: 'beauty', 'hair drier': 'beauty', 'teddy bear': 'leisure', 'sports ball': 'leisure', frisbee: 'leisure', 'tennis racket': 'leisure', umbrella: 'fashion', handbag: 'fashion' };
@@ -342,7 +369,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         // Counted twice by mistake (a poor first view): join the two rows, the older ID stays.
         if (tr.buf.length >= 5) for (const w of free(tr)) if (w !== v && median(tr.buf.map((x) => distTo(x, w))) < 0.4) {
           const [keep, drop] = visitors.indexOf(w) < visitors.indexOf(v) ? [w, v] : [v, w];
-          mergeItems(keep.items, drop.items); keep.stay += drop.stay; keep.first = Math.min(keep.first, drop.first); keep.consent = keep.consent && drop.consent; Object.assign(keep.bought, drop.bought); keep.descs = [...keep.descs, ...drop.descs].slice(0, 24); drop.met.forEach((x) => keep.met.add(x));
+          mergeItems(keep.items, drop.items); keep.stay += drop.stay; keep.first = Math.min(keep.first, drop.first); keep.consent = keep.consent && drop.consent; Object.assign(keep.bought, drop.bought); if (!keep.card && drop.card) { keep.card = drop.card; keep.cardD = drop.cardD; keep.cardOk = drop.cardOk; } keep.descs = [...keep.descs, ...drop.descs].slice(0, 24); drop.met.forEach((x) => keep.met.add(x));
           if (drop.imgQ > keep.imgQ) { keep.img = drop.img; keep.imgQ = drop.imgQ; }
           visitors = visitors.filter((x) => x !== drop); tr.visitor = keep; break;
         }
@@ -430,19 +457,40 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       if (n < N * N * 0.01) return null;
       const id = cutG.getImageData(0, 0, N, N), tint = wantTint && tintG.createImageData(N, N);
       for (let i = 0; i < N * N; i++) if (on[i] !== 2) id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 128; else if (tint) { tint.data[i * 4 + 1] = 211; tint.data[i * 4 + 2] = 153; tint.data[i * 4] = 52; tint.data[i * 4 + 3] = 90; }
-      cutG.putImageData(id, 0, 0); if (tint) tintG.putImageData(tint, 0, 0);
+      cutG.putImageData(id, 0, 0); wipeHands(cutG, (x) => (x - sq.x) * W * k, (y) => (y - sq.y) * H * k); if (tint) tintG.putImageData(tint, 0, 0);
       const s = Math.max(x1 - x0, y1 - y0) * 1.08, X = (x0 + x1) / 2, Y = (y0 + y1) / 2;
       eCtx.fillStyle = '#808080'; eCtx.fillRect(0, 0, 224, 224); eCtx.drawImage(cutC, X - s / 2, Y - s / 2, s, s, 0, 0, 224, 224);
       return { share: n / N / N, box: { x: sq.x + x0 / N * sq.w, y: sq.y + y0 / N * sq.h, w: (x1 - x0) / N * sq.w, h: (y1 - y0) / N * sq.h },
         has: (p) => { const x = (p.x - sq.x) / sq.w * N | 0, y = (p.y - sq.y) / sq.h * N | 0; return x >= 0 && y >= 0 && x < N && y < N && on[y * N + x] === 2; },
         print };
     }
+    // The hands in the picture painted over in the background grey, from their 21 points, so that a hand on the product is not taken for a part of it.
+    let noHand = false;
+    function wipeHands(g, X, Y) {
+      if (!noHand) return;
+      g.save(); g.strokeStyle = g.fillStyle = '#808080'; g.lineCap = g.lineJoin = 'round';
+      for (const h of handsRaw) {
+        const P = h.landmarks.map((q) => [X(1 - q.x), Y(q.y)]), palm = Math.hypot(P[5][0] - P[17][0], P[5][1] - P[17][1]) || 1;
+        g.lineWidth = palm * 0.34; for (const f of [[0, 1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]]) { g.beginPath(); f.forEach((i, k) => (k ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.stroke(); }
+        g.beginPath(); [0, 1, 5, 9, 13, 17].forEach((i, k) => (k ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.closePath(); g.fill(); g.stroke();
+      }
+      g.restore();
+    }
+    /** Fingerprints of pieces of the view: its top, left and right. When a hand hides the rest, the piece is still known. */
+    const bitC = Object.assign(document.createElement('canvas'), { width: 224, height: 224 }), bitG = bitC.getContext('2d');
+    function pieces() {
+      bitG.drawImage(eCanvas, 0, 0);
+      const out = [[0, 0, 224, 134], [0, 0, 134, 224], [90, 0, 134, 224]].map(([x, y, w, h]) => { eCtx.fillStyle = '#808080'; eCtx.fillRect(0, 0, 224, 224); eCtx.drawImage(bitC, x, y, w, h, 112 - w / 2, 112 - h / 2, w, h); return print(); });
+      eCtx.drawImage(bitC, 0, 0); return out;
+    }
+    const mini = () => { const c = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }); c.getContext('2d').drawImage(eCanvas, 0, 0, 120, 120); return c.toDataURL('image/webp', 0.8); };
     /** The fingerprint of what is on the small canvas. */
     const print = () => Array.from(embedder.embed(eCanvas).embeddings[0].floatEmbedding, (x) => Math.round(x * 1e3) / 1e3);
     /** The same without cutting out: a plain crop of a box, for printed packaging, where the cut-out may take only a drawing on it. */
     function plain(b) {
       const v = src(), W = v.videoWidth, H = v.videoHeight, k = 224 / (Math.max(b.w * W, b.h * H) * 1.04), w = b.w * W * k, h = b.h * H * k;
       eCtx.fillStyle = '#808080'; eCtx.fillRect(0, 0, 224, 224); eCtx.drawImage(v, b.x * W, b.y * H, b.w * W, b.h * H, 112 - w / 2, 112 - h / 2, w, h);
+      wipeHands(eCtx, (x) => (x - b.x) * W * k + 112 - w / 2, (y) => (y - b.y) * H * k + 112 - h / 2);
       return print();
     }
     // What changed since the picture taken before the product came: when it fills the frame, that is the product.
@@ -463,7 +511,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
     const near = (e, vecs) => { const s = vecs.map((v) => dot(e, v)).sort((a, b) => b - a).slice(0, 3); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; };
     let lastSim = null;
-    // Measured on 18 products: the right one scores 0.76 (median), any other at most 0.45.
+    // Measured on 18 products with a hand over them: 45 of 54 recognised (23 with pictures of the product alone), none confused.
     function matchOwn(e) {
       const s = own.map((p) => ({ p, s: near(e, p.vecs) })).sort((a, b) => b.s - a.s);
       lastSim = { best: s[0]?.s, second: s[1]?.s };
@@ -471,21 +519,22 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     }
 
     // ================= Teaching a product: held close, it fills the frame =================
-    let teach = null; const VIEWS = 16;
+    let teach = null; const VIEWS = 16, HELD = 10;
     const FRAME = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
     const say = (s) => { if ($('teach-t').textContent !== s) $('teach-t').textContent = s; };
     function startTeach() {
       if (ga.tracker?.kind === 'mouse') return flash(t('L\'apprentissage a besoin de la caméra', 'Teaching needs the camera'));
       if (ga.state !== 'running' || models !== 'ready') return flash(t('La reconnaissance des produits se charge, réessayez dans un instant', 'Product recognition is loading, try again in a moment'));
-      teach = { vecs: [], since: performance.now(), last: 0, ok: false, thumbs: [], extra: [], ref: small() }; note.until = 0;
+      teach = { vecs: [], since: performance.now(), last: 0, ok: false, thumbs: [], bits: [], extra: [], step: 'solo', views: [], ref: small() }; $('teach-ok').hidden = true; note.until = 0;
       for (const tr of tracks) tr.holds.clear();
-      $('teachdone').hidden = true; $('teach').hidden = false; $('teach-i').style.width = '0'; say(t('Approchez le produit de la caméra : il doit remplir le cadre et cacher votre visage', 'Bring the product close to the camera: it should fill the frame and hide your face'));
+      $('teachdone').hidden = true; $('teach').hidden = false; $('teach-i').style.width = '0'; say(t('1/2 · Approchez le produit de la caméra : il doit remplir le cadre et cacher votre visage', '1/2 · Bring the product close to the camera: it should fill the frame and hide your face'));
     }
     const stopTeach = () => { teach = null; $('teach').hidden = $('teachdone').hidden = true; };
     $('b-teach').onclick = startTeach; $('td-again').onclick = startTeach; $('teach-x').onclick = $('td-x').onclick = stopTeach;
     function teachTick(faces, now) {
       if (teach.done || now - teach.last < 120) return;
       teach.last = now;
+      if (teach.step === 'held') return heldTick(now);
       const v = src(), sq = square(0.5, 0.5, v.videoWidth / v.videoHeight * 0.96), c = cutOut(sq, true);
       teach.sq = c && sq;
       const ratio = v.videoWidth / v.videoHeight, big = (b) => Math.max(b.w * ratio, b.h) > 0.42, mid = (b) => Math.abs(cx(b) - 0.5) < 0.16 && Math.abs(cy(b) - 0.5) < 0.2;
@@ -496,34 +545,71 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const clean = !!c && !person && big(c.box) && mid(c.box) && c.share > 0.05 && !(full && c.box.w * c.box.h < 0.5 * D.box.w * D.box.h);
       teach.ok = clean || full; teach.box = !clean && full ? D.box : null;
       if (!teach.ok) { teach.good = 0; return say(person ? t('Je vois votre visage : placez le produit devant, tout près de la caméra', 'I can see your face: put the product in front of it, close to the camera') : c && big(c.box) && !mid(c.box) ? t('Placez le produit au milieu du cadre', 'Put the product in the middle of the frame') : t('Approchez encore le produit : il doit remplir le cadre', 'Bring the product closer: it should fill the frame')); }
-      teach.good ||= now; say(t('Parfait. Tournez-le doucement pour montrer ses faces', 'Perfect. Turn it slowly to show its sides'));
+      teach.good ||= now; say(t('1/2 · Parfait. Tournez-le doucement pour montrer ses faces', '1/2 · Perfect. Turn it slowly to show its sides'));
       if (now - teach.good < 500 || now - (teach.took || 0) < 330) return; // let the hand settle, then one view every third of a second
       teach.took = now;
       if (!clean && c && !person && c.share > 0.03) teach.extra.push(c.print()); // the drawing on the packaging also helps to know it again
-      teach.vecs.push(clean ? c.print() : plain(D.box)); teach.thumbs.push(eCanvas.toDataURL('image/webp', 0.85));
+      teach.vecs.push(clean ? c.print() : plain(D.box)); teach.thumbs.push(mini()); teach.bits.push(teach.vecs.length % 3 === 1 ? pieces() : []);
       $('teach-i').style.width = `${teach.vecs.length / VIEWS * 100}%`;
       if (teach.vecs.length < VIEWS) return;
       // Badly cut views (a piece of clothing came along) look less like the others: the worst quarter is dropped, and the most typical view is the picture.
       const rank = teach.vecs.map((a, i) => ({ i, s: teach.vecs.reduce((m, b) => m + dot(a, b), 0) })).sort((a, b) => b.s - a.s), keep = rank.slice(0, VIEWS * 0.75);
-      teach.thumb = teach.thumbs[rank[0].i]; teach.vecs = [...keep.map((x) => teach.vecs[x.i]), ...teach.extra.slice(0, 6)];
-      teach.done = true; $('teach').hidden = true; $('teachdone').hidden = false; $('td-img').src = teach.thumb;
-      $('td-cat').value = ''; $('td-name').value = ''; $('td-name').placeholder = `${t('Produit', 'Product')} ${own.length + 1}`; $('td-name').focus({ preventScroll: true });
+      teach.views = keep.map((x) => ({ k: 'solo', img: teach.thumbs[x.i], v: [teach.vecs[x.i], ...teach.bits[x.i]] })); teach.views[0].v.push(...teach.extra.slice(0, 6));
+      startHeld();
     }
+    /** Step 2: the product as it is really held, hand included, at a normal distance. */
+    function startHeld() {
+      Object.assign(teach, { step: 'held', held: 0, known: teach.views.filter((w) => w.k !== 'live').flatMap((w) => w.v), spot: null, hit: null, ok: false, box: null, sq: null, turn: 0, t0: performance.now() });
+      $('teach').hidden = false; $('teachdone').hidden = true; $('teach-ok').hidden = false; $('teach-i').style.width = '0';
+    }
+    function heldTick(now) {
+      const list = places().slice(0, -1), sq = teach.spot || list[teach.turn++ % list.length]; let best = null;
+      if (sq) for (const wipe of handsRaw.length ? [false, true] : [false]) {
+        noHand = wipe; const c = cutOut(sq);
+        const tries = [c && c.share < 0.8 && c.share > 0.03 && [c.box, () => c.print()], ...(sq.inner ? [sq.inner] : [grow(sq, 0.62)]).map((b) => [b, () => plain(b)])];
+        for (const x of tries) if (x) { const e = x[1](), sc = near(e, teach.known); if (!best || sc > best.s) best = { s: sc, box: x[0], img: mini(), v: [] }; if (sc > 0.4) (best.all ||= []).push(e); }
+      }
+      noHand = false;
+      const a = src().videoWidth / src().videoHeight, far = best && Math.max(best.box.w * a, best.box.h) < 0.75;
+      if (best && best.s > 0.47 && far) {
+        teach.hit = now; teach.box = best.box; teach.ok = true; teach.spot = square(cx(best.box), cy(best.box), Math.min(1.3, Math.max(best.box.w * a, best.box.h) * 1.5)); teach.spot.inner = dets.find((d) => iou(d.box, best.box) > 0.5)?.box || best.box;
+        say(t(`2/2 · Je le vois. Changez de main, tournez-le, cachez-en une partie (${teach.held}/${HELD})`, `2/2 · I see it. Change hands, turn it, hide a part of it (${teach.held}/${HELD})`));
+        if (now - (teach.took || 0) > 650) { teach.took = now; teach.held++; teach.views.push({ k: 'held', img: best.img, v: (best.all || []).slice(0, 4) }); $('teach-i').style.width = `${teach.held / HELD * 100}%`; if (teach.held >= HELD) review(); }
+      } else {
+        teach.spot = null; if (now - (teach.hit || 0) > 700) { teach.box = null; teach.ok = false; say(best && best.s > 0.47 ? t('2/2 · Reculez : tenez-le comme dans un magasin', '2/2 · Step back: hold it as you would in a shop') : t('2/2 · Reculez et tenez-le en main, comme dans un magasin', '2/2 · Step back and hold it in your hand, as in a shop')); }
+      }
+    }
+    /** All the pictures that will be kept: a bad one is removed with a click. */
+    function review() {
+      Object.assign(teach, { done: true, box: null }); $('teach').hidden = true; $('teachdone').hidden = false;
+      const e = teach.edit; $('td-cat').value = e ? e.cat || 'other' : $('td-cat').value; if (!teach.named) { teach.named = true; $('td-name').value = e?.name || ''; if (!e) $('td-cat').value = ''; }
+      $('td-name').placeholder = `${t('Produit', 'Product')} ${own.length + 1}`; $('td-more').hidden = ga.state !== 'running' || models !== 'ready'; paintGallery(); if (!e) $('td-name').focus({ preventScroll: true });
+    }
+    function paintGallery() {
+      const N1 = { solo: t('Produit seul', 'Product alone'), held: t('En main', 'In hand'), live: t('Ajoutées pendant l\'utilisation', 'Added while in use') };
+      $('td-gal').innerHTML = Object.entries(N1).map(([k, n]) => { const l = teach.views.map((w, i) => [w, i]).filter(([w]) => w.k === k); return l.length ? `<div><b>${n} · ${l.length}</b><span>${l.map(([w, i]) => `<button type="button" data-i="${i}" title="${t('Retirer cette image', 'Remove this picture')}"><img src="${w.img}" alt=""></button>`).join('')}</span></div>` : ''; }).join('');
+      $('td-n').textContent = t(`${teach.views.length} images gardées. Cliquez sur une image ratée pour la retirer.`, `${teach.views.length} pictures kept. Click a bad one to remove it.`);
+    }
+    $('td-gal').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b && teach?.views.length > 1) { teach.views.splice(+b.dataset.i, 1); paintGallery(); } };
+    $('teach-ok').onclick = review; $('td-more').onclick = () => { teach.done = false; startHeld(); };
     $('teachdone').onsubmit = (e) => {
       e.preventDefault(); if (!teach?.done) return;
-      own.push({ id: Date.now().toString(36), name: $('td-name').value.trim() || $('td-name').placeholder, cat: $('td-cat').value || 'other', thumb: teach.thumb, vecs: teach.vecs });
-      saveOwn(); stopTeach(); paintShelf(); flash(t('Produit appris. Prenez-le en main normalement pour l\'essayer.', 'Product learnt. Hold it normally to try it.'));
+      const p = teach.edit || { id: Date.now().toString(36) }, views = teach.views, known = own.includes(p);
+      Object.assign(p, { name: $('td-name').value.trim() || p.name || $('td-name').placeholder, cat: $('td-cat').value || p.cat || 'other', views, thumb: views[0].img }); remember(p); if (!known) own.push(p);
+      saveOwn(); stopTeach(); paintShelf(); flash(known ? t('Produit mis à jour', 'Product updated') : t('Produit appris. Prenez-le en main normalement pour l\'essayer.', 'Product learnt. Hold it normally to try it.'));
     };
+    function editOwn(p) { teach = { vecs: [], views: [...p.views], edit: p }; for (const tr of tracks) tr.holds.clear(); review(); }
     function paintShelf() {
       $('shelf').innerHTML = ''; $('l-common').hidden = !own.length; $('c-common').checked = common;
       for (const p of own) {
         const el = document.createElement('span'); el.className = 'own';
-        el.innerHTML = `<img alt=""><input maxlength="40" aria-label="${t('Nom du produit', 'Product name')}"><select aria-label="${t('Catégorie', 'Category')}">${catOptions(p.cat || 'other')}</select><button type="button" aria-label="${t('Oublier ce produit', 'Forget this product')}">✕</button>`;
+        el.innerHTML = `<button type="button" class="gal" title="${t('Voir et compléter les images', 'See and add pictures')}"><img alt=""><small>${p.views.length} 📷</small></button><input maxlength="40" aria-label="${t('Nom du produit', 'Product name')}"><select aria-label="${t('Catégorie', 'Category')}">${catOptions(p.cat || 'other')}</select><button type="button" aria-label="${t('Oublier ce produit', 'Forget this product')}">✕</button>`;
         el.querySelector('img').src = p.thumb; const i = el.querySelector('input'); i.value = p.name;
         i.oninput = () => { p.name = i.value.trim() || t('Produit', 'Product'); saveOwn(); };
         el.querySelector('select').onchange = (e) => { p.cat = e.target.value; saveOwn(); };
         i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
-        el.querySelector('button').onclick = () => { own = own.filter((x) => x !== p); const pid = 'own:' + p.id; for (const tr of tracks) { tr.holds.delete(pid); tr.pend.delete(pid); } for (const v of visitors) v.items.delete(pid); saveOwn(); paintShelf(); };
+        el.querySelector('.gal').onclick = () => { if (!teach) editOwn(p); };
+        el.querySelector('button:last-child').onclick = () => { own = own.filter((x) => x !== p); const pid = 'own:' + p.id; for (const tr of tracks) { tr.holds.delete(pid); tr.pend.delete(pid); } for (const v of visitors) v.items.delete(pid); saveOwn(); paintShelf(); };
         $('shelf').append(el);
       }
     }
@@ -557,12 +643,30 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       out.push(square(0.5, 0.5, 1)); // held right in front of the camera
       return out;
     }
-    function findOwn() {
-      const list = places(), sq = spot || list[turn++ % list.length], c = cutOut(sq); let box = c?.box, m = c && c.share < 0.8 && matchOwn(c.print());
-      if (!m) for (const b of sq.inner ? [sq.inner] : [0.45, 0.62, 0.85].map((k) => grow(sq, k))) { const r = matchOwn(plain(b)); if (r && (!m || r.s > m.s)) { m = r; box = b; } }
-      if (!m) { spot = null; return null; }
-      const a = src().videoWidth / src().videoHeight; spot = square(cx(box), cy(box), Math.min(1.3, Math.max(box.w * a, box.h) * 1.5)); spot.inner = dets.find((d) => iou(d.box, box) > 0.5)?.box || box;
+    let wipeTurn = false;
+    function findOwn(now) {
+      const list = places(), sq = spot || list[turn++ % list.length]; let m = null, box = null, e = null, img = '';
+      // Alternately as it is and with the hand erased; both when nothing is found yet and a place looks right.
+      wipeTurn = !wipeTurn && handsRaw.length > 0;
+      for (const wipe of handsRaw.length ? [wipeTurn, !wipeTurn] : [false]) {
+        noHand = wipe; const c = cutOut(sq);
+        if (c && c.share < 0.8) { e = c.print(); m = matchOwn(e); box = c.box; if (m) img = mini(); }
+        if (!m) for (const b of sq.inner ? [sq.inner] : [0.45, 0.62, 0.85].map((k) => grow(sq, k))) { const v = plain(b), r = matchOwn(v); if (r && (!m || r.s > m.s)) { m = r; box = b; e = v; img = mini(); } }
+        if (m || !sq.inner && !spot) break;
+      }
+      noHand = false;
+      if (!m) { if (spot && ++spotMiss < 3) return null; spot = null; return null; }
+      const a = src().videoWidth / src().videoHeight; spotMiss = 0; spot = square(cx(box), cy(box), Math.min(1.3, Math.max(box.w * a, box.h) * 1.5)); spot.inner = dets.find((d) => iou(d.box, box) > 0.5)?.box || box;
+      learnMore(m.p, e, img, now);
       return { pid: 'own:' + m.p.id, s: m.s, box };
+    }
+    /** While a product is surely recognised, a few new pictures of it in real use are kept, judged only against what was taught. */
+    let sure = { p: null, n: 0 }, spotMiss = 0, lastMore = 0;
+    function learnMore(p, e, img, now) {
+      sure = sure.p === p ? { p, n: sure.n + 1 } : { p, n: 1 };
+      const live = p.views.filter((w) => w.k === 'live').length; if (sure.n < 6 || live >= 10 || now - lastMore < 2500) return;
+      const others = own.filter((x) => x !== p).map((x) => near(e, x.vecs)); if (near(e, p.base) < 0.58 || Math.max(...p.vecs.map((v) => dot(e, v))) > 0.88 || Math.max(0, ...others) > 0.38) return;
+      lastMore = now; p.views.push({ k: 'live', img, v: [e] }); remember(p); saveOwn(); const c = $('shelf').children[own.indexOf(p)]?.querySelector('.gal small'); if (c) c.textContent = `${p.views.length} 📷`;
     }
     /** Nearly as large as someone's face: it is in front of them, not on the shelf behind. */
     const big = (b) => tracks.some((tr) => inFront(tr, b) && Math.max(b.h, b.w * 1.33) > tr.box.h * 0.6);
@@ -581,7 +685,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const cand = dets.map((d) => ({ ...d, held: known(d), hand: handSeen.find((h) => inter(grow(h.b, 1.15), d.box) > 0.12 * Math.min(h.b.w * h.b.h, d.box.w * d.box.h)) }))
         // Held: near a hand; or, when the product hides the hand, in front of someone and moving. Once held, the slight sway of an arm is enough.
         .filter((d) => (d.hand || d.move > (d.held ? 0.03 : big(d.box) ? 0.05 : 0.12) && tracks.some((tr) => inFront(tr, d.box))) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0));
-      const mine = own.length ? findOwn() : null; if (mine) out.push(mine);
+      const mine = own.length ? findOwn(now) : null; if (mine) out.push(mine);
       // A taught product stays itself: the general name (bottle, box…) of the same object is ignored.
       const taught = tracks.flatMap((tr) => [...tr.holds.values()].filter((h) => h.pid.startsWith('own:')).map((h) => h.box)); if (mine) taught.push(mine.box);
       const same = (a, b) => inter(a, b) > 0.45 * Math.min(a.w * a.h, b.w * b.h);
@@ -751,6 +855,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         if (v.bought.cats) p.cats = [...byCat(items).values()];
         if (v.bought.prods) p.prods = items.map((i) => ({ name: info(i.pid).name, look: i.look, picks: i.picks }));
         if (v.bought.study) p.study = study(v);
+        p.hasCard = v.card ? (v.cardOk ? 'ok' : 'maybe') : ''; if (v.bought.card && v.card) p.card = cardOf(v);
         return p;
       });
       let report = null;
@@ -766,26 +871,104 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     }
     function pay(price) { if (spent + price > BUDGET + 1e-6) return false; spent = Math.round((spent + price) * 100) / 100; return true; }
     adsAct = (act, id) => {
-      if (act === 'consent') for (const v of visitors) v.consent = true;
+      if (act === 'consent') for (const v of visitors) { if (!v.card) v.consent = true; } // a member's choice is not overridden
       else if (act === 'report') { if (!reportBought && visitors.filter((v) => v.consent).length >= 2 && pay(REPORT)) reportBought = true; }
       else {
-        const v = visitors.find((x) => x.code === id && x.consent), keys = (act === 'all' ? Object.keys(PACKS) : [act]).filter((k) => PACKS[k] && v && !v.bought[k]);
+        const v = visitors.find((x) => x.code === id && x.consent), keys = (act === 'all' ? Object.keys(PACKS) : [act]).filter((k) => PACKS[k] && v && !v.bought[k] && (k !== 'card' || v.card));
         if (keys.length && pay(keys.reduce((a, k) => a + PACKS[k].price, 0))) for (const k of keys) v.bought[k] = true;
       }
       push();
     };
     // Withdrawn consent: the profile leaves AdsMedia, bought or not.
-    bossAct = (id) => { const v = visitors.find((x) => x.id === id); if (v) { v.consent = !v.consent; push(); } };
+    bossAct = (id) => { const v = visitors.find((x) => x.id === id); if (v) { v.consent = !v.consent; if (v.card && v.cardOk) { v.card.ads = v.consent; paintCards(); } push(); } };
     function snapshot() {
-      return { ads: adsFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look }; }) }; }) };
+      return { ads: adsFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look }; }) }; }) };
     }
-    const push = () => { const snap = snapshot(); renderManager(snap); renderAds(snap.ads); channel?.postMessage({ type: 'snapshot', snap }); };
+    // ================= Loyalty cards: the photo on the card against the face in the aisle. Kept in memory only. =================
+    let cards = [], nextC = 1, shots = null, editing = null;
+    const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
+    /** What the member allowed applies as soon as their card is found, and stops as soon as they change it. */
+    function applyGrants() {
+      for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
+    }
+    const cardOf = (v) => (v.card ? { name: v.card.name, no: v.card.no, since: t(`Inscrit aujourd'hui à ${v.card.at}`, `Joined today at ${v.card.at}`), photo: v.card.photo, score: likeness(v.cardD), status: v.cardOk ? 'ok' : 'maybe', grants: grantNames(v.card), checks: [[v.cardOk, t('Visage', 'Face'), v.cardOk ? t('comparé en direct avec la photo de la carte', 'compared live with the photo on the card') : t('ressemblance juste sous la limite de 60 %', 'likeness just below the 60% limit')]] } : null);
+    function matchCards() {
+      for (const tr of tracks) {
+        const v = tr.visitor; if (!v || tr.bad) continue;
+        if (tr.sim) { const c = cards.find((x) => x.sim === tr.sim && x.face); v.card = c || null; v.cardD = 0.12; v.cardOk = true; continue; }
+        if (tr.buf.length < 3 || !cards.length) continue;
+        const s = cards.filter((c) => c.desc && c.face).map((c) => ({ c, d: median(tr.buf.map((x) => FaceId.faceDistance(x, c.desc))) })).sort((a, b) => a.d - b.d), best = s[0];
+        if (best && best.d < OTHER && !(s[1] && s[1].d - best.d < 0.04) && (v.card === best.c || !visitors.some((o) => o !== v && o.card === best.c))) { v.cardOk = best.d < SAME || (v.card === best.c && !!v.cardOk); v.card = best.c; v.cardD = best.d; } // between the two limits: to be confirmed
+        else if (v.card && (s.find((x) => x.c === v.card)?.d ?? 1) > 0.55) v.card = null; // clearly someone else
+      }
+    }
+    const ncSay = (m) => { $('nc-msg').textContent = m; }, BOX = { face: $('nc-face'), track: $('nc-track'), ads: $('nc-ads') };
+    const chosen = () => ({ face: BOX.face.checked, track: BOX.track.checked, ads: BOX.ads.checked });
+    function addCard(o) { cards.push({ id: nextC, no: `4021 ${String(nextC++).padStart(4, '0')}`, name: $('nc-name').value.trim(), at: new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }), ...chosen(), ...o }); $('newcard').close(); paintCards(); push(); }
+    /** The buttons follow the choices: no photo is asked for when recognition is refused. */
+    function ncPaint() {
+      const photo = BOX.face.checked && !(editing && (editing.desc || editing.sim)), q = (v) => $('newcard').querySelector(`[value=${v}]`);
+      q('cam').hidden = q('file').hidden = !photo; q('none').hidden = photo; q('none').textContent = editing ? t('Enregistrer mes choix', 'Save my choices') : t('M\'inscrire sans photo', 'Join without a photo');
+      $('nc-v').hidden = !photo || !!simTimer || !ga.tracker?.stream; if (!$('nc-v').hidden && $('nc-v').srcObject !== ga.tracker.stream) $('nc-v').srcObject = ga.tracker.stream;
+      $('nc-img').hidden = !(editing?.photo && BOX.face.checked); if (editing?.photo) $('nc-img').src = editing.photo;
+    }
+    function openCard(c) {
+      editing = c || null; $('newcard').firstElementChild.reset(); ncSay(''); $('nc-title').textContent = c ? t('Mes autorisations', 'My permissions') : t('Rejoindre le programme de fidélité', 'Join the loyalty programme');
+      if (c) { $('nc-name').value = c.name; $('nc-prog').checked = true; for (const k in BOX) BOX[k].checked = c[k]; }
+      ncPaint(); $('newcard').showModal(); $('nc-name').focus();
+    }
+    $('nc-all').onclick = () => { $('nc-prog').checked = true; for (const k in BOX) BOX[k].checked = true; ncPaint(); };
+    $('nc-min').onclick = () => { $('nc-prog').checked = true; for (const k in BOX) BOX[k].checked = false; ncPaint(); };
+    $('newcard').onchange = ncPaint; $('newcard').addEventListener('close', () => { $('nc-v').srcObject = null; });
+    function paintCards() {
+      $('cards').innerHTML = `<button class="tbtn" type="button" id="b-card">💳 ＋ ${t('Rejoindre le programme de fidélité', 'Join the loyalty programme')}</button>`;
+      $('b-card').onclick = () => openCard();
+      for (const c of cards) {
+        const el = document.createElement('span'); el.className = 'own'; el.innerHTML = `${c.photo ? '<img alt="">' : ''}<span><b></b><small>${c.no} · ${1 + c.face + c.track + c.ads}/4 ${t('autorisations', 'permissions')}</small></span><button type="button" class="ed" aria-label="${t('Mes autorisations', 'My permissions')}" title="${t('Mes autorisations', 'My permissions')}">⚙</button><button type="button" aria-label="${t('Supprimer cette carte', 'Delete this card')}">✕</button>`;
+        if (c.photo) el.querySelector('img').src = c.photo; el.querySelector('b').textContent = c.name; el.querySelector('.ed').onclick = () => openCard(c);
+        el.querySelector('button:last-child').onclick = () => { cards = cards.filter((x) => x !== c); for (const v of visitors) if (v.card === c) { v.card = null; v.consent = false; v.bought = {}; } paintCards(); push(); };
+        $('cards').append(el);
+      }
+    }
+    paintCards(); $('nc-x').onclick = () => $('newcard').close();
+    const FACE_KO = t('Aucun visage net trouvé. Il faut un visage de face, bien éclairé.', 'No clear face found. It must be facing the camera and well lit.');
+    async function shoot() {
+      if (simTimer) { const tr = tracks.find((x) => x.sim && !cards.some((c) => c.sim === x.sim)); return tr ? gotPhoto({ sim: tr.sim, photo: simHead(SIM[tr.sim].face) }) : ncSay(t('Faites d\'abord entrer un client.', 'Let a shopper in first.')); }
+      const tr = tracks.filter((x) => x.lm && lastT - x.last < 400).sort((a, b) => b.box.h - a.box.h)[0];
+      if (!tr || !window.FaceId?.faceIdReady()) return ncSay(t('Placez-vous devant la caméra, puis réessayez.', 'Stand in front of the camera, then try again.'));
+      if (Math.abs(tr.yaw) > 22) return ncSay(t('Regardez la caméra bien en face.', 'Look straight at the camera.'));
+      const b = grow(tr.box, 1.6); b.y -= tr.box.h * .1; const photo = crop(b, 260), desc = await FaceId.faceDescriptor(src(), tr.lm);
+      desc ? gotPhoto({ desc, photo }) : ncSay(FACE_KO);
+    }
+    async function fromFile(file) {
+      ncSay(t('Lecture du visage…', 'Reading the face…'));
+      try {
+        const bm = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: bm.width * k, height: bm.height * k }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+        if (!window.FaceId?.faceIdReady()) return ncSay(t('Démarrez d\'abord la caméra : la reconnaissance des visages se charge.', 'Start the camera first: face recognition is loading.'));
+        if (!shots) { const vision = await import(`${MP}/vision_bundle.mjs`), files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`); shots = await vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODELS + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 3 }); }
+        const L = shots.detect(c).faceLandmarks; if (L.length > 1) return ncSay(t('Il y a plusieurs visages sur cette photo : choisissez-en une avec le client seul.', 'There are several faces in this photo: choose one with the shopper alone.'));
+        const desc = L[0] && await FaceId.faceDescriptor(c, L[0]); if (!desc) return ncSay(FACE_KO);
+        const f = faceBox(L[0]), s = Math.max(f.w * c.width, f.h * c.height) * 1.6, o = Object.assign(document.createElement('canvas'), { width: 260, height: 260 }); o.getContext('2d').drawImage(c, cx(f) * c.width - s / 2, (cy(f) - f.h * .1) * c.height - s / 2, s, s, 0, 0, 260, 260);
+        gotPhoto({ desc, photo: o.toDataURL('image/webp', 0.85) });
+      } catch (e) { console.warn('[rayon] card photo', e); ncSay(t('Cette image n\'a pas pu être lue.', 'This picture could not be read.')); }
+    }
+    const gotPhoto = (o) => { if (!editing) return addCard(o); Object.assign(editing, o, chosen(), { name: $('nc-name').value.trim() }); $('newcard').close(); paintCards(); push(); };
+    $('newcard').onsubmit = (e) => {
+      e.preventDefault(); const k = e.submitter?.value;
+      if (BOX.face.checked && !(editing && (editing.desc || editing.sim))) { if (k === 'file') { $('nc-file').value = ''; $('nc-file').click(); } else shoot(); return; }
+      // Recognition withdrawn: the photo and the fingerprint of the face are deleted, not just ignored.
+      const gone = BOX.face.checked ? {} : { desc: null, sim: null, photo: '' }; if (editing && !BOX.face.checked) for (const v of visitors) if (v.card === editing) { v.card = null; v.consent = false; v.bought = {}; }
+      gotPhoto(gone);
+    };
+    $('nc-file').onchange = (e) => { if (e.target.files[0]) fromFile(e.target.files[0]); };
+
+    const push = () => { matchCards(); applyGrants(); const snap = snapshot(); renderManager(snap); renderAds(snap.ads); channel?.postMessage({ type: 'snapshot', snap }); };
     setInterval(push, 250);
     function clearAll() { visitors = []; nextV = 1; spent = 0; reportBought = false; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.stay = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
     $('b-clear').onclick = clearAll;
     channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); });
     $('b-open').onclick = () => window.open(view === 'ads' ? 'adsmedia.html' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
-    window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get sim() { return lastSim; }, get teach() { return teach; }, get hands() { return handsNow; } };
+    window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get sim() { return lastSim; }, get teach() { return teach; }, get cards() { return cards; }, get hands() { return handsNow; } };
   })();
 </script>
 </body>
