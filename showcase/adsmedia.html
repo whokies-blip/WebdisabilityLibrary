@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdsMedia: in-store shopper insights · HeadTrack.js</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <link rel="stylesheet" href="ads-ui.css">
+  <style>
+    body { background: #f1f4fa; color: #172033; }
+    .topbar { color: #f4f4f5; background: #0b0d14; } .topbar .nav { display: none; }
+    .wrap { max-width: 1480px; padding-bottom: 60px; }
+    .hd { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 22px 0 16px; }
+    .hd h1 { font-size: 30px; margin: 0; } .hd p { margin: 4px 0 0; color: #56607a; font-size: 15.5px; } .hd .sp { flex: 1; }
+    .fake { background: #fdeecb; color: #7a4b00; font-weight: 700; font-size: 13px; border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
+    .wal { background: #fff; border: 1px solid #dfe5f0; border-radius: 14px; padding: 10px 16px; font-size: 14px; color: #56607a; display: flex; gap: 18px; align-items: center; }
+    .wal b { display: block; font-size: 21px; color: #172033; font-variant-numeric: tabular-nums; }
+    .row { display: grid; gap: 14px; margin-bottom: 14px; } .k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .box { background: #fff; border: 1px solid #dfe5f0; border-radius: 14px; padding: 16px 18px; min-width: 0; } .box h2 { font-size: 17px; margin: 0 0 10px; letter-spacing: 0; }
+    .kpi span { color: #56607a; font-size: 14px; } .kpi b { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -.02em; }
+    .hours { display: flex; align-items: flex-end; gap: 6px; height: 178px; } .hours div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 12px; color: #56607a; min-width: 0; }
+    .hours i { display: block; background: #2a63d6; border-radius: 4px 4px 0 0; margin: 2px 0 4px; } .hours div:hover i { background: #1d469b; } .hours em { font-style: normal; color: #172033; font-weight: 600; }
+    #g-cats .fav, #g-prods .fav { grid-template-columns: minmax(0, 1fr) 30% 58px; } #g-cats em, #g-prods em { display: none; } /* already sorted */
+    #g-cats small, #g-prods small { display: block; line-height: 1.2; }
+    .ty { grid-template-columns: 130px minmax(0, 1fr) 30px; }
+    .aud { display: flex; flex-direction: column; gap: 10px; } .aud h3 { font-size: 16.5px; margin: 0; letter-spacing: 0; } .aud p { margin: 0; color: #56607a; font-size: 14px; flex: 1; }
+    .stk { display: flex; padding-left: 12px; } .stk > * { width: 46px; height: 46px; margin-left: -12px; border: 2px solid #fff; border-radius: 50%; } .stk span { display: grid; place-items: center; background: #e6eaf3; font-size: 13px; font-weight: 700; }
+    .sec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 26px 0 12px; } .sec h2 { font-size: 22px; margin: 0; }
+    .chip { font: inherit; font-size: 14px; border: 1px solid #ccd4e4; background: #fff; color: #172033; border-radius: 99px; padding: 6px 13px; cursor: pointer; } .chip[aria-pressed=true] { background: #172033; color: #fff; border-color: #172033; }
+    .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 14px; }
+    .cl { font: inherit; color: inherit; text-align: left; background: #fff; border: 1px solid #dfe5f0; border-radius: 16px; padding: 14px; cursor: pointer; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .cl:hover, .cl:focus-visible { border-color: #2a63d6; box-shadow: 0 4px 16px rgba(23,32,51,.1); outline: none; }
+    .hdp { width: 92px; height: 92px; border-radius: 50%; display: block; object-fit: cover; background: #e6eaf3; } svg.hdp, .stk svg { overflow: hidden; }
+    .cl b { font-size: 17px; } .cl small { display: block; color: #56607a; font-size: 13px; } .cl .l { font-size: 14px; line-height: 1.3; margin-top: 5px; } .cl .lock { color: #56607a; }
+    .cl.live { border-color: #1a8a4c; } .liv { color: #146c3b; font-weight: 700; font-size: 12.5px; }
+    dialog { border: 0; border-radius: 20px; padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100vh - 32px); color: #172033; background: #fff; box-shadow: 0 30px 80px rgba(10,16,32,.4); } dialog::backdrop { background: rgba(10,16,32,.55); }
+    .dl { padding: 22px 24px; } .dl .t { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .dl .t .hdp { width: 128px; height: 128px; } .dl h2 { margin: 0; font-size: 26px; } .dl .x { margin-left: auto; align-self: flex-start; }
+    .pk { border-top: 1px solid #e6eaf3; margin-top: 16px; padding-top: 14px; } .pk .h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .pk .h b { flex: 1; font-size: 17px; } .hint2 { color: #56607a; font-size: 14px; }
+    .foot { color: #56607a; font-size: 14px; margin-top: 26px; max-width: 980px; }
+    @media (max-width: 1080px) { .c3 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { #aud { grid-template-columns: minmax(0, 1fr); } .kpi b { font-size: 25px; } .box { padding: 13px 14px; } .wal { width: 100%; justify-content: space-between; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>window.SHOWCASE = { title: { fr: 'AdsMedia', en: 'AdsMedia' }, options: false };</script>
+<main class="wrap">
+  <div class="hd"><div><h1>📣 AdsMedia</h1><p><span lang="fr">Ce que les clients regardent vraiment en magasin.</span><span lang="en">What shoppers really look at in store.</span> <span class="fake"><span lang="fr">Données fictives, visages dessinés</span><span lang="en">Made-up data, drawn faces</span></span></p></div><span class="sp"></span>
+    <div class="wal"><span><span lang="fr">Budget</span><span lang="en">Budget</span><b id="w-left"></b></span><span><span lang="fr">Dépensé</span><span lang="en">Spent</span><b id="w-spent"></b></span></div>
+    <button class="chip" id="b-all" type="button"><span lang="fr">Tout débloquer</span><span lang="en">Unlock everything</span></button><button class="chip" id="b-reset" type="button"><span lang="fr">Remettre à zéro</span><span lang="en">Reset</span></button></div>
+  <div class="row k4" id="kpi"></div>
+  <div class="row c3">
+    <section class="box"><h2><span lang="fr">Catégories favorites</span><span lang="en">Favourite categories</span></h2><div id="g-cats"></div></section>
+    <section class="box"><h2><span lang="fr">Produits les plus regardés</span><span lang="en">Most looked-at products</span></h2><div id="g-prods"></div></section>
+    <section class="box"><h2><span lang="fr">Comportements d'achat</span><span lang="en">Shopping behaviours</span></h2><div id="g-types"></div><h2 style="margin-top:18px"><span lang="fr">Clients par heure</span><span lang="en">Shoppers per hour</span></h2><div class="hours" style="height:112px" id="g-hours"></div></section>
+  </div>
+  <div class="sec"><h2><span lang="fr">Audiences à acheter</span><span lang="en">Audiences to buy</span></h2></div>
+  <div class="row k4" id="aud"></div>
+  <div class="sec"><h2><span lang="fr">Clients</span><span lang="en">Shoppers</span></h2><span id="flt" style="display:contents"></span></div>
+  <div class="people" id="people"></div>
+  <p class="foot"><span lang="fr">Simulation : budget, prix et clients fictifs. Les visiteurs filmés par la démo <a href="rayon.html" target="_blank">Rayon de magasin</a> dans ce navigateur apparaissent ici en direct, avec leur tête, s'ils ont donné leur accord. En vrai, vendre l'image et le comportement d'un client exige son accord explicite et une validation juridique.</span><span lang="en">Simulation: made-up budget, prices and shoppers. Visitors filmed by the <a href="rayon.html" target="_blank">Store aisle</a> demo in this browser appear here live, with their head, if they consented. In real life, selling a shopper's image and behaviour requires their explicit consent and legal review.</span></p>
+</main>
+<dialog id="dlg" aria-labelledby="d-h"><div class="dl"><div class="t"><span id="d-img"></span><div><h2 id="d-h"></h2><div class="hint2" id="d-s"></div><div id="d-all" style="margin-top:10px"></div></div><button class="chip x" id="d-x" type="button">✕ <span lang="fr">Fermer</span><span lang="en">Close</span></button></div><div id="d-p"></div></div></dialog>
+<script src="showcase.js"></script>
+<script src="ads-ui.js"></script>
+<script>
+  const { t, lang } = SC, { sec, esc, eur, put, PACKS, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id), KEYS = Object.keys(PACKS);
+  // ================= Made-up shoppers: always the same ones, so that a demo can be rehearsed =================
+  let seed = 20261; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
+  const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯'] };
+  const PRODS = {
+    drink: [['Eau pétillante citron', 'Lemon sparkling water'], ['Jus d\'orange pressé', 'Pressed orange juice'], ['Thé glacé pêche', 'Peach iced tea'], ['Café en grains', 'Coffee beans']],
+    food: [['Biscuits au chocolat', 'Chocolate biscuits'], ['Tablette noir 70 %', '70% dark chocolate'], ['Céréales miel', 'Honey cereal'], ['Pâte à tartiner', 'Hazelnut spread']],
+    beauty: [['Crème hydratante', 'Moisturiser'], ['Shampooing doux', 'Gentle shampoo'], ['Gel douche amande', 'Almond shower gel'], ['Dentifrice menthe', 'Mint toothpaste']],
+    fresh: [['Pommes croquantes', 'Crunchy apples'], ['Yaourt grec', 'Greek yoghurt'], ['Salade composée', 'Mixed salad']],
+    tech: [['Écouteurs sans fil', 'Wireless earbuds'], ['Batterie externe', 'Power bank'], ['Enceinte portable', 'Portable speaker']],
+    home: [['Bougie vanille', 'Vanilla candle'], ['Mug en céramique', 'Ceramic mug'], ['Lessive écologique', 'Eco detergent']],
+  };
+  const catName = (c) => t(CATS[c][0], CATS[c][1]);
+  // ----- Drawn heads. Hair behind the face, face, hair in front, extras.
+  const SKIN = ['#f6d3b8', '#eebf9b', '#d9a074', '#b97a4e', '#8a5534', '#613a24'], HAIR = ['#2b1d17', '#4a2f20', '#7a4a28', '#b77a3c', '#d9b36a', '#8c8f98', '#a5432a'], TOP = ['#33588f', '#a43f4b', '#2f7d62', '#6a4c93', '#d08b32', '#3b3f4d', '#c9617f', '#4b8ea3'], BG = ['#dbe7fb', '#fbe5dc', '#dff3e7', '#efe3f8', '#fdf0cf', '#e3e8ef'];
+  const STYLES = ['short', 'long', 'bun', 'curly', 'bald', 'bob', 'side', 'afro', 'scarf', 'cap', 'pony', 'wavy'];
+  let uid = 0;
+  function face(o, cls = 'hdp') {
+    const s = SKIN[o.skin], h = HAIR[o.hair], dark = o.skin > 3, sh = 'rgba(60,20,0,.16)', id = 'f' + uid++;
+    const back = { long: `<path d="M24 50Q22 16 50 15Q78 16 76 50L79 88H21Z" fill="${h}"/>`, wavy: `<path d="M24 46Q22 14 50 14Q78 14 76 46Q84 56 78 66Q84 76 76 84H24Q16 76 22 66Q16 56 24 46Z" fill="${h}"/>`, bob: `<path d="M23 48Q21 15 50 15Q79 15 77 48V68Q70 72 66 66H34Q30 72 23 68Z" fill="${h}"/>`, afro: `<circle cx="50" cy="36" r="30" fill="${h}"/>`, bun: `<circle cx="50" cy="12" r="10" fill="${h}"/><path d="M27 46Q25 17 50 17Q75 17 73 46Z" fill="${h}"/>`, pony: `<path d="M70 26Q92 34 84 72Q78 62 76 48Z" fill="${h}"/><path d="M27 46Q25 17 50 17Q75 17 73 46Z" fill="${h}"/>`, curly: [[30, 30], [38, 20], [50, 16], [62, 20], [70, 30], [74, 41], [26, 41]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${h}"/>`).join(''), scarf: `<path d="M20 60Q16 12 50 12Q84 12 80 60Q82 82 74 92H26Q18 82 20 60Z" fill="${TOP[o.top2]}"/>` }[o.style] || '';
+    const front = { short: `<path d="M28 45Q25 17 50 17Q75 17 72 45Q70 32 62 30Q46 33 34 30Q30 34 28 45Z" fill="${h}"/>`, side: `<path d="M28 46Q24 16 52 16Q77 17 72 45Q71 34 64 29Q50 38 33 33Q29 37 28 46Z" fill="${h}"/>`, long: `<path d="M28 48Q26 19 50 19Q74 19 72 48Q68 32 52 26Q40 36 28 48Z" fill="${h}"/>`, wavy: `<path d="M28 46Q28 18 50 18Q72 18 72 46Q66 34 46 27Q38 36 28 46Z" fill="${h}"/>`, bob: `<path d="M28 42Q28 18 50 18Q72 18 72 42Q50 31 28 42Z" fill="${h}"/>`, bun: `<path d="M28 44Q28 19 50 19Q72 19 72 44Q64 29 50 28Q36 29 28 44Z" fill="${h}"/>`, pony: `<path d="M28 44Q27 19 50 19Q73 19 72 44Q66 30 44 28Q34 32 28 44Z" fill="${h}"/>`, curly: `<path d="M30 40Q34 26 50 27Q66 26 70 40Q60 32 50 34Q40 32 30 40Z" fill="${h}"/>`, afro: `<path d="M29 42Q31 26 50 27Q69 26 71 42Q60 33 50 33Q40 33 29 42Z" fill="${h}"/>`, scarf: `<path d="M27 52Q24 21 50 21Q76 21 73 52Q70 30 50 29Q30 30 27 52Z" fill="${TOP[o.top2]}"/><path d="M27 52Q24 21 50 21Q76 21 73 52Q70 30 50 29Q30 30 27 52Z" fill="rgba(0,0,0,.14)"/>`, cap: `<path d="M27 38Q27 15 50 15Q73 15 73 38Z" fill="${TOP[o.top2]}"/><path d="M26 37Q52 30 84 40Q82 45 74 43Q50 38 27 42Z" fill="${TOP[o.top2]}"/><path d="M26 37Q52 30 84 40Q82 45 74 43Q50 38 27 42Z" fill="rgba(0,0,0,.22)"/>` }[o.style] || '';
+    const brow = o.style === 'bald' || o.style === 'scarf' || o.style === 'cap' ? HAIR[o.hair === 5 ? 5 : 1] : h, mouth = ['M42 65Q50 72 58 65', 'M43 66Q50 69 57 66', 'M42 64Q50 74 58 64Z'][o.mouth];
+    return `<svg class="${cls}" viewBox="0 0 100 100" role="img" aria-label="${t('Visage dessiné', 'Drawn face')}"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="100" fill="${BG[o.bg]}"/>${back}<path d="M12 104Q14 84 38 81H62Q86 84 88 104Z" fill="${TOP[o.top]}"/><path d="M41 68V82Q50 90 59 82V68Z" fill="${s}"/><path d="M41 74Q50 82 59 74V77Q50 85 41 77Z" fill="${sh}"/>${o.style === 'scarf' ? `<path d="M30 74Q50 92 70 74L76 96H24Z" fill="${TOP[o.top2]}"/>` : `<ellipse cx="27.5" cy="51" rx="4" ry="6" fill="${s}"/><ellipse cx="72.5" cy="51" rx="4" ry="6" fill="${s}"/>`}<path d="M28 44Q28 23 50 23Q72 23 72 44V52Q71 77 50 78Q29 77 28 52Z" fill="${s}"/>${o.beard ? `<path d="M28 52Q30 79 50 80Q70 79 72 52Q69 60 62 60Q50 56 38 60Q31 60 28 52Z" fill="${h}"/><path d="M42 64Q50 60 58 64Q57 70 50 70.500Q43 70 42 64Z" fill="${s}"/>` : ''}<circle cx="36" cy="59" r="4.500" fill="#e0564a" opacity="${dark ? .14 : .2}"/><circle cx="64" cy="59" r="4.500" fill="#e0564a" opacity="${dark ? .14 : .2}"/><ellipse cx="41" cy="49" rx="4.300" ry="3.200" fill="#fff"/><ellipse cx="59" cy="49" rx="4.300" ry="3.200" fill="#fff"/><circle cx="41.500" cy="49.200" r="2.400" fill="${['#3b2617', '#35608c', '#476b3a'][o.eye]}"/><circle cx="59.500" cy="49.200" r="2.400" fill="${['#3b2617', '#35608c', '#476b3a'][o.eye]}"/><circle cx="42.300" cy="48.400" r=".8" fill="#fff"/><circle cx="60.300" cy="48.400" r=".8" fill="#fff"/><path d="M35.500 43.500Q41 40.500 46 43M54 43Q59 40.500 64.500 43.500" stroke="${brow}" stroke-width="1.900" fill="none" stroke-linecap="round"/><path d="M50 50Q47.500 57 48.500 58.500Q50 59.800 52 58.600" stroke="rgba(70,25,0,.4)" stroke-width="1.400" fill="none" stroke-linecap="round"/><path d="${mouth}" stroke="${dark ? '#5c1f1f' : '#a8483f'}" stroke-width="2" fill="${o.mouth === 2 ? '#fff' : 'none'}" stroke-linecap="round" stroke-linejoin="round"/>${front}${o.glasses ? '<g fill="rgba(255,255,255,.18)" stroke="#23283a" stroke-width="1.700"><rect x="33.500" y="43.500" width="14" height="11" rx="4.500"/><rect x="52.500" y="43.500" width="14" height="11" rx="4.500"/><path d="M47.500 48Q50 46.500 52.500 48M33.500 47L28 46M66.500 47L72 46" fill="none"/></g>' : ''}</g></svg>`;
+  }
+  const PERSONAS = ['sure', 'compare', 'unsure', 'explore', 'away', 'open', 'sure', 'compare', 'open', 'explore', 'sure', 'unsure'];
+  const HOURS = [9, 10, 10, 11, 11, 11, 12, 12, 12, 12, 13, 13, 14, 15, 15, 16, 16, 17, 17, 17, 18, 18, 18, 19];
+  const clients = HOURS.map((hour, n) => {
+    const kind = PERSONAS[n % PERSONAS.length], a = pick(Object.keys(CATS)), b = pick(Object.keys(CATS).filter((c) => c !== a));
+    const shelf = [...PRODS[a].map((p) => [a, p]), ...PRODS[b].map((p) => [b, p])].sort(() => rnd() - .5).sort((x, y) => (x[0] === a ? 0 : 1) - (y[0] === a ? 0 : 1));
+    const plan = { sure: [[0, 18], [3, 3]], compare: [[0, 6], [1, 5], [0, 5], [1, 7]], unsure: [[0, 5], [0, 4], [0, 7]], explore: [[0, 3], [1, 2.5], [2, 3], [4, 2], [5, 2.6]], away: [[0, 9], [1, 8]], open: [[0, 8], [1, 6], [4, 5]] }[kind];
+    const att = kind === 'away' ? rr(.34, .55) : rr(.78, .98), items = new Map(); let c = rr(2, 9) * 1000; const firstPick = c, seq = [];
+    for (const [i, d] of plan) { const [cat, nm] = shelf[i], key = nm[0], ms = d * 1000 * rr(.75, 1.45), it = items.get(key) || { cat, name: t(...nm), look: 0, hold: 0, picks: 0, spans: [] }; it.hold += ms; it.look += ms * att; it.picks++; it.spans.push([c, c + ms]); items.set(key, it); seq.push(key); c += ms + rr(2.7, 6) * 1000; }
+    const L = [...items.values()], look = L.reduce((x, i) => x + i.look, 0), hold = L.reduce((x, i) => x + i.hold, 0), attention = Math.round(look / hold * 100), switches = seq.filter((k, i) => i && k !== seq[i - 1]).length;
+    const cats = new Map(); for (const i of L) { const x = cats.get(i.cat) || { cat: i.cat, name: catName(i.cat), look: 0, picks: 0 }; x.look += i.look; x.picks += i.picks; cats.set(i.cat, x); }
+    const style = STYLES[(n * 5 + 1) % STYLES.length], masc = ['short', 'bald', 'side', 'cap'].includes(style);
+    const f = { skin: [0, 3, 1, 5, 2, 0, 4, 1][n % 8], hair: n % 9 === 5 ? 5 : style === 'afro' || style === 'curly' ? n % 2 : (n * 3 + 1) % 7, style, top: (n * 3) % 8, top2: (n * 3 + 2) % 8, bg: n % 6, eye: n % 8 === 0 ? 1 : n % 8 === 5 ? 2 : 0, mouth: n % 3, beard: masc && n % 5 !== 1, glasses: n % 4 === 2 };
+    return { id: 'A-' + (104 + n * 7), head: (cls) => face(f, cls), when: `${hour} h ${String(Math.floor(rr(0, 60))).padStart(2, '0')}`, hour, n: L.length, look, cats: [...cats.values()], prods: L, study: { type: typeOf({ look, hold, attention, switches, top: Math.max(...L.map((i) => i.look)), items: L }), stay: c + rr(2, 20) * 1000, visits: n % 5 === 3 ? 2 : 1, firstPick, attention, picks: seq.length, switches, from: firstPick, to: Math.max(...L.flatMap((i) => i.spans.map((s) => s[1]))), journey: L.map((i) => ({ name: i.name, spans: i.spans })) }, bought: {} };
+  });
+  const BUDGET = 500, START = [0, 3, 7]; let spent = 0, live = [], liveSpent = 0, filter = 'all', open = null;
+  const reset = () => { spent = 0; clients.forEach((c, i) => { c.bought = START.includes(i) ? { cats: true, prods: true, study: true } : {}; }); };
+  reset();
+  const topOf = (l) => l.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null), favCat = (c) => topOf(c.cats).cat;
+  const missing = (c, keys = KEYS) => keys.filter((k) => !c.bought[k]), cost = (list, keys) => Math.round(list.reduce((a, c) => a + missing(c, keys).reduce((x, k) => x + PACKS[k].price, 0), 0) * 100) / 100;
+  const left = () => Math.round((BUDGET - spent - liveSpent) * 100) / 100;
+  function buy(list, keys = KEYS, off = 1) { const p = Math.round(cost(list, keys) * off * 100) / 100; if (p > left()) return; spent = Math.round((spent + p) * 100) / 100; for (const c of list) for (const k of keys) c.bought[k] = true; paint(); }
+  const btn = (label, data, price, alt) => `<button class="buy${alt ? ' alt' : ''}" type="button" ${data}${price > left() ? ' disabled' : ''}>${label} · ${eur(price)}</button>`;
+
+  // ================= Dashboard =================
+  const n1 = (n, a, b) => `${n} ${n > 1 ? b : a}`;
+  function dashboard() {
+    const N = clients.length, avg = (f) => clients.reduce((a, c) => a + f(c), 0) / N, sum = (key) => { const m = new Map(); for (const c of clients) for (const i of c[key]) { const x = m.get(i.name) || { name: i.name, look: 0, n: 0 }; x.look += i.look; x.n++; m.set(i.name, x); } return [...m.values()].sort((a, b) => b.look - a.look).map((x) => ({ ...x, note: n1(x.n, t('client', 'shopper'), t('clients', 'shoppers')) })); };
+    $('kpi').innerHTML = [[t('Clients analysés', 'Shoppers analysed'), N], [t('Temps moyen en rayon', 'Average time in aisle'), sec(avg((c) => c.study.stay))], [t('Produits pris en main par client', 'Products picked up per shopper'), avg((c) => c.study.picks).toLocaleString(lang, { maximumFractionDigits: 1 })], [t('Attention portée au produit', 'Attention to the product'), Math.round(avg((c) => c.study.attention)) + ' %']].map(([a, b]) => `<div class="box kpi"><span>${a}</span><b>${b}</b></div>`).join('');
+    $('g-cats').innerHTML = favs(sum('cats')); $('g-prods').innerHTML = favs(sum('prods').slice(0, 7));
+    const ty = Object.keys(TYPES).map((k) => [k, clients.filter((c) => c.study.type === k).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), tm = ty[0][1];
+    $('g-types').innerHTML = ty.map(([k, n]) => `<div class="fav ty" title="${esc(TYPES[k][2])}"><span>${TYPES[k][0]} ${TYPES[k][1]}</span><span class="tr"><i style="width:${n / tm * 100}%"></i></span><span>${n}</span></div>`).join('');
+    const hs = [...new Set(HOURS)], hm = Math.max(...hs.map((h) => HOURS.filter((x) => x === h).length));
+    $('g-hours').innerHTML = hs.map((h) => { const n = HOURS.filter((x) => x === h).length; return `<div title="${h} h : ${n}"><em>${n}</em><i style="height:${n / hm * 64}%"></i>${h} h</div>`; }).join('');
+  }
+  dashboard();
+  const AUD = [
+    ['🥤', t('Amateurs de boissons', 'Drinks lovers'), t('Les boissons sont leur catégorie favorite.', 'Drinks are their favourite category.'), (c) => favCat(c) === 'drink'],
+    ['🧴', t('Beauté et bien-être', 'Beauty and wellness'), t('Attirés d\'abord par l\'hygiène et la beauté.', 'Attracted first by health and beauty.'), (c) => favCat(c) === 'beauty'],
+    ['⚖️', t('Indécis à convaincre', 'Undecided shoppers'), t('Ils comparent ou hésitent : une promotion peut les décider.', 'They compare or hesitate: an offer could win them over.'), (c) => ['compare', 'unsure'].includes(c.study.type)],
+    ['🎯', t('Acheteurs décidés', 'Decided buyers'), t('Un seul produit retient presque toute leur attention.', 'One product holds nearly all their attention.'), (c) => c.study.type === 'sure'],
+  ];
+
+  // ================= Shoppers =================
+  function card(c, isLive) {
+    const b = isLive ? c : { cats: c.bought.cats && c.cats, prods: c.bought.prods && c.prods, study: c.bought.study && c.study }, fc = b.cats && topOf(b.cats), fp = b.prods && topOf(b.prods), T = b.study && TYPES[b.study.type];
+    const line = (v, w) => (v ? `<div class="l">${v}</div>` : `<div class="l lock">🔒 ${w}</div>`);
+    return `<button type="button" class="cl${isLive ? ' live' : ''}" data-c="${c.id}">${isLive ? `<img class="hdp" src="${c.img}" alt="">` : c.head()}<span style="min-width:0"><b>${t('Client', 'Shopper')} ${c.id}</b><small>${isLive ? `<span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> · ` : c.when + ' · '}${n1(c.n, t('produit', 'product'), t('produits', 'products'))}</small>${line(T && `${T[0]} ${T[1]}`, t('Comportement', 'Behaviour'))}${line(fc && `★ ${esc(fc.name)}`, t('Catégorie', 'Category'))}${line(fp && `♥ ${esc(fp.name)}`, t('Produit', 'Product'))}</span></button>`;
+  }
+  function paint() {
+    $('w-left').textContent = eur(left()); $('w-spent').textContent = eur(Math.round((spent + liveSpent) * 100) / 100);
+    put($('aud'), AUD.map(([e, n, d, f], i) => { const l = clients.filter(f), p = Math.round(cost(l) * .8 * 100) / 100, show = l.slice(0, 5); return `<div class="box aud"><h3>${e} ${n}</h3><div class="stk">${show.map((c) => c.head('')).join('')}${l.length > 5 ? `<span>+${l.length - 5}</span>` : ''}</div><p>${d} <b style="color:#172033">${n1(l.length, t('client', 'shopper'), t('clients', 'shoppers'))}</b></p>${p ? btn(t('Acheter (−20 %)', 'Buy (−20%)'), `data-aud="${i}"`, p) : `<button class="buy alt" type="button" data-see="${i}">✓ ${t('Acheté · voir', 'Bought · view')}</button>`}</div>`; }).join(''));
+    const cats = Object.keys(CATS).filter((k) => clients.some((c) => favCat(c) === k));
+    put($('flt'), [['all', t('Tous', 'All')], ['open', t('Débloqués', 'Unlocked')], ...cats.map((k) => [k, `${CATS[k][2]} ${catName(k)}`]), ...(filter.startsWith('aud') ? [[filter, AUD[+filter.slice(3)][1]]] : [])].map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === filter}">${n}</button>`).join(''));
+    const keep = (c) => filter === 'all' || (filter === 'open' ? missing(c).length < 3 : filter.startsWith('aud') ? AUD[+filter.slice(3)][3](c) : favCat(c) === filter);
+    put($('people'), (filter === 'all' ? live.map((c) => card(c, true)).join('') : '') + clients.filter(keep).map((c) => card(c)).join(''));
+    if (open) sheet();
+  }
+  function sheet() {
+    const L = live.find((c) => c.id === open), c = L || clients.find((x) => x.id === open); if (!c) { $('dlg').close(); return; }
+    const has = (k) => (L ? c[k] : c.bought[k]), rest = KEYS.filter((k) => !has(k)), p = rest.reduce((a, k) => a + PACKS[k].price, 0);
+    put($('d-img'), L ? `<img class="hdp" src="${c.img}" alt="">` : c.head()); $('d-h').textContent = `${t('Client', 'Shopper')} ${c.id}`;
+    $('d-s').textContent = `${L ? t('En direct du rayon', 'Live from the aisle') : t(`Venu à ${c.when}`, `Came at ${c.when}`)} · ${n1(c.n, t('produit regardé', 'product looked at'), t('produits regardés', 'products looked at'))}`;
+    put($('d-all'), rest.length > 1 ? btn(t('Tout acheter', 'Buy all'), 'data-b="all"', p) : '');
+    put($('d-p'), ['study', 'cats', 'prods'].map((k) => `<div class="pk"><div class="h"><b>${PACKS[k].name}</b>${has(k) ? `<small style="color:#146c3b;font-weight:600">✓ ${t('Débloqué', 'Unlocked')}</small>` : btn(t('Acheter', 'Buy'), `data-b="${k}"`, PACKS[k].price)}</div>${!has(k) ? `<div class="hint2">🔒 ${PACKS[k].hint}</div>` : k === 'study' ? studyHTML(c.study) : favs(c[k].map((x) => ({ ...x, note: noteOf(x) })))}</div>`).join(''));
+  }
+  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('headtrack-rayon') : null; let lastLive = 0;
+  $('people').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { open = b.dataset.c; sheet(); $('dlg').showModal(); $('dlg').scrollTop = 0; } };
+  $('dlg').onclick = (e) => { if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('[data-b]'); if (!b) return; if (live.some((c) => c.id === open)) channel.postMessage({ type: 'ads', act: b.dataset.b, id: open }); else buy([clients.find((c) => c.id === open)], b.dataset.b === 'all' ? KEYS : [b.dataset.b]); };
+  $('dlg').addEventListener('close', () => { open = null; }); $('d-x').onclick = () => $('dlg').close();
+  const setFilter = (f) => { filter = f; paint(); };
+  $('flt').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) setFilter(b.dataset.f); };
+  $('aud').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = b.dataset.aud ?? b.dataset.see; if (b.dataset.aud != null) buy(clients.filter(AUD[i][3]), KEYS, .8); setFilter('aud' + i); if (b.dataset.see != null) $('people').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('b-all').onclick = () => buy(clients); $('b-reset').onclick = () => { reset(); filter = 'all'; paint(); };
+  // Real visitors of the aisle demo, open in another window of this browser
+  channel?.addEventListener('message', ({ data }) => { if (data.type !== 'snapshot') return; lastLive = Date.now(); live = (data.snap.ads?.profiles || []).filter((p) => p.img); liveSpent = data.snap.ads?.spent || 0; paint(); });
+  channel?.postMessage({ type: 'hello' });
+  setInterval(() => { if (live.length && Date.now() - lastLive > 5000) { live = []; paint(); } }, 1500);
+  paint();
+  window.adsmedia = { clients, get live() { return live; }, left };
+</script>
+</body>
+</html>

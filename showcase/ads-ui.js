@@ -1,0 +1,36 @@
+/* AdsMedia pieces shared by the store aisle demo (rayon.html) and the AdsMedia page (adsmedia.html). */
+window.AdsUI = (function () {
+  const { t, lang } = window.SC;
+  const sec = (ms) => (ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const eur = (n) => n.toLocaleString(lang, { style: 'currency', currency: 'EUR' });
+  const put = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } }; // untouched when identical: buttons stay clickable
+  const PACKS = {
+    cats: { price: 0.4, name: t('Catégories favorites', 'Favourite categories'), hint: t('Les rayons qui l\'attirent, avec le temps passé.', 'The categories that attract them, with the time spent.') },
+    prods: { price: 0.8, name: t('Produits favoris', 'Favourite products'), hint: t('Chaque produit regardé, le temps et les prises en main.', 'Each product looked at, time and pick-ups.') },
+    study: { price: 1.5, name: t('Étude comportementale', 'Behavioural study'), hint: t('Type d\'acheteur, attention, hésitations et parcours.', 'Type of shopper, attention, hesitations and journey.') },
+  }, REPORT = 5;
+  const TYPES = {
+    few: ['⏳', t('Pas encore assez de données', 'Not enough data yet'), t('Il faut environ 5 secondes de regard sur des produits.', 'About 5 seconds of looking at products are needed.')],
+    away: ['💭', t('Distrait', 'Distracted'), t('Il tient des produits mais regarde souvent ailleurs.', 'Holds products but often looks elsewhere.')],
+    unsure: ['🤔', t('Hésitant', 'Hesitant'), t('Il repose et reprend plusieurs fois le même produit.', 'Puts the same product down and picks it up again several times.')],
+    compare: ['⚖️', t('Comparateur', 'Comparer'), t('Il alterne entre plusieurs produits avant de choisir.', 'Goes back and forth between products before choosing.')],
+    explore: ['🧭', t('Explorateur', 'Explorer'), t('Il regarde beaucoup de produits, peu de temps chacun.', 'Looks at many products, briefly each.')],
+    sure: ['🎯', t('Décidé', 'Decided'), t('Un seul produit retient l\'essentiel de son attention.', 'One product holds most of their attention.')],
+    open: ['👀', t('Curieux', 'Curious'), t('Son attention se partage entre plusieurs produits.', 'Attention is shared between several products.')],
+  };
+  // In order of discovery; the favourite carries a badge instead of moving up, so rows never jump.
+  function favs(list) {
+    const max = Math.max(1, ...list.map((x) => x.look)), top = list.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null);
+    return list.length ? list.map((x) => `<div class="fav"><span>${esc(x.name)}${x === top ? ` <em>★ ${t('Favori', 'Favourite')}</em>` : ''}${x.note ? ` <small style="color:#56607a">${esc(x.note)}</small>` : ''}</span><span class="tr"><i style="width:${(x.look / max * 100).toFixed(0)}%"></i></span><span>${sec(x.look)}</span></div>`).join('') : `<div class="hint2">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div>`;
+  }
+  const noteOf = (x) => (x.picks > 1 ? t(`pris ${x.picks} fois`, `picked up ${x.picks} times`) : '');
+  function studyHTML(d) {
+    const T = TYPES[d.type], span = Math.max(5000, d.to - d.from);
+    const cell = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
+    return `<div class="beh"><div class="type">${T[0]} ${T[1]}</div><div class="hint2">${T[2]}</div><dl>${cell(t('Temps en rayon', 'Time in aisle'), sec(d.stay))}${cell(t('Passages', 'Visits'), d.visits)}${cell(t('1ʳᵉ prise en main', 'First pick-up'), d.firstPick == null ? '–' : t(`après ${sec(d.firstPick)}`, `after ${sec(d.firstPick)}`))}${cell(t('Attention', 'Attention'), d.attention == null ? '–' : d.attention + ' %')}${cell(t('Prises en main', 'Pick-ups'), d.picks)}${cell(t('Changements de produit', 'Product switches'), d.switches)}</dl>${d.journey.length ? `<div class="hint2" style="margin-bottom:4px">${t(`Parcours : quel produit en main, sur ${sec(span)}`, `Journey: which product in hand, over ${sec(span)}`)}</div><div class="gant">${d.journey.map((j) => `<span>${esc(j.name)}</span><div>${j.spans.map(([a, b]) => `<i style="left:${((a - d.from) / span * 100).toFixed(1)}%;width:${((b - a) / span * 100).toFixed(1)}%"></i>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
+  }
+  /** The type of shopper, from what was measured. Simple rules, not a validated study. */
+  const typeOf = ({ look, hold, attention, switches, top, items }) => look < 5000 ? (hold > 8000 ? 'away' : 'few') : attention < 60 ? 'away' : switches >= 3 && items.length < switches + 1 ? 'compare' : items.some((i) => i.picks >= 3) ? 'unsure' : items.length >= 4 && look / items.length < 4000 ? 'explore' : top / look >= 0.65 ? 'sure' : 'open';
+  return { sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
+})();

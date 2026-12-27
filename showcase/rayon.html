@@ -6,6 +6,7 @@
   <title>Store aisle: who looks at what · HeadTrack.js</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="showcase.css">
+  <link rel="stylesheet" href="ads-ui.css">
   <style>
     .wrap { max-width: 1560px; }
     .demo-head { padding-top: 16px; } .demo-head h1 { font-size: 28px; } .demo-head p { max-width: none; }
@@ -73,16 +74,10 @@
     .vis .ok[aria-pressed=true] { background: #e3f4ea; border-color: #8fcba8; color: #146c3b; font-weight: 600; }
     .prof { background: #fff; border: 1px solid #e1e6f0; border-radius: 14px; padding: 12px 14px; }
     .prof > .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .prof > .top b { font-size: 18px; } .prof > .top > span { font-size: 13.5px; color: #56607a; }
+    .prof .ph { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #e6eaf3; align-self: center; }
     .pack { border-top: 1px solid #eef1f7; margin-top: 10px; padding-top: 10px; }
     .pack .h { display: flex; align-items: center; gap: 10px; min-height: 34px; } .pack .h b { font-size: 15px; flex: 1; } .pack .h small { color: #146c3b; font-weight: 600; font-size: 13px; }
     .pack .hint2 { color: #56607a; font-size: 13.5px; }
-    .buy { font: inherit; font-size: 14px; font-weight: 700; border: 0; background: #2a4fd0; color: #fff; border-radius: 8px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
-    .buy.alt { background: #fff; color: #2a4fd0; border: 1px solid #2a4fd0; } .buy:disabled { background: #e6eaf3; color: #56607a; cursor: not-allowed; border-color: transparent; }
-    .fav { display: grid; grid-template-columns: minmax(0, 1fr) 40% 62px; gap: 10px; align-items: center; font-size: 14.5px; padding: 4px 0; }
-    .fav > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fav em { font-style: normal; font-size: 12px; font-weight: 700; color: #7a4b00; background: #fdeecb; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
-    .fav .tr { height: 8px; border-radius: 4px; background: #e6eaf3; overflow: hidden; } .fav .tr i { display: block; height: 100%; background: #2a63d6; border-radius: 0 4px 4px 0; } .fav > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-    .beh { font-size: 14.5px; } .beh .type { font-size: 16px; font-weight: 700; margin: 2px 0; } .beh dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 14px; margin: 10px 0; } .beh dt { font-size: 12.5px; color: #56607a; } .beh dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .gant { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 10px; font-size: 13px; align-items: center; } .gant span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gant div { position: relative; height: 12px; background: #eef1f7; border-radius: 4px; } .gant i { position: absolute; top: 0; bottom: 0; min-width: 3px; background: #2a63d6; border-radius: 3px; }
     .own select, #teachdone select { font: inherit; font-size: 14px; background: #18181d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px; } #teachdone select { font-size: 17px; padding: 9px 12px; width: min(320px, 90%); }
     .notice { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
     body.patron .shop, body.patron .demo-head, body.patron .biz, body.patron #code-slot, body.patron .notice, body.patron #b-open, body.patron .tabs2 { display: none; }
@@ -108,6 +103,7 @@
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
     <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'onglet AdsMedia montre ce qu'un annonceur pourrait acheter.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The AdsMedia tab shows what an advertiser could buy.</span></p>
+    <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir AdsMedia, déjà rempli de clients de démo</span><span lang="en">Open AdsMedia, already filled with demo shoppers</span></a></p>
   </div>
   <div class="duo">
     <section class="shop">
@@ -124,9 +120,9 @@
     <section>
       <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 AdsMedia</button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
       <div class="boss" id="v-ads" role="tabpanel" aria-labelledby="tab-ads" hidden>
-        <header><span lang="fr">AdsMedia · données clients</span><span lang="en">AdsMedia · shopper data</span> <span class="n" id="a-n"></span><span style="flex:1"></span><button class="bb" id="a-dl" type="button" disabled>⬇ <span lang="fr">Mes achats (JSON)</span><span lang="en">My purchases (JSON)</span></button></header>
+        <header><span lang="fr">AdsMedia · données clients</span><span lang="en">AdsMedia · shopper data</span> <span class="n" id="a-n"></span><span style="flex:1"></span><a class="bb" href="adsmedia.html" target="headtrack-ads" style="text-decoration:none">📊 <span lang="fr">Version complète, avec des données de démo</span><span lang="en">Full version, with demo data</span></a></header>
         <div class="list" id="a-list"><div class="prof" id="a-report"><div class="top"><b><span lang="fr">Rapport du magasin</span><span lang="en">Store report</span></b><span id="a-rn"></span></div><div class="pack" style="margin-top:6px"><div class="h"></div><div class="c"></div></div></div><div class="empty" id="a-empty"></div></div>
-        <div class="tot" style="color:#56607a;font-size:13.5px"><span lang="fr">Simulation : budget et prix fictifs, aucune vente réelle. L'annonceur ne voit ni la tête, ni le numéro du visiteur.</span><span lang="en">Simulation: made-up budget and prices, no real sale. The advertiser sees neither the visitor's head nor their ID.</span></div>
+        <div class="tot" style="color:#56607a;font-size:13.5px"><span lang="fr">Simulation : budget et prix fictifs, aucune vente réelle. Seuls les clients qui ont donné leur accord, photo comprise, apparaissent ici.</span><span lang="en">Simulation: made-up budget and prices, no real sale. Only shoppers who consented, picture included, appear here.</span></div>
       </div>
       <div class="boss" id="v-boss" role="tabpanel" aria-labelledby="tab-boss">
         <header><span lang="fr">Visiteurs du rayon</span><span lang="en">Aisle visitors</span> <span class="n" id="b-n"></span><span style="flex:1"></span><button class="bb" id="b-clear" type="button">🗑 <span lang="fr">Tout effacer</span><span lang="en">Erase all</span></button></header>
@@ -162,11 +158,11 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
 <script type="module">if (!window.PATRON) import("../extension-privacy/src/face-id.js").then((F) => { window.FaceId = F; return F.loadFaceId(new URL("../vendor/face-api/", location.href)); }).catch((e) => { window.faceIdError = true; console.error("face recognition model", e); });</script>
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
+<script src="ads-ui.js"></script>
 <script>
   const { t, lang } = SC;
   const $ = (id) => document.getElementById(id);
-  const sec = (ms) => (ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const { sec, esc } = AdsUI;
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('headtrack-rayon') : null;
 
   // ================= Interest: looked-at time, plus a bonus each time the product is picked up again =================
@@ -200,7 +196,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       r.el.classList.toggle('on', v.here);
       const st = r.el.querySelector('.st'); st.textContent = v.here ? t('● dans le rayon', '● in the aisle') : t('parti', 'left'); st.classList.toggle('here', v.here);
       if (v.img && v.img !== r.img) r.el.querySelector('img').src = r.img = v.img;
-      const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia (cliquer pour retirer)', '✓ AdsMedia consent (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
+      const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia, photo comprise (cliquer pour retirer)', '✓ AdsMedia consent, picture included (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
       r.el.querySelector('.none').hidden = v.items.length > 0;
       const pids = new Set(v.items.map((i) => i.pid));
       for (const [pid, x] of r.items) if (!pids.has(pid)) { x.remove(); r.items.delete(pid); }
@@ -226,38 +222,11 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   }
 
   // ================= AdsMedia: what an advertiser sees. The feed only carries what was bought. =================
-  const eur = (n) => n.toLocaleString(lang, { style: 'currency', currency: 'EUR' });
-  const put = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } }; // untouched when identical: buttons stay clickable
-  const PACKS = {
-    cats: { price: 0.4, name: t('Catégories favorites', 'Favourite categories'), hint: t('Les rayons qui l\'attirent, avec le temps passé.', 'The categories that attract them, with the time spent.') },
-    prods: { price: 0.8, name: t('Produits favoris', 'Favourite products'), hint: t('Chaque produit regardé, le temps et les prises en main.', 'Each product looked at, time and pick-ups.') },
-    study: { price: 1.5, name: t('Étude comportementale', 'Behavioural study'), hint: t('Type d\'acheteur, attention, hésitations et parcours.', 'Type of shopper, attention, hesitations and journey.') },
-  }, REPORT = 5;
-  const TYPES = {
-    few: ['⏳', t('Pas encore assez de données', 'Not enough data yet'), t('Il faut environ 5 secondes de regard sur des produits.', 'About 5 seconds of looking at products are needed.')],
-    away: ['💭', t('Distrait', 'Distracted'), t('Il tient des produits mais regarde souvent ailleurs.', 'Holds products but often looks elsewhere.')],
-    unsure: ['🤔', t('Hésitant', 'Hesitant'), t('Il repose et reprend plusieurs fois le même produit.', 'Puts the same product down and picks it up again several times.')],
-    compare: ['⚖️', t('Comparateur', 'Comparer'), t('Il alterne entre plusieurs produits avant de choisir.', 'Goes back and forth between products before choosing.')],
-    explore: ['🧭', t('Explorateur', 'Explorer'), t('Il regarde beaucoup de produits, peu de temps chacun.', 'Looks at many products, briefly each.')],
-    sure: ['🎯', t('Décidé', 'Decided'), t('Un seul produit retient l\'essentiel de son attention.', 'One product holds most of their attention.')],
-    open: ['👀', t('Curieux', 'Curious'), t('Son attention se partage entre plusieurs produits.', 'Attention is shared between several products.')],
-  };
-  // In order of discovery; the favourite carries a badge instead of moving up, so rows never jump.
-  function favs(list) {
-    const max = Math.max(1, ...list.map((x) => x.look)), top = list.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null);
-    return list.length ? list.map((x) => `<div class="fav"><span>${esc(x.name)}${x === top ? ` <em>★ ${t('Favori', 'Favourite')}</em>` : ''}${x.note ? ` <small style="color:#56607a">${esc(x.note)}</small>` : ''}</span><span class="tr"><i style="width:${(x.look / max * 100).toFixed(0)}%"></i></span><span>${sec(x.look)}</span></div>`).join('') : `<div class="hint2">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div>`;
-  }
-  const noteOf = (x) => (x.picks > 1 ? t(`pris ${x.picks} fois`, `picked up ${x.picks} times`) : '');
-  function studyHTML(d) {
-    const T = TYPES[d.type], span = Math.max(5000, d.to - d.from);
-    const cell = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
-    return `<div class="beh"><div class="type">${T[0]} ${T[1]}</div><div class="hint2">${T[2]}</div><dl>${cell(t('Temps en rayon', 'Time in aisle'), sec(d.stay))}${cell(t('Passages', 'Visits'), d.visits)}${cell(t('1ʳᵉ prise en main', 'First pick-up'), d.firstPick == null ? '–' : t(`après ${sec(d.firstPick)}`, `after ${sec(d.firstPick)}`))}${cell(t('Attention', 'Attention'), d.attention == null ? '–' : d.attention + ' %')}${cell(t('Prises en main', 'Pick-ups'), d.picks)}${cell(t('Changements de produit', 'Product switches'), d.switches)}</dl>${d.journey.length ? `<div class="hint2" style="margin-bottom:4px">${t(`Parcours : quel produit en main, sur ${sec(span)}`, `Journey: which product in hand, over ${sec(span)}`)}</div><div class="gant">${d.journey.map((j) => `<span>${esc(j.name)}</span><div>${j.spans.map(([a, b]) => `<i style="left:${((a - d.from) / span * 100).toFixed(1)}%;width:${((b - a) / span * 100).toFixed(1)}%"></i>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
-  }
+  const { eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
   const cards = new Map(); let adsSnap = null, adsAct = () => {};
   function renderAds(ads) {
     adsSnap = ads; if (!ads) return;
     $('a-n').textContent = t(`Budget restant ${eur(ads.budget)} · dépensé ${eur(ads.spent)}`, `Budget left ${eur(ads.budget)} · spent ${eur(ads.spent)}`);
-    $('a-dl').disabled = !ads.spent;
     const ids = new Set(ads.profiles.map((p) => p.id));
     for (const [id, el] of cards) if (!ids.has(id)) { el.remove(); cards.delete(id); }
     const btn = (label, act, id, price, alt) => `<button class="buy${alt ? ' alt' : ''}" type="button" data-act="${act}" data-id="${id}"${price > ads.budget + 1e-6 ? ` disabled title="${t('Budget insuffisant', 'Not enough budget')}"` : ''}>${label} · ${eur(price)}</button>`;
@@ -265,10 +234,11 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       let el = cards.get(p.id);
       if (!el) {
         el = document.createElement('article'); el.className = 'prof';
-        el.innerHTML = `<div class="top"><b>${t('Profil', 'Profile')} ${p.id}</b><span class="s"></span><span class="all" style="margin-left:auto"></span></div>${Object.keys(PACKS).map((k) => `<div class="pack" data-k="${k}"><div class="h"></div><div class="c"></div></div>`).join('')}`;
+        el.innerHTML = `<div class="top"><img class="ph" alt=""><b>${t('Profil', 'Profile')} ${p.id}</b><span class="s"></span><span class="all" style="margin-left:auto"></span></div>${Object.keys(PACKS).map((k) => `<div class="pack" data-k="${k}"><div class="h"></div><div class="c"></div></div>`).join('')}`;
         $('a-list').append(el); cards.set(p.id, el);
       }
       el.querySelector('.s').textContent = `${p.here ? t('dans le rayon', 'in the aisle') : t('parti', 'left')} · ${p.n > 1 ? t(`${p.n} produits regardés`, `${p.n} products looked at`) : t(`${p.n} produit regardé`, `${p.n} product looked at`)}`;
+      const ph = el.querySelector('.ph'); if (p.img && ph._u !== p.img) ph.src = ph._u = p.img;
       const left = Object.keys(PACKS).filter((k) => !p[k]), sum = left.reduce((a, k) => a + PACKS[k].price, 0);
       put(el.querySelector('.all'), left.length > 1 ? btn(t('Tout acheter', 'Buy all'), 'all', p.id, sum, true) : '');
       for (const k in PACKS) {
@@ -285,10 +255,6 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     $('a-empty').hidden = !!ads.profiles.length;
   }
   $('v-ads').onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) adsAct(b.dataset.act, b.dataset.id); };
-  $('a-dl').onclick = () => {
-    const out = { simulation: true, spent_eur: adsSnap.spent, store_report: adsSnap.report || null, profiles: adsSnap.profiles.filter((p) => p.cats || p.prods || p.study).map(({ id, cats, prods, study }) => ({ id, favourite_categories: cats || null, favourite_products: prods || null, behaviour: study || null })) };
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'adsmedia-simulation.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
   let view = new URLSearchParams(location.search).get('vue') === 'ads' ? 'ads' : 'boss';
   function show(v) { view = v; for (const k of ['boss', 'ads']) { $('v-' + k).hidden = k !== v; $('tab-' + k).setAttribute('aria-selected', k === v); } }
   document.querySelector('.tabs2').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
@@ -775,13 +741,13 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const items = seenItems(v), look = items.reduce((a, i) => a + i.look, 0), hold = items.reduce((a, i) => a + i.hold, 0), picks = items.reduce((a, i) => a + i.picks, 0);
       const seq = items.flatMap((i) => i.spans.map((s) => [s[0], i.pid])).sort((a, b) => a[0] - b[0]), switches = seq.filter((x, k) => k && x[1] !== seq[k - 1][1]).length;
       const from = seq[0]?.[0] ?? v.first, to = Math.max(from, ...items.flatMap((i) => i.spans.map((s) => s[1]))), top = Math.max(0, ...items.map((i) => i.look)), attention = hold ? Math.round(look / hold * 100) : null;
-      const type = look < 5000 ? (hold > 8000 ? 'away' : 'few') : attention < 60 ? 'away' : switches >= 3 && items.length < switches + 1 ? 'compare' : items.some((i) => i.picks >= 3) ? 'unsure' : items.length >= 4 && look / items.length < 4000 ? 'explore' : top / look >= 0.65 ? 'sure' : 'open';
+      const type = typeOf({ look, hold, attention, switches, top, items });
       return { type, stay: v.stay, visits: v.visits, firstPick: seq.length ? Math.max(0, seq[0][0] - v.first) : null, attention, picks, switches, from, to, journey: items.map((i) => ({ name: info(i.pid).name, spans: i.spans.map((s) => [...s]) })) };
     }
     function adsFeed() {
       const yes = visitors.filter((v) => v.consent);
       const profiles = yes.map((v) => {
-        const items = seenItems(v), p = { id: v.code, here: tracks.some((x) => x.visitor === v), n: items.length };
+        const items = seenItems(v), p = { id: v.code, img: v.img, here: tracks.some((x) => x.visitor === v), n: items.length };
         if (v.bought.cats) p.cats = [...byCat(items).values()];
         if (v.bought.prods) p.prods = items.map((i) => ({ name: info(i.pid).name, look: i.look, picks: i.picks }));
         if (v.bought.study) p.study = study(v);
@@ -818,7 +784,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     function clearAll() { visitors = []; nextV = 1; spent = 0; reportBought = false; for (const tr of tracks) { tr.visitor = null; tr.buf = []; tr.pend = new Map(); tr.stay = 0; tr.holds.clear(); tr.img = ''; tr.imgQ = 0; } if (simTimer) tracks = []; push(); }
     $('b-clear').onclick = clearAll;
     channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); });
-    $('b-open').onclick = () => window.open('?patron=1' + (view === 'ads' ? '&vue=ads' : ''), 'headtrack-' + view, 'width=900,height=900');
+    $('b-open').onclick = () => window.open(view === 'ads' ? 'adsmedia.html' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
     window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get sim() { return lastSim; }, get teach() { return teach; }, get hands() { return handsNow; } };
   })();
 </script>
