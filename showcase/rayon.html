@@ -123,8 +123,9 @@
       <div class="sim" id="sim" hidden></div>
       <div class="shelf" id="shelf"></div>
       <div class="shelf" id="cards"></div>
+      <button class="tbtn" id="b-bare" type="button" hidden style="margin-top:8px">✋ <span lang="fr">Réenregistrer ma main vide</span><span lang="en">Record my empty hand again</span></button>
       <label class="auto" id="l-common" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="c-common" style="width:18px;height:18px"> <span lang="fr">Compter aussi les objets courants (bouteille, tasse, téléphone…), et pas seulement mes produits</span><span lang="en">Also count everyday objects (bottle, cup, phone…), not only my products</span></label>
-      <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, puis reculez et tenez-le en main comme dans un magasin. Une vingtaine d'images sont gardées ; cliquez sur la photo d'un produit pour les voir, en retirer ou en ajouter.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": bring it close to the camera until it fills the frame and turn it, then step back and hold it as in a shop. About twenty pictures are kept; click a product's photo to see, remove or add some.</span></p>
+      <p class="auto"><span lang="fr">Reconnus sans apprentissage : bouteille, tasse, verre, bol, livre, téléphone, télécommande, pomme, banane, orange, ciseaux, brosse à dents, peluche… Pour un produit précis (une crème, un paquet de biscuits), utilisez « Apprendre un produit » : montrez d'abord votre main vide (une seule fois), pour qu'elle ne soit jamais prise pour un produit, puis approchez-le de la caméra jusqu'à remplir le cadre et tournez-le, puis reculez et tenez-le en main comme dans un magasin. Une vingtaine d'images sont gardées ; cliquez sur la photo d'un produit pour les voir, en retirer ou en ajouter.</span><span lang="en">Recognised out of the box: bottle, cup, glass, bowl, book, phone, remote, apple, banana, orange, scissors, toothbrush, teddy bear… For a specific product (a cream, a pack of biscuits), use "Teach a product": first show your empty hand (only once), so that it is never taken for a product, then bring it close to the camera until it fills the frame and turn it, then step back and hold it as in a shop. About twenty pictures are kept; click a product's photo to see, remove or add some.</span></p>
     </section>
     <section>
       <div class="side-t"><span class="tabs2" role="tablist"><button type="button" role="tab" id="tab-boss" data-v="boss" aria-controls="v-boss">🖥 <span lang="fr">Patron</span><span lang="en">Manager</span></button><button type="button" role="tab" id="tab-ads" data-v="ads" aria-controls="v-ads">📣 AdsMedia</button></span><span class="sp"></span><button class="tbtn" id="b-open" type="button">↗ <span lang="fr">Ouvrir dans une autre fenêtre</span><span lang="en">Open in another window</span></button></div>
@@ -311,10 +312,12 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     // taught products [{id, name, thumb, vecs}]
     const pack = (v) => btoa(String.fromCharCode(...v.map((x) => Math.max(0, Math.min(255, Math.round(x * 400) + 128)))));
     const unpack = (b) => Array.from(atob(b), (c) => (c.charCodeAt(0) - 128) / 400);
-    /** vecs: everything compared with; base: only what was taught, to judge the pictures added on their own later. */
-    function remember(p) { p.vecs = p.views.flatMap((w) => w.v); p.base = p.views.filter((w) => w.k !== 'live').flatMap((w) => w.v); return p; }
-    try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); own = (s.own || []).map(({ vecs, views, ...p }) => remember({ ...p, views: views ? views.map((w) => ({ ...w, v: w.v.map(unpack) })) : [{ k: 'solo', img: p.thumb, v: vecs || [] }] })); common = !!s.common; } catch { /* unreadable: start afresh */ }
-    const saveOwn = () => { try { localStorage.setItem(KEY, JSON.stringify({ own: own.map(({ vecs, base, ...p }) => ({ ...p, views: p.views.map((w) => ({ ...w, v: w.v.map(pack) })) })), common })); } catch (e) { console.warn('[rayon] products not saved', e); flash(t('Mémoire du navigateur pleine : supprimez un produit ou des images', 'Browser storage is full: remove a product or some pictures')); } };
+    let bare = []; // what an empty hand (and the person behind it) looks like: never a product
+    function remember(p) { p.vecs = p.views.flatMap((w) => w.v); return p; }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); bare = (s.bare || []).map(unpack);
+      // Products learnt before the hand was erased (no 'clean' mark) keep only the pictures of the product alone, and ask to be completed.
+      own = (s.own || []).map(({ vecs, views, ...p }) => remember({ ...p, views: views ? views.filter((w) => p.clean || w.k === 'solo').map((w) => ({ ...w, v: w.v.map(unpack) })) : [{ k: 'solo', img: p.thumb, v: vecs || [] }] })); common = !!s.common; } catch { /* unreadable: start afresh */ }
+    const saveOwn = () => { try { localStorage.setItem(KEY, JSON.stringify({ bare: bare.map(pack), own: own.map(({ vecs, ...p }) => ({ ...p, views: p.views.map((w) => ({ ...w, v: w.v.map(pack) })) })), common })); } catch (e) { console.warn('[rayon] products not saved', e); flash(t('Mémoire du navigateur pleine : supprimez un produit ou des images', 'Browser storage is full: remove a product or some pictures')); } };
     // Product categories, for AdsMedia
     const CATS = { drink: t('Boissons', 'Drinks'), food: t('Alimentation', 'Food'), beauty: t('Hygiène et beauté', 'Health and beauty'), home: t('Maison', 'Home'), tech: t('High-tech', 'Electronics'), books: t('Livres et papeterie', 'Books and stationery'), leisure: t('Jouets et loisirs', 'Toys and leisure'), fashion: t('Mode', 'Fashion'), other: t('Autre', 'Other') };
     const CAT_OF = { bottle: 'drink', 'wine glass': 'home', cup: 'home', bowl: 'home', fork: 'home', knife: 'home', spoon: 'home', vase: 'home', clock: 'home', banana: 'food', apple: 'food', orange: 'food', sandwich: 'food', broccoli: 'food', carrot: 'food', 'hot dog': 'food', pizza: 'food', donut: 'food', cake: 'food', 'cell phone': 'tech', remote: 'tech', mouse: 'tech', keyboard: 'tech', book: 'books', scissors: 'books', toothbrush: 'beauty', 'hair drier': 'beauty', 'teddy bear': 'leisure', 'sports ball': 'leisure', frisbee: 'leisure', 'tennis racket': 'leisure', umbrella: 'fashion', handbag: 'fashion' };
@@ -465,14 +468,16 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         print };
     }
     // The hands in the picture painted over in the background grey, from their 21 points, so that a hand on the product is not taken for a part of it.
-    let noHand = false;
+    let handsKeep = [], keepT = 0;
     function wipeHands(g, X, Y) {
-      if (!noHand) return;
+      if (handsRaw.length) { handsKeep = handsRaw; keepT = performance.now(); }
       g.save(); g.strokeStyle = g.fillStyle = '#808080'; g.lineCap = g.lineJoin = 'round';
-      for (const h of handsRaw) {
+      for (const h of performance.now() - keepT < 350 ? handsKeep : []) {
         const P = h.landmarks.map((q) => [X(1 - q.x), Y(q.y)]), palm = Math.hypot(P[5][0] - P[17][0], P[5][1] - P[17][1]) || 1;
         g.lineWidth = palm * 0.34; for (const f of [[0, 1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]]) { g.beginPath(); f.forEach((i, k) => (k ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.stroke(); }
         g.beginPath(); [0, 1, 5, 9, 13, 17].forEach((i, k) => (k ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.closePath(); g.fill(); g.stroke();
+        // The forearm: from the wrist, away from the fingers.
+        const mx = (P[5][0] + P[17][0]) / 2, my = (P[5][1] + P[17][1]) / 2; g.lineWidth = palm * 0.95; g.beginPath(); g.moveTo(...P[0]); g.lineTo(P[0][0] + (P[0][0] - mx) * 1.6, P[0][1] + (P[0][1] - my) * 1.6); g.stroke();
       }
       g.restore();
     }
@@ -511,29 +516,46 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
     const near = (e, vecs) => { const s = vecs.map((v) => dot(e, v)).sort((a, b) => b - a).slice(0, 3); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; };
     let lastSim = null;
-    // Measured on 18 products with a hand over them: 45 of 54 recognised (23 with pictures of the product alone), none confused.
+    // The product must also look clearly more like itself than like an empty hand. Measured with a hand as large as the product, in the
+    // same scene: 28 of 30 recognised, an empty hand never taken for a product (3 of 30 without this).
     function matchOwn(e) {
       const s = own.map((p) => ({ p, s: near(e, p.vecs) })).sort((a, b) => b.s - a.s);
       lastSim = { best: s[0]?.s, second: s[1]?.s };
-      return s[0] && s[0].s > 0.5 && s[0].s - (s[1]?.s || 0) > 0.06 ? s[0] : null;
+      return s[0] && s[0].s > 0.5 && s[0].s - (s[1]?.s || 0) > 0.06 && s[0].s - near(e, bare) > 0.05 ? s[0] : null;
     }
 
     // ================= Teaching a product: held close, it fills the frame =================
-    let teach = null; const VIEWS = 16, HELD = 10;
+    let teach = null; const VIEWS = 16, HELD = 10, BARE = 12;
+    const handy = (e) => bare.length > 0 && near(e, bare) > 0.6; // mostly a hand
     const FRAME = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
     const say = (s) => { if ($('teach-t').textContent !== s) $('teach-t').textContent = s; };
     function startTeach() {
       if (ga.tracker?.kind === 'mouse') return flash(t('L\'apprentissage a besoin de la caméra', 'Teaching needs the camera'));
       if (ga.state !== 'running' || models !== 'ready') return flash(t('La reconnaissance des produits se charge, réessayez dans un instant', 'Product recognition is loading, try again in a moment'));
-      teach = { vecs: [], since: performance.now(), last: 0, ok: false, thumbs: [], bits: [], extra: [], step: 'solo', views: [], ref: small() }; $('teach-ok').hidden = true; note.until = 0;
+      teach = { vecs: [], since: performance.now(), last: 0, ok: false, thumbs: [], bits: [], extra: [], step: bare.length ? 'solo' : 'bare', views: [], ref: small() }; $('teach-ok').hidden = true; note.until = 0;
       for (const tr of tracks) tr.holds.clear();
-      $('teachdone').hidden = true; $('teach').hidden = false; $('teach-i').style.width = '0'; say(t('1/2 · Approchez le produit de la caméra : il doit remplir le cadre et cacher votre visage', '1/2 · Bring the product close to the camera: it should fill the frame and hide your face'));
+      $('teachdone').hidden = true; $('teach').hidden = false; $('teach-i').style.width = '0'; say(teach.step === 'bare' ? BARE_SAY : t('1/2 · Approchez le produit de la caméra : il doit remplir le cadre et cacher votre visage', '1/2 · Bring the product close to the camera: it should fill the frame and hide your face'));
+    }
+    const BARE_SAY = t('D\'abord, votre main VIDE : montrez-la à la caméra, ouverte puis fermée', 'First, your EMPTY hand: show it to the camera, open then closed');
+    /** Step 0, once: the empty hand, so that it is never mistaken for a product afterwards. */
+    function bareTick(now) {
+      if (!handsRaw.length) { teach.ok = false; return say(BARE_SAY); }
+      teach.ok = true; say(t('Très bien. Tournez-la, fermez-la, ouvrez-la', 'Very good. Turn it, close it, open it'));
+      if (now - (teach.took || 0) < 280) return; teach.took = now;
+      const list = places(), sq = list[teach.vecs.length % list.length], c = cutOut(sq); if (c) teach.vecs.push(c.print()); teach.vecs.push(plain(grow(sq, 0.62)));
+      const h = grow(handsNow[0], 1.5); teach.vecs.push(plain(h));
+      teach.bareN = (teach.bareN || 0) + 1; $('teach-i').style.width = `${teach.bareN / BARE * 100}%`;
+      if (teach.bareN < BARE) return;
+      bare = teach.vecs; saveOwn(); const { ref } = teach; if (teach.edit) { Object.assign(teach, { vecs: [] }); return startHeld(); }
+      if (teach.only) { stopTeach(); paintShelf(); return flash(t('Votre main vide est enregistrée', 'Your empty hand is saved')); }
+      startTeach(); teach.ref = ref;
     }
     const stopTeach = () => { teach = null; $('teach').hidden = $('teachdone').hidden = true; };
     $('b-teach').onclick = startTeach; $('td-again').onclick = startTeach; $('teach-x').onclick = $('td-x').onclick = stopTeach;
     function teachTick(faces, now) {
       if (teach.done || now - teach.last < 120) return;
       teach.last = now;
+      if (teach.step === 'bare') return bareTick(now);
       if (teach.step === 'held') return heldTick(now);
       const v = src(), sq = square(0.5, 0.5, v.videoWidth / v.videoHeight * 0.96), c = cutOut(sq, true);
       teach.sq = c && sq;
@@ -545,11 +567,12 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const clean = !!c && !person && big(c.box) && mid(c.box) && c.share > 0.05 && !(full && c.box.w * c.box.h < 0.5 * D.box.w * D.box.h);
       teach.ok = clean || full; teach.box = !clean && full ? D.box : null;
       if (!teach.ok) { teach.good = 0; return say(person ? t('Je vois votre visage : placez le produit devant, tout près de la caméra', 'I can see your face: put the product in front of it, close to the camera') : c && big(c.box) && !mid(c.box) ? t('Placez le produit au milieu du cadre', 'Put the product in the middle of the frame') : t('Approchez encore le produit : il doit remplir le cadre', 'Bring the product closer: it should fill the frame')); }
-      teach.good ||= now; say(t('1/2 · Parfait. Tournez-le doucement pour montrer ses faces', '1/2 · Perfect. Turn it slowly to show its sides'));
+      teach.good ||= now; say(t('1/2 · Parfait. Tournez-le doucement, tenu du bout des doigts', '1/2 · Perfect. Turn it slowly, held with your fingertips'));
       if (now - teach.good < 500 || now - (teach.took || 0) < 330) return; // let the hand settle, then one view every third of a second
       teach.took = now;
-      if (!clean && c && !person && c.share > 0.03) teach.extra.push(c.print()); // the drawing on the packaging also helps to know it again
-      teach.vecs.push(clean ? c.print() : plain(D.box)); teach.thumbs.push(mini()); teach.bits.push(teach.vecs.length % 3 === 1 ? pieces() : []);
+      const seen = clean ? c.print() : plain(D.box); if (handy(seen)) return say(t('1/2 · Je vois surtout votre main : tenez-le du bout des doigts', '1/2 · I mostly see your hand: hold it with your fingertips'));
+      if (!clean && c && !person && c.share > 0.03) { const x = c.print(); if (!handy(x)) teach.extra.push(x); } // the drawing on the packaging also helps to know it again
+      teach.vecs.push(clean ? c.print() : plain(D.box)); teach.thumbs.push(mini()); teach.bits.push(teach.vecs.length % 3 === 1 ? pieces().filter((x) => !handy(x)) : []);
       $('teach-i').style.width = `${teach.vecs.length / VIEWS * 100}%`;
       if (teach.vecs.length < VIEWS) return;
       // Badly cut views (a piece of clothing came along) look less like the others: the worst quarter is dropped, and the most typical view is the picture.
@@ -559,22 +582,21 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     }
     /** Step 2: the product as it is really held, hand included, at a normal distance. */
     function startHeld() {
-      Object.assign(teach, { step: 'held', held: 0, known: teach.views.filter((w) => w.k !== 'live').flatMap((w) => w.v), spot: null, hit: null, ok: false, box: null, sq: null, turn: 0, t0: performance.now() });
+      Object.assign(teach, { step: 'held', held: 0, known: teach.views.flatMap((w) => w.v), spot: null, hit: null, ok: false, box: null, sq: null, turn: 0, t0: performance.now() });
       $('teach').hidden = false; $('teachdone').hidden = true; $('teach-ok').hidden = false; $('teach-i').style.width = '0';
     }
     function heldTick(now) {
       const list = places().slice(0, -1), sq = teach.spot || list[teach.turn++ % list.length]; let best = null;
-      if (sq) for (const wipe of handsRaw.length ? [false, true] : [false]) {
-        noHand = wipe; const c = cutOut(sq);
-        const tries = [c && c.share < 0.8 && c.share > 0.03 && [c.box, () => c.print()], ...(sq.inner ? [sq.inner] : [grow(sq, 0.62)]).map((b) => [b, () => plain(b)])];
-        for (const x of tries) if (x) { const e = x[1](), sc = near(e, teach.known); if (!best || sc > best.s) best = { s: sc, box: x[0], img: mini(), v: [] }; if (sc > 0.4) (best.all ||= []).push(e); }
+      if (sq) {
+        const c = cutOut(sq), tries = [c && c.share < 0.8 && c.share > 0.03 && [c.box, () => c.print()], ...(sq.inner ? [sq.inner] : [grow(sq, 0.62)]).map((b) => [b, () => plain(b)])];
+        // Clearly the product, and not the hand: only then is the picture kept.
+        for (const x of tries) if (x) { const e = x[1](), sc = near(e, teach.known), hd = near(e, bare); if (sc - hd < (handsRaw.length ? 0.05 : 0.15)) continue; const all = best?.all || []; if (sc > 0.45 && hd < 0.6) all.push(e); if (!best || sc > best.s) best = { s: sc, box: x[0], img: mini() }; best.all = all; }
       }
-      noHand = false;
       const a = src().videoWidth / src().videoHeight, far = best && Math.max(best.box.w * a, best.box.h) < 0.75;
       if (best && best.s > 0.47 && far) {
         teach.hit = now; teach.box = best.box; teach.ok = true; teach.spot = square(cx(best.box), cy(best.box), Math.min(1.3, Math.max(best.box.w * a, best.box.h) * 1.5)); teach.spot.inner = dets.find((d) => iou(d.box, best.box) > 0.5)?.box || best.box;
         say(t(`2/2 · Je le vois. Changez de main, tournez-le, cachez-en une partie (${teach.held}/${HELD})`, `2/2 · I see it. Change hands, turn it, hide a part of it (${teach.held}/${HELD})`));
-        if (now - (teach.took || 0) > 650) { teach.took = now; teach.held++; teach.views.push({ k: 'held', img: best.img, v: (best.all || []).slice(0, 4) }); $('teach-i').style.width = `${teach.held / HELD * 100}%`; if (teach.held >= HELD) review(); }
+        if (best.all.length && now - (teach.took || 0) > 650) { teach.took = now; teach.held++; teach.views.push({ k: 'held', img: best.img, v: best.all }); $('teach-i').style.width = `${teach.held / HELD * 100}%`; if (teach.held >= HELD) review(); }
       } else {
         teach.spot = null; if (now - (teach.hit || 0) > 700) { teach.box = null; teach.ok = false; say(best && best.s > 0.47 ? t('2/2 · Reculez : tenez-le comme dans un magasin', '2/2 · Step back: hold it as you would in a shop') : t('2/2 · Reculez et tenez-le en main, comme dans un magasin', '2/2 · Step back and hold it in your hand, as in a shop')); }
       }
@@ -586,24 +608,24 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       $('td-name').placeholder = `${t('Produit', 'Product')} ${own.length + 1}`; $('td-more').hidden = ga.state !== 'running' || models !== 'ready'; paintGallery(); if (!e) $('td-name').focus({ preventScroll: true });
     }
     function paintGallery() {
-      const N1 = { solo: t('Produit seul', 'Product alone'), held: t('En main', 'In hand'), live: t('Ajoutées pendant l\'utilisation', 'Added while in use') };
+      const N1 = { solo: t('Produit seul', 'Product alone'), held: t('En main', 'In hand'), };
       $('td-gal').innerHTML = Object.entries(N1).map(([k, n]) => { const l = teach.views.map((w, i) => [w, i]).filter(([w]) => w.k === k); return l.length ? `<div><b>${n} · ${l.length}</b><span>${l.map(([w, i]) => `<button type="button" data-i="${i}" title="${t('Retirer cette image', 'Remove this picture')}"><img src="${w.img}" alt=""></button>`).join('')}</span></div>` : ''; }).join('');
       $('td-n').textContent = t(`${teach.views.length} images gardées. Cliquez sur une image ratée pour la retirer.`, `${teach.views.length} pictures kept. Click a bad one to remove it.`);
     }
     $('td-gal').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b && teach?.views.length > 1) { teach.views.splice(+b.dataset.i, 1); paintGallery(); } };
-    $('teach-ok').onclick = review; $('td-more').onclick = () => { teach.done = false; startHeld(); };
+    $('teach-ok').onclick = review; $('td-more').onclick = () => { teach.done = false; if (bare.length) return startHeld(); Object.assign(teach, { step: 'bare', bareN: 0 }); $('teachdone').hidden = true; $('teach').hidden = false; $('teach-ok').hidden = true; $('teach-i').style.width = '0'; say(BARE_SAY); };
     $('teachdone').onsubmit = (e) => {
       e.preventDefault(); if (!teach?.done) return;
       const p = teach.edit || { id: Date.now().toString(36) }, views = teach.views, known = own.includes(p);
-      Object.assign(p, { name: $('td-name').value.trim() || p.name || $('td-name').placeholder, cat: $('td-cat').value || p.cat || 'other', views, thumb: views[0].img }); remember(p); if (!known) own.push(p);
+      Object.assign(p, { name: $('td-name').value.trim() || p.name || $('td-name').placeholder, cat: $('td-cat').value || p.cat || 'other', views, thumb: views[0].img, clean: true }); remember(p); if (!known) own.push(p);
       saveOwn(); stopTeach(); paintShelf(); flash(known ? t('Produit mis à jour', 'Product updated') : t('Produit appris. Prenez-le en main normalement pour l\'essayer.', 'Product learnt. Hold it normally to try it.'));
     };
     function editOwn(p) { teach = { vecs: [], views: [...p.views], edit: p }; for (const tr of tracks) tr.holds.clear(); review(); }
     function paintShelf() {
-      $('shelf').innerHTML = ''; $('l-common').hidden = !own.length; $('c-common').checked = common;
+      $('shelf').innerHTML = ''; $('l-common').hidden = $('b-bare').hidden = !own.length; $('c-common').checked = common;
       for (const p of own) {
         const el = document.createElement('span'); el.className = 'own';
-        el.innerHTML = `<button type="button" class="gal" title="${t('Voir et compléter les images', 'See and add pictures')}"><img alt=""><small>${p.views.length} 📷</small></button><input maxlength="40" aria-label="${t('Nom du produit', 'Product name')}"><select aria-label="${t('Catégorie', 'Category')}">${catOptions(p.cat || 'other')}</select><button type="button" aria-label="${t('Oublier ce produit', 'Forget this product')}">✕</button>`;
+        el.innerHTML = `<button type="button" class="gal" title="${t('Voir et compléter les images', 'See and add pictures')}"><img alt=""><small>${p.clean ? `${p.views.length} 📷` : `⚠ ${t('à compléter', 'to complete')}`}</small></button><input maxlength="40" aria-label="${t('Nom du produit', 'Product name')}"><select aria-label="${t('Catégorie', 'Category')}">${catOptions(p.cat || 'other')}</select><button type="button" aria-label="${t('Oublier ce produit', 'Forget this product')}">✕</button>`;
         el.querySelector('img').src = p.thumb; const i = el.querySelector('input'); i.value = p.name;
         i.oninput = () => { p.name = i.value.trim() || t('Produit', 'Product'); saveOwn(); };
         el.querySelector('select').onchange = (e) => { p.cat = e.target.value; saveOwn(); };
@@ -613,6 +635,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         $('shelf').append(el);
       }
     }
+    $('b-bare').onclick = () => { if (teach) return; bare = []; startTeach(); if (teach) teach.only = true; };
     paintShelf();
     $('c-common').onchange = () => { common = $('c-common').checked; saveOwn(); if (!common) for (const tr of tracks) for (const [pid, h] of tr.holds) if (!pid.startsWith('own:')) { if (h.on) itemOf(itemsOf(tr), pid).end = h.last; tr.holds.delete(pid); } };
 
@@ -643,30 +666,13 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       out.push(square(0.5, 0.5, 1)); // held right in front of the camera
       return out;
     }
-    let wipeTurn = false;
-    function findOwn(now) {
-      const list = places(), sq = spot || list[turn++ % list.length]; let m = null, box = null, e = null, img = '';
-      // Alternately as it is and with the hand erased; both when nothing is found yet and a place looks right.
-      wipeTurn = !wipeTurn && handsRaw.length > 0;
-      for (const wipe of handsRaw.length ? [wipeTurn, !wipeTurn] : [false]) {
-        noHand = wipe; const c = cutOut(sq);
-        if (c && c.share < 0.8) { e = c.print(); m = matchOwn(e); box = c.box; if (m) img = mini(); }
-        if (!m) for (const b of sq.inner ? [sq.inner] : [0.45, 0.62, 0.85].map((k) => grow(sq, k))) { const v = plain(b), r = matchOwn(v); if (r && (!m || r.s > m.s)) { m = r; box = b; e = v; img = mini(); } }
-        if (m || !sq.inner && !spot) break;
-      }
-      noHand = false;
+    let spotMiss = 0;
+    function findOwn() {
+      const list = places(), sq = spot || list[turn++ % list.length], c = cutOut(sq); let box = c?.box, m = c && c.share < 0.8 && matchOwn(c.print());
+      if (!m) for (const b of sq.inner ? [sq.inner] : [0.45, 0.62, 0.85].map((k) => grow(sq, k))) { const r = matchOwn(plain(b)); if (r && (!m || r.s > m.s)) { m = r; box = b; } }
       if (!m) { if (spot && ++spotMiss < 3) return null; spot = null; return null; }
       const a = src().videoWidth / src().videoHeight; spotMiss = 0; spot = square(cx(box), cy(box), Math.min(1.3, Math.max(box.w * a, box.h) * 1.5)); spot.inner = dets.find((d) => iou(d.box, box) > 0.5)?.box || box;
-      learnMore(m.p, e, img, now);
       return { pid: 'own:' + m.p.id, s: m.s, box };
-    }
-    /** While a product is surely recognised, a few new pictures of it in real use are kept, judged only against what was taught. */
-    let sure = { p: null, n: 0 }, spotMiss = 0, lastMore = 0;
-    function learnMore(p, e, img, now) {
-      sure = sure.p === p ? { p, n: sure.n + 1 } : { p, n: 1 };
-      const live = p.views.filter((w) => w.k === 'live').length; if (sure.n < 6 || live >= 10 || now - lastMore < 2500) return;
-      const others = own.filter((x) => x !== p).map((x) => near(e, x.vecs)); if (near(e, p.base) < 0.58 || Math.max(...p.vecs.map((v) => dot(e, v))) > 0.88 || Math.max(0, ...others) > 0.38) return;
-      lastMore = now; p.views.push({ k: 'live', img, v: [e] }); remember(p); saveOwn(); const c = $('shelf').children[own.indexOf(p)]?.querySelector('.gal small'); if (c) c.textContent = `${p.views.length} 📷`;
     }
     /** Nearly as large as someone's face: it is in front of them, not on the shelf behind. */
     const big = (b) => tracks.some((tr) => inFront(tr, b) && Math.max(b.h, b.w * 1.33) > tr.box.h * 0.6);
@@ -685,7 +691,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const cand = dets.map((d) => ({ ...d, held: known(d), hand: handSeen.find((h) => inter(grow(h.b, 1.15), d.box) > 0.12 * Math.min(h.b.w * h.b.h, d.box.w * d.box.h)) }))
         // Held: near a hand; or, when the product hides the hand, in front of someone and moving. Once held, the slight sway of an arm is enough.
         .filter((d) => (d.hand || d.move > (d.held ? 0.03 : big(d.box) ? 0.05 : 0.12) && tracks.some((tr) => inFront(tr, d.box))) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0));
-      const mine = own.length ? findOwn(now) : null; if (mine) out.push(mine);
+      const mine = own.length ? findOwn() : null; if (mine) out.push(mine);
       // A taught product stays itself: the general name (bottle, box…) of the same object is ignored.
       const taught = tracks.flatMap((tr) => [...tr.holds.values()].filter((h) => h.pid.startsWith('own:')).map((h) => h.box)); if (mine) taught.push(mine.box);
       const same = (a, b) => inter(a, b) > 0.45 * Math.min(a.w * a.h, b.w * b.h);
@@ -719,7 +725,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         h.n++; h.last = now; h.box = h.box ? { x: h.box.x * .5 + p.box.x * .5, y: h.box.y * .5 + p.box.y * .5, w: h.box.w * .5 + p.box.w * .5, h: h.box.h * .5 + p.box.h * .5 } : p.box; h.s = p.s;
         // Same place, other name (bottle / vase): the first name confirmed stays.
         const mine = p.pid.startsWith('own:'), rivals = [...tr.holds.values()].filter((o) => o !== h && o.on && inter(o.box, h.box) > 0.45 * Math.min(o.box.w * o.box.h, h.box.w * h.box.h));
-        if (!h.on && (mine || !rivals.length) && h.n >= (mine ? 2 : 3) && now - h.first > (mine || !own.length ? 300 : 1200)) {
+        if (!h.on && (mine || !rivals.length) && h.n >= 3 && now - h.first > (mine ? 500 : !own.length ? 300 : 1200)) {
           // A taught product first taken for a general object: the time counted so far is moved to it.
           if (mine) for (const o of rivals) { const from = itemsOf(tr).get(o.pid), to = itemOf(itemsOf(tr), h.pid); if (from) { from.look -= o.looked; from.hold -= o.heldFor; to.look += o.looked; to.hold += o.heldFor; if (o.span && from.spans.at(-1) === o.span) { from.spans.pop(); h.span = o.span; } if (--from.picks <= 0) itemsOf(tr).delete(o.pid); } tr.holds.delete(o.pid); }
           h.on = true; const it = itemOf(itemsOf(tr), h.pid);
@@ -968,7 +974,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     $('b-clear').onclick = clearAll;
     channel?.addEventListener('message', ({ data }) => { if (data.type === 'clear') clearAll(); if (data.type === 'ads') adsAct(data.act, data.id); if (data.type === 'consent') bossAct(data.id); if (data.type === 'hello') push(); });
     $('b-open').onclick = () => window.open(view === 'ads' ? 'adsmedia.html' : '?patron=1', 'headtrack-' + view, 'width=900,height=900');
-    window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get sim() { return lastSim; }, get teach() { return teach; }, get cards() { return cards; }, get hands() { return handsNow; } };
+    window.rayon = { snapshot, get tracks() { return tracks; }, get visitors() { return visitors; }, get dets() { return dets; }, get models() { return models; }, get own() { return own; }, get bare() { return bare; }, get sim() { return lastSim; }, get teach() { return teach; }, get cards() { return cards; }, get hands() { return handsNow; } };
   })();
 </script>
 </body>
