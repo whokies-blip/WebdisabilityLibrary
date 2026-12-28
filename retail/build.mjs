@@ -1,6 +1,6 @@
 // Writes the pages of the site in public/. Usage: node build.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { NAME, CONTACT } from './lib/site.js'; import { typo } from './public/assets/ui.js';
+import { NAME, CONTACT, SITE_URL } from './lib/site.js'; import { typo } from './public/assets/ui.js';
 const DIR = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(DIR, 'public');
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="6" width="7" height="9" rx="2" fill="currentColor" opacity=".45"/><rect x="2" y="18" width="20" height="3.4" rx="1.700" fill="#f5862a"/></svg>';
 const NAV = [['solutions', 'Pour qui'], ['services', 'Services'], ['integrations', 'Intégrations'], ['docs', 'Documentation'], ['confidentialite', 'Vie privée']];
@@ -10,10 +10,10 @@ const files = fs.readdirSync(path.join(DIR, 'pages')).filter((f) => f.endsWith('
 for (const f of files) {
   const p = (await import('./pages/' + f)).default, id = f.slice(0, -3), bare = p.bare;
   const html = `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${p.title}</title><meta name="description" content="${p.desc}"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:type" content="website"><meta property="og:image" content="/media/hero.jpg"><meta name="theme-color" content="${bare ? '#f5f5f7' : '#fbfbfd'}">${p.noindex ? '<meta name="robots" content="noindex">' : ''}<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('currentColor', '#1d1d1f'))}"><link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/${p.css || 'site'}.css"><script>document.documentElement.classList.add('js')</script></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${p.title}</title><meta name="description" content="${p.desc}"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:type" content="website"><meta property="og:image" content="${SITE_URL}/media/hero-still.jpg"><meta name="theme-color" content="${bare ? '#f5f5f7' : '#fbfbfd'}">${p.noindex ? '<meta name="robots" content="noindex">' : ''}<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('currentColor', '#1d1d1f'))}"><link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/${p.css || 'site'}.css"><script>document.documentElement.classList.add('js')</script></head>
 <body${p.cls ? ` class="${p.cls}"` : ''}>${bare ? '' : nav(id)}<main id="main">${p.body}</main>${bare ? '' : foot}${bare ? '' : '<script type="module" src="/assets/site.js"></script>'}${p.js ? `<script type="module" src="/assets/${p.js}.js"></script>` : ''}</body></html>
 `;
-  fs.writeFileSync(path.join(OUT, id + '.html'), typo(html));
+  fs.writeFileSync(path.join(OUT, id + '.html'), typo(html).replaceAll('https://VOTRE-SITE', SITE_URL));
 }
 fs.writeFileSync(path.join(OUT, 'openapi.json'), JSON.stringify((await import('./lib/openapi.js')).default, null, 1));
 fs.writeFileSync(path.join(OUT, 'assets/config.js'), `// Written by build.mjs from lib/site.js\nexport const CONTACT = ${JSON.stringify(CONTACT)};\n`);

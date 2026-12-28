@@ -9,7 +9,7 @@ const weak = stats.filter((p) => p.visitors > 8).sort((a, b) => a.conversion - b
 export default {
   title: 'HeadTrack Retail : voyez ce qui attire vos clients', desc: 'HeadTrack Retail montre quels produits sont regardés, pris en main, reposés ou achetés. Pour les magasins, boutiques éphémères, supermarchés et événements.',
   body: `
-<section class="hero">${film('hero', 'Un rayon de magasin la nuit : les étagères regardées par deux clientes s\'éclairent une à une.', { eager: true })}<div class="wrap"><h1 class="h-xl">Voyez ce qui attire<br>vos clients.</h1><p class="lead">Quels produits sont regardés, pris en main, reposés ou achetés : votre rayon vous le dit, en direct.</p><div class="cta"><a class="btn" href="/projet">Préparer mon projet</a><a class="more" href="/connexion">Voir l'espace client</a></div></div></section>
+<section class="hero"><div class="wrap"><h1 class="h-xl">Voyez ce qui attire<br>vos clients.</h1><p class="lead">Quels produits sont regardés, pris en main, reposés ou achetés : votre rayon vous le dit, en direct.</p><div class="cta"><a class="btn" href="/projet">Préparer mon projet</a><a class="more" href="/connexion">Voir l'espace client</a></div></div>${film('hero', 'Un rayon de magasin la nuit : les étagères regardées par deux clientes s\'éclairent une à une.', { eager: true, still: true })}</section>
 
 <section class="sec"><div class="wrap"><div class="top center rv"><h2 class="h-l">Partout où l'on hésite devant un produit.</h2><p class="lead">Une boutique, une chaîne, un stand de trois jours : la solution s'adapte à la taille du lieu.</p></div>
 <div class="who">
@@ -47,5 +47,5 @@ export default {
 
 <section class="sec night"><div class="wrap"><div class="top rv"><h2 class="h-l">Vos clients gardent la main.</h2><p class="lead">On ne gagne pas la confiance d'un client en le suivant à son insu. La vie privée fait partie du produit.</p></div><div class="serie"><div class="rv"><h3 class="h-s">Anonyme au départ</h3><p>Un visiteur est un numéro de visite. Il n'a ni nom ni fiche.</p></div><div class="rv"><h3 class="h-s">Un accord par usage</h3><p>Visites, reconnaissance, réactions, offres : quatre cases séparées, aucune cochée d'avance.</p></div><div class="rv"><h3 class="h-s">La carte suffit toujours</h3><p>Un membre qui refuse la reconnaissance du visage garde les mêmes avantages.</p></div><div class="rv"><h3 class="h-s">Annoncé à l'entrée</h3><p>Un panneau explique ce qui est mesuré, et comment s'y opposer.</p></div></div><div class="cta"><a class="more" href="/confidentialite">Nos règles en détail</a></div></div></section>
 
-<section class="sec center"><div class="wrap narrow rv"><h2 class="h-l">Parlez-nous de votre lieu.</h2><p class="lead">Quelques questions, et vous repartez avec un résumé clair de votre projet.</p><div class="cta"><a class="btn" href="/projet">Préparer mon projet</a></div></div></section>`,
+<section class="sec center"><div class="wrap narrow rv"><h2 class="h-l">Décrivez votre lieu.</h2><p class="lead">Quelques questions, et vous repartez avec un résumé clair de votre projet.</p><div class="cta"><a class="btn" href="/projet">Préparer mon projet</a></div></div></section>`,
 };

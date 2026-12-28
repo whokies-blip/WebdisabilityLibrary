@@ -25,13 +25,19 @@ console.table(data.slice(0, 5));`)}</section>
   "pick_ups": 78,
   "buyers": 10,
   "conversion": 0.085,
-  "reactions": { "sample": 20, "counts": { "info": 16, "interested": 3, "happy": 1, "bored": 1 } }
+  "reactions": {
+    "sample": 20,
+    "counts": { "info": 16, "interested": 3, "happy": 1, "bored": 1 }
+  }
 }`)}<p>${c('reactions')} vaut ${c('null')} tant que moins de cinq personnes ont donné leur accord et regardé le produit.</p></section>
 <section id="visites"><h2>Visites</h2><p>${g}${c('/visits')} &nbsp; ${g}${c('/visits/{id}')}</p><p>La trame complète d'une visite : les rayons, les produits regardés dans l'ordre, puis l'achat.</p>${code(`{
   "id": "vis_lyo_20261017_012",
   "duration_s": 431,
   "member": { "id": "mem_4100", "name": "Camille R.", "matched_by": "card" },
-  "aisles": [{ "id": "home", "name": "Maison", "entered_at": "…", "left_at": "…", "stopped": true }],
+  "aisles": [{
+    "id": "home", "name": "Maison",
+    "entered_at": "…", "left_at": "…", "stopped": true
+  }],
   "looks": [{
     "product": "Bougie vanille", "aisle_id": "home", "at": "…", "seconds": 7.4,
     "picked_up": true, "reaction": { "type": "happy", "seconds": 2.6 }, "bought": true
