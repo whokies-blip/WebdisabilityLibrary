@@ -32,6 +32,8 @@ window.AdsUI = (function () {
   /** The reaction that says most: a real expression counts more than a steady look. */
   const topMood = (m) => Object.keys(MOODS).filter((k) => (m?.[k] || 0) >= 500).sort((a, b) => m[b] * (b === 'keen' ? 0.35 : 1) - m[a] * (a === 'keen' ? 0.35 : 1))[0] || null;
   const moodChips = (m) => Object.keys(MOODS).filter((k) => (m?.[k] || 0) >= 500).map((k) => `<span class="mood ${['neg', 'mid', 'pos'][MOODS[k][2] + 1]}">${MOODS[k][0]} ${MOODS[k][1]} <b>${sec(m[k])}</b></span>`).join(' ');
+  // Apparent age and sex (age-sex.js), always an estimate. a: { sex: 'f' | 'm' | null, from, to }
+  const aboutText = (a) => `${a.sex === 'f' ? t('Femme', 'Woman') : a.sex === 'm' ? t('Homme', 'Man') : t('Sexe incertain', 'Sex uncertain')}, ${a.from ? t(`${a.from}–${a.to} ans`, `${a.from}–${a.to}`) : t(`moins de ${a.to} ans`, `under ${a.to}`)}`;
   const TYPES = {
     few: ['⏳', t('Pas encore assez de données', 'Not enough data yet'), t('Il faut environ 5 secondes de regard sur des produits.', 'About 5 seconds of looking at products are needed.')],
     away: ['💭', t('Distrait', 'Distracted'), t('Il tient des produits mais regarde souvent ailleurs.', 'Holds products but often looks elsewhere.')],
@@ -81,5 +83,5 @@ window.AdsUI = (function () {
     if (V.here) S.push(step(V.to, '📍', t('Dans le rayon en ce moment', 'In the aisle right now'))); else S.push(step(V.to, '🚪', `${V.stops ? t('Sort du magasin', 'Leaves the store') : t('Quitte le rayon', 'Leaves the aisle')}${V.pay ? '' : ` <small>${t('sans rien acheter', 'without buying anything')}</small>`}`));
     return `<div class="hint2">${t('Durée', 'Duration')} : <b>${lasts(V.to - V.from)}</b> · ${t('rayons', 'aisles')} : <b>${new Set(aisles(V).filter((x) => x.looks.length).map((x) => x.cat)).size}</b> · ${t('produits regardés', 'products looked at')} : <b>${new Set(V.looks.map((l) => l.name)).size}</b></div>${bandHTML(V)}<ol class="way">${S.map((x) => x.html).join('')}</ol>${V.after ? `<div class="hint2">🔁 ${V.after}</div>` : ''}`;
   }
-  return { visitHTML, bandHTML, MOODS, moodSum, topMood, moodChips, cardHTML, likeness, sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
+  return { aboutText, visitHTML, bandHTML, MOODS, moodSum, topMood, moodChips, cardHTML, likeness, sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
 })();

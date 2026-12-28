@@ -21,8 +21,9 @@
     .hours i { display: block; background: #2a63d6; border-radius: 4px 4px 0 0; margin: 2px 0 4px; } .hours div:hover i { background: #1d469b; } .hours em { font-style: normal; color: #172033; font-weight: 600; }
     .c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #g-win em { display: none; } #g-win small { display: block; line-height: 1.2; }
     .cph { border-radius: 8px; } .cd { display: inline-block; font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 1px 7px; margin-top: 3px; background: #e3f4ea; color: #146c3b; } .cd.maybe { background: #fdeecb; color: #7a4b00; } .cd.no { background: #eef1f7; color: #56607a; }
-    #g-cats .fav, #g-prods .fav { grid-template-columns: minmax(0, 1fr) 30% 58px; } #g-cats em, #g-prods em { display: none; } /* already sorted */
-    #g-cats small, #g-prods small { display: block; line-height: 1.2; }
+    #g-cats .fav, #g-prods .fav, #g-who .fav { grid-template-columns: minmax(0, 1fr) 30% 58px; } #g-cats em, #g-prods em, #g-who em { display: none; } /* already sorted */
+    #g-cats small, #g-prods small, #g-who small { display: block; line-height: 1.2; }
+    #g-who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 26px; } #g-who h3 { font-size: 16px; margin: 0; letter-spacing: 0; } #g-who p { margin: 2px 0 6px; font-size: 13.5px; color: #56607a; } #g-who .note { grid-column: span 2; background: #f4f6fb; border-radius: 12px; padding: 12px 16px; align-self: start; } #g-who .note p { margin: 0; font-size: 14px; line-height: 1.5; } #g-who .note p + p { margin-top: 8px; }
     .ty { grid-template-columns: 130px minmax(0, 1fr) 30px; }
     .heat { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; } .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; } .unit h3 { font-size: 15px; margin: 0 0 6px; letter-spacing: 0; } .bd { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 6px; }
     .hc { font: inherit; text-align: left; border: 0; border-bottom: 5px solid #b9a07a; border-radius: 9px 9px 3px 3px; padding: 9px 10px; min-height: 92px; cursor: pointer; color: #172033; display: flex; flex-direction: column; gap: 2px; position: relative; } .hc:hover { filter: brightness(.96); } .hc:focus-visible, .hc[aria-pressed=true] { outline: 3px solid #2a4fd0; outline-offset: 1px; } .hc .e { font-size: 21px; line-height: 1.1; } .hc .e img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; display: block; } .hc span { font-size: 13px; line-height: 1.25; flex: 1; } .hc b { font-size: 16px; font-variant-numeric: tabular-nums; } .hc u { position: absolute; top: 7px; right: 8px; text-decoration: none; font-size: 12px; font-weight: 700; background: #fff; color: #7a4b00; border-radius: 6px; padding: 1px 6px; }
@@ -46,7 +47,8 @@
     .dl { padding: 22px 24px; } .dl .t { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .dl .t .hdp { width: 128px; height: 128px; } .dl h2 { margin: 0; font-size: 26px; } .dl .x { margin-left: auto; align-self: flex-start; }
     .pk { border-top: 1px solid #e6eaf3; margin-top: 16px; padding-top: 14px; } .pk .h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .pk .h b { flex: 1; font-size: 17px; } .hint2 { color: #56607a; font-size: 14px; }
     .foot { color: #56607a; font-size: 14px; margin-top: 26px; max-width: 980px; }
-    @media (max-width: 1080px) { .heat { grid-template-columns: minmax(0, 1fr); } .promo { grid-template-columns: minmax(0, 1fr); } .c3, .c2 { grid-template-columns: minmax(0, 1fr); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1080px) { .heat { grid-template-columns: minmax(0, 1fr); } .promo { grid-template-columns: minmax(0, 1fr); } .c3, .c2 { grid-template-columns: minmax(0, 1fr); } #g-who { grid-template-columns: repeat(2, minmax(0, 1fr)); } .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { #g-who { grid-template-columns: minmax(0, 1fr); } #g-who .note { grid-column: auto; } }
     @media (max-width: 480px) { .kpi b { font-size: 25px; } .box { padding: 13px 14px; } }
   </style>
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -70,19 +72,20 @@
     <section class="box"><h2><span lang="fr">Produits les plus regardés</span><span lang="en">Most looked-at products</span></h2><div id="g-prods"></div></section>
     <section class="box"><h2><span lang="fr">Comportements d'achat</span><span lang="en">Shopping behaviours</span></h2><div id="g-types"></div><h2 style="margin-top:18px"><span lang="fr">Clients par heure</span><span lang="en">Shoppers per hour</span></h2><div class="hours" style="height:112px" id="g-hours"></div></section>
   </div>
+  <section class="box" style="margin-bottom:14px"><h2>👥 <span lang="fr">Produits préférés par sexe et par âge</span><span lang="en">Favourite products by sex and age</span></h2><div id="g-who"></div></section>
   <div class="row c2">
     <section class="box"><h2>💳 <span lang="fr">Rapprochement avec les cartes de fidélité</span><span lang="en">Match with loyalty cards</span></h2><div id="g-card"></div></section>
     <section class="box"><h2><span lang="fr">Regardés par des clients fidèles qui ne les achètent jamais</span><span lang="en">Looked at by loyal shoppers who never buy them</span></h2><div id="g-win"></div></section>
   </div>
   <div class="sec"><h2><span lang="fr">Clients</span><span lang="en">Shoppers</span></h2><span id="flt" style="display:contents"></span></div>
   <div class="people" id="people"></div>
-  <p class="foot"><span lang="fr">Simulation : clients, noms, cartes, prix et commandes fictifs ; aucun message n'est vraiment envoyé. Les visiteurs filmés par la démo <a href="rayon.html" target="_blank">Rayon de magasin</a> dans ce navigateur apparaissent ici en direct, avec leur tête et leurs achats. En vrai, envoyer un code promo demande l'accord du client à recevoir des offres ; reconnaître un client d'après la photo de sa carte traite des données biométriques et demande un accord à part.</span><span lang="en">Simulation: made-up shoppers, names, cards, prices and orders; no message is really sent. Visitors filmed by the <a href="rayon.html" target="_blank">Store aisle</a> demo in this browser appear here live, with their head and purchases. In real life, sending a promo code requires the shopper's agreement to receive offers; recognising a shopper from the photo on their card processes biometric data and needs a separate consent.</span></p>
+  <p class="foot"><span lang="fr">Simulation : clients, noms, cartes, prix et commandes fictifs ; aucun message n'est vraiment envoyé. Les visiteurs filmés par la démo <a href="rayon.html" target="_blank">Rayon de magasin</a> dans ce navigateur apparaissent ici en direct, avec leur tête et leurs achats. En vrai, envoyer un code promo demande l'accord du client à recevoir des offres ; reconnaître un client d'après la photo de sa carte traite des données biométriques et demande un accord à part. L'âge et le sexe sont estimés d'après le visage : les clients doivent en être informés.</span><span lang="en">Simulation: made-up shoppers, names, cards, prices and orders; no message is really sent. Visitors filmed by the <a href="rayon.html" target="_blank">Store aisle</a> demo in this browser appear here live, with their head and purchases. In real life, sending a promo code requires the shopper's agreement to receive offers; recognising a shopper from the photo on their card processes biometric data and needs a separate consent. Age and sex are estimated from the face: shoppers must be told.</span></p>
 </main>
-<dialog id="dlg" aria-labelledby="d-h"><div class="dl"><div class="t"><span id="d-img"></span><div><h2 id="d-h"></h2><div class="hint2" id="d-s"></div></div><button class="chip x" id="d-x" type="button">✕ <span lang="fr">Fermer</span><span lang="en">Close</span></button></div><div id="d-p"></div></div></dialog>
+<dialog id="dlg" aria-labelledby="d-h"><div class="dl"><div class="t"><span id="d-img"></span><div><h2 id="d-h"></h2><div class="hint2" id="d-s"></div><div class="hint2" id="d-a"></div></div><button class="chip x" id="d-x" type="button">✕ <span lang="fr">Fermer</span><span lang="en">Close</span></button></div><div id="d-p"></div></div></dialog>
 <script src="showcase.js"></script>
 <script src="ads-ui.js"></script>
 <script>
-  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, visitHTML, MOODS, moodSum, topMood, moodChips, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
+  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, visitHTML, MOODS, moodSum, topMood, moodChips, aboutText, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
   // ================= Made-up shoppers: always the same ones, so that a demo can be rehearsed =================
   let seed = 20261; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
   const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯️'] };
@@ -177,9 +180,12 @@
     // Earlier orders, in line with the number of purchases shown for each product
     c.past = [0, 1, 2, 3, 4, 5].map((k) => rows.filter((r) => r.n > k).map((r) => ({ name: r.name, qty: 1, price: PRICE[r.name] }))).filter((x) => x.length).map((items, k) => ({ day: new Date(Date.now() - (4 + n % 6 + k * 13) * 864e5), items, total: total(items) }));
     c.photo = () => face(old, 'cph');
-    c.card = { name: NAMES[n], no: `4021 ${1000 + n * 377} ${10 + n * 3}`, since: t(`Client depuis ${2016 + n % 9}`, `Member since ${2016 + n % 9}`), points: Math.floor(rr(40, 2900)), score, status: sure ? 'ok' : 'maybe', rows, grants: [t('Reconnaissance par photo', 'Recognition by photo'), t('Suivi des produits', 'Product tracking'), t('Analyse des réactions', 'Reaction analysis'), t('Codes promo personnalisés', 'Personal promo codes')].map((x, i) => [i < 3 || n !== 14, x]), promo: n !== 14,
+    c.card = { name: NAMES[n], no: `4021 ${1000 + n * 377} ${10 + n * 3}`, since: t(`Client depuis ${2016 + n % 9}`, `Member since ${2016 + n % 9}`), points: Math.floor(rr(40, 2900)), score, status: sure ? 'ok' : 'maybe', rows, grants: [t('Reconnaissance par photo', 'Recognition by photo'), t('Suivi des produits', 'Product tracking'), t('Analyse des réactions', 'Reaction analysis'), t('Estimation de l\'âge et du sexe', 'Age and sex estimate'), t('Codes promo personnalisés', 'Personal promo codes')].map((x, i) => [i === 3 ? n !== 19 : i < 3 || n !== 14, x]), promo: n !== 14,
       checks: [[sure, t('Visage', 'Face'), sure ? t(`ressemblance de ${score} %, au-dessus de la limite de 60 %`, `${score}% likeness, above the 60% limit`) : t(`ressemblance de ${score} %, juste sous la limite de 60 %`, `${score}% likeness, just below the 60% limit`)], [sure && !!c.order, t('Passage en caisse', 'Checkout'), !c.order ? t('aucun achat pendant la visite', 'nothing bought during the visit') : sure ? t(`carte présentée ${wait(n)} min après le rayon`, `card shown ${wait(n)} min after the aisle`) : t('carte non présentée, visage revu en caisse', 'card not shown, face seen again at the till')], ...(usual ? [[true, t('Habitudes', 'Habits'), t(`${usual.name} : déjà acheté ${usual.n} fois`, `${usual.name}: already bought ${usual.n} times`)]] : [])] };
   });
+  // ----- Apparent age and sex, as the aisle demo estimates them: a 15-year range, a sex left open when unsure, nothing for the one who refused.
+  const ABOUT = 'f25 m20 f25 m40 m20 f60 f30 m30 f40 ?20 m20 f30 f20 m55 f45 m35 m20 f40 ?20 no f60 f20 ?45 f30'.split(' ');
+  clients.forEach((c, n) => { const a = ABOUT[n], from = +a.slice(1); c.about = a === 'no' ? 'no' : { sex: a[0] === '?' ? null : a[0], from, to: from + 15 }; });
   const topOf = (l) => l.reduce((a, b) => (b.look > (a?.look || 0) ? b : a), null), favCat = (c) => topOf(c.cats)?.name || '';
   let live = [], filter = 'all', open = null, pct = 15, days = 7, picked = new Set(), sent = [];
   const everyone = () => [...live, ...clients], find = (id) => everyone().find((c) => c.id === id), nameOf = (c) => (c.card?.status === 'ok' ? c.card.name : `${t('Client', 'Shopper')} ${c.id}`);
@@ -202,6 +208,19 @@
     $('g-win').innerHTML = favs([...win.values()].sort((a, b) => b.look - a.look).slice(0, 5).map((x) => ({ ...x, note: n1(x.n, t('client', 'shopper'), t('clients', 'shoppers')) })));
   }
   dashboard();
+  // Favourite products by sex and by age. A range counts where its middle falls; people still in the aisle count once they have left.
+  const GROUPS = [[t('Femmes', 'Women'), (a) => a.sex === 'f'], [t('Hommes', 'Men'), (a) => a.sex === 'm'], ...[[0, 30], [30, 45], [45, 60], [60, 200]].map(([lo, hi]) => [!lo ? t('Moins de 30 ans', 'Under 30') : hi > 99 ? t('60 ans et plus', '60 and over') : t(`${lo} à ${hi - 1} ans`, `${lo} to ${hi - 1}`), (a) => { const m = (a.from + a.to) / 2; return m >= lo && m < hi; }])];
+  function whoLikes(all) {
+    const L = all.filter((c) => !c.here), known = L.filter((c) => c.about?.to), no = L.filter((c) => c.about === 'no').length, unsure = known.filter((c) => !c.about.sex).length;
+    const box = ([name, f]) => {
+      const G = known.filter((c) => f(c.about)), P = new Map(), K = new Map(), buy = G.filter((c) => c.order && !c.order.later).length;
+      for (const c of G) { for (const p of c.prods) { const x = P.get(p.name) || { name: p.name, look: 0, n: 0 }; x.look += p.look; x.n++; P.set(p.name, x); } for (const k of c.cats) K.set(k.name, (K.get(k.name) || 0) + k.look); }
+      const cat = [...K].sort((a, b) => b[1] - a[1])[0]?.[0];
+      return `<div><h3>${name}</h3><p>${n1(G.length, t('client', 'shopper'), t('clients', 'shoppers'))}, ${t(buy > 1 ? `${buy} ont acheté` : `${buy} a acheté`, `${buy} bought`)}${cat ? `<br>${t('Rayon préféré', 'Favourite aisle')} : <b style="color:#172033">${esc(cat)}</b>` : ''}</p>${favs([...P.values()].sort((a, b) => b.look - a.look).slice(0, 3).map((x) => ({ ...x, note: n1(x.n, t('client', 'shopper'), t('clients', 'shoppers')) })))}</div>`;
+    };
+    const out = [no && t(`${n1(no, 'client a refusé', 'clients ont refusé')} l'estimation.`, `${n1(no, 'shopper', 'shoppers')} declined the estimate.`), unsure && t(`Sexe incertain pour ${n1(unsure, 'client, compté', 'clients, comptés')} seulement par âge.`, `Sex uncertain for ${n1(unsure, 'shopper', 'shoppers')}, counted by age only.`)].filter(Boolean);
+    put($('g-who'), `${GROUPS.slice(0, 2).map(box).join('')}<div class="note"><p>${t(`<b>Âge et sexe estimés d'après le visage</b>, donc parfois faux. Avec ${L.length} clients, ce sont des tendances, pas des conclusions.`, `<b>Age and sex estimated from the face</b>, so sometimes wrong. With ${L.length} shoppers, these are trends, not conclusions.`)}</p>${out.length ? `<p>${out.join(' ')}</p>` : ''}<p>${t('Ni l\'âge ni le sexe ne servent à fixer un prix ou à choisir qui reçoit un code promo.', 'Neither age nor sex is used to set a price or to choose who gets a promo code.')}</p></div>${GROUPS.slice(2).map(box).join('')}`);
+  }
 
   // ================= Promo codes for those who left without buying =================
   const slug = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/ /)[0].replace(/[^A-Z]/g, '');
@@ -264,7 +283,7 @@
   const buyLine = (c) => (c.order ? `<div class="l got">🛒 ${eur(c.order.total)}${c.order.code ? ' · 🎟' : ''}</div>` : c.promos.length ? `<div class="l">🎟 ${t('Code envoyé', 'Code sent')}</div>` : c.here ? `<div class="l">${t('Pas encore d\'achat', 'No purchase yet')}</div>` : `<div class="l not">${t('Reparti sans acheter', 'Left without buying')}</div>`);
   function card(c) {
     const fp = topOf(c.prods), T = TYPES[c.study.type];
-    return `<button type="button" class="cl${c.live ? ' live' : ''}" data-c="${c.id}">${c.head()}<span style="min-width:0"><b>${esc(nameOf(c))}</b>${tag(c.card?.status || 'no')}<small>${c.live ? `<span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> · ` : c.when + ' · '}${n1(c.n, t('produit', 'product'), t('produits', 'products'))}</small>${buyLine(c)}<div class="l">${T[0]} ${T[1]}</div>${fp ? `<div class="l">♥ ${esc(fp.name)}${topMood(fp.mood) ? ` ${MOODS[topMood(fp.mood)][0]}` : ''}</div>` : ''}</span></button>`;
+    return `<button type="button" class="cl${c.live ? ' live' : ''}" data-c="${c.id}">${c.head()}<span style="min-width:0"><b>${esc(nameOf(c))}</b>${tag(c.card?.status || 'no')}<small>${c.live ? `<span class="liv">● ${t('EN DIRECT', 'LIVE')}</span> · ` : c.when + ' · '}${n1(c.n, t('produit', 'product'), t('produits', 'products'))}</small>${c.about?.to ? `<small>${aboutText(c.about).replace(/, (.*)/, ', <span style="white-space:nowrap">$1</span>')}</small>` : ''}${buyLine(c)}<div class="l">${T[0]} ${T[1]}</div>${fp ? `<div class="l">♥ ${esc(fp.name)}${topMood(fp.mood) ? ` ${MOODS[topMood(fp.mood)][0]}` : ''}</div>` : ''}</span></button>`;
   }
   function paint() {
     // Redrawn buttons keep the keyboard focus.
@@ -274,7 +293,7 @@
   function draw() {
     const all = everyone(), buyers = all.filter((c) => c.order && !c.order.later), O = all.filter((c) => c.order), ca = r2(O.reduce((x, c) => x + c.order.total, 0)), P = all.flatMap((c) => c.promos), used = P.filter((p) => p.used).length;
     put($('kpi'), [[t('Clients venus aujourd\'hui', 'Shoppers today'), all.length], [t('Ont acheté pendant leur visite', 'Bought during their visit'), `${buyers.length} <small>${Math.round(buyers.length / all.length * 100)} %</small>`], [t('Ventes du jour', 'Sales today'), `${eur(ca)} <small>${t('panier moyen', 'average basket')} ${eur(O.length ? r2(ca / O.length) : 0)}</small>`], [t('Codes promo', 'Promo codes'), `${P.length} <small>${t(`envoyé${P.length > 1 ? 's' : ''} · ${used} utilisé${used > 1 ? 's' : ''}`, `sent · ${used} used`)}</small>`]].map(([x, y]) => `<div class="box kpi"><span>${x}</span><b>${y}</b></div>`).join(''));
-    promos(all); orders(all); heat(all);
+    promos(all); orders(all); heat(all); whoLikes(all);
     const cats = Object.keys(CATS).map(catName).filter((n) => clients.some((c) => favCat(c) === n));
     put($('flt'), [['all', t('Tous', 'All')], ['bought', t('🛒 Ont acheté', '🛒 Bought')], ['left', t('Repartis sans acheter', 'Left without buying')], ['card', t('💳 Carte retrouvée', '💳 Card found')], ...cats.map((n) => [n, `${CATS[Object.keys(CATS).find((x) => catName(x) === n)][2]} ${n}`])].map(([k, n]) => `<button class="chip" type="button" data-f="${esc(k)}" aria-pressed="${k === filter}">${n}</button>`).join(''));
     const keep = (c) => ({ all: true, bought: !!c.order, left: !c.order && !c.here, card: c.card?.status === 'ok' }[filter] ?? favCat(c) === filter);
@@ -291,6 +310,7 @@
     const c = find(open); if (!c) { $('dlg').close(); return; }
     put($('d-img'), c.head()); $('d-h').textContent = c.card?.status === 'ok' ? `${c.card.name} · ${c.id}` : nameOf(c);
     $('d-s').textContent = `${c.live ? t('En direct du rayon', 'Live from the aisle') : t(`Venu à ${c.when}`, `Came at ${c.when}`)} · ${n1(c.n, t('produit regardé', 'product looked at'), t('produits regardés', 'products looked at'))}`;
+    $('d-a').textContent = c.about === 'no' ? t('Âge et sexe : non estimés, le client a refusé', 'Age and sex: not estimated, the shopper refused') : c.about ? `${aboutText(c.about)} (${t('estimation', 'estimate')})` : t('Âge et sexe : pas encore estimés', 'Age and sex: not estimated yet');
     const o = c.order, H = [...(o ? [[`<b>${t('Aujourd\'hui', 'Today')} ${hm(o.at)}</b>`, o]] : []), ...(c.card?.status === 'ok' ? c.past || [] : []).map((x) => [x.day.toLocaleDateString(lang, { day: 'numeric', month: 'long' }), x])];
     const V = visitOf(c), B = [[t('🕒 Trame de la visite', '🕒 Visit timeline'), V ? visitHTML(V) : `<div class="hint2">${t('Ce client a refusé le suivi des produits.', 'This shopper declined product tracking.')}</div>`], [t('🧾 Commandes passées', '🧾 Orders'), `${o ? '' : `<p style="margin:0 0 8px;color:#7a4b00;font-weight:600">${c.here ? t('Rien acheté pour l\'instant.', 'Nothing bought so far.') : t('Reparti sans rien acheter aujourd\'hui.', 'Left today without buying anything.')}</p>`}${H.length ? `<div class="tw"><table class="rt"><tbody>${H.map(([d, x]) => `<tr><td style="white-space:nowrap">${d}</td><td>${itemsTxt(x)}${x.code ? ` <span class="tg got">🎟 ${x.code}</span>` : ''}</td><td class="r"><b>${eur(x.total)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}`]];
     if (!o || c.promos.length) B.push([t('🎟 Code promo', '🎟 Promo code'), promoHTML(c)]);

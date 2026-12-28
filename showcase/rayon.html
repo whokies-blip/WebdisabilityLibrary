@@ -219,7 +219,6 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   // ================= The manager's screen: drawn from a snapshot, here or in another window =================
   // Rows are created once and updated in place, in order of arrival: nothing jumps while you read.
   const rows = new Map(); let bossAct = () => {}, buyAct = () => {};
-  const aboutText = (a) => `${a.sex === 'f' ? t('Femme', 'Woman') : a.sex === 'm' ? t('Homme', 'Man') : t('Sexe incertain', 'Sex uncertain')}, ${a.from ? t(`${a.from}–${a.to} ans`, `${a.from}–${a.to}`) : t(`moins de ${a.to} ans`, `under ${a.to}`)}`;
   function renderManager(snap) {
     const ids = new Set(snap.visitors.map((v) => v.id));
     for (const [id, r] of rows) if (!ids.has(id)) { r.el.remove(); rows.delete(id); }
@@ -273,7 +272,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   }
 
   // ================= AdsMedia: what an advertiser sees. The feed only carries what was bought. =================
-  const { bandHTML, MOODS, moodChips, cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
+  const { aboutText, bandHTML, MOODS, moodChips, cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
   const cards = new Map(); let adsSnap = null, adsAct = () => {};
   function renderAds(ads) {
     adsSnap = ads; if (!ads) return;
@@ -1000,7 +999,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const v = visitors.find((x) => x.id === id); if (!v?.card || !v.cardOk || !v.card.promo || v.order || v.promos?.length) return;
       (v.promos ||= []).push(p); $('sms').hidden = false; $('sms').innerHTML = `<small>📱 ${t('Reçu par', 'Received by')} ${esc(v.card.name)}<button type="button" aria-label="${t('Fermer', 'Close')}">✕</button></small>${p.html}`; $('sms').querySelector('button').onclick = () => { $('sms').hidden = true; }; push();
     }
-    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks, mood: i.mood }; }), visit: visitOf(v), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
+    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, about: aboutOf(v), n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks, mood: i.mood }; }), visit: visitOf(v), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
     function snapshot() {
       return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, mood: tr?.mood || null, about: aboutOf(v), visit: visitOf(v), consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, mood: i.mood, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
     }
