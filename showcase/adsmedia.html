@@ -82,7 +82,7 @@
 <script src="showcase.js"></script>
 <script src="ads-ui.js"></script>
 <script>
-  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, MOODS, moodSum, topMood, moodChips, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
+  const { t, lang } = SC, { sec, esc, eur, put, cardHTML, visitHTML, MOODS, moodSum, topMood, moodChips, TYPES, favs, noteOf, studyHTML, typeOf } = AdsUI, $ = (id) => document.getElementById(id);
   // ================= Made-up shoppers: always the same ones, so that a demo can be rehearsed =================
   let seed = 20261; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
   const CATS = { drink: ['Boissons', 'Drinks', '🥤'], food: ['Épicerie sucrée', 'Sweet grocery', '🍪'], beauty: ['Hygiène et beauté', 'Health and beauty', '🧴'], fresh: ['Fruits et frais', 'Fresh food', '🍎'], tech: ['High-tech', 'Electronics', '🎧'], home: ['Maison', 'Home', '🕯️'] };
@@ -129,8 +129,27 @@
     clients.forEach((c, n) => {
       c.promos = []; c.order = null; if (![0, 1, 5, 6, 8, 10].includes(n % 12)) return;
       const items = [...c.prods].sort((a, b) => b.look - a.look).slice(0, 1 + n % 2 + (n % 5 === 0)).map((p, i) => ({ name: p.name, qty: !i && n % 4 === 0 && PRICE[p.name] < 10 ? 2 : 1, price: PRICE[p.name] }));
-      c.order = { no: 'C-' + (2041 + n * 3), at: c.at + wait(n), items, total: total(items) };
+      c.order = { no: 'C-' + (2041 + n * 3), at: Math.max(c.at + wait(n), Math.ceil((c.visit.end - DAY) / 6e4) + 1), items, total: total(items) };
     });
+  }
+  // ----- The visit: which aisle when, walking and browsing time included. The seconds in hand are those measured above.
+  const DAY = new Date().setHours(0, 0, 0, 0);
+  clients.forEach((c, n) => {
+    const Q = c.prods.flatMap((p) => p.spans.map(([a, b]) => ({ p, a, d: b - a, look: (b - a) * p.look / p.hold }))).sort((x, y) => x.a - y.a), V = c.visit = { from: DAY + c.at * 6e4, stops: [], looks: [] };
+    const others = Object.keys(CATS).filter((k) => !c.prods.some((p) => p.cat === k)); let T = V.from + (30 + n * 11 % 35) * 1000, stop = null;
+    const passBy = () => { const k = others.splice((n * 3) % others.length, 1)[0]; V.stops.push({ cat: catName(k), catEmoji: CATS[k][2], a: T, b: T += (14 + n * 5 % 12) * 1000 }); T += 8000; };
+    if (n % 3 === 0) passBy();
+    Q.forEach((q, i) => {
+      if (stop?.k !== q.p.cat) { if (stop) { stop.b = T += 6000; T += (18 + (n + i) * 7 % 25) * 1000; if (n % 4 === 1 && others.length) passBy(); } V.stops.push(stop = { k: q.p.cat, cat: catName(q.p.cat), catEmoji: CATS[q.p.cat][2], a: T }); }
+      T += (9 + (n * 5 + i * 7) % 16) * 1000; V.looks.push({ p: q.p, name: q.p.name, cat: stop.cat, catEmoji: stop.catEmoji, a: T, b: T += q.d, look: q.look, mood: {} });
+    });
+    stop.b = T += 7000; if (n % 5 === 2 && others.length) { T += 12000; passBy(); } V.end = T;
+    c.study.stay = V.stops.reduce((x, s) => x + (s.k ? s.b - s.a : 0), 0); c.study.firstPick = V.looks[0].a - V.stops.find((s) => s.k).a;
+  });
+  /** What the timeline shows, with today's order. */
+  function visitOf(c) {
+    if (c.live) return c.visit; const V = c.visit, o = c.order, now = o && !o.later ? o : null, last = new Map(V.looks.map((l) => [l.name, l]));
+    return { ...V, to: now ? DAY + now.at * 6e4 + 7e4 : V.end + 4e4, looks: V.looks.map((l) => ({ ...l, emoji: EMO[l.name] || '📦', got: !!now?.items.some((i) => i.name === l.name) && last.get(l.name) === l })), pay: now && { ms: DAY + now.at * 6e4, txt: `${itemsTxt(now)} · <b>${eur(now.total)}</b>` }, after: o?.later ? t(`Revenu plus tard avec son code promo : ${itemsTxt(o)}, ${eur(o.total)}`, `Came back later with the promo code: ${itemsTxt(o)}, ${eur(o.total)}`) : '' };
   }
   firstOrders();
   // ----- Reactions: in line with what each one bought, and with what puts people off some products.
@@ -138,7 +157,9 @@
     const WHY = { 'Gentle shampoo': 'info', 'Mint toothpaste': 'disgust', 'Honey cereal': 'disgust', 'Hazelnut spread': 'curious', 'Wireless earbuds': 'info' }, name = Object.fromEntries(Object.values(PRODS).flat().map((p) => [t(p[0], p[1]), p[1]]));
     clients.forEach((c, n) => c.prods.forEach((p, i) => {
       const got = c.order?.items.some((x) => x.name === p.name), k = got ? ['happy', 'curious', 'happy'][n % 3] : c.study.type === 'away' ? 'bored' : WHY[name[p.name]] || ['info', 'curious', 'bored', 'info'][(n + i) % 4];
-      p.mood = { [k]: p.look * (.3 + (n * 7 + i * 3) % 5 / 12) }; if (p.look > 6000 && k !== 'bored' && k !== 'disgust') p.mood.keen = p.look * .3; if (!got && k === 'info' && n % 2) p.mood.curious = p.look * .15;
+      p.mood = { [k]: p.look * (.3 + (n * 7 + i * 3) % 5 / 12) }; if (p.look > 6000 && k !== 'bored' && k !== 'disgust') p.mood.keen = p.look * .2; if (!got && k === 'info' && n % 2) p.mood.curious = p.look * .15;
+      // Told on the timeline from the longest look down, never more than the look itself lasted.
+      const L = c.visit.looks.filter((l) => l.p === p).sort((a, b) => b.look - a.look); for (const m in p.mood) { let left = p.mood[m]; for (const l of L) { const room = l.look - Object.values(l.mood).reduce((a, b) => a + b, 0), x = Math.min(room, left); if (x > 0) { l.mood[m] = x; left -= x; } } }
     }));
   }
   // ----- Loyalty cards: made-up people. Some shoppers have none, and some matches are too weak to be sure.
@@ -271,11 +292,11 @@
     put($('d-img'), c.head()); $('d-h').textContent = c.card?.status === 'ok' ? `${c.card.name} · ${c.id}` : nameOf(c);
     $('d-s').textContent = `${c.live ? t('En direct du rayon', 'Live from the aisle') : t(`Venu à ${c.when}`, `Came at ${c.when}`)} · ${n1(c.n, t('produit regardé', 'product looked at'), t('produits regardés', 'products looked at'))}`;
     const o = c.order, H = [...(o ? [[`<b>${t('Aujourd\'hui', 'Today')} ${hm(o.at)}</b>`, o]] : []), ...(c.card?.status === 'ok' ? c.past || [] : []).map((x) => [x.day.toLocaleDateString(lang, { day: 'numeric', month: 'long' }), x])];
-    const B = [[t('🧾 Commandes passées', '🧾 Orders'), `${o ? '' : `<p style="margin:0 0 8px;color:#7a4b00;font-weight:600">${c.here ? t('Rien acheté pour l\'instant.', 'Nothing bought so far.') : t('Reparti sans rien acheter aujourd\'hui.', 'Left today without buying anything.')}</p>`}${H.length ? `<div class="tw"><table class="rt"><tbody>${H.map(([d, x]) => `<tr><td style="white-space:nowrap">${d}</td><td>${itemsTxt(x)}${x.code ? ` <span class="tg got">🎟 ${x.code}</span>` : ''}</td><td class="r"><b>${eur(x.total)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}`]];
+    const V = visitOf(c), B = [[t('🕒 Trame de la visite', '🕒 Visit timeline'), V ? visitHTML(V) : `<div class="hint2">${t('Ce client a refusé le suivi des produits.', 'This shopper declined product tracking.')}</div>`], [t('🧾 Commandes passées', '🧾 Orders'), `${o ? '' : `<p style="margin:0 0 8px;color:#7a4b00;font-weight:600">${c.here ? t('Rien acheté pour l\'instant.', 'Nothing bought so far.') : t('Reparti sans rien acheter aujourd\'hui.', 'Left today without buying anything.')}</p>`}${H.length ? `<div class="tw"><table class="rt"><tbody>${H.map(([d, x]) => `<tr><td style="white-space:nowrap">${d}</td><td>${itemsTxt(x)}${x.code ? ` <span class="tg got">🎟 ${x.code}</span>` : ''}</td><td class="r"><b>${eur(x.total)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}`]];
     if (!o || c.promos.length) B.push([t('🎟 Code promo', '🎟 Promo code'), promoHTML(c)]);
     B.push([t('💳 Carte de fidélité', '💳 Loyalty card'), c.card ? cardHTML(c.card, c.head(), c.photo()) + (c.card.status === 'ok' ? '' : `<button class="buy" type="button" data-ok="1" style="margin-top:12px">✓ ${t('C\'est bien ce client', 'This is the right shopper')}</button>`) : `<div class="hint2">${t('Aucune carte de fidélité ne correspond à ce visage : le client reste un simple numéro.', 'No loyalty card matches this face: the shopper stays a plain number.')}</div>`]);
     const R = c.prods.filter((x) => moodChips(x.mood)); B.push([t('🙂 Réactions du visage devant les produits', '🙂 Facial reactions to the products'), R.length ? R.map((x) => `<div style="padding:5px 0"><b style="font-size:14.5px">${esc(x.name)}</b><br>${moodChips(x.mood)}</div>`).join('') : `<div class="hint2">${t('Aucune réaction nette, ou analyse refusée par ce client.', 'No clear reaction, or analysis declined by this shopper.')}</div>`]);
-    B.push([t('Étude comportementale', 'Behavioural study'), studyHTML(c.study)], [t('Catégories favorites', 'Favourite categories'), favs(c.cats.map((x) => ({ ...x, note: noteOf(x) })))], [t('Produits favoris', 'Favourite products'), favs(c.prods.map((x) => ({ ...x, note: noteOf(x) })))]);
+    B.push([t('Étude comportementale', 'Behavioural study'), studyHTML({ ...c.study, journey: [] })], [t('Catégories favorites', 'Favourite categories'), favs(c.cats.map((x) => ({ ...x, note: noteOf(x) })))], [t('Produits favoris', 'Favourite products'), favs(c.prods.map((x) => ({ ...x, note: noteOf(x) })))]);
     if ($('d-p').children.length !== B.length) $('d-p').innerHTML = B.map(() => '<div class="pk"></div>').join('');
     B.forEach(([h, x], i) => put($('d-p').children[i], `<div class="h"><b>${h}</b></div>${x}`));
   }

@@ -124,7 +124,7 @@
 <main class="wrap" data-gaze-ignore>
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
-    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. Son visage est lu en même temps : content, curieux, intéressé, cherche plus d'info, pas intéressé ou dégoûté. L'écran client accueille les fidèles par leur prénom, puis affiche le prix et les avis du produit en main, avec une remise si on hésite. Cliquez sur 🛒 pour simuler un achat ; si le client repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. Their face is read at the same time: happy, curious, interested, wants more info, not interested or disgusted. The shopper screen greets members by first name, then shows the price and reviews of the product in hand, with a discount for those who hesitate. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. Son visage est lu en même temps : content, curieux, intéressé, cherche plus d'info, pas intéressé ou dégoûté. L'écran client accueille les fidèles par leur prénom, puis affiche le prix et les avis du produit en main, avec une remise si on hésite. Une trame montre sa visite dans le temps : rayons, produits, réactions. Cliquez sur 🛒 pour simuler un achat ; si le client repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. Their face is read at the same time: happy, curious, interested, wants more info, not interested or disgusted. The shopper screen greets members by first name, then shows the price and reviews of the product in hand, with a discount for those who hesitate. A timeline shows the visit: aisles, products, reactions. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
     <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir l'interface du magasin : clients, commandes et codes promo</span><span lang="en">Open the store dashboard: shoppers, orders and promo codes</span></a></p>
   </div>
   <div class="duo">
@@ -229,7 +229,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       let r = rows.get(v.id);
       if (!r) {
         const el = document.createElement('article'); el.className = 'vis';
-        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span><span class="face"></span></div><div class="loy" hidden><img alt=""><span><b></b><span class="no"></span></span><strong></strong></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
+        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span><span class="face"></span></div><div class="loy" hidden><img alt=""><span><b></b><span class="no"></span></span><strong></strong></div><div class="its"></div><div class="tl"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
         el.querySelector('.ok').onclick = () => bossAct(v.id);
         el.querySelector('b').textContent = `${t('Visiteur', 'Visitor')} ${v.id}`;
         el.querySelector('img').alt = `${t('Visiteur', 'Visitor')} ${v.id}`;
@@ -243,7 +243,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       if (v.card) { const im = ly.querySelector('img'); if (im._u !== v.card.photo) im.src = im._u = v.card.photo; const sure = v.card.status === 'ok'; ly.querySelector('b').textContent = v.card.name + (sure ? '' : ' ?'); ly.querySelector('.no').textContent = `💳 ${t('carte', 'card')} ${v.card.no}`; const sg = ly.querySelector('strong'); sg.textContent = sure ? `✓ ${v.card.score} %` : `${t('À confirmer', 'To be confirmed')} · ${v.card.score} %`; sg.style.color = sure ? '' : '#7a4b00'; ly.title = t('Ressemblance entre la caméra et la photo de la carte', 'Likeness between the camera and the photo on the card'); }
       put(r.el.querySelector('.face'), v.here && v.mood ? `<span class="mood ${['neg', 'mid', 'pos'][MOODS[v.mood][2] + 1]}">${MOODS[v.mood][0]} ${MOODS[v.mood][1]}</span>` : '');
       const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia, photo et carte comprises (cliquer pour retirer)', '✓ AdsMedia consent, picture and card included (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
-      r.el.querySelector('.none').hidden = v.items.length > 0;
+      r.el.querySelector('.none').hidden = v.items.length > 0; put(r.el.querySelector('.tl'), v.visit?.looks.length ? `<div class="hint2">${t('Trame de sa visite', 'Visit timeline')}</div>${bandHTML(v.visit)}` : '');
       const pids = new Set(v.items.map((i) => i.pid));
       for (const [pid, x] of r.items) if (!pids.has(pid)) { x.remove(); r.items.delete(pid); }
       for (const it of v.items) {
@@ -269,7 +269,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   }
 
   // ================= AdsMedia: what an advertiser sees. The feed only carries what was bought. =================
-  const { MOODS, moodChips, cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
+  const { bandHTML, MOODS, moodChips, cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
   const cards = new Map(); let adsSnap = null, adsAct = () => {};
   function renderAds(ads) {
     adsSnap = ads; if (!ads) return;
@@ -368,7 +368,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     const distTo = (d, v) => Math.min(...v.descs.map((o) => FaceId.faceDistance(d, o)));
     const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
     function newVisitor(descs = []) {
-      const v = { id: 'V-' + String(nextV++).padStart(2, '0'), descs: [...descs], img: '', imgQ: 0, first: Date.now(), items: new Map(), met: new Set(), stay: 0, visits: 1, lastSeen: Date.now(), consent: false, code: Array.from(crypto.getRandomValues(new Uint8Array(3)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), bought: {} };
+      const v = { id: 'V-' + String(nextV++).padStart(2, '0'), descs: [...descs], img: '', imgQ: 0, first: Date.now(), items: new Map(), met: new Set(), stay: 0, visits: 1, lastSeen: Date.now(), stays: [], consent: false, code: Array.from(crypto.getRandomValues(new Uint8Array(3)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), bought: {} };
       visitors.push(v); return v;
     }
     const itemOf = (map, pid) => { let it = map.get(pid); if (!it) map.set(pid, it = { pid, look: 0, hold: 0, picks: 0, thumb: '', thumbQ: 0, end: -1e9, spans: [], mood: {} }); return it; };
@@ -385,7 +385,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
     }
     function assign(tr, v) {
       for (const o of tracks) if (o !== tr && o.visitor === v) release(o); // only a doubtful one can still have it
-      if (Date.now() - v.lastSeen > 5000) v.visits++; v.lastSeen = Date.now(); v.stay += tr.stay || 0; tr.stay = 0;
+      if (Date.now() - v.lastSeen > 5000) { v.visits++; v.stays.push(Date.now()); } v.lastSeen = Date.now(); v.stay += tr.stay || 0; tr.stay = 0;
       tr.visitor = v; mergeItems(v.items, tr.pend); tr.pend = new Map();
       if (tr.img && tr.imgQ > v.imgQ) { v.img = tr.img; v.imgQ = tr.imgQ; }
     }
@@ -760,9 +760,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         const mine = p.pid.startsWith('own:'), rivals = [...tr.holds.values()].filter((o) => o !== h && o.on && inter(o.box, h.box) > 0.45 * Math.min(o.box.w * o.box.h, h.box.w * h.box.h));
         if (!h.on && (mine || !rivals.length) && h.n >= 3 && now - h.first > (mine ? 500 : !own.length ? 300 : 1200)) {
           // A taught product first taken for a general object: the time counted so far is moved to it.
-          if (mine) for (const o of rivals) { const from = itemsOf(tr).get(o.pid), to = itemOf(itemsOf(tr), h.pid); if (from) { from.look -= o.looked; from.hold -= o.heldFor; to.look += o.looked; to.hold += o.heldFor; if (o.span && from.spans.at(-1) === o.span) { from.spans.pop(); h.span = o.span; } if (--from.picks <= 0) itemsOf(tr).delete(o.pid); } tr.holds.delete(o.pid); }
+          if (mine) for (const o of rivals) { const from = itemsOf(tr).get(o.pid), to = itemOf(itemsOf(tr), h.pid); if (from) { from.look -= o.looked; from.hold -= o.heldFor; to.look += o.looked; to.hold += o.heldFor; if (o.span && from.spans.at(-1) === o.span) { from.spans.pop(); h.span = o.span; const m = o.span[2].mood; for (const k in m) { to.mood[k] = (to.mood[k] || 0) + m[k]; from.mood[k] -= m[k]; } } if (--from.picks <= 0) itemsOf(tr).delete(o.pid); } tr.holds.delete(o.pid); }
           h.on = true; const it = itemOf(itemsOf(tr), h.pid);
-          if (now - it.end > 2500 || !it.spans.length) { it.picks++; it.spans.push(h.span ||= [Date.now(), Date.now()]); if (it.spans.length > 80) it.spans.shift(); } else h.span = it.spans[it.spans.length - 1]; // hidden for a moment is not a new pick-up
+          if (now - it.end > 2500 || !it.spans.length) { it.picks++; it.spans.push(h.span ||= [Date.now(), Date.now(), { look: 0, mood: {} }]); if (it.spans.length > 80) it.spans.shift(); } else h.span = it.spans[it.spans.length - 1]; // hidden for a moment is not a new pick-up
         }
         if (h.on && src()?.videoWidth) { const it = itemOf(itemsOf(tr), h.pid), q = p.s * Math.sqrt(p.box.w * p.box.h); if (q > it.thumbQ * 1.2) { const u = crop(grow(p.box, 1.1), 96); if (u) { it.thumb = u; it.thumbQ = q; } } }
       }
@@ -779,11 +779,11 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         // With two products in hand, the one on the side the head points to is the one looked at.
         const target = on.sort((a, b) => Math.abs(side(a) / tr.box.w - tr.yaw / 25) - Math.abs(side(b) / tr.box.w - tr.yaw / 25))[0];
         tr.awayT = target && off(target) ? tr.awayT + dt : 0;
-        for (const h of on) { const it = itemOf(itemsOf(tr), h.pid); it.hold += dt; h.heldFor += dt; if (h.span) h.span[1] = Date.now(); h.look = h === target && tr.awayT < 250; if (h.look) { it.look += dt; h.looked += dt; } }
+        for (const h of on) { const it = itemOf(itemsOf(tr), h.pid); it.hold += dt; h.heldFor += dt; if (h.span) h.span[1] = Date.now(); h.look = h === target && tr.awayT < 250; if (h.look) { it.look += dt; h.looked += dt; if (h.span) h.span[2].look += dt; } }
         // The reaction goes to the product looked at, or held while looking elsewhere; never to one just put down.
         const seen = on.find((h) => now - h.last < Math.max(350, pace * 3));
         tr.mood = tr.sim ? SIM[tr.sim].mood || (seen && tr.awayT > 1200 ? 'bored' : null) : tr.reader?.state || null; if (!tr.mood && seen?.look && seen.looked > 4000 && (tr.sim || tr.reader?.ready)) tr.mood = 'keen';
-        if (!mayRead(tr)) tr.mood = null; else if (tr.mood && seen) { const m = itemOf(itemsOf(tr), seen.pid).mood; m[tr.mood] = (m[tr.mood] || 0) + dt; }
+        if (!mayRead(tr)) tr.mood = null; else if (tr.mood && seen) { const m = itemOf(itemsOf(tr), seen.pid).mood; m[tr.mood] = (m[tr.mood] || 0) + dt; if (seen.span) { const s = seen.span[2].mood; s[tr.mood] = (s[tr.mood] || 0) + dt; } }
       }
     }
     /** A member who refused it is never analysed. */
@@ -899,7 +899,14 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const seq = items.flatMap((i) => i.spans.map((s) => [s[0], i.pid])).sort((a, b) => a[0] - b[0]), switches = seq.filter((x, k) => k && x[1] !== seq[k - 1][1]).length;
       const from = seq[0]?.[0] ?? v.first, to = Math.max(from, ...items.flatMap((i) => i.spans.map((s) => s[1]))), top = Math.max(0, ...items.map((i) => i.look)), attention = hold ? Math.round(look / hold * 100) : null;
       const type = typeOf({ look, hold, attention, switches, top, items });
-      return { type, stay: v.stay, visits: v.visits, firstPick: seq.length ? Math.max(0, seq[0][0] - v.first) : null, attention, picks, switches, from, to, journey: items.map((i) => ({ name: info(i.pid).name, spans: i.spans.map((s) => [...s]) })) };
+      return { type, stay: v.stay, visits: v.visits, firstPick: seq.length ? Math.max(0, seq[0][0] - v.first) : null, attention, picks, switches, from, to, journey: items.map((i) => ({ name: info(i.pid).name, spans: i.spans.map(([a, b]) => [a, b]) })) };
+    }
+    const CAT_PIC = { drink: '🥤', food: '🍪', beauty: '🧴', home: '🏠', tech: '🎧', books: '📚', leisure: '🧸', fashion: '👕', other: '🏷️' };
+    /** The visit over time, for the store only: product categories stand for the aisles. */
+    function visitOf(v) {
+      if (v.card && v.cardOk && !v.card.track) return null; const on = tracks.filter((x) => x.visitor === v), here = on.length > 0, held = new Set(on.flatMap((x) => [...x.holds.values()].filter((h) => h.on).map((h) => h.span))), o = v.order;
+      const looks = seenItems(v).flatMap((i) => { const k = info(i.pid), c = catOf(i.pid); return i.spans.map((s, n) => ({ name: k.name, emoji: k.emoji, thumb: k.thumb || '', cat: CATS[c], catEmoji: CAT_PIC[c], a: s[0], b: s[1], look: s[2].look, mood: s[2].mood, now: held.has(s), got: !!o?.items.some((x) => x.pid === i.pid) && n === i.spans.findLastIndex((x) => x[0] <= o.ms) })); }).sort((a, b) => a.a - b.a).slice(-40);
+      return { from: Math.min(v.first, looks[0]?.a ?? v.first), to: Math.max(here ? Math.floor(Date.now() / 1000) * 1000 : v.lastSeen, o?.ms || 0, ...looks.map((l) => l.b)), here, back: v.stays, looks, pay: o && { ms: o.ms, txt: `${o.items.map((i) => esc(i.name)).join(', ')} · <b>${eur(o.total)}</b>` } };
     }
     function adsFeed() {
       const yes = visitors.filter((v) => v.consent);
@@ -967,7 +974,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const o = (v.order ||= { no: 'C-' + nextO++, items: [] }), d = new Date();
       if (o.items.some((i) => i.pid === pid)) o.items = o.items.filter((i) => i.pid !== pid);
       else { const p = offerOf(v, pid); o.items.push({ pid, name: info(pid).name, qty: 1, price: cut(pid, p), code: p?.code }); }
-      o.at = d.getHours() * 60 + d.getMinutes(); o.total = r2(o.items.reduce((a, i) => a + i.price, 0)); o.code = o.items.find((i) => i.code)?.code; for (const p of v.promos || []) p.used = o.items.some((i) => i.code === p.code);
+      o.ms = +d; o.at = d.getHours() * 60 + d.getMinutes(); o.total = r2(o.items.reduce((a, i) => a + i.price, 0)); o.code = o.items.find((i) => i.code)?.code; for (const p of v.promos || []) p.used = o.items.some((i) => i.code === p.code);
       if (!o.items.length) v.order = null; push();
     };
     /** Only a member whose card was found, and who accepted promo codes. */
@@ -975,16 +982,16 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const v = visitors.find((x) => x.id === id); if (!v?.card || !v.cardOk || !v.card.promo || v.order || v.promos?.length) return;
       (v.promos ||= []).push(p); $('sms').hidden = false; $('sms').innerHTML = `<small>📱 ${t('Reçu par', 'Received by')} ${esc(v.card.name)}<button type="button" aria-label="${t('Fermer', 'Close')}">✕</button></small>${p.html}`; $('sms').querySelector('button').onclick = () => { $('sms').hidden = true; }; push();
     }
-    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks, mood: i.mood }; }), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
+    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks, mood: i.mood }; }), visit: visitOf(v), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
     function snapshot() {
-      return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, mood: tr?.mood || null, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, mood: i.mood, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
+      return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, mood: tr?.mood || null, visit: visitOf(v), consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, mood: i.mood, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
     }
     // ================= Loyalty cards: the photo on the card against the face in the aisle. Kept in memory only. =================
     let cards = [], nextC = 1, shots = null, editing = null;
     const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.mood, t('Analyse des réactions', 'Reaction analysis')], [c.promo, t('Codes promo personnalisés', 'Personal promo codes')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
     /** What the member allowed applies as soon as their card is found, and stops as soon as they change it. */
     function applyGrants() {
-      for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.mood) for (const i of v.items.values()) i.mood = {}; if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
+      for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.mood) for (const i of v.items.values()) { i.mood = {}; for (const s of i.spans) s[2].mood = {}; } if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
     }
     const cardOf = (v) => (v.card ? { name: v.card.name, no: v.card.no, since: t(`Inscrit aujourd'hui à ${v.card.at}`, `Joined today at ${v.card.at}`), photo: v.card.photo, score: likeness(v.cardD), status: v.cardOk ? 'ok' : 'maybe', promo: v.card.promo, grants: grantNames(v.card), checks: [[v.cardOk, t('Visage', 'Face'), v.cardOk ? t('comparé en direct avec la photo de la carte', 'compared live with the photo on the card') : t('ressemblance juste sous la limite de 60 %', 'likeness just below the 60% limit')]] } : null);
     function matchCards() {
