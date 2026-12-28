@@ -23,6 +23,15 @@ window.AdsUI = (function () {
       ${c.checks?.length ? `<ul class="chk">${c.checks.map(([ok, a, b]) => `<li><i style="color:${ok ? '#146c3b' : '#7a4b00'}">${ok ? '✓' : '?'}</i> <b>${a}</b> ${b}</li>`).join('')}</ul>` : ''}
       ${c.rows?.length ? `<div class="tw"><table class="rt"><thead><tr><th>${t('Produit', 'Product')}</th><th>${t('Regardé aujourd\'hui', 'Looked at today')}</th><th>${t('Achats sur 3 mois', 'Purchases, 3 months')}</th><th></th></tr></thead><tbody>${c.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.look ? sec(r.look) : '–'}</td><td>${r.n || '–'}</td><td><span class="tg ${r.k}">${say[r.k]}</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint2">${t('Carte créée pendant cette session : pas encore d\'achat enregistré.', 'Card created during this session: no purchase recorded yet.')}</div>`}`;
   }
+  // Facial reactions in front of a product (reactions.js). 'keen' is no expression but a steady look.
+  const MOODS = {
+    happy: ['😊', t('Content', 'Happy'), 1], curious: ['😮', t('Curieux', 'Curious'), 1], keen: ['👀', t('Intéressé', 'Interested'), 1],
+    info: ['🧐', t('Cherche plus d\'info', 'Wants more info'), 0], bored: ['😑', t('Pas intéressé', 'Not interested'), -1], disgust: ['🤢', t('Dégoûté', 'Disgusted'), -1],
+  };
+  const moodSum = (list) => { const m = {}; for (const x of list) for (const k in x || {}) m[k] = (m[k] || 0) + x[k]; return m; };
+  /** The reaction that says most: a real expression counts more than a steady look. */
+  const topMood = (m) => Object.keys(MOODS).filter((k) => (m?.[k] || 0) >= 500).sort((a, b) => m[b] * (b === 'keen' ? 0.35 : 1) - m[a] * (a === 'keen' ? 0.35 : 1))[0] || null;
+  const moodChips = (m) => Object.keys(MOODS).filter((k) => (m?.[k] || 0) >= 500).map((k) => `<span class="mood ${['neg', 'mid', 'pos'][MOODS[k][2] + 1]}">${MOODS[k][0]} ${MOODS[k][1]} <b>${sec(m[k])}</b></span>`).join(' ');
   const TYPES = {
     few: ['⏳', t('Pas encore assez de données', 'Not enough data yet'), t('Il faut environ 5 secondes de regard sur des produits.', 'About 5 seconds of looking at products are needed.')],
     away: ['💭', t('Distrait', 'Distracted'), t('Il tient des produits mais regarde souvent ailleurs.', 'Holds products but often looks elsewhere.')],
@@ -45,5 +54,5 @@ window.AdsUI = (function () {
   }
   /** The type of shopper, from what was measured. Simple rules, not a validated study. */
   const typeOf = ({ look, hold, attention, switches, top, items }) => look < 5000 ? (hold > 8000 ? 'away' : 'few') : attention < 60 ? 'away' : switches >= 3 && items.length < switches + 1 ? 'compare' : items.some((i) => i.picks >= 3) ? 'unsure' : items.length >= 4 && look / items.length < 4000 ? 'explore' : top / look >= 0.65 ? 'sure' : 'open';
-  return { cardHTML, likeness, sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
+  return { MOODS, moodSum, topMood, moodChips, cardHTML, likeness, sec, esc, eur, put, PACKS, REPORT, TYPES, favs, noteOf, studyHTML, typeOf };
 })();

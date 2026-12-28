@@ -1227,9 +1227,9 @@ var GazeAccess = (() => {
             result.faceBlendshapes?.[0]?.categories,
             result.facialTransformationMatrixes?.[0]
           );
-          const blendshapes = {};
-          for (const c of result.faceBlendshapes?.[0]?.categories || []) blendshapes[c.categoryName] = c.score;
-          this.emit("frame", { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faces: result.faceLandmarks, faceCount: result.faceLandmarks.length, hands });
+          const facesBlendshapes = result.faceLandmarks.map((_, i) => Object.fromEntries((result.faceBlendshapes?.[i]?.categories || []).map((c) => [c.categoryName, c.score])));
+          const blendshapes = facesBlendshapes[0];
+          this.emit("frame", { t: now, face: true, raw, blink, blendshapes, landmarks: lm, faces: result.faceLandmarks, facesBlendshapes, faceCount: result.faceLandmarks.length, hands });
         } else {
           this.emit("frame", { t: now, face: false, faceCount: 0, hands });
         }

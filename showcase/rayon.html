@@ -75,6 +75,7 @@
     .it .tr i { display: block; height: 100%; background: #2a63d6; border-radius: 0 4px 4px 0; transition: width .25s linear; }
     .it .tm { text-align: right; font-variant-numeric: tabular-nums; min-width: 92px; }
     .it .tm b { font-size: 18px; } .it .tm small { display: block; font-size: 13px; color: #56607a; }
+    .it .md { min-height: 25px; margin-top: 3px; } .vis .who .face .mood { font-size: 13.5px; }
     .it.live .th { outline: 3px solid #2a63d6; }
     .none { color: #56607a; font-size: 14.5px; padding-top: 8px; }
     .tot { border-top: 1px solid #e1e6f0; background: #fff; padding: 10px 16px; font-size: 14px; max-height: 32%; overflow: auto; }
@@ -123,7 +124,7 @@
 <main class="wrap" data-gaze-ignore>
   <div class="demo-head">
     <h1>🛒 <span lang="fr">Prenez un produit : le patron voit qui le regarde, et combien de temps</span><span lang="en">Pick up a product: the manager sees who looks at it, and for how long</span></h1>
-    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. L'écran client accueille les fidèles par leur prénom, puis affiche le prix et les avis du produit en main, avec une remise si on hésite. Cliquez sur 🛒 pour simuler un achat ; si le client repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. The shopper screen greets members by first name, then shows the price and reviews of the product in hand, with a discount for those who hesitate. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
+    <p><span lang="fr">Vous êtes le client. Prenez un objet en main devant la caméra et regardez-le. À droite, l'écran du patron reçoit la tête de chaque visiteur, son numéro, ses produits et son intérêt pour chacun. Son visage est lu en même temps : content, curieux, intéressé, cherche plus d'info, pas intéressé ou dégoûté. L'écran client accueille les fidèles par leur prénom, puis affiche le prix et les avis du produit en main, avec une remise si on hésite. Cliquez sur 🛒 pour simuler un achat ; si le client repart sans rien, l'interface du magasin peut lui envoyer un code promo. L'onglet Annonceur montre ce qu'une marque pourrait acheter. Un client inscrit au programme de fidélité est identifié d'après la photo de sa carte.</span><span lang="en">You are the shopper. Hold an object in front of the camera and look at it. On the right, the manager's screen receives each visitor's head, ID, products and interest in each one. Their face is read at the same time: happy, curious, interested, wants more info, not interested or disgusted. The shopper screen greets members by first name, then shows the price and reviews of the product in hand, with a discount for those who hesitate. Click 🛒 to simulate a purchase; if they leave with nothing, the store dashboard can send them a promo code. The Advertiser tab shows what a brand could buy. A shopper who joined the loyalty programme is identified from the photo on their card.</span></p>
     <p style="margin-top:10px"><a class="tbtn" href="adsmedia.html" target="headtrack-ads">📊 <span lang="fr">Ouvrir l'interface du magasin : clients, commandes et codes promo</span><span lang="en">Open the store dashboard: shoppers, orders and promo codes</span></a></p>
   </div>
   <div class="duo">
@@ -158,8 +159,8 @@
   <p class="notice">🔒 <span lang="fr">Tout est calculé dans votre navigateur. Les têtes et les numéros restent en mémoire et disparaissent quand vous fermez la page ; rien n'est envoyé. Seuls les produits appris sont gardés sur cet appareil.</span><span lang="en">Everything is computed in your browser. Heads and IDs stay in memory and vanish when you close the page; nothing is sent. Only the products you teach are kept on this device.</span></p>
   <div class="biz">
     <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Magasins, marques qui testent un emballage ou une place en rayon, salons, laboratoires d'études de marché avec des participants volontaires.</span><span lang="en">Shops, brands testing packaging or shelf placement, trade shows, market research labs with volunteer participants.</span></p></div>
-    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Un réseau de neurones transforme chaque visage en 128 nombres : un visage déjà vu retrouve son numéro, un nouveau en reçoit un autre. Un second modèle reconnaît l'objet tenu près de la main. Pour un produit appris, un troisième découpe l'objet, efface le fond et la main, puis le compare à toutes ses images enregistrées, seul et en main. Le temps « regardé » compte quand le produit est en main et que la tête n'est pas tournée ailleurs. L'intérêt augmente avec ce temps et avec chaque reprise en main : fort à partir d'environ 8 secondes.</span><span lang="en">A neural network turns each face into 128 numbers: a face seen before gets its ID back, a new one gets another. A second model recognises the object held near the hand. For a taught product, a third one cuts the object out, erases the background and the hand, then compares it with all its saved pictures, alone and in hand. "Looked at" time counts while the product is in hand and the head is not turned elsewhere. Interest grows with that time and each time the product is picked up again: strong from about 8 seconds.</span></p></div>
-    <div class="card"><h3><span lang="fr">Limites et loi</span><span lang="en">Limits and law</span></h3><p><span lang="fr">Deux bouteilles différentes sont toutes deux « Bouteille » tant qu'elles ne sont pas apprises. La direction de la tête est une estimation du regard. Dans l'Union européenne, reconnaître des clients par leur visage traite des données biométriques (RGPD, art. 9) : en vrai magasin, il faut en principe leur consentement explicite. C'est aussi le cas pour rapprocher un visage de la photo d'une carte de fidélité ; chaque autorisation doit être libre, séparée et retirable, d'où les cases distinctes à l'inscription. Revendre ces informations à des annonceurs demande un accord distinct, que le client peut retirer. À faire valider par un juriste.</span><span lang="en">Two different bottles are both "Bottle" until taught. Head direction is an estimate of gaze. In the European Union, recognising shoppers by their face processes biometric data (GDPR art. 9): a real shop generally needs their explicit consent. So does matching a face with the photo on a loyalty card; each permission must be free, separate and withdrawable, hence the separate boxes when joining. Reselling this information to advertisers needs a separate consent, which the shopper can withdraw. Have it checked by a lawyer.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">Un réseau de neurones transforme chaque visage en 128 nombres : un visage déjà vu retrouve son numéro, un nouveau en reçoit un autre. Un second modèle reconnaît l'objet tenu près de la main. Pour un produit appris, un troisième découpe l'objet, efface le fond et la main, puis le compare à toutes ses images enregistrées, seul et en main. Le temps « regardé » compte quand le produit est en main et que la tête n'est pas tournée ailleurs. L'intérêt augmente avec ce temps et avec chaque reprise en main : fort à partir d'environ 8 secondes. Le visage le corrige : un sourire l'augmente, le dégoût le baisse. Chaque réaction est comparée au visage neutre de la personne, appris tout seul en une seconde.</span><span lang="en">A neural network turns each face into 128 numbers: a face seen before gets its ID back, a new one gets another. A second model recognises the object held near the hand. For a taught product, a third one cuts the object out, erases the background and the hand, then compares it with all its saved pictures, alone and in hand. "Looked at" time counts while the product is in hand and the head is not turned elsewhere. Interest grows with that time and each time the product is picked up again: strong from about 8 seconds. The face corrects it: a smile raises it, disgust lowers it. Each reaction is compared with the person's own neutral face, learnt automatically in one second.</span></p></div>
+    <div class="card"><h3><span lang="fr">Limites et loi</span><span lang="en">Limits and law</span></h3><p><span lang="fr">Deux bouteilles différentes sont toutes deux « Bouteille » tant qu'elles ne sont pas apprises. La direction de la tête est une estimation du regard. Une expression n'est pas un sentiment : on peut sourire à autre chose qu'au produit. En Europe, le règlement sur l'IA oblige à prévenir les personnes dont on analyse les émotions. Dans l'Union européenne, reconnaître des clients par leur visage traite des données biométriques (RGPD, art. 9) : en vrai magasin, il faut en principe leur consentement explicite. C'est aussi le cas pour rapprocher un visage de la photo d'une carte de fidélité ; chaque autorisation doit être libre, séparée et retirable, d'où les cases distinctes à l'inscription. Revendre ces informations à des annonceurs demande un accord distinct, que le client peut retirer. À faire valider par un juriste.</span><span lang="en">Two different bottles are both "Bottle" until taught. Head direction is an estimate of gaze. An expression is not a feeling: people may smile at something other than the product. In Europe, the AI Act requires telling people when their emotions are analysed. In the European Union, recognising shoppers by their face processes biometric data (GDPR art. 9): a real shop generally needs their explicit consent. So does matching a face with the photo on a loyalty card; each permission must be free, separate and withdrawable, hence the separate boxes when joining. Reselling this information to advertisers needs a separate consent, which the shopper can withdraw. Have it checked by a lawyer.</span></p></div>
   </div>
   <dialog id="newcard" aria-labelledby="nc-t"><form>
     <h2 id="nc-t">💳 <span id="nc-title"></span></h2>
@@ -169,6 +170,7 @@
     <label class="ck"><input type="checkbox" id="nc-prog" required><span><b><span lang="fr">Adhérer au programme</span><span lang="en">Join the programme</span></b> <em><span lang="fr">obligatoire</span><span lang="en">required</span></em><small><span lang="fr">J'ai 18 ans ou plus. Le magasin garde mon nom, mon numéro de carte et mes points.</span><span lang="en">I am 18 or over. The shop keeps my name, card number and points.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-face"><span><b><span lang="fr">Être reconnu grâce à ma photo</span><span lang="en">Be recognised from my photo</span></b><small><span lang="fr">Ma photo est sur la carte. La caméra du rayon la compare à mon visage pour retrouver ma carte.</span><span lang="en">My photo is on the card. The aisle camera compares it with my face to find my card.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-track"><span><b><span lang="fr">Suivre les produits que je regarde</span><span lang="en">Follow the products I look at</span></b><small><span lang="fr">Produits pris en main, temps passé et achats, pour des offres personnalisées.</span><span lang="en">Products picked up, time spent and purchases, for personalised offers.</span></small></span></label>
+    <label class="ck"><input type="checkbox" id="nc-mood"><span><b><span lang="fr">Analyser mes réactions devant les produits</span><span lang="en">Analyse my reactions to products</span></b><small><span lang="fr">Sourire, curiosité, dégoût… lus sur le visage pour améliorer le rayon. Jamais transmis aux annonceurs.</span><span lang="en">Smile, curiosity, disgust… read from the face to improve the aisle. Never passed on to advertisers.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-promo"><span><b><span lang="fr">Recevoir des codes promo personnalisés</span><span lang="en">Get personal promo codes</span></b><small><span lang="fr">Par message, sur les catégories que j'ai regardées sans acheter.</span><span lang="en">By message, on the categories I looked at without buying.</span></small></span></label>
     <label class="ck"><input type="checkbox" id="nc-ads"><span><b><span lang="fr">Partager mon profil avec les annonceurs AdsMedia</span><span lang="en">Share my profile with AdsMedia advertisers</span></b><small><span lang="fr">Nom, photo, favoris et étude comportementale, contre rémunération du magasin.</span><span lang="en">Name, photo, favourites and behavioural study, for which the shop is paid.</span></small></span></label>
     <p id="nc-msg" role="status"></p>
@@ -197,6 +199,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
 <script src="../dist/gazeaccess.js"></script>
 <script src="showcase.js"></script>
 <script src="ads-ui.js"></script>
+<script src="reactions.js"></script>
 <script>
   const { t, lang } = SC;
   const $ = (id) => document.getElementById(id);
@@ -205,7 +208,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
 
   // ================= Interest: looked-at time, plus a bonus each time the product is picked up again =================
   function interest(it) {
-    const p = Math.min(100, it.look / 1000 * 8.5 + Math.max(0, it.picks - 1) * 12);
+    // What the face says corrects what the clock says: a long look with disgust is not interest.
+    const m = it.mood || {}, up = (m.happy || 0) + (m.curious || 0) + (m.info || 0), down = (m.disgust || 0) + (m.bored || 0);
+    const p = Math.max(0, Math.min(100, it.look / 1000 * 8.5 + Math.max(0, it.picks - 1) * 12 + 22 * Math.min(1, up / 3000) - 45 * Math.min(1, down / 2000)));
     return { p, label: p >= 65 ? t('★★★ Fort', '★★★ Strong') : p >= 28 ? t('★★ Moyen', '★★ Medium') : t('★ Faible', '★ Low') };
   }
 
@@ -224,7 +229,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       let r = rows.get(v.id);
       if (!r) {
         const el = document.createElement('article'); el.className = 'vis';
-        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span></div><div class="loy" hidden><img alt=""><span><b></b><span class="no"></span></span><strong></strong></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
+        el.innerHTML = `<img class="head" alt=""><div><div class="who"><b></b><span class="st"></span><span class="ar"></span><span class="face"></span></div><div class="loy" hidden><img alt=""><span><b></b><span class="no"></span></span><strong></strong></div><div class="its"></div><div class="none">${t('N\'a encore regardé aucun produit', 'Has not looked at a product yet')}</div><button class="ok" type="button"></button></div>`;
         el.querySelector('.ok').onclick = () => bossAct(v.id);
         el.querySelector('b').textContent = `${t('Visiteur', 'Visitor')} ${v.id}`;
         el.querySelector('img').alt = `${t('Visiteur', 'Visitor')} ${v.id}`;
@@ -236,6 +241,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       if (v.img && v.img !== r.img) r.el.querySelector('img').src = r.img = v.img;
       const ly = r.el.querySelector('.loy'); ly.hidden = !v.card;
       if (v.card) { const im = ly.querySelector('img'); if (im._u !== v.card.photo) im.src = im._u = v.card.photo; const sure = v.card.status === 'ok'; ly.querySelector('b').textContent = v.card.name + (sure ? '' : ' ?'); ly.querySelector('.no').textContent = `💳 ${t('carte', 'card')} ${v.card.no}`; const sg = ly.querySelector('strong'); sg.textContent = sure ? `✓ ${v.card.score} %` : `${t('À confirmer', 'To be confirmed')} · ${v.card.score} %`; sg.style.color = sure ? '' : '#7a4b00'; ly.title = t('Ressemblance entre la caméra et la photo de la carte', 'Likeness between the camera and the photo on the card'); }
+      put(r.el.querySelector('.face'), v.here && v.mood ? `<span class="mood ${['neg', 'mid', 'pos'][MOODS[v.mood][2] + 1]}">${MOODS[v.mood][0]} ${MOODS[v.mood][1]}</span>` : '');
       const ok = r.el.querySelector('.ok'); ok.setAttribute('aria-pressed', !!v.consent); ok.textContent = v.consent ? t('✓ Accord AdsMedia, photo et carte comprises (cliquer pour retirer)', '✓ AdsMedia consent, picture and card included (click to withdraw)') : t('Accord AdsMedia : non donné', 'AdsMedia consent: not given');
       r.el.querySelector('.none').hidden = v.items.length > 0;
       const pids = new Set(v.items.map((i) => i.pid));
@@ -244,14 +250,14 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         let x = r.items.get(it.pid);
         if (!x) {
           x = document.createElement('div'); x.className = 'it';
-          x.innerHTML = '<div class="th"></div><div><div class="nm"></div><div class="tr"><i></i></div></div><div class="tm"><b></b><small></small></div><button class="cart" type="button"></button>'; x.querySelector('.cart').onclick = () => buyAct(v.id, it.pid);
+          x.innerHTML = '<div class="th"></div><div><div class="nm"></div><div class="tr"><i></i></div><div class="md"></div></div><div class="tm"><b></b><small></small></div><button class="cart" type="button"></button>'; x.querySelector('.cart').onclick = () => buyAct(v.id, it.pid);
           r.el.querySelector('.its').append(x); r.items.set(it.pid, x);
         }
         const k = interest(it), th = x.querySelector('.th');
         x.classList.toggle('live', it.live);
         if (it.thumb) { if (th.dataset.u !== it.thumb) { th.dataset.u = it.thumb; th.style.backgroundImage = `url(${it.thumb})`; th.textContent = ''; } } else th.textContent = it.emoji;
         x.querySelector('.nm').innerHTML = `${esc(it.name)} <small>${it.picks > 1 ? t(`· pris ${it.picks} fois`, `· picked up ${it.picks} times`) : ''}</small>`;
-        x.querySelector('i').style.width = `${k.p}%`;
+        x.querySelector('i').style.width = `${k.p}%`; put(x.querySelector('.md'), moodChips(it.mood));
         x.querySelector('.tm b').textContent = sec(it.look); x.querySelector('.tm small').textContent = k.label;
         const bt = x.querySelector('.cart'); bt.setAttribute('aria-pressed', !!it.paid); bt.textContent = it.paid ? `✓ ${eur(it.paid)}` : '🛒'; bt.title = it.paid ? t('Acheté (cliquer pour annuler)', 'Bought (click to cancel)') : t('Simuler son achat', 'Simulate the purchase'); bt.setAttribute('aria-label', `${bt.title} : ${it.name}`);
         x.title = t(`En main ${sec(it.hold)}, regardé ${sec(it.look)}`, `Held ${sec(it.hold)}, looked at ${sec(it.look)}`);
@@ -263,7 +269,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
   }
 
   // ================= AdsMedia: what an advertiser sees. The feed only carries what was bought. =================
-  const { cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
+  const { MOODS, moodChips, cardHTML, likeness, eur, put, PACKS, REPORT, favs, noteOf, studyHTML, typeOf } = AdsUI;
   const cards = new Map(); let adsSnap = null, adsAct = () => {};
   function renderAds(ads) {
     adsSnap = ads; if (!ads) return;
@@ -365,9 +371,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const v = { id: 'V-' + String(nextV++).padStart(2, '0'), descs: [...descs], img: '', imgQ: 0, first: Date.now(), items: new Map(), met: new Set(), stay: 0, visits: 1, lastSeen: Date.now(), consent: false, code: Array.from(crypto.getRandomValues(new Uint8Array(3)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), bought: {} };
       visitors.push(v); return v;
     }
-    const itemOf = (map, pid) => { let it = map.get(pid); if (!it) map.set(pid, it = { pid, look: 0, hold: 0, picks: 0, thumb: '', thumbQ: 0, end: -1e9, spans: [] }); return it; };
+    const itemOf = (map, pid) => { let it = map.get(pid); if (!it) map.set(pid, it = { pid, look: 0, hold: 0, picks: 0, thumb: '', thumbQ: 0, end: -1e9, spans: [], mood: {} }); return it; };
     function mergeItems(to, from) {
-      for (const [pid, a] of from) { const b = itemOf(to, pid); b.look += a.look; b.hold += a.hold; b.picks += a.picks; b.spans = [...b.spans, ...a.spans].sort((x, y) => x[0] - y[0]); b.end = Math.max(b.end, a.end); if (a.thumbQ > b.thumbQ) { b.thumb = a.thumb; b.thumbQ = a.thumbQ; } }
+      for (const [pid, a] of from) { const b = itemOf(to, pid); b.look += a.look; b.hold += a.hold; b.picks += a.picks; b.mood = AdsUI.moodSum([b.mood, a.mood]); b.spans = [...b.spans, ...a.spans].sort((x, y) => x[0] - y[0]); b.end = Math.max(b.end, a.end); if (a.thumbQ > b.thumbQ) { b.thumb = a.thumb; b.thumbQ = a.thumbQ; } }
     }
     const itemsOf = (tr) => (tr.visitor ? tr.visitor.items : tr.pend);
     /** This track is not who we thought: identify it again, and forget what was deduced from the mix-up. */
@@ -774,12 +780,25 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         const target = on.sort((a, b) => Math.abs(side(a) / tr.box.w - tr.yaw / 25) - Math.abs(side(b) / tr.box.w - tr.yaw / 25))[0];
         tr.awayT = target && off(target) ? tr.awayT + dt : 0;
         for (const h of on) { const it = itemOf(itemsOf(tr), h.pid); it.hold += dt; h.heldFor += dt; if (h.span) h.span[1] = Date.now(); h.look = h === target && tr.awayT < 250; if (h.look) { it.look += dt; h.looked += dt; } }
+        // The reaction goes to the product looked at, or held while looking elsewhere; never to one just put down.
+        const seen = on.find((h) => now - h.last < Math.max(350, pace * 3));
+        tr.mood = tr.sim ? SIM[tr.sim].mood || (seen && tr.awayT > 1200 ? 'bored' : null) : tr.reader?.state || null; if (!tr.mood && seen?.look && seen.looked > 4000 && (tr.sim || tr.reader?.ready)) tr.mood = 'keen';
+        if (!mayRead(tr)) tr.mood = null; else if (tr.mood && seen) { const m = itemOf(itemsOf(tr), seen.pid).mood; m[tr.mood] = (m[tr.mood] || 0) + dt; }
+      }
+    }
+    /** A member who refused it is never analysed. */
+    const mayRead = (tr) => !(tr.visitor?.card && tr.visitor.cardOk && !tr.visitor.card.mood);
+    function readFaces(f, now) {
+      if (!f.facesBlendshapes) return; const covers = [...handsNow, ...tracks.flatMap((x) => [...x.holds.values()].filter((h) => h.on && now - h.last < 600).map((h) => h.box))];
+      for (const tr of tracks) {
+        if (tr.last !== now || !mayRead(tr)) continue; const i = f.faces.indexOf(tr.lm), m = tr.lm[13]; if (i < 0) continue;
+        (tr.reader ||= Reactions.reader()).update(f.facesBlendshapes[i], { scale: tr.box.h, yaw: tr.yaw, away: tr.awayT > 250, hidden: covers.some((b) => m.x > b.x && m.x < b.x + b.w && m.y > b.y && m.y < b.y + b.h) }, now);
       }
     }
     function onFrame(f) {
       const now = f.t, dt = Math.min(1000, lastT ? now - lastT : 0); lastT = now; pace = pace * .8 + dt * .2;
       const faces = (f.faces || (f.landmarks ? [f.landmarks] : [])).filter((l) => l.length >= 468), hands = (f.hands || []).map(handBox);
-      matchTracks(faces, now);
+      matchTracks(faces, now); readFaces(f, now);
       if (models === 'ready') try {
         if (teach) teachTick(faces, now); // nothing else is recognised meanwhile
         else { const held = products(hands, now); if (held) give(held, now); }
@@ -815,6 +834,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         const [x, y, bw, bh] = R(tr.box);
         ctx.strokeStyle = tr.visitor ? '#34d399' : 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.ellipse(x + bw / 2, y + bh * 0.46, bw * 0.62, bh * 0.68, 0, 0, 7); ctx.stroke();
         tag(tr.visitor ? tr.visitor.id : t('Identification…', 'Identifying…'), x + bw / 2 - 40 * u, y - bh * 0.24 - 30 * u, tr.visitor ? '#0b7a46' : 'rgba(0,0,0,.7)');
+        if (tr.mood) tag(`${MOODS[tr.mood][0]} ${MOODS[tr.mood][1]}`, x + bw * 1.16, y + bh * 0.3, { 1: '#0b7a46', 0: '#2a4fd0', '-1': '#a8410d' }[MOODS[tr.mood][2]], '#fff', 17);
         for (const hd of tr.holds.values()) if (hd.on) {
           const [a, b, c, d] = R(hd.box), it = itemOf(itemsOf(tr), hd.pid);
           ctx.setLineDash(hd.look ? [] : [10 * u, 8 * u]); ctx.strokeStyle = hd.look ? '#6d8bff' : '#d4d4d8'; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.roundRect(a, b, c, d, 12 * u); ctx.stroke(); ctx.setLineDash([]);
@@ -854,9 +874,9 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       }
     }
     function paintSim() {
-      $('sim').innerHTML = Object.entries(SIM).map(([k, p]) => `<div class="r"><b>${p.face} ${t('Client', 'Shopper')} ${k.toUpperCase()}</b><button class="tbtn ${p.on ? 'active' : ''}" data-k="${k}" data-a="on">${p.on ? t('Dans le rayon', 'In the aisle') : t('Faire entrer', 'Let in')}</button>${SP.map((q) => `<button class="tbtn ${p.pid === q ? 'active' : ''}" data-k="${k}" data-p="${q}">${COCO[q][2]} ${info(q).name}</button>`).join('')}<button class="tbtn ${p.away ? 'active' : ''}" data-k="${k}" data-a="away">${t('Tourne la tête', 'Turns away')}</button></div>`).join('');
+      $('sim').innerHTML = Object.entries(SIM).map(([k, p]) => `<div class="r"><b>${p.face} ${t('Client', 'Shopper')} ${k.toUpperCase()}</b><button class="tbtn ${p.on ? 'active' : ''}" data-k="${k}" data-a="on">${p.on ? t('Dans le rayon', 'In the aisle') : t('Faire entrer', 'Let in')}</button>${SP.map((q) => `<button class="tbtn ${p.pid === q ? 'active' : ''}" data-k="${k}" data-p="${q}">${COCO[q][2]} ${info(q).name}</button>`).join('')}<button class="tbtn ${p.away ? 'active' : ''}" data-k="${k}" data-a="away">${t('Tourne la tête', 'Turns away')}</button>${['happy', 'curious', 'info', 'disgust', 'bored'].map((m) => `<button class="tbtn ${p.mood === m ? 'active' : ''}" data-k="${k}" data-m="${m}" title="${MOODS[m][1]}" aria-label="${MOODS[m][1]}" aria-pressed="${p.mood === m}">${MOODS[m][0]}</button>`).join('')}</div>`).join('');
     }
-    $('sim').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const p = SIM[b.dataset.k]; if (b.dataset.p) { p.pid = p.pid === b.dataset.p ? null : b.dataset.p; p.on = true; } else p[b.dataset.a] = !p[b.dataset.a]; paintSim(); };
+    $('sim').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const p = SIM[b.dataset.k]; if (b.dataset.p) { p.pid = p.pid === b.dataset.p ? null : b.dataset.p; p.on = true; } else if (b.dataset.m) p.mood = p.mood === b.dataset.m ? null : b.dataset.m; else p[b.dataset.a] = !p[b.dataset.a]; paintSim(); };
 
     // ================= Start, and the feed to the manager's screen =================
     const ga = window.ga;
@@ -955,16 +975,16 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       const v = visitors.find((x) => x.id === id); if (!v?.card || !v.cardOk || !v.card.promo || v.order || v.promos?.length) return;
       (v.promos ||= []).push(p); $('sms').hidden = false; $('sms').innerHTML = `<small>📱 ${t('Reçu par', 'Received by')} ${esc(v.card.name)}<button type="button" aria-label="${t('Fermer', 'Close')}">✕</button></small>${p.html}`; $('sms').querySelector('button').onclick = () => { $('sms').hidden = true; }; push();
     }
-    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks }; }), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
+    const shopFeed = () => ({ cats: Object.values(CATS), people: visitors.map((v) => { const items = seenItems(v); return { id: v.id, img: v.img, here: tracks.some((x) => x.visitor === v), first: v.first, n: items.length, cats: [...byCat(items).values()], prods: items.map((i) => { const k = info(i.pid); return { name: k.name, emoji: k.emoji, thumb: k.thumb || '', look: i.look, picks: i.picks, mood: i.mood }; }), study: study(v), card: cardOf(v), order: v.order || null, promos: v.promos || [] }; }) });
     function snapshot() {
-      return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
+      return { ads: adsFeed(), shop: shopFeed(), screen: screenFeed(), visitors: visitors.map((v) => { const tr = tracks.find((x) => x.visitor === v); return { id: v.id, img: v.img, first: v.first, here: !!tr, mood: tr?.mood || null, consent: v.consent, card: cardOf(v), items: [...v.items.values()].filter((i) => i.hold > 0).map((i) => { const k = info(i.pid); return { pid: i.pid, name: k.name, emoji: k.emoji, thumb: i.thumb || k.thumb || '', look: i.look, hold: i.hold, picks: i.picks, mood: i.mood, live: !!tr?.holds.get(i.pid)?.look, paid: v.order?.items.find((x) => x.pid === i.pid)?.price }; }) }; }) };
     }
     // ================= Loyalty cards: the photo on the card against the face in the aisle. Kept in memory only. =================
     let cards = [], nextC = 1, shots = null, editing = null;
-    const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.promo, t('Codes promo personnalisés', 'Personal promo codes')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
+    const grantNames = (c) => [[c.face, t('Reconnaissance par photo', 'Recognition by photo')], [c.track, t('Suivi des produits', 'Product tracking')], [c.mood, t('Analyse des réactions', 'Reaction analysis')], [c.promo, t('Codes promo personnalisés', 'Personal promo codes')], [c.ads, t('Partage AdsMedia', 'AdsMedia sharing')]];
     /** What the member allowed applies as soon as their card is found, and stops as soon as they change it. */
     function applyGrants() {
-      for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
+      for (const v of visitors) if (v.card && v.cardOk) { v.consent = v.card.ads; if (!v.card.mood) for (const i of v.items.values()) i.mood = {}; if (!v.card.track) { v.items.clear(); for (const tr of tracks) if (tr.visitor === v) tr.holds.clear(); } }
     }
     const cardOf = (v) => (v.card ? { name: v.card.name, no: v.card.no, since: t(`Inscrit aujourd'hui à ${v.card.at}`, `Joined today at ${v.card.at}`), photo: v.card.photo, score: likeness(v.cardD), status: v.cardOk ? 'ok' : 'maybe', promo: v.card.promo, grants: grantNames(v.card), checks: [[v.cardOk, t('Visage', 'Face'), v.cardOk ? t('comparé en direct avec la photo de la carte', 'compared live with the photo on the card') : t('ressemblance juste sous la limite de 60 %', 'likeness just below the 60% limit')]] } : null);
     function matchCards() {
@@ -977,8 +997,8 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
         else if (v.card && (s.find((x) => x.c === v.card)?.d ?? 1) > 0.55) v.card = null; // clearly someone else
       }
     }
-    const ncSay = (m) => { $('nc-msg').textContent = m; }, BOX = { face: $('nc-face'), track: $('nc-track'), promo: $('nc-promo'), ads: $('nc-ads') };
-    const chosen = () => ({ face: BOX.face.checked, track: BOX.track.checked, promo: BOX.promo.checked, ads: BOX.ads.checked });
+    const ncSay = (m) => { $('nc-msg').textContent = m; }, BOX = { face: $('nc-face'), track: $('nc-track'), mood: $('nc-mood'), promo: $('nc-promo'), ads: $('nc-ads') };
+    const chosen = () => ({ face: BOX.face.checked, track: BOX.track.checked, mood: BOX.mood.checked, promo: BOX.promo.checked, ads: BOX.ads.checked });
     function addCard(o) { cards.push({ id: nextC, no: `4021 ${String(nextC++).padStart(4, '0')}`, name: $('nc-name').value.trim(), at: new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }), ...chosen(), ...o }); $('newcard').close(); paintCards(); push(); }
     /** The buttons follow the choices: no photo is asked for when recognition is refused. */
     function ncPaint() {
@@ -999,7 +1019,7 @@ ga.tracker.on("frame", async ({ faces, hands }) => {
       $('cards').innerHTML = `<button class="tbtn" type="button" id="b-card">💳 ＋ ${t('Rejoindre le programme de fidélité', 'Join the loyalty programme')}</button>`;
       $('b-card').onclick = () => openCard();
       for (const c of cards) {
-        const el = document.createElement('span'); el.className = 'own'; el.innerHTML = `${c.photo ? '<img alt="">' : ''}<span><b></b><small>${c.no} · ${1 + c.face + c.track + c.promo + c.ads}/5 ${t('autorisations', 'permissions')}</small></span><button type="button" class="ed" aria-label="${t('Mes autorisations', 'My permissions')}" title="${t('Mes autorisations', 'My permissions')}">⚙</button><button type="button" aria-label="${t('Supprimer cette carte', 'Delete this card')}">✕</button>`;
+        const el = document.createElement('span'); el.className = 'own'; el.innerHTML = `${c.photo ? '<img alt="">' : ''}<span><b></b><small>${c.no} · ${1 + c.face + c.track + c.mood + c.promo + c.ads}/6 ${t('autorisations', 'permissions')}</small></span><button type="button" class="ed" aria-label="${t('Mes autorisations', 'My permissions')}" title="${t('Mes autorisations', 'My permissions')}">⚙</button><button type="button" aria-label="${t('Supprimer cette carte', 'Delete this card')}">✕</button>`;
         if (c.photo) el.querySelector('img').src = c.photo; el.querySelector('b').textContent = c.name; el.querySelector('.ed').onclick = () => openCard(c);
         el.querySelector('button:last-child').onclick = () => { cards = cards.filter((x) => x !== c); for (const v of visitors) if (v.card === c) { v.card = null; v.consent = false; v.bought = {}; } paintCards(); push(); };
         $('cards').append(el);
