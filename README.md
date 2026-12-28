@@ -244,6 +244,10 @@ GazeAccess works with standard HTML: links, buttons, inputs, `[role=button]`, et
 
 Accuracy with a webcam is about **1.5–3 cm on screen** in eye mode, and better in head mode. Good front lighting and a camera at eye level help a lot.
 
+## HeadTrack Retail site
+
+`retail/` is a separate website, deployed as its own Vercel project: https://headtrack-retail.vercel.app. It presents the store offer (audiences, services, integrations, privacy), documents its API with a live sandbox, and opens a client space for a store or a chain. All stores, shoppers and numbers are made up. See [`retail/README.md`](retail/README.md).
+
 ## Chrome extension
 
 `extension/` contains a Chrome extension (Manifest V3) that brings head control to **every** website, with no change to the sites. The camera runs once in an offscreen document of the extension, and MediaPipe and the face model are bundled inside it, because the Chrome Web Store forbids remotely hosted code. Settings are in the extension popup, and the shortcut **Alt+Shift+H** starts or stops head control.
