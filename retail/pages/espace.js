@@ -1,0 +1,1 @@
+export default { title: 'Mon espace | HeadTrack Retail', desc: 'Espace client de démonstration.', noindex: true, bare: true, css: 'app', js: 'app', body: '<div id="app"><p class="wait">Chargement…</p></div><noscript>L\'espace client a besoin de JavaScript.</noscript>' };

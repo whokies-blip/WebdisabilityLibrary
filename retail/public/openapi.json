@@ -1,0 +1,1177 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "API HeadTrack Retail",
+  "version": "1.0.0",
+  "description": "Bac à sable : toutes les données sont fictives."
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "security": [
+  {
+   "key": []
+  }
+ ],
+ "paths": {
+  "/stores": {
+   "get": {
+    "summary": "Magasins accessibles avec la clé",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Store"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/cameras": {
+   "get": {
+    "summary": "État des caméras",
+    "parameters": [
+     {
+      "name": "store",
+      "in": "query",
+      "required": false,
+      "description": "Identifiant du magasin. Sans lui, tous les magasins de la clé.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Camera"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/summary": {
+   "get": {
+    "summary": "Chiffres d'une période : total, par heure, par jour, par magasin",
+    "parameters": [
+     {
+      "name": "store",
+      "in": "query",
+      "required": false,
+      "description": "Identifiant du magasin. Sans lui, tous les magasins de la clé.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Un jour, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "description": "Début de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "Fin de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "description": "Les n derniers jours, aujourd'hui compris (1 à 31)",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 31
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Summary"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/products": {
+   "get": {
+    "summary": "Intérêt et ventes par produit",
+    "parameters": [
+     {
+      "name": "store",
+      "in": "query",
+      "required": false,
+      "description": "Identifiant du magasin. Sans lui, tous les magasins de la clé.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Un jour, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "description": "Début de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "Fin de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "description": "Les n derniers jours, aujourd'hui compris (1 à 31)",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 31
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "description": "Format de la réponse",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "csv"
+       ],
+       "default": "json"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Product"
+           }
+          }
+         }
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/visits": {
+   "get": {
+    "summary": "Liste des visites",
+    "parameters": [
+     {
+      "name": "store",
+      "in": "query",
+      "required": false,
+      "description": "Identifiant du magasin. Sans lui, tous les magasins de la clé.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Un jour, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "description": "Début de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "Fin de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "description": "Les n derniers jours, aujourd'hui compris (1 à 31)",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 31
+      }
+     },
+     {
+      "name": "member",
+      "in": "query",
+      "required": false,
+      "description": "Visites d'un membre",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "bought",
+      "in": "query",
+      "required": false,
+      "description": "true ou false : avec ou sans achat",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "description": "desc : la plus récente en premier",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Nombre de lignes, 1 à 200",
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "minimum": 1,
+       "maximum": 200
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "Valeur de next_cursor de la page précédente",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "description": "Format de la réponse",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "csv"
+       ],
+       "default": "json"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Visit"
+           }
+          },
+          "total": {
+           "type": "integer"
+          },
+          "next_cursor": {
+           "type": "string",
+           "nullable": true
+          }
+         }
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/visits/{id}": {
+   "get": {
+    "summary": "Une visite, avec sa trame",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Visit"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/members": {
+   "get": {
+    "summary": "Membres vus sur la période (14 jours par défaut)",
+    "parameters": [
+     {
+      "name": "store",
+      "in": "query",
+      "required": false,
+      "description": "Identifiant du magasin. Sans lui, tous les magasins de la clé.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Un jour, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "description": "Début de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "Fin de période, AAAA-MM-JJ",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "description": "Les n derniers jours, aujourd'hui compris (1 à 31)",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 31
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Nombre de lignes, 1 à 200",
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "minimum": 1,
+       "maximum": 200
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "Valeur de next_cursor de la page précédente",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "description": "Format de la réponse",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "csv",
+        "hubspot",
+        "salesforce"
+       ],
+       "default": "json"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Member"
+           }
+          },
+          "total": {
+           "type": "integer"
+          },
+          "next_cursor": {
+           "type": "string",
+           "nullable": true
+          }
+         }
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/offers": {
+   "post": {
+    "summary": "Préparer un code promo pour un membre (simulé dans le bac à sable)",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "member_id": {
+          "type": "string"
+         },
+         "aisle_id": {
+          "type": "string"
+         },
+         "percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+         },
+         "valid_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "default": 7
+         }
+        },
+        "required": [
+         "member_id",
+         "aisle_id",
+         "percent"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Créé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "code": {
+           "type": "string"
+          },
+          "valid_until": {
+           "type": "string"
+          },
+          "simulated": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/webhooks/test": {
+   "post": {
+    "summary": "Obtenir un événement signé d'exemple",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "enum": [
+           "visit.started",
+           "product.looked",
+           "member.matched",
+           "visit.ended",
+           "camera.offline"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "headers": {
+           "type": "object"
+          },
+          "body": {
+           "type": "string"
+          },
+          "secret": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "key": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "responses": {
+   "Error": {
+    "description": "Erreur",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "error": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "field": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Store": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "boutique",
+       "supermarket",
+       "popup",
+       "event"
+      ]
+     },
+     "city": {
+      "type": "string"
+     },
+     "opens": {
+      "type": "integer"
+     },
+     "closes": {
+      "type": "integer"
+     },
+     "aisles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "cameras": {
+      "type": "integer"
+     }
+    }
+   },
+   "Camera": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "store_id": {
+      "type": "string"
+     },
+     "aisle_id": {
+      "type": "string"
+     },
+     "aisle": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "online",
+       "offline"
+      ]
+     },
+     "products_ready": {
+      "type": "integer"
+     }
+    }
+   },
+   "Summary": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "visits": {
+      "type": "integer"
+     },
+     "members": {
+      "type": "integer"
+     },
+     "buyers": {
+      "type": "integer"
+     },
+     "conversion": {
+      "type": "number"
+     },
+     "revenue": {
+      "type": "number"
+     },
+     "attention_s": {
+      "type": "number"
+     },
+     "average_visit_s": {
+      "type": "integer"
+     },
+     "pick_ups": {
+      "type": "integer"
+     },
+     "by_hour": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "hour": {
+         "type": "integer"
+        },
+        "visits": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "by_day": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "by_store": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "Product": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "aisle_id": {
+      "type": "string"
+     },
+     "aisle": {
+      "type": "string"
+     },
+     "price": {
+      "type": "number"
+     },
+     "attention_s": {
+      "type": "number"
+     },
+     "visitors": {
+      "type": "integer"
+     },
+     "pick_ups": {
+      "type": "integer"
+     },
+     "buyers": {
+      "type": "integer"
+     },
+     "conversion": {
+      "type": "number"
+     },
+     "reactions": {
+      "type": "object",
+      "properties": {
+       "sample": {
+        "type": "integer"
+       },
+       "counts": {
+        "type": "object"
+       }
+      },
+      "nullable": true,
+      "description": "null en dessous de 5 personnes"
+     }
+    }
+   },
+   "Visit": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "store_id": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string"
+     },
+     "started_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "ended_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "duration_s": {
+      "type": "integer"
+     },
+     "member": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "avatar": {
+        "type": "integer"
+       },
+       "matched_by": {
+        "type": "string",
+        "enum": [
+         "card",
+         "face"
+        ]
+       }
+      },
+      "nullable": true
+     },
+     "profile": {
+      "type": "string",
+      "enum": [
+       "passing",
+       "explores",
+       "decided",
+       "compares",
+       "browses"
+      ]
+     },
+     "aisles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "entered_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "left_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "stopped": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "looks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Look"
+      }
+     },
+     "order": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "paid_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "total": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        }
+       }
+      },
+      "nullable": true
+     }
+    }
+   },
+   "Look": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "aisle_id": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "seconds": {
+      "type": "number"
+     },
+     "picked_up": {
+      "type": "boolean"
+     },
+     "reaction": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "type": "string",
+        "enum": [
+         "happy",
+         "curious",
+         "interested",
+         "info",
+         "bored",
+         "disgust"
+        ]
+       },
+       "seconds": {
+        "type": "number"
+       }
+      },
+      "nullable": true
+     },
+     "bought": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Member": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "card": {
+      "type": "string"
+     },
+     "joined": {
+      "type": "string"
+     },
+     "consent": {
+      "type": "object",
+      "properties": {
+       "visits": {
+        "type": "boolean"
+       },
+       "recognition": {
+        "type": "boolean"
+       },
+       "reactions": {
+        "type": "boolean"
+       },
+       "offers": {
+        "type": "boolean"
+       }
+      }
+     },
+     "visits": {
+      "type": "integer"
+     },
+     "purchases": {
+      "type": "integer"
+     },
+     "spent": {
+      "type": "number"
+     },
+     "favourite_aisle": {
+      "type": "string"
+     },
+     "last_visit": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "last_visit_id": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}
