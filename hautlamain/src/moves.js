@@ -1,4 +1,4 @@
-// The three moves, drawn with the hand of the library.
+// The moves of each game, drawn with the hand of the library.
 const G = window.GazeAccess, still = matchMedia('(prefers-reduced-motion: reduce)').matches, OPEN = '#4ade80', CYAN = '#22d3ee', GOLD = '#ffd24a', RED = '#ff2d55';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); }, ease = (v) => v * v * (3 - 2 * v), clamp = (v) => Math.max(0, Math.min(1, v));
 function hand(c, x, y, n, size, color) { const curl = [n === 5 ? 0 : 1, ...[1, 2, 3, 4].map((i) => (n >= i ? 0 : 1))]; G.drawHand(c, G.describeHand(G.simulatedHand({ x: 1 - x / 640, y: y / 480, curl, size }), 'right', 1, G.SIM_ASPECT), { width: 640, height: 480, lineWidth: 7, color }); }
@@ -23,8 +23,19 @@ const DRAW = {
     hand(c, ax + (bx - ax) * f, ay + (by - ay) * f + 34, 5, 0.17, CYAN); c.fillStyle = 'rgba(255,255,255,.14)'; box(c, 170, 424, 300, 16, 8); c.fill(); c.fillStyle = GOLD; box(c, 170, 424, Math.max(16, (300 * u) / (N - 1)), 16, 8); c.fill();
   },
 };
+// ---- The Tower
+const block = (c, x, y, w, h, color) => { c.fillStyle = color; box(c, x - w / 2, y, w, h, 9); c.fill(); c.fillStyle = 'rgba(255,240,190,.92)'; const n = Math.round(w / 46); for (let i = 0; i < n; i++) { box(c, x - w / 2 + (w / n) * (i + 0.5) - 10, y + h * 0.24, 20, h * 0.5, 4); c.fill(); } };
+const line = (c, x1, y1, x2, y2) => { c.lineWidth = 5; c.strokeStyle = '#efeaff'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+/** A hand whose thumb and index meet at (x, y); p: 0 open, 1 pinched. */
+function pincer(c, x, y, p, size, color) { const h = G.describeHand(G.simulatedHand({ x: 0.5, y: 0.5, curl: [0.1, 0.12 + 0.4 * p, 0.16, 0.2, 0.25], touch: 1, touchAmount: p, size }), 'right', 1, G.SIM_ASPECT), L = h.landmarks, mx = ((L[4].x + L[8].x) / 2) * 640, my = ((L[4].y + L[8].y) / 2) * 480; c.save(); c.translate(x - mx, y - my); G.drawHand(c, h, { width: 640, height: 480, lineWidth: 7, color }); c.restore(); }
+const PAINT = ['#ff7a59', '#38c6a3', '#4b8dff'], hang = (c, hx, hy, x, y, w, color) => { line(c, hx, hy, x - w / 2 + 20, y + 4); line(c, hx, hy, x + w / 2 - 20, y + 4); block(c, x, y, w, 62, color); };
+Object.assign(DRAW, {
+  'm-pinch'(c, t) { const p = (t / 3) % 1, near = ease(clamp(p / 0.3)), shut = ease(clamp((p - 0.36) / 0.12)), up = ease(clamp((p - 0.55) / 0.3)) * 70, y = 190 - up; line(c, 300, -20, 300, shut > 0.9 ? -20 : y); hang(c, 300, y, 300, y + 90, 190, PAINT[0]); c.lineWidth = 6; c.strokeStyle = shut > 0.9 ? OPEN : '#fff'; c.beginPath(); c.arc(300, y, 34, 0, 7); c.stroke(); pincer(c, 300 + (1 - near) * 170, y + (1 - near) * 90, shut, 0.24, shut > 0.9 ? OPEN : CYAN); },
+  'm-calm'(c, t) { const T = t % 3.6, go = ease(clamp(T / 0.9)), hx = 170 + 170 * go, a = T < 0.9 ? -0.5 * go : -0.5 * Math.exp(-(T - 0.9) * 1.5) * Math.cos((T - 0.9) * 5.5), x = hx + Math.sin(a) * 125, y = 96 + Math.cos(a) * 95; for (let i = 0; i < 2; i++) block(c, 340 + i * 6, 418 - i * 66 + 10, 200, 62, PAINT[1 + i]); hang(c, hx, 96, x, y, 180, PAINT[0]); pincer(c, hx, 96, 1, 0.2, T > 2.7 ? OPEN : CYAN); },
+  'm-open'(c, t) { const p = (t / 3) % 1, open = ease(clamp((p - 0.3) / 0.1)), f = clamp((p - 0.34) / 0.16), y = 172 + (298 - 172) * f * f, down = f >= 1, glow = down ? 1 - clamp((p - 0.5) / 0.3) : 0; c.fillStyle = `rgba(74,222,128,${down ? 0 : 0.3})`; c.fillRect(225, y + 62, 190, 362 - y - 62); for (let i = 0; i < 2; i++) block(c, 320, 428 - i * 65, 190, 62, PAINT[1 + (i % 2)]); if (glow > 0) { c.shadowColor = GOLD; c.shadowBlur = 60 * glow; } if (f > 0) block(c, 320, y, 190, 62, PAINT[0]); else hang(c, 320, 84, 320, y, 190, PAINT[0]); c.shadowBlur = 0; pincer(c, 320, 84 - 20 * open, 1 - open, 0.2, open > 0.5 ? OPEN : CYAN); },
+});
 const live = new Set();
 const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) live.add(e.target); else live.delete(e.target); }));
-const list = Object.keys(DRAW).map((id) => document.getElementById(id)); list.forEach((el) => seen.observe(el));
+const list = Object.keys(DRAW).map((id) => document.getElementById(id)).filter(Boolean); list.forEach((el) => seen.observe(el));
 const paint = (el, t) => { const c = el.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 640, 480); c.save(); DRAW[el.id](c, t); c.restore(); };
 if (still) document.fonts.ready.then(() => list.forEach((el) => paint(el, 1.2))); else requestAnimationFrame(function step(ms) { if (!document.body.classList.contains('playing')) live.forEach((el) => paint(el, ms / 1000)); requestAnimationFrame(step); });

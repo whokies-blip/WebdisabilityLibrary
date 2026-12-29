@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="{{lang}}" data-game="tour">
+<head>
+{{>head}}
+<title>[[La tour : le jeu d'équilibre qui se joue à la main||The Tower: a balancing game played with your hand]]</title>
+<meta name="description" content="[[Pincez un bloc devant votre webcam, calmez son balancement et lâchez-le sur la pile. Jusqu'où montera votre tour ? Gratuit, sans compte.||Pinch a block in front of your webcam, calm its swing and drop it on the pile. How high will your tower go? Free, no account.]]">
+<meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="[[La tour||The Tower]]">
+<meta property="og:description" content="[[Pincez, posez, tenez l'équilibre. Chaque jour, les mêmes blocs pour tous.||Pinch, place, keep your balance. Every day, the same blocks for everyone.]]">
+<meta property="og:image" content="{{site}}/tour.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-gaze-ignore>
+{{>bar}}
+
+<main>
+  <section class="game" id="game" aria-label="[[Le jeu||The game]]">
+    <div class="screen" id="screen">
+      <div class="lead">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="title">[[La<br>tour||The<br>Tower]]</h1>
+        <p class="say" id="say">[[Pincez un bloc, <span class="nb">calmez-le</span>, <span class="nb">lâchez-le</span> sur la pile. Trois vies, et une tour qui penche de plus en plus.||Pinch a block, calm it, drop it on the pile. Three lives, and a tower that leans more and more.]]</p>
+{{>acts}}
+      </div>
+{{>panel}}
+    </div>
+  </section>
+
+{{>board}}
+
+  <section class="sec" id="gestes">
+    <h2>[[Pincer, calmer, lâcher||Pinch, calm, drop]]</h2>
+    <div class="moves">
+      <figure><canvas id="m-pinch" width="640" height="480"></canvas><figcaption><b>[[Pincez le crochet||Pinch the hook]]</b>[[Pouce et index l'un contre l'autre. Fermer toute la main marche aussi.||Thumb and index finger together. Closing your whole hand works too.]]</figcaption></figure>
+      <figure><canvas id="m-calm" width="640" height="480"></canvas><figcaption><b>[[Laissez-le se calmer||Let it settle]]</b>[[Le bloc se balance sous votre main. Allez doucement, mais le temps file.||The block swings under your hand. Go gently, but time is running.]]</figcaption></figure>
+      <figure><canvas id="m-open" width="640" height="480"></canvas><figcaption><b>[[Ouvrez les doigts||Open your fingers]]</b>[[Lumière verte : la pose est parfaite. Quatre d'affilée, et la tour est cimentée.||Green light: a perfect drop. Four in a row, and the tower is cemented.]]</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>[[Ce qui change en montant||What changes as you climb]]</h2>
+    <dl class="faq">
+      <div><dt>[[L'équilibre||Balance]]</dt><dd>[[Un bloc de travers pèse sur toute la tour. La bulle en bas de l'écran vous prévient : dans le rouge, posez de l'autre côté.||A crooked block weighs on the whole tower. The bubble at the bottom warns you: in the red, drop on the other side.]]</dd></div>
+      <div><dt>[[L'acier et l'or||Steel and gold]]</dt><dd>[[L'acier pèse trois fois plus : il peut redresser la tour, ou la renverser. L'or est étroit, mais double les points.||Steel weighs three times more: it can straighten the tower, or tip it over. Gold is narrow, but doubles the points.]]</dd></div>
+      <div><dt>[[Le vent||Wind]]</dt><dd>[[À partir du dixième étage, il pousse certains blocs. Tenez votre main un peu en face du vent.||From the tenth floor, it pushes some blocks. Hold your hand a little into the wind.]]</dd></div>
+      <div><dt>[[Le ciment||Cement]]</dt><dd>[[Tout ce qui est cimenté ne tombe plus, et vous regagnez une vie si vous en avez perdu une.||What is cemented never falls, and you win back a life if you lost one.]]</dd></div>
+    </dl>
+  </section>
+
+  <section class="sec two">
+    <div><h2>[[Vos étoiles||Your stars]]</h2><p class="dim" id="stars-t"></p><div id="missions"></div></div>
+    <div><h2>[[S'entraîner||Practise]]</h2>
+      <p class="dim">[[Des blocs au hasard ne comptent pas pour le classement. Le lien « Défier un ami » donne à un proche les mêmes blocs et votre score à battre.||Random blocks do not count for the leaderboard. "Challenge a friend" gives someone the same blocks and your score to beat.]]</p>
+      <div class="acts"><button type="button" class="soft" id="random"></button><a class="soft" id="keys" href="?clavier">[[Jouer sans caméra||Play without a camera]]</a></div>
+      <p class="dim" id="keys-t"></p></div>
+  </section>
+
+  <section class="sec"><a class="promo" href="{{tunnel}}"><img src="/partage.jpg" alt="" width="1200" height="630" loading="lazy"><span><b>[[Haut la main !||Hands up!]]</b>[[Un tunnel néon qui accélère : vos doigts ouvrent les portes, votre tête esquive les lasers. Même pseudo, autre classement.||A neon tunnel that speeds up: your fingers open the doors, your head dodges the lasers. Same nickname, another leaderboard.]]<em>[[Jouer à Haut la main !||Play Hands up!]]</em></span></a></section>
+
+  <section class="sec">
+    <h2>[[Avant de jouer||Before you play]]</h2>
+    <dl class="faq">
+      <div><dt>[[La caméra me filme-t-elle ?||Does the camera record me?]]</dt><dd>[[Non. L'image est lue par votre navigateur et ne sort jamais de votre appareil. Rien n'est enregistré.||No. Your browser reads the picture and it never leaves your device. Nothing is recorded.]]</dd></div>
+      <div><dt>[[Faut-il un compte ?||Do I need an account?]]</dt><dd>[[Non. L'inscription sert seulement à entrer au classement : un pseudo, sans e-mail ni mot de passe.||No. Signing up only puts you on the leaderboard: a nickname, no email, no password.]]</dd></div>
+      <div><dt>[[Comment sont vérifiés les scores ?||How are scores checked?]]</dt><dd>[[Votre partie est rejouée sur notre serveur à partir de vos gestes, et c'est lui qui compte les points.||Your run is played again on our server from your moves, and the server counts the points.]]</dd></div>
+      <div><dt>[[Et si mon bras fatigue ?||What if my arm gets tired?]]</dt><dd>[[Posez le coude sur la table et changez de main entre deux blocs : le jeu suit celle qu'il voit. Baissez la main pour souffler, la tour vous attend.||Rest your elbow on the table and switch hands between two blocks: the game follows the one it sees. Lower your hand to take a breath, the tower waits.]]</dd></div>
+    </dl>
+  </section>
+</main>
+{{>foot}}
+
+{{>join}}
+</body>
+</html>

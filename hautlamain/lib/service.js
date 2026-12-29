@@ -1,11 +1,15 @@
-// The leaderboard of "Hands up!": tickets, players, scores. Knows nothing about HTTP; `store` is a Blob store or a folder.
+// The leaderboards of the games: tickets, players, scores. One account, one leaderboard per game. Knows nothing about HTTP; `store` is a Blob store or a folder.
 // The browser never sends a score: it sends its moves, and the run is played again here to count the points.
 import crypto from 'node:crypto';
-import { replay, looksHuman, SAMPLE, TICK } from '../../showcase/haut-la-main-run.js';
+import * as tunnel from '../../showcase/haut-la-main-run.js';
+import * as tour from '../src/tour-run.js';
 import { nameKey, checkName } from './names.js';
 
-export class Fail extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
+export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
+const refuse = (why) => new Fail('run_refused', 400, why);
 const DAY = 864e5, KEEP_SCORES = 40, KEEP_PLAYER = 365, TICKET_LIFE = 6 * 36e5, MAX_MOVES = 1.2e6, BIG = 99999999;
+const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
+const gameOf = (g) => { const k = g ?? 'tunnel'; if (typeof k !== 'string' || !Object.hasOwn(GAMES, k)) throw new Fail('bad_request'); return GAMES[k]; };
 const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // no 0/O, 1/I/L, U: easy to copy by hand
 
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -39,12 +43,12 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
 
   // One file per player and day, named so that the list comes out ranked.
   const entry = (path) => { const [day, f] = path.split('/').slice(1), [r, d, id, n] = f.replace('.json', '').split('~'); return { path, day, id, s: BIG - +r, d: +d, n: Buffer.from(n, 'base64url').toString() }; };
-  const file = (day, p, s, d) => `board/${day}/${String(BIG - s).padStart(8, '0')}~${d}~${p.id}~${Buffer.from(p.name).toString('base64url')}.json`;
+  const file = (dir, day, p, s, d) => `${dir}/${day}/${String(BIG - s).padStart(8, '0')}~${d}~${p.id}~${Buffer.from(p.name).toString('base64url')}.json`;
   const only = (list) => { const seen = new Set(); return list.sort((a, b) => b.s - a.s || (a.path < b.path ? -1 : 1)).filter((e) => !seen.has(e.id) && seen.add(e.id)); };
-  const read = async (day) => (await store.list(`board/${day}/`)).map(entry);
-  async function dayBoard(day, today) {
-    const m = memo.get(day); if (m && now() - m.at < (day === today ? 5e3 : 3e5)) return m.list;
-    const list = only(await read(day)); memo.set(day, { at: now(), list }); if (memo.size > 20) memo.delete(memo.keys().next().value); return list;
+  const read = async (dir, day) => (await store.list(`${dir}/${day}/`)).map(entry);
+  async function dayBoard(dir, day, today) {
+    const at = `${dir}/${day}`, m = memo.get(at); if (m && now() - m.at < (day === today ? 5e3 : 3e5)) return m.list;
+    const list = only(await read(dir, day)); memo.set(at, { at: now(), list }); if (memo.size > 40) memo.delete(memo.keys().next().value); return list;
   }
   const rows = (list) => list.slice(0, 100).map(({ n, s, d, k }) => ({ n, s, d, k }));
   function pack(day, list) { return { rows: rows(list), total: list.length, scores: list.slice(0, 3000).map((e) => e.s) }; }
@@ -52,8 +56,8 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
   return {
     async ticket() { const day = parisDay(now()), body = `${day}.${Math.floor(now())}.${letters(8)}`; return { day, ticket: `${body}.${await sign('ticket ' + body)}` }; },
 
-    async board() {
-      const day = parisDay(now()), days = weekOf(day), y = shift(day, -1), lists = await Promise.all([...new Set([y, ...days])].map(async (d) => [d, await dayBoard(d, day)])), by = Object.fromEntries(lists), sum = new Map();
+    async board({ game } = {}) {
+      const { dir } = gameOf(game), day = parisDay(now()), days = weekOf(day), y = shift(day, -1), lists = await Promise.all([...new Set([y, ...days])].map(async (d) => [d, await dayBoard(dir, d, day)])), by = Object.fromEntries(lists), sum = new Map();
       for (const d of days) for (const e of by[d]) { const w = sum.get(e.id) || { id: e.id, n: e.n, s: 0, d: 0, k: 0, path: e.id }; w.n = e.n; w.s += e.s; w.d += e.d; w.k++; sum.set(e.id, w); }
       const champ = by[y][0];
       return { day, next: nextDay(now()), today: pack(day, by[day]), week: pack(day, only([...sum.values()])), champion: champ ? { n: champ.n, s: champ.s } : null };
@@ -66,28 +70,28 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
       try { await store.put(`players/${id}.json`, p, { once: true, days: KEEP_PLAYER }); } catch (e) { await store.del([nf]); throw e; }
       return { name: p.name, code: show(code) };
     },
-    async login({ code }) { const p = await auth(code), day = parisDay(now()), me = only(await read(day)).find((e) => e.id === p.id); return { name: p.name, best: me ? me.s : 0, day }; },
+    async login({ code }) { return { name: (await auth(code)).name }; },
 
-    async score({ code, ticket, moves }) {
-      const p = await auth(code), [day, at, nonce, mac] = String(ticket || '').split('.'), body = `${day}.${at}.${nonce}`;
-      if (!mac || !same(mac, await sign('ticket ' + body))) throw new Fail('run_refused');
+    async score({ code, ticket, moves, game }) {
+      const { dir, rules } = gameOf(game), p = await auth(code), [day, at, nonce, mac] = String(ticket || '').split('.'), body = `${day}.${at}.${nonce}`;
+      if (!mac || !same(mac, await sign('ticket ' + body))) throw refuse('ticket');
       const age = now() - +at; if (age > TICKET_LIFE || ![parisDay(now()), shift(parisDay(now()), -1)].includes(day)) throw new Fail('run_old');
-      if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw new Fail('run_refused');
-      const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / SAMPLE) * 2 * TICK;
-      if (!m.length || m.length % SAMPLE || secs * 1000 > age + 4000) throw new Fail('run_refused'); // no run can last longer than the time since its ticket
-      const S = replay(+day, m); if (!S.over || !looksHuman(S)) throw new Fail('run_refused');
-      const s = Math.min(BIG, S.score), d = Math.floor(S.dist), list = await read(day), mine = list.filter((e) => e.id === p.id).sort((a, b) => b.s - a.s), best = mine[0]?.s || 0;
+      if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw refuse('size');
+      const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / rules.SAMPLE) * 2 * rules.TICK;
+      if (!m.length || m.length % rules.SAMPLE) throw refuse('size'); if (secs * 1000 > age + 4000) throw refuse(`${Math.round(secs)} s of moves, ticket ${Math.round(age / 1000)} s old`); // no run can last longer than the time since its ticket
+      const S = rules.replay(+day, m); if (!S.over) throw refuse(`not over after ${Math.round(secs)} s, ${S.score} points`); if (!rules.looksHuman(S)) throw refuse('faster than a person');
+      const s = Math.min(BIG, S.score), d = Math.floor(S.dist), list = await read(dir, day), mine = list.filter((e) => e.id === p.id).sort((a, b) => b.s - a.s), best = mine[0]?.s || 0;
       let after = list;
       if (s > best) {
-        const f = file(day, p, s, d); await store.put(f, {}, { days: KEEP_SCORES }); if (mine.length) await store.del(mine.map((e) => e.path));
+        const f = file(dir, day, p, s, d); await store.put(f, {}, { days: KEEP_SCORES }); if (mine.length) await store.del(mine.map((e) => e.path));
         after = [...list.filter((e) => e.id !== p.id), entry(f)];
       }
-      after = only(after); memo.set(day, { at: now(), list: after });
+      after = only(after); memo.set(`${dir}/${day}`, { at: now(), list: after });
       return { day, score: s, best: Math.max(s, best), before: best, rank: 1 + after.findIndex((e) => e.id === p.id), today: pack(day, after) };
     },
 
     async remove({ code }) {
-      const p = await auth(code), all = (await store.list('board/')).filter((x) => entry(x).id === p.id);
+      const p = await auth(code), all = (await Promise.all(Object.values(GAMES).map((g) => store.list(`${g.dir}/`)))).flat().filter((x) => entry(x).id === p.id);
       await store.del([...all, await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
     },
   };

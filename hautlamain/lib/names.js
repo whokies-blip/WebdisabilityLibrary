@@ -5,7 +5,7 @@ export const nameKey = (s) => flat(s).replace(/[^\p{L}\p{N}]/gu, '');
 const bare = (s) => flat(s).replace(/[0134578 9@$!]/g, (c) => LEET[c] || '').replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
 // Refused anywhere in the name (written without double letters), then refused only as the whole name.
 const ANYWHERE = ['encule', 'conard', 'conase', 'salope', 'salaud', 'putain', 'fdp', 'ntm', 'nique', 'niker', 'batard', 'pedofil', 'pedophil', 'tapete', 'bougnoul', 'youpin', 'negro', 'niger', 'niga', 'hitler', 'nazi', 'siegheil', 'heilh', 'daesh', 'violeur', 'fuck', 'shit', 'bitch', 'cunt', 'faggot', 'fagot', 'retard', 'rapist', 'whore', 'porn', 'pusy', 'dickhead', 'ashole', 'couile', 'merde', 'branleur', 'trouduc', 'suceuse', 'kys'];
-const WHOLE = ['con', 'cone', 'pute', 'pd', 'bite', 'chate', 'cul', 'sexe', 'sex', 'viol', 'tg', 'ss', 's', 'dick', 'cock', 'ass', 'as', 'rape', 'fag', 'negre', 'admin', 'administrateur', 'moderateur', 'moderator', 'headtrack', 'record', 'vous', 'you', 'hautlamain', 'handsup'];
+const WHOLE = ['con', 'cone', 'pute', 'pd', 'bite', 'chate', 'cul', 'sexe', 'sex', 'viol', 'tg', 'ss', 's', 'dick', 'cock', 'ass', 'as', 'rape', 'fag', 'negre', 'admin', 'administrateur', 'moderateur', 'moderator', 'headtrack', 'record', 'vous', 'you', 'hautlamain', 'handsup', 'latour', 'thetower'];
 export function checkName(raw) {
   const name = String(raw ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
   if ([...name].length < 2 || [...name].length > 16) return { error: 'name_length' };
