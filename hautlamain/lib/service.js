@@ -1,0 +1,94 @@
+// The leaderboard of "Hands up!": tickets, players, scores. Knows nothing about HTTP; `store` is a Blob store or a folder.
+// The browser never sends a score: it sends its moves, and the run is played again here to count the points.
+import crypto from 'node:crypto';
+import { replay, looksHuman, SAMPLE, TICK } from '../../showcase/haut-la-main-run.js';
+import { nameKey, checkName } from './names.js';
+
+export class Fail extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
+const DAY = 864e5, KEEP_SCORES = 40, KEEP_PLAYER = 365, TICKET_LIFE = 6 * 36e5, MAX_MOVES = 1.2e6, BIG = 99999999;
+const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // no 0/O, 1/I/L, U: easy to copy by hand
+
+const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const parisDay = (ms) => PARIS.format(ms).replace(/-/g, '');
+const utc = (day) => Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)), shift = (day, n) => new Date(utc(day) + n * DAY).toISOString().slice(0, 10).replace(/-/g, '');
+/** Monday to `day`. */
+export const weekOf = (day) => { const n = (new Date(utc(day)).getUTCDay() + 6) % 7; return Array.from({ length: n + 1 }, (_, i) => shift(day, i - n)); };
+/** The moment the next tunnel opens: midnight in Paris, whatever the clocks do that night. */
+export function nextDay(ms) { const d = parisDay(ms); let a = ms, b = ms + 26 * 36e5; while (b - a > 500) { const m = (a + b) / 2; if (parisDay(m) === d) a = m; else b = m; } return Math.round(b / 1000) * 1000; }
+
+export function createService({ store, now = Date.now, random = crypto.randomBytes }) {
+  let keyP = null; const memo = new Map();
+  /** A secret made by the server itself on first use, kept in the private store. */
+  const key = () => (keyP ??= (async () => {
+    const k = await store.get('config/key.json'); if (k) return k.k;
+    try { await store.put('config/key.json', { k: crypto.randomBytes(32).toString('hex') }, { once: true }); } catch (e) { if (e.code !== 'exists') throw e; }
+    return (await store.get('config/key.json')).k;
+  })().catch((e) => { keyP = null; throw e; }));
+  const sign = async (text, n = 32) => crypto.createHmac('sha256', await key()).update(text).digest('hex').slice(0, n);
+  const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const letters = (n) => { let s = ''; while (s.length < n) for (const b of random(n)) if (b < 240 && s.length < n) s += ABC[b % 30]; return s; };
+  const show = (code) => code.match(/.{4}/g).join('-');
+  const nameFile = async (name) => `names/${await sign('name ' + nameKey(name), 24)}.json`;
+
+  async function auth(code) {
+    const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 16) throw new Fail('code_wrong', 401);
+    const p = await store.get(`players/${c.slice(0, 6)}.json`); if (!p || !same(p.h, await sign('code ' + c, 64))) throw new Fail('code_wrong', 401);
+    if (now() - p.at > 30 * DAY) { p.at = now(); await Promise.all([store.put(`players/${p.id}.json`, p, { days: KEEP_PLAYER }), store.put(await nameFile(p.name), { id: p.id }, { days: KEEP_PLAYER })]); } // still playing: kept for another year
+    return p;
+  }
+
+  // One file per player and day, named so that the list comes out ranked.
+  const entry = (path) => { const [day, f] = path.split('/').slice(1), [r, d, id, n] = f.replace('.json', '').split('~'); return { path, day, id, s: BIG - +r, d: +d, n: Buffer.from(n, 'base64url').toString() }; };
+  const file = (day, p, s, d) => `board/${day}/${String(BIG - s).padStart(8, '0')}~${d}~${p.id}~${Buffer.from(p.name).toString('base64url')}.json`;
+  const only = (list) => { const seen = new Set(); return list.sort((a, b) => b.s - a.s || (a.path < b.path ? -1 : 1)).filter((e) => !seen.has(e.id) && seen.add(e.id)); };
+  const read = async (day) => (await store.list(`board/${day}/`)).map(entry);
+  async function dayBoard(day, today) {
+    const m = memo.get(day); if (m && now() - m.at < (day === today ? 5e3 : 3e5)) return m.list;
+    const list = only(await read(day)); memo.set(day, { at: now(), list }); if (memo.size > 20) memo.delete(memo.keys().next().value); return list;
+  }
+  const rows = (list) => list.slice(0, 100).map(({ n, s, d, k }) => ({ n, s, d, k }));
+  function pack(day, list) { return { rows: rows(list), total: list.length, scores: list.slice(0, 3000).map((e) => e.s) }; }
+
+  return {
+    async ticket() { const day = parisDay(now()), body = `${day}.${Math.floor(now())}.${letters(8)}`; return { day, ticket: `${body}.${await sign('ticket ' + body)}` }; },
+
+    async board() {
+      const day = parisDay(now()), days = weekOf(day), y = shift(day, -1), lists = await Promise.all([...new Set([y, ...days])].map(async (d) => [d, await dayBoard(d, day)])), by = Object.fromEntries(lists), sum = new Map();
+      for (const d of days) for (const e of by[d]) { const w = sum.get(e.id) || { id: e.id, n: e.n, s: 0, d: 0, k: 0, path: e.id }; w.n = e.n; w.s += e.s; w.d += e.d; w.k++; sum.set(e.id, w); }
+      const champ = by[y][0];
+      return { day, next: nextDay(now()), today: pack(day, by[day]), week: pack(day, only([...sum.values()])), champion: champ ? { n: champ.n, s: champ.s } : null };
+    },
+
+    async signup({ name, consent }) {
+      if (consent !== true) throw new Fail('consent'); const n = checkName(name); if (n.error) throw new Fail(n.error);
+      const code = letters(16), id = code.slice(0, 6), p = { id, name: n.name, h: await sign('code ' + code, 64), at: now(), since: now() }, nf = await nameFile(p.name);
+      try { await store.put(nf, { id }, { once: true, days: KEEP_PLAYER }); } catch (e) { if (e.code === 'exists') throw new Fail('name_taken', 409); throw e; }
+      try { await store.put(`players/${id}.json`, p, { once: true, days: KEEP_PLAYER }); } catch (e) { await store.del([nf]); throw e; }
+      return { name: p.name, code: show(code) };
+    },
+    async login({ code }) { const p = await auth(code), day = parisDay(now()), me = only(await read(day)).find((e) => e.id === p.id); return { name: p.name, best: me ? me.s : 0, day }; },
+
+    async score({ code, ticket, moves }) {
+      const p = await auth(code), [day, at, nonce, mac] = String(ticket || '').split('.'), body = `${day}.${at}.${nonce}`;
+      if (!mac || !same(mac, await sign('ticket ' + body))) throw new Fail('run_refused');
+      const age = now() - +at; if (age > TICKET_LIFE || ![parisDay(now()), shift(parisDay(now()), -1)].includes(day)) throw new Fail('run_old');
+      if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw new Fail('run_refused');
+      const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / SAMPLE) * 2 * TICK;
+      if (!m.length || m.length % SAMPLE || secs * 1000 > age + 4000) throw new Fail('run_refused'); // no run can last longer than the time since its ticket
+      const S = replay(+day, m); if (!S.over || !looksHuman(S)) throw new Fail('run_refused');
+      const s = Math.min(BIG, S.score), d = Math.floor(S.dist), list = await read(day), mine = list.filter((e) => e.id === p.id).sort((a, b) => b.s - a.s), best = mine[0]?.s || 0;
+      let after = list;
+      if (s > best) {
+        const f = file(day, p, s, d); await store.put(f, {}, { days: KEEP_SCORES }); if (mine.length) await store.del(mine.map((e) => e.path));
+        after = [...list.filter((e) => e.id !== p.id), entry(f)];
+      }
+      after = only(after); memo.set(day, { at: now(), list: after });
+      return { day, score: s, best: Math.max(s, best), before: best, rank: 1 + after.findIndex((e) => e.id === p.id), today: pack(day, after) };
+    },
+
+    async remove({ code }) {
+      const p = await auth(code), all = (await store.list('board/')).filter((x) => entry(x).id === p.id);
+      await store.del([...all, await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
+    },
+  };
+}

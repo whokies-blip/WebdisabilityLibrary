@@ -20,6 +20,7 @@ export const RULES = {
   laneX: 1.7, duckY: 1.2, handX: 3.9, handY: 2.2, grab: 1.15, // metres
 };
 const LEAD = 6; // beats before the first obstacle
+const mm = (v) => Math.round(v * 1000) / 1000; // browsers may differ on the last digit of a cosine: a run must give the same score everywhere
 
 export function dailySeed(d = new Date()) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 
@@ -76,7 +77,7 @@ export function createTrack(seed) {
         const c = gap <= 2 ? 3 : 5, ph = rnd() * 6.28, up = rnd() * 0.5 - 0.1;
         for (let q = 0; q < c; q++) {
           const at = o.t + o.gap * (0.24 + (0.5 * q) / (c - 1)), a = ph + q * 0.7;
-          if (at < world.t1) orbs.push({ t: at, z: z0 + (at - t0) * v, x: orbSide * (1.9 + 0.5 * Math.cos(a)), y: up + 0.8 * Math.sin(a), state: 'ahead' });
+          if (at < world.t1) orbs.push({ t: at, z: z0 + (at - t0) * v, x: mm(orbSide * (1.9 + 0.5 * Math.cos(a))), y: mm(up + 0.8 * Math.sin(a)), state: 'ahead' });
         }
       }
       b += gap;
@@ -100,7 +101,8 @@ export function createRun({ seed, onEvent = () => {} }) {
     track, t: 0, dist: 0, score: 0, lives: R.lives, streak: 0, energy: 0, hyperT: 0, safeT: 0, over: false, world: track.worlds[0], x: 0, y: 0,
     stats: { doors: 0, perfect: 0, walls: 0, ducks: 0, combos: 0, orbs: 0, hypers: 0, bestStreak: 0, smashed: 0, hits: 0 },
   };
-  let iO = 0, iB = 0, f = null, fSince = 0, bonus = 0;
+  let iO = 0, iB = 0, f = null, fSince = 0, bonus = 0, aim = null, aimT = 0, resumes = 0;
+  S.reactions = []; // seconds between the moment a door listens and the moment it opens
   Object.defineProperty(S, 'mult', { get: () => Math.min(5, 1 + Math.floor(S.streak / 5)) * (S.hyperT > 0 ? 2 : 1) });
   Object.defineProperty(S, 'next', { get: () => track.obstacles[iO] });
   /** The door the hand is working on: the first closed one, whatever walls stand before it. */
@@ -120,8 +122,9 @@ export function createRun({ seed, onEvent = () => {} }) {
     // Fingers
     if (inp.fingers !== f) { f = inp.fingers; fSince = S.t; }
     const d = S.door();
+    if (d !== aim) { aim = d; aimT = S.t; }
     if (d && f === d.n && S.t - fSince >= R.hold - 1e-9) {
-      d.open = true; d.openT = S.t; d.perfect = d.t - S.t > d.gap * 0.45;
+      d.open = true; d.openT = S.t; S.reactions.push(S.t - aimT); d.perfect = d.t - S.t > d.gap * 0.45;
       onEvent('open', d);
     }
     // Walls, bars and doors arriving
@@ -141,7 +144,7 @@ export function createRun({ seed, onEvent = () => {} }) {
       const b = track.orbs[i];
       if (b.t > S.t) break;
       iB = i + 1;
-      const h = inp.hand, near = S.hyperT > 0 || (h && Math.hypot(S.x + h.x * R.handX - b.x, S.y + h.y * R.handY - b.y) < R.grab);
+      const h = inp.hand, dx = h ? S.x + h.x * R.handX - b.x : 0, dy = h ? S.y + h.y * R.handY - b.y : 0, near = S.hyperT > 0 || (h && dx * dx + dy * dy < R.grab * R.grab);
       if (!near) { b.state = 'missed'; continue; }
       b.state = 'caught'; S.stats.orbs++; bonus += 10 * S.mult;
       if (S.hyperT <= 0) { S.energy++; }
@@ -150,6 +153,8 @@ export function createRun({ seed, onEvent = () => {} }) {
     }
     S.score = Math.floor(S.dist) + bonus;
   };
+  /** After a pause: two seconds to find one's feet, three times at most. */
+  S.resume = () => { if (resumes++ < 3) S.safeT = Math.max(S.safeT, 2); };
   function pass(o) {
     o.state = 'passed'; S.streak++; S.stats.bestStreak = Math.max(S.stats.bestStreak, S.streak);
     const base = { door: 100, wall: 80, bar: 100, combo: 200 }[o.kind], pts = Math.round(base * (o.perfect ? 1.5 : 1)) * S.mult;
@@ -166,6 +171,35 @@ export function createRun({ seed, onEvent = () => {} }) {
   }
   return S;
 }
+
+// ---- Recorded runs: the game moves in fixed steps on rounded moves, so the same moves always give the same score.
+// A server can play a run again from its moves and count the points itself, instead of trusting a number.
+export const TICK = 1 / 60, SAMPLE = 5; // seconds per step; bytes per move (one move lasts two steps)
+const byte = (v, k) => Math.max(0, Math.min(200, Math.round(v * 100) + k));
+export const packMove = (m, resume) => [byte(m.steer, 100), Math.min(100, byte(m.duck, 0)) | (resume ? 128 : 0), (m.fingers ?? 7) | (m.hand ? 8 : 0), byte(m.hand ? m.hand.x : 0, 100), byte(m.hand ? m.hand.y : 0, 100)];
+export const unpackMove = (b, i = 0) => ({ steer: (Math.min(200, b[i]) - 100) / 100, duck: Math.min(100, b[i + 1] & 127) / 100, fingers: (b[i + 2] & 7) > 5 ? null : b[i + 2] & 7, hand: b[i + 2] & 8 ? { x: (Math.min(200, b[i + 3]) - 100) / 100, y: (Math.min(200, b[i + 4]) - 100) / 100 } : null });
+
+/** A run that remembers its moves. advance(dt, moves) on every frame; S.lead: seconds not played yet, to draw between two steps. */
+export function createRecordedRun(o) {
+  const S = createRun(o), log = []; let n = 0, now = null, rest = 0, resume = false;
+  S.lead = 0; S.moves = () => Uint8Array.from(log); S.askResume = () => { resume = true; };
+  S.advance = (dt, inp) => {
+    rest += dt;
+    while (rest >= TICK && !S.over) {
+      if (n++ % 2 === 0) { const b = packMove(inp, resume); if (resume) S.resume(); resume = false; log.push(...b); now = unpackMove(b); }
+      S.step(TICK, now); rest -= TICK;
+    }
+    S.lead = S.over ? 0 : rest;
+  };
+  return S;
+}
+export function replay(seed, moves) {
+  const S = createRun({ seed });
+  for (let i = 0; i + SAMPLE <= moves.length && !S.over; i += SAMPLE) { if (moves[i + 1] & 128) S.resume(); const m = unpackMove(moves, i); S.step(TICK, m); S.step(TICK, m); }
+  return S;
+}
+/** Nobody shows the right fingers, camera included, in under 0.17 s again and again. */
+export function looksHuman(S) { const r = [...S.reactions].sort((a, b) => a - b); return r.length < 5 || r[r.length >> 1] > 0.17; }
 
 /** Plays by itself: the show behind the menu, and the tests. */
 export function pilot(S) {

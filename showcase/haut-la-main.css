@@ -1,0 +1,41 @@
+/* The game block of "Hands up!": tunnel, words over it, camera picture, menus. */
+.game { position: relative; aspect-ratio: 16 / 9; max-height: calc(100vh - 90px); margin: 14px auto 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #07051a; color: #fff; user-select: none; touch-action: none; container-type: size; }
+.game:fullscreen { border: 0; border-radius: 0; max-height: none; width: 100vw; height: 100vh; aspect-ratio: auto; }
+.game > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; inset: 0; pointer-events: none; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.75); }
+.hud .top { position: absolute; top: 2.4cqh; left: 0; right: 0; text-align: center; }
+.hud, .cam { transition: opacity .25s; } .game.menu .hud, .game.menu:not(.cam-on) .cam { opacity: 0; }
+.g-score { font-size: clamp(26px, 8.6cqh, 84px); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.g-goal { font-size: clamp(11px, 2.3cqh, 20px); opacity: .85; margin-top: .6cqh; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.energy { width: 26cqw; height: 1.3cqh; min-height: 7px; margin: .8cqh auto 0; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+.energy i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #fbbf24, #fff3c4); }
+.energy.on i { background: linear-gradient(90deg, #22d3ee, #d946ef, #fbbf24); }
+.hud .left { position: absolute; top: 2.6cqh; left: 1.8cqw; font-size: clamp(16px, 4.6cqh, 40px); }
+.g-lives { letter-spacing: .1em; } .g-lives i { font-style: normal; transition: opacity .3s, filter .3s; } .g-lives i.off { opacity: .28; filter: grayscale(1); }
+.g-mult { font-size: clamp(15px, 4.4cqh, 40px); font-weight: 900; color: #fde047; min-height: 1.2em; margin-top: .3cqh; }
+.hud .right { position: absolute; top: 2.6cqh; right: 1.8cqw; text-align: right; font-size: clamp(11px, 2.4cqh, 20px); }
+.tools { position: absolute; right: 1.8cqw; bottom: 2.4cqh; display: flex; gap: 8px; z-index: 6; }
+.tools button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(10,8,30,.6); color: #fff; font-size: 18px; cursor: pointer; }
+.queue { position: absolute; left: 50%; bottom: 7.6cqh; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 1cqw; }
+.queue div { width: 9.5cqh; height: 9.5cqh; min-width: 40px; min-height: 40px; border-radius: 2cqh; display: grid; place-items: center; background: rgba(10,8,30,.62); border: 2px solid rgba(255,255,255,.2); font-size: clamp(14px, 4cqh, 38px); font-weight: 900; opacity: .7; white-space: nowrap; }
+.queue div:first-child { width: 14cqh; height: 14cqh; min-width: 58px; min-height: 58px; font-size: clamp(20px, 6.2cqh, 60px); opacity: 1; border-color: #22d3ee; }
+.queue div.duo { font-size: clamp(12px, 3cqh, 28px); } .queue div.duo:first-child { font-size: clamp(16px, 4.6cqh, 44px); }
+.queue div.done { border-color: #4ade80; color: #4ade80; }
+.g-hint { position: absolute; left: 0; right: 0; bottom: 2cqh; text-align: center; font-size: clamp(13px, 3.3cqh, 30px); min-height: 1.3em; }
+.g-pop { position: absolute; left: 0; right: 0; top: 27cqh; text-align: center; font-size: clamp(20px, 6.4cqh, 62px); font-weight: 900; opacity: 0; }
+.g-pop.go { animation: pop .75s ease-out; } @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 18% { opacity: 1; transform: scale(1.12); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-3cqh); } }
+.g-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; } .g-flash.go { animation: fl .5s ease-out; } @keyframes fl { 0% { opacity: .75; } 100% { opacity: 0; } }
+.cam { position: absolute; left: 1.6cqw; bottom: 2.4cqh; width: clamp(96px, 17cqw, 250px); z-index: 4; }
+.cam .hstage { border-radius: 14px; border-color: rgba(255,255,255,.25); } .cam .hs-msg { font-size: 12px; padding: 6px 10px; width: 80%; text-align: center; }
+.over { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; padding: 2cqh 4cqw; text-align: center; background: radial-gradient(circle at 50% 45%, rgba(7,5,26,.74), rgba(7,5,26,.9)); }
+.over[hidden] { display: none; }
+.over h2 { margin: 0; font-size: clamp(28px, 10cqh, 96px); line-height: 1; font-weight: 900; letter-spacing: -.03em; background: linear-gradient(90deg, #22d3ee, #d946ef); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.over p { margin: 0; font-size: clamp(13px, 3cqh, 26px); color: #e5e7eb; max-width: 44em; } .over p b { color: #fde047; }
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4cqw; width: min(100%, 78cqw); }
+.rules div { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 1.8cqh 1cqw; font-size: clamp(12px, 2.5cqh, 21px); line-height: 1.3; color: #d4d4d8; } .rules b { display: block; color: #fff; font-size: 1.18em; } .rules i { display: block; font-style: normal; font-size: clamp(22px, 7cqh, 62px); line-height: 1.15; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.play { font: inherit; font-weight: 900; font-size: clamp(16px, 3.8cqh, 32px); color: #07051a; background: linear-gradient(90deg, #67e8f9, #f0abfc); border: 0; border-radius: 16px; padding: 1.7cqh 3cqw; cursor: pointer; } .play:disabled { opacity: .6; cursor: default; }
+.ghost { font: inherit; font-weight: 700; font-size: clamp(13px, 2.8cqh, 22px); color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 14px; padding: 1.5cqh 2cqw; cursor: pointer; }
+.thumb { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(13px, 2.8cqh, 22px); color: #e5e7eb; min-height: 2.2em; } .thumb svg { width: 2em; height: 2em; transform: rotate(-90deg); } .thumb circle { fill: none; stroke-width: 5; stroke: rgba(255,255,255,.2); } .thumb circle + circle { stroke: #4ade80; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+@media (max-width: 640px) { .game { aspect-ratio: 3 / 4; } .rules { width: 100%; } .queue { bottom: 27cqh; } .queue div { width: 8cqh; height: 8cqh; } .queue div:first-child { width: 11cqh; height: 11cqh; } .g-hint { bottom: 21.5cqh; } .cam { width: 30cqw; } .g-score { font-size: 7cqh; } }
+@media (prefers-reduced-motion: reduce) { .g-flash.go { animation: none; } }

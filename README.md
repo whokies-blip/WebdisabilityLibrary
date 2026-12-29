@@ -252,6 +252,16 @@ Accuracy with a webcam is about **1.5–3 cm on screen** in eye mode, and better
 
 `retail/` is a separate website, deployed as its own Vercel project: https://headtrack-retail.vercel.app. It presents the store offer (audiences, services, integrations, privacy), documents its API with a live sandbox, and opens a client space for a store or a chain. All stores, shoppers and numbers are made up. See [`retail/README.md`](retail/README.md).
 
+## The site of the game "Hands up!"
+
+`hautlamain/` is a separate website, deployed as its own Vercel project: https://haut-la-main.vercel.app. Anyone plays without an account; signing up is optional and only puts a player on the online leaderboard (a nickname, no email, no password: a player code opens the account elsewhere).
+
+- The game itself is shared with the showcase (`showcase/haut-la-main-*.js`): `hautlamain/build.mjs` copies it, with the camera models, libraries and fonts, so that visitors load nothing from another site.
+- The browser never sends a score. It sends the moves of the run, and `hautlamain/lib/service.js` plays the run again to count the points. Everyone gets the same tunnel each day (Paris time); the week adds up the best score of each day.
+- Players and scores live in a private Vercel Blob store (`BLOB_READ_WRITE_TOKEN`, set by Vercel): `names/`, `players/` (erased after a year without playing) and `board/<day>/` (erased after 40 days). To remove a player by hand, delete their file in `board/`; the end of its name is the nickname in base64.
+- `CONTACT_EMAIL` (optional environment variable) shows a contact address on the privacy page.
+- Locally: `cd hautlamain && npm install && node build.mjs && node dev.mjs` → http://localhost:8091, with scores kept in memory.
+
 ## Chrome extension
 
 `extension/` contains a Chrome extension (Manifest V3) that brings head control to **every** website, with no change to the sites. The camera runs once in an offscreen document of the extension, and MediaPipe and the face model are bundled inside it, because the Chrome Web Store forbids remotely hosted code. Settings are in the extension popup, and the shortcut **Alt+Shift+H** starts or stops head control.

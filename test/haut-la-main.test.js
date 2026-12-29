@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTrack, createRun, pilot, dailySeed, readChallenge, writeChallenge, RULES } from '../showcase/haut-la-main-run.js';
+import { createTrack, createRun, createRecordedRun, replay, looksHuman, packMove, unpackMove, pilot, dailySeed, readChallenge, writeChallenge, RULES } from '../showcase/haut-la-main-run.js';
 
 const still = { steer: 0, duck: 0, fingers: null, hand: null };
 const play = (seed, input, seconds, log = []) => { const S = createRun({ seed, onEvent: (k, d) => log.push([k, d]) }); for (let i = 0; i < seconds * 60 && !S.over; i++) S.step(1 / 60, input(S)); return S; };
@@ -71,4 +71,33 @@ test('a challenge link keeps its data and refuses anything else', () => {
   for (const bad of ['', null, 'x', '1~2', '-1~2~3~a', '1~2~3', '99999999999~1~1~a']) assert.equal(readChallenge(bad), null);
   assert.equal(readChallenge('1~2~3~%E0%A4%A').name, '');
   assert.equal(RULES.lives, 3);
+});
+
+/** A clumsy player: late by `late` frames, on a screen with uneven frames. */
+function human(seed, late, seconds, pauses = 0) {
+  const S = createRecordedRun({ seed }), queue = [];
+  for (let i = 0; i < seconds * 60 && !S.over; i++) {
+    const q = pilot(S), w = Math.sin(i / 9) * 0.07; queue.push({ ...q, steer: q.steer + w, hand: { x: q.hand.x + w, y: q.hand.y } });
+    if (pauses && i % 700 === 699) S.askResume();
+    S.advance([0.007, 0.016, 0.034][i % 3], queue.length > late ? queue.shift() : still);
+  }
+  return S;
+}
+test('a run played again from its moves gives exactly the same score', () => {
+  for (const s of SEEDS) {
+    const S = human(s, 34, 200, 1); assert.ok(S.over || S.t > 60);
+    const R = replay(s, S.moves());
+    assert.deepEqual([R.score, R.over, R.lives, R.stats], [S.score, S.over, S.lives, S.stats]);
+    assert.ok(Math.abs(R.t - S.t) < 0.02); assert.ok(looksHuman(R));
+    assert.notEqual(replay(s + 1, S.moves()).score, S.score, 'the moves only fit their own tunnel');
+  }
+});
+test('moves survive being written down, broken ones never crash', () => {
+  for (const m of [{ steer: -1, duck: 0, fingers: 0, hand: null }, { steer: 0.37, duck: 1, fingers: 5, hand: { x: -1, y: 0.99 } }, { ...still, steer: 0 }]) assert.deepEqual(unpackMove(packMove(m)), m);
+  const wild = Uint8Array.from({ length: 5000 }, (_, i) => (i * 7919) % 256), S = replay(9, wild); assert.ok(Number.isFinite(S.score) && S.over);
+  assert.equal(replay(9, new Uint8Array(0)).over, false);
+});
+test('pausing cannot be used as a shield, and a machine is not a human', () => {
+  const all = Uint8Array.from({ length: 5 * 30 * 60 }, (_, i) => [100, 128, 7, 100, 100][i % 5]); assert.ok(replay(4, all).over);
+  const S = createRecordedRun({ seed: 4 }); for (let i = 0; i < 60 * 60; i++) S.advance(1 / 60, pilot(S)); assert.equal(looksHuman(S), false);
 });

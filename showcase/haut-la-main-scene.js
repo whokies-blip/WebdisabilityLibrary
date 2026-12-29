@@ -147,19 +147,19 @@ export function createScene(canvas, { fistLabel = 'FIST' } = {}) {
   function setRun(r) { run = r; live.forEach(drop); live.clear(); life.fill(0); pos.fill(1e4); pg.attributes.position.needsUpdate = true; }
   /** view: { steer, duck, hand: described hand or null, at: { x, y } where it is }, beat: 1 on the beat → 0. */
   function frame(dt, view, beat, time) {
-    const S = run, hyper = S.hyperT > 0 ? 1 : 0, pal = PALETTES[S.world.i % PALETTES.length], e = 1 - Math.exp(-dt * 2.2);
-    U.uDist.value = S.dist; U.uTime.value = time; U.uBeat.value = beat; U.uHyper.value += (hyper - U.uHyper.value) * (1 - Math.exp(-dt * 8));
+    const S = run, D = S.dist + (S.lead || 0) * S.world.v, hyper = S.hyperT > 0 ? 1 : 0, pal = PALETTES[S.world.i % PALETTES.length], e = 1 - Math.exp(-dt * 2.2);
+    U.uDist.value = D; U.uTime.value = time; U.uBeat.value = beat; U.uHyper.value += (hyper - U.uHyper.value) * (1 - Math.exp(-dt * 8));
     U.uA.value.lerp(tint.set(pal.a), e); U.uB.value.lerp(tint.set(pal.b), e); U.uBg.value.lerp(tint.set(pal.bg), e);
-    U.uBend.value.set(Math.sin(S.dist * 0.011) * 0.0011, Math.sin(S.dist * 0.017 + 1) * 0.0007);
+    U.uBend.value.set(Math.sin(D * 0.011) * 0.0011, Math.sin(D * 0.017 + 1) * 0.0007);
     const x = view.steer * RULES.laneX, y = -view.duck * RULES.duckY; shake = Math.max(0, shake - dt * 1.8);
-    const k = shake * shake * 0.4; camera.position.set(x + (Math.random() - 0.5) * k, y + (Math.random() - 0.5) * k, GLOVE - S.dist); camera.rotation.z = -view.steer * 0.12;
+    const k = shake * shake * 0.4; camera.position.set(x + (Math.random() - 0.5) * k, y + (Math.random() - 0.5) * k, GLOVE - D); camera.rotation.z = -view.steer * 0.12;
     const goal = (aspect < 1 ? 98 : 75) + U.uHyper.value * 16 + beat * 0.8; fov += (goal - fov) * (1 - Math.exp(-dt * 7)); camera.fov = fov; camera.updateProjectionMatrix();
     tunnel.position.set(0, 0, camera.position.z - LEN / 2 + 5); U.uDist.value -= GLOVE;
 
     // Obstacles in sight
     const target = S.door(), seen = new Set();
     for (const o of S.track.obstacles) {
-      const d = o.z - S.dist; if (d < -GLOVE - 1) continue; if (d > 118) break;
+      const d = o.z - D; if (d < -GLOVE - 1) continue; if (d > 118) break;
       if (o.state === 'hit' || o.state === 'smashed') continue;
       seen.add(o); let v = live.get(o); if (!v) live.set(o, (v = build(o)));
       const far = Math.min(1, (118 - d) / 25), p = v.parts, opened = o.open ? Math.min(1, (S.t - o.openT) / 0.22) : 0, s = opened * opened * (3 - 2 * opened);
@@ -170,11 +170,11 @@ export function createScene(canvas, { fistLabel = 'FIST' } = {}) {
     live.forEach((v, o) => { if (!seen.has(o)) { drop(v); live.delete(o); } });
 
     // The hand, then the orbs that fly to it
-    const gx = x + view.at.x * RULES.handX, gy = y + view.at.y * RULES.handY; glove.position.set(gx, gy, -S.dist); glove.rotation.z = camera.rotation.z;
+    const gx = x + view.at.x * RULES.handX, gy = y + view.at.y * RULES.handY; glove.position.set(gx, gy, -D); glove.rotation.z = camera.rotation.z;
     drawGlove(view.hand, target && view.fingers === target.n);
     let n = 0; const spin = q4.setFromAxisAngle(UP, time * 2).clone();
     for (const b of S.track.orbs) {
-      const d = b.z - S.dist; if (d < -1.5) continue; if (d > 80 || n >= MAXORB) break; if (b.state === 'caught') continue;
+      const d = b.z - D; if (d < -1.5) continue; if (d > 80 || n >= MAXORB) break; if (b.state === 'caught') continue;
       const pull = view.hand && d < 7 && Math.hypot(gx - b.x, gy - b.y) < RULES.grab ? 1 - Math.max(0, d) / 7 : 0;
       v3.set(b.x + (gx - b.x) * pull, b.y + (gy - b.y) * pull, -b.z);
       orbCore.setMatrixAt(n, m4.compose(v3, spin, one.setScalar(1))); orbGlow.setMatrixAt(n, m4.compose(v3, camera.quaternion, one.setScalar(1 + beat * 0.25))); n++;
@@ -184,7 +184,7 @@ export function createScene(canvas, { fistLabel = 'FIST' } = {}) {
 
     for (let i = 0; i < N; i++) { if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) { pos[i * 3 + 1] = 1e4; continue; } for (let a = 0; a < 3; a++) pos[i * 3 + a] += vel[i * 3 + a] * dt; const f = Math.exp(-dt * 1.6); col[i * 3] *= f; col[i * 3 + 1] *= f; col[i * 3 + 2] *= f; }
     pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
-    marks.forEach((m) => { const d = -m.position.z - S.dist; m.visible = d > -GLOVE && d < 118; });
+    marks.forEach((m) => { const d = -m.position.z - D; m.visible = d > -GLOVE && d < 118; });
     renderer.render(scene, camera);
   }
   return { setRun, setMarks, frame, burst, resize, renderer, GLOVE, colors: { RED, GREEN, GOLD }, shake: (v) => { shake = Math.max(shake, v); } };
