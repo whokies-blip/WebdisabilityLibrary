@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hands up! A game for your hand, fingers and head · HeadTrack.js</title>
+  <meta name="description" content="A neon tunnel played with the body: your fingers open the doors, your head dodges the lasers, your hand catches the orbs. Same tunnel for everyone each day. Webcam only.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="showcase.css">
+  <style>
+    .wrap.wide { max-width: 1320px; }
+    .game { position: relative; aspect-ratio: 16 / 9; max-height: calc(100vh - 90px); margin: 14px auto 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #07051a; color: #fff; user-select: none; touch-action: none; container-type: size; }
+    .game:fullscreen { border: 0; border-radius: 0; max-height: none; width: 100vw; height: 100vh; aspect-ratio: auto; }
+    .game > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .hud { position: absolute; inset: 0; pointer-events: none; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.75); }
+    .hud .top { position: absolute; top: 2.4cqh; left: 0; right: 0; text-align: center; }
+    .game.menu .hud, .game.menu .cam { opacity: 0; } .hud, .cam { transition: opacity .25s; } .game.menu.cam-on .cam { opacity: 1; }
+    #score { font-size: clamp(26px, 8.6cqh, 84px); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+    #goal { font-size: clamp(11px, 2.3cqh, 20px); opacity: .85; margin-top: .6cqh; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    .energy { width: 26cqw; height: 1.3cqh; min-height: 7px; margin: .8cqh auto 0; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+    .energy i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #fbbf24, #fff3c4); }
+    .energy.on i { background: linear-gradient(90deg, #22d3ee, #d946ef, #fbbf24); }
+    .hud .left { position: absolute; top: 2.6cqh; left: 1.8cqw; font-size: clamp(16px, 4.6cqh, 40px); }
+    #lives { letter-spacing: .1em; } #lives i { font-style: normal; transition: opacity .3s, filter .3s; } #lives i.off { opacity: .28; filter: grayscale(1); }
+    #mult { font-size: clamp(15px, 4.4cqh, 40px); font-weight: 900; color: #fde047; min-height: 1.2em; margin-top: .3cqh; }
+    .hud .right { position: absolute; top: 2.6cqh; right: 1.8cqw; text-align: right; font-size: clamp(11px, 2.4cqh, 20px); }
+    .tools { position: absolute; right: 1.8cqw; bottom: 2.4cqh; display: flex; gap: 8px; z-index: 6; }
+    .tools button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(10,8,30,.6); color: #fff; font-size: 18px; cursor: pointer; }
+    .queue { position: absolute; left: 50%; bottom: 7.6cqh; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 1cqw; }
+    .queue div { width: 9.5cqh; height: 9.5cqh; min-width: 40px; min-height: 40px; border-radius: 2cqh; display: grid; place-items: center; background: rgba(10,8,30,.62); border: 2px solid rgba(255,255,255,.2); font-size: clamp(14px, 4cqh, 38px); font-weight: 900; opacity: .7; white-space: nowrap; }
+    .queue div:first-child { width: 14cqh; height: 14cqh; min-width: 58px; min-height: 58px; font-size: clamp(20px, 6.2cqh, 60px); opacity: 1; border-color: #22d3ee; }
+    .queue div.duo { font-size: clamp(12px, 3cqh, 28px); } .queue div.duo:first-child { font-size: clamp(16px, 4.6cqh, 44px); }
+    .queue div.done { border-color: #4ade80; color: #4ade80; }
+    #hint { position: absolute; left: 0; right: 0; bottom: 2cqh; text-align: center; font-size: clamp(13px, 3.3cqh, 30px); min-height: 1.3em; }
+    #pop { position: absolute; left: 0; right: 0; top: 27cqh; text-align: center; font-size: clamp(20px, 6.4cqh, 62px); font-weight: 900; opacity: 0; }
+    #pop.go { animation: pop .75s ease-out; } @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 18% { opacity: 1; transform: scale(1.12); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-3cqh); } }
+    #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; } #flash.go { animation: fl .5s ease-out; } @keyframes fl { 0% { opacity: .75; } 100% { opacity: 0; } }
+    .cam { position: absolute; left: 1.6cqw; bottom: 2.4cqh; width: clamp(96px, 17cqw, 250px); z-index: 4; }
+    .cam .hstage { border-radius: 14px; border-color: rgba(255,255,255,.25); } .cam .hs-msg { font-size: 12px; padding: 6px 10px; width: 80%; text-align: center; }
+    .over { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; padding: 2cqh 4cqw; text-align: center; background: radial-gradient(circle at 50% 45%, rgba(7,5,26,.74), rgba(7,5,26,.9)); }
+    .over[hidden] { display: none; }
+    .over h2 { margin: 0; font-size: clamp(28px, 10cqh, 96px); line-height: 1; font-weight: 900; letter-spacing: -.03em; background: linear-gradient(90deg, #22d3ee, #d946ef); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .over p { margin: 0; font-size: clamp(13px, 3cqh, 26px); color: #e5e7eb; max-width: 44em; } .over p b { color: #fde047; }
+    .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4cqw; width: min(100%, 78cqw); }
+    .rules div { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 1.8cqh 1cqw; font-size: clamp(12px, 2.5cqh, 21px); line-height: 1.3; color: #d4d4d8; } .rules b { display: block; color: #fff; font-size: 1.18em; } .rules i { display: block; font-style: normal; font-size: clamp(22px, 7cqh, 62px); line-height: 1.15; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    .play { font: inherit; font-weight: 900; font-size: clamp(16px, 3.8cqh, 32px); color: #07051a; background: linear-gradient(90deg, #67e8f9, #f0abfc); border: 0; border-radius: 16px; padding: 1.7cqh 3cqw; cursor: pointer; } .play:disabled { opacity: .6; cursor: default; }
+    .ghost { font: inherit; font-weight: 700; font-size: clamp(13px, 2.8cqh, 22px); color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 14px; padding: 1.5cqh 2cqw; cursor: pointer; }
+    .thumb { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(13px, 2.8cqh, 22px); color: #e5e7eb; min-height: 2.2em; } .thumb svg { width: 2em; height: 2em; transform: rotate(-90deg); } .thumb circle { fill: none; stroke-width: 5; stroke: rgba(255,255,255,.2); } .thumb circle + circle { stroke: #4ade80; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+    .under { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; } .under .card { min-height: 236px; } .under h3 { margin: 0 0 10px; font-size: 17px; }
+    .under input { font: inherit; width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #15151b; color: inherit; margin-bottom: 10px; }
+    .board { list-style: none; margin: 0; padding: 0; counter-reset: r; font-size: 15px; } .board li { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); counter-increment: r; } .board li::before { content: counter(r); width: 20px; color: var(--muted); font-weight: 700; } .board b { margin-left: auto; font-variant-numeric: tabular-nums; } .board .me { color: var(--accent); font-weight: 700; } .board .none::before { content: none; }
+    .mission { padding: 7px 0; font-size: 15px; } .mission span { display: flex; justify-content: space-between; gap: 10px; } .mission small { color: var(--muted); font-variant-numeric: tabular-nums; } .mission em { display: block; height: 6px; border-radius: 9px; background: var(--line); margin-top: 6px; overflow: hidden; } .mission em i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #d946ef); }
+    .under p { font-size: 14.5px; color: var(--muted); margin: 0 0 12px; } .under .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 860px) { .under { grid-template-columns: 1fr; } .under .card { min-height: 0; } }
+    @media (max-width: 640px) { .game { aspect-ratio: 3 / 4; } .rules { width: 100%; } .queue { bottom: 27cqh; } .queue div { width: 8cqh; height: 8cqh; } .queue div:first-child { width: 11cqh; height: 11cqh; } #hint { bottom: 21.5cqh; } .cam { width: 30cqw; } #score { font-size: 7cqh; } }
+    @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body data-gaze-ignore><!-- the head plays: it points at nothing on the page -->
+<script>
+  window.SHOWCASE = {
+    title: { fr: 'Haut la main !', en: 'Hands up!' },
+    options: { hands: 1, headCenter: { x: 0.5, y: 0.5, scale: 0.15 } /* no pointer here, so no centring step */, mouseHandArea: '#game', toolbar: false, showCursor: false, winkClicks: false, keyboard: false, cameraPreview: false },
+    mouseKeysOnly: true,
+    mouseKeys: { fr: '<kbd>0</kbd> à <kbd>5</kbd> : nombre de doigts, <kbd>←</kbd> <kbd>→</kbd> : pencher la tête, <kbd>↓</kbd> : se baisser, la souris attrape les orbes', en: '<kbd>0</kbd> to <kbd>5</kbd>: number of fingers, <kbd>←</kbd> <kbd>→</kbd>: tilt the head, <kbd>↓</kbd>: duck, the mouse catches the orbs' },
+  };
+</script>
+<main class="wrap wide">
+  <div class="demo-head">
+    <h1>🖐️ <span lang="fr">Haut la main !</span><span lang="en">Hands up!</span></h1>
+    <p><span lang="fr">Un jeu de réflexes pour la main, les doigts et la tête. Chaque jour, le même tunnel pour tout le monde.</span><span lang="en">A reflex game for your hand, fingers and head. Every day, the same tunnel for everyone.</span></p>
+  </div>
+
+  <div class="game" id="game" data-gaze-ignore>
+    <canvas id="gl"></canvas>
+    <div id="flash"></div>
+    <div class="hud" id="hud">
+      <div class="left"><div id="lives"><i>💙</i><i>💙</i><i>💙</i></div><div id="mult"></div></div>
+      <div class="top"><div id="score">0</div><div class="energy" id="energy"><i></i></div><div id="goal"></div></div>
+      <div class="right"><div id="world"></div><div id="dist"></div></div>
+      <div id="pop"></div>
+      <div class="queue" id="queue"><div></div><div></div><div></div></div>
+      <div id="hint" role="status"></div>
+    </div>
+    <div class="cam"><div id="stage"></div></div>
+    <div class="over" id="over">
+      <h2 id="o-title"></h2>
+      <p id="o-text"></p>
+      <div class="rules" id="rules">
+        <div><i>✋</i><b><span lang="fr">Vos doigts ouvrent</span><span lang="en">Fingers open</span></b><span lang="fr">Sur la porte, un nombre&nbsp;: montrez autant de doigts.</span><span lang="en">The door shows a number: hold up that many fingers.</span></div>
+        <div><i>🙂</i><b><span lang="fr">Votre tête esquive</span><span lang="en">Head dodges</span></b><span lang="fr">Penchez-la vers la flèche verte, ou baissez-la.</span><span lang="en">Tilt it towards the green arrow, or lower it.</span></div>
+        <div><i>🟡</i><b><span lang="fr">Votre main attrape</span><span lang="en">Hand catches</span></b><span lang="fr">24 orbes : mode HYPER, plus rien ne vous arrête.</span><span lang="en">24 orbs: HYPER mode, nothing can stop you.</span></div>
+      </div>
+      <div class="actions"><button class="play" id="play"></button><button class="ghost" id="o-share" hidden>🤝 <span lang="fr">Défier un ami</span><span lang="en">Challenge a friend</span></button></div>
+      <div class="thumb" id="thumb"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle id="ring" cx="20" cy="20" r="16" pathLength="100"/></svg><span id="thumb-t"></span></div>
+    </div>
+    <div class="tools"><button id="mute" aria-label="Son">🔊</button><button id="fs" aria-label="Plein écran">⛶</button></div>
+  </div>
+
+  <div class="under">
+    <div class="card"><h3>🏆 <span id="board-t"></span></h3><input id="name" maxlength="16" autocomplete="off"><ol class="board" id="board"></ol></div>
+    <div class="card"><h3>⭐ <span id="stars-t"></span></h3><div id="missions"></div></div>
+    <div class="card"><h3>🤝 <span lang="fr">Défiez un ami</span><span lang="en">Challenge a friend</span></h3>
+      <p><span lang="fr">Votre lien contient le même tunnel. Votre ami y verra une ligne à l'endroit où vous êtes tombé, avec votre score à battre.</span><span lang="en">Your link holds the same tunnel. Your friend will see a line where you fell, with your score to beat.</span></p>
+      <div class="row"><button class="btn blue" id="share">🔗 <span lang="fr">Copier mon défi</span><span lang="en">Copy my challenge</span></button></div>
+      <p style="margin-top:16px"><span id="tunnel-t"></span></p>
+      <div class="row"><button class="btn" id="other"></button></div>
+    </div>
+  </div>
+
+  <div class="biz">
+    <div class="card"><h3><span lang="fr">Pour qui</span><span lang="en">Who for</span></h3><p><span lang="fr">Stands de salon, vitrines, fan zones et soirées d'entreprise : on joue debout, sans rien toucher, et le public comprend en regardant. Aussi un exercice amusant pour coordonner la tête et les doigts.</span><span lang="en">Trade-show booths, shop windows, fan zones and company parties: people play standing, touching nothing, and the audience understands by watching. Also a fun way to train head and finger coordination.</span></p></div>
+    <div class="card"><h3><span lang="fr">Comment ça marche</span><span lang="en">How it works</span></h3><p><span lang="fr">L'événement <code>hand</code> donne le nombre de doigts levés (<code>count</code>) et la place de la main ; l'événement <code>face</code> donne l'inclinaison de la tête (<code>pose</code>) et sa position. Un nombre de doigts compte seulement s'il tient 0,11 s, pour que les doigts qui passent n'ouvrent rien. Pas de réglage à faire : la position de votre tête au départ sert de repère.</span><span lang="en">The <code>hand</code> event gives how many fingers are up (<code>count</code>) and where the hand is; the <code>face</code> event gives the head tilt (<code>pose</code>) and position. A number of fingers only counts once it holds for 0.11 s, so fingers passing by open nothing. Nothing to set up: where your head is at the start is the reference.</span></p></div>
+    <div class="card"><h3><span lang="fr">Vie privée et confort</span><span lang="en">Privacy and comfort</span></h3><p><span lang="fr">L'image de la caméra reste dans votre navigateur ; scores et missions sont gardés sur cet ordinateur. Le jeu clignote et va vite : évitez-le si vous êtes sensible à la lumière. Si le bras fatigue, changez de main.</span><span lang="en">The camera picture stays in your browser; scores and missions are kept on this computer. The game flashes and moves fast: avoid it if you are sensitive to light. If your arm gets tired, switch hands.</span></p></div>
+  </div>
+  <div id="code-slot"></div>
+</main>
+
+<script type="text/plain" id="snippet">
+const ga = GazeAccess.init({ hands: 1, toolbar: false, showCursor: false });
+await ga.start();
+
+let zero = null, fingers = null, since = 0;
+ga.on("hand", ({ hands, t }) => {
+  const h = hands[0], n = h ? (h.gesture === "fist" ? 0 : h.count) : null;
+  if (n !== fingers) { fingers = n; since = t; }
+  if (n !== null && t - since > 110) openDoor(n);        // steady for 0.11 s: it counts
+  if (h) moveGlove(h.x, h.y);                            // 0..1, as in a mirror
+});
+ga.on("face", ({ face, pose, head }) => {
+  if (!face) return;
+  zero ??= { roll: pose.roll, x: head.faceX };           // the pose at the start is the reference
+  const tilt = (pose.roll - zero.roll) / 14;             // ear towards the shoulder
+  const lean = (zero.x - head.faceX) / head.faceScale;   // the whole head moves, in eye distances
+  steer(Math.abs(tilt) > Math.abs(lean) ? tilt : lean);  // whichever the player does
+});
+</script>
+<script src="../dist/gazeaccess.js"></script>
+<script src="showcase.js"></script>
+<script src="hands.js"></script>
+<script type="module">
+  import { createRun, pilot, dailySeed, readChallenge, writeChallenge, RULES } from './haut-la-main-run.js';
+  import { createScene, PALETTES } from './haut-la-main-scene.js';
+  import { createSound } from './haut-la-main-sound.js';
+  const { t, lang } = SC, $ = (id) => document.getElementById(id), ga = window.ga;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
+  const KEY = 'htd-hands-up', save = Object.assign({ boards: {}, stars: [], runs: 0, name: '', muted: false, top: {} }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const keep = () => localStorage.setItem(KEY, JSON.stringify(save));
+  const mouse = ga.options.tracker === 'mouse';
+  const scene = createScene($('gl'), { fistLabel: t('POING', 'FIST') }), sound = createSound(); sound.mute(save.muted);
+  const WORLD_NAMES = [t('Néon', 'Neon'), t('Ultraviolet', 'Ultraviolet'), t('Émeraude', 'Emerald'), t('Or', 'Gold'), t('Glace', 'Ice')];
+
+  // ---- Head and hand → steer, duck, fingers
+  const keys = new Set(), head = { steer: 0, duck: 0, seen: 0, base: null, buf: [] }, hand = { h: null, seen: 0 }, input = { steer: 0, duck: 0, fingers: null, hand: null };
+  const beyond = (v, dead, full) => Math.sign(v) * clamp((Math.abs(v) - dead) / (full - dead), 0, 1);
+  const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  const reference = () => { if (head.buf.length < 5) return; const b = {}; for (const k of Object.keys(head.buf[0])) b[k] = median(head.buf.map((x) => x[k])); head.base = b; };
+  ga.on('face', ({ face, pose, head: raw }) => {
+    if (!face || !pose || !raw) return;
+    const now = performance.now(), v = ga.tracker?.video, asp = v?.videoWidth ? v.videoWidth / v.videoHeight : 4 / 3, c = { roll: pose.roll, yaw: pose.yaw, pitch: pose.pitch, x: raw.faceX, y: raw.faceY, s: raw.faceScale || 0.1 }, dt = Math.min(0.2, (now - head.seen) / 1000);
+    head.seen = now; head.buf.push(c); if (head.buf.length > 25) head.buf.shift();
+    if (!head.base) { reference(); return; }
+    const b = head.base, moves = [beyond(c.roll - b.roll, 3, 14)];
+    let duck = 0;
+    if (!mouse) { // with the simulated head, the pointer is the hand: only the arrow keys move the head
+      moves.push(beyond((b.x - c.x) / b.s, 0.25, 1.15), beyond(c.yaw - b.yaw, 9, 30));
+      duck = Math.max(((c.y - b.y) / (b.s * asp) - 0.3) / 0.6, (b.pitch - c.pitch - 9) / 10);
+    }
+    head.steer = moves.reduce((a, m) => (Math.abs(m) > Math.abs(a) ? m : a)); head.duck = clamp(duck, 0, 1);
+    if (Math.abs(head.steer) < 0.25 && head.duck < 0.25) for (const k in b) b[k] += (c[k] - b[k]) * dt * 0.08; // people settle in their chair
+  });
+  const onHands = (hands) => { if (hands.length) { hand.h = hands[0]; hand.seen = performance.now(); } };
+  function readInput(dt) {
+    const now = performance.now(), h = now - hand.seen < 260 ? hand.h : null, k = 1 - Math.exp(-dt * 16), gain = mouse ? 2.24 : 2.6;
+    let s = now - head.seen < 900 ? head.steer : 0, d = now - head.seen < 900 ? head.duck : 0, n = h ? (h.gesture === 'fist' ? 0 : h.count) : null;
+    if (keys.has('ArrowLeft')) s = -1; if (keys.has('ArrowRight')) s = 1; if (keys.has('ArrowDown')) d = 1; for (let i = 0; i <= 5; i++) if (keys.has(String(i))) n = i;
+    input.steer += (s - input.steer) * k; input.duck += (d - input.duck) * k; input.fingers = n;
+    input.hand = h ? { x: clamp((h.x - 0.5) * gain, -1, 1), y: clamp((0.5 - h.y) * gain, -1, 1) } : null;
+    return { h, now };
+  }
+  addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea')) { if (e.key === 'Enter') e.target.blur(); return; }
+    sound.start(); if (/^Arrow|^[0-5]$/.test(e.key)) { keys.add(e.key); if (state === 'play' && e.key.startsWith('Arrow')) e.preventDefault(); }
+    if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); if (state !== 'play' && !e.repeat) go(); }
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
+  addEventListener('pointerdown', () => sound.start());
+
+  // ---- The tunnel being played
+  const defi = readChallenge(new URLSearchParams(location.search).get('defi'));
+  let seed = defi ? defi.seed : dailySeed(), S = null, state = 'menu', lastRun = null, endAt = 0, slow = 1, beat = 0, clock = 0;
+  const board = () => save.boards[seed] || [], best = () => Math.max(0, ...board().map((r) => r.s));
+  const rival = () => (defi && defi.seed === seed ? { s: defi.score, d: defi.dist, name: defi.name || t('Votre ami', 'Your friend') } : null);
+  function marks() {
+    const list = [], top = board()[0], r = rival();
+    if (top && top.d > 60) list.push({ dist: top.d, text: t(`RECORD ${num(top.s)}`, `RECORD ${num(top.s)}`), color: '#ffd24a' });
+    if (r && r.d > 60) list.push({ dist: r.d, text: `${r.name} ${num(r.s)}`, color: '#f472b6' });
+    scene.setMarks(list);
+  }
+
+  // ---- Words on the screen
+  const pop = (text, color = '#fff') => { const p = $('pop'); p.textContent = text; p.style.color = color; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); };
+  const flash = (color) => { const f = $('flash'); f.style.background = `radial-gradient(circle, transparent 35%, ${color})`; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
+  const arrows = { '-1': '⬅', 0: '⏺', 1: '➡' }, glyph = (o) => (o.label === 'fist' ? '✊' : o.label);
+  const icon = (o) => (o.kind === 'door' ? glyph(o) : o.kind === 'bar' ? '⬇' : o.kind === 'wall' || o.open ? arrows[o.free] : o.free < 0 ? `⬅${glyph(o)}` : `${glyph(o)}➡`);
+  function order(o) {
+    const side = o.free < 0 ? t('à gauche', 'left') : t('à droite', 'right');
+    const sum = o.label && o.label !== 'fist' && o.label.length > 1, f = o.n == null ? '' : o.n === 0 ? t('fermez le poing', 'close your fist') : sum ? t(`${o.label} = combien de doigts ?`, `${o.label} = how many fingers?`) : o.n === 5 ? t('main grande ouverte', 'open your hand wide') : t(`montrez ${o.n} doigt${o.n > 1 ? 's' : ''}`, `show ${o.n} finger${o.n > 1 ? 's' : ''}`);
+    const h = o.kind === 'bar' ? t('baissez la tête', 'duck your head') : o.kind === 'door' ? '' : o.free === 0 ? t('restez au centre', 'stay in the middle') : t(`penchez la tête ${side}`, `tilt your head ${side}`);
+    const s = o.kind === 'combo' ? (o.open ? h : `${h} + ${f}`) : h || f; return s[0].toUpperCase() + s.slice(1);
+  }
+  const set = (el, v) => { if (el.textContent !== v) el.textContent = v; }, slots = [...$('queue').children], hearts = [...$('lives').children];
+  function hud(now) {
+    const show = S.track.obstacles.filter((o) => o.state === 'ahead' && o.t > S.t - RULES.slack).slice(0, 3);
+    slots.forEach((el, i) => { const o = show[i], done = o && o.kind === 'door' && o.open; set(el, o ? (done ? '✓' : icon(o)) : ''); el.className = (done ? 'done ' : '') + (o && el.textContent.length > 2 ? 'duo' : ''); });
+    const o = show.find((x) => !(x.kind === 'door' && x.open)) || show[0], blind = o?.n != null && !o.open && o.t - S.t < 2.4 && now - hand.seen > 700 && state === 'play';
+    set($('hint'), !o || S.hyperT > 0 ? '' : blind ? t('✋ Je ne vois pas votre main', '✋ I can\'t see your hand') : order(o));
+    set($('score'), num(S.score)); set($('mult'), S.mult > 1 ? `×${S.mult}` : ''); hearts.forEach((h, i) => h.classList.toggle('off', i >= S.lives));
+    const hy = S.hyperT > 0; $('energy').classList.toggle('on', hy); $('energy').firstElementChild.style.width = `${100 * (hy ? S.hyperT / RULES.hyper : S.energy / RULES.energy)}%`;
+    set($('world'), t(`Monde ${S.world.i + 1} : ${WORLD_NAMES[S.world.i % 5]}`, `World ${S.world.i + 1}: ${WORLD_NAMES[S.world.i % 5]}`)); set($('dist'), `${num(S.dist)} m`);
+    const r = rival(), b = best(), g = r && S.score < r.s ? t(`${r.name} : encore ${num(r.s - S.score)}`, `${r.name}: ${num(r.s - S.score)} to go`) : b && S.score < b ? t(`Record : encore ${num(b - S.score)}`, `Record: ${num(b - S.score)} to go`) : b ? t('🏆 Nouveau record !', '🏆 New record!') : '';
+    set($('goal'), state === 'play' ? g : '');
+  }
+
+  // ---- What happens in the run
+  let beaten = false;
+  function onEvent(kind, d) {
+    const live = state === 'play', C = scene.colors;
+    if (kind === 'open') { const x = d.kind === 'combo' ? d.free * 2 : 0; scene.burst(x, 0, d.z - S.dist, d.perfect ? C.GOLD : C.GREEN, 46, 5, 0.8, 1.2); if (live) sound.open(d.perfect); }
+    if (kind === 'pass' && live) { if (d.smashed) { scene.burst(0, 0, 0.5, '#ffffff', 60, 9, 2, 2, 8); sound.dodge(); } else { if (d.o.kind !== 'door') sound.dodge(); pop(d.o.perfect ? t(`PARFAIT +${d.pts}`, `PERFECT +${d.pts}`) : `+${d.pts}`, d.o.perfect ? C.GOLD : '#fff'); } }
+    if (kind === 'orb') { scene.burst(d.x, d.y, 0, C.GOLD, 9, 3); if (live) sound.orb(S.stats.orbs); }
+    if (kind === 'hit') { scene.burst(0, 0, 0, C.RED, 130, 9, 2.2, 2.2, 6); if (live) { scene.shake(1); flash('rgba(255,30,80,.85)'); sound.hit(); if (S.lives > 0) pop(d.n != null && !d.open ? t('Raté la porte !', 'Missed the door!') : t('Touché !', 'Hit!'), C.RED); } }
+    if (kind === 'hyper' && live) { flash('rgba(250,204,21,.8)'); pop(t('HYPER ! Tout se brise', 'HYPER! Smash it all'), C.GOLD); sound.hyper(); }
+    if (kind === 'life' && live) { pop(t('+1 vie 💙', '+1 life 💙'), '#7dd3fc'); sound.life(); }
+    if (kind === 'world' && live) { pop(t(`Monde ${d.i + 1} : ${WORLD_NAMES[d.i % 5]}`, `World ${d.i + 1}: ${WORLD_NAMES[d.i % 5]}`), PALETTES[d.i % 5].a); flash(PALETTES[d.i % 5].a + 'aa'); }
+    if (kind === 'over') { if (live) finish(d); else demo(); }
+  }
+  const newRun = () => { S = createRun({ seed, onEvent }); scene.setRun(S); sound.reset(); };
+  const demo = () => { newRun(); };
+  function start() {
+    reference(); input.steer = input.duck = 0; beaten = false; slow = 1; newRun(); state = 'play'; $('over').hidden = true; save.runs++; keep(); sound.start(); marks(); $('game').scrollIntoView({ block: 'nearest' });
+  }
+  async function go() {
+    if (state === 'pause') return resume();
+    if (state === 'play' || $('play').disabled) return;
+    if (ga.state === 'idle') {
+      $('play').disabled = true; $('play').textContent = t('Ouverture de la caméra…', 'Opening the camera…');
+      try { await ga.start(); } catch { /* told below */ }
+      $('play').disabled = false; label();
+      if (ga.state === 'idle') { $('o-text').innerHTML = t('La caméra n\'est pas disponible. Autorisez-la dans votre navigateur, ou jouez au clavier avec « Sans caméra », en haut.', 'The camera is not available. Allow it in your browser, or play on the keyboard with "No camera" above.'); return; }
+    }
+    if (!mouse && !(head.seen && performance.now() - head.seen < 1500)) { waiting = performance.now(); $('play').textContent = t('Mettez-vous face à la caméra…', 'Face the camera…'); return; }
+    start();
+  }
+  let waiting = 0;
+  const label = () => { $('play').textContent = state === 'pause' ? t('▶ Reprendre', '▶ Resume') : state === 'over' ? t('▶ Rejouer', '▶ Play again') : t('▶ Jouer', '▶ Play'); };
+
+  // ---- Missions: three at a time
+  const MISSIONS = [
+    ['doors', 8, t('Ouvrir 8 portes en une partie', 'Open 8 doors in one run')], ['orbs', 10, t('Attraper 10 orbes en une partie', 'Catch 10 orbs in one run')], ['walls', 6, t('Esquiver 6 murs en une partie', 'Dodge 6 walls in one run')],
+    ['world', 2, t('Atteindre le monde 2', 'Reach world 2')], ['hypers', 1, t('Déclencher le mode HYPER', 'Trigger HYPER mode')], ['bestStreak', 15, t('15 obstacles d\'affilée', '15 obstacles in a row')],
+    ['ducks', 4, t('Se baisser 4 fois sous les lasers', 'Duck under lasers 4 times')], ['world', 3, t('Atteindre le monde 3', 'Reach world 3')], ['perfect', 12, t('12 portes « parfaites » en une partie', '12 "perfect" doors in one run')],
+    ['combos', 8, t('8 combos tête + doigts en une partie', '8 head + finger combos in one run')], ['score', 15000, t('Marquer 15 000 points', 'Score 15,000 points')], ['world', 5, t('Atteindre le monde 5', 'Reach world 5')],
+  ], TITLES = [[12, t('Légende', 'Legend')], [9, t('Maître', 'Master')], [6, t('Virtuose', 'Virtuoso')], [3, t('Agile', 'Agile')], [0, t('Débutant', 'Beginner')]];
+  const reached = (k) => (!lastRun ? 0 : k === 'world' ? lastRun.world.i + 1 : k === 'score' ? lastRun.score : lastRun.stats[k]);
+  function missions() {
+    const open = MISSIONS.map((m, i) => [...m, i]).filter((m) => !save.stars.includes(m[3])).slice(0, 3);
+    $('stars-t').textContent = `${TITLES.find(([n]) => save.stars.length >= n)[1]} : ${save.stars.length} / 12`;
+    $('missions').innerHTML = open.length ? open.map(([k, goal, text]) => { const v = Math.min(goal, reached(k)); return `<div class="mission"><span>${text}<small>${num(v)} / ${num(goal)}</small></span><em><i style="width:${(100 * v) / goal}%"></i></em></div>`; }).join('') : `<p>${t('Toutes les missions sont réussies. Respect.', 'All missions done. Respect.')}</p>`;
+  }
+  function boards() {
+    const esc = (s) => s.replace(/[<>&"]/g, ''), rows = board();
+    $('board-t').textContent = seed === dailySeed() ? t('Tunnel du jour', 'Tunnel of the day') : defi && seed === defi.seed ? t('Tunnel du défi', 'Challenge tunnel') : t('Tunnel au hasard', 'Random tunnel');
+    $('board').innerHTML = rows.length ? rows.slice(0, 4).map((r) => `<li class="${lastRun && r.s === lastRun.score ? 'me' : ''}"><span>${esc(r.n)}</span><b>${num(r.s)}</b></li>`).join('') : `<li class="none" style="color:var(--muted)">${t('Aucun score sur cet ordinateur', 'No score on this computer yet')}</li>`;
+    $('tunnel-t').textContent = seed === dailySeed() ? t('Vous jouez le tunnel du jour. Il change à minuit.', 'You are playing the tunnel of the day. It changes at midnight.') : t('Vous ne jouez pas le tunnel du jour.', 'You are not playing the tunnel of the day.');
+    $('other').textContent = seed === dailySeed() ? t('🎲 Un tunnel au hasard', '🎲 A random tunnel') : t('📅 Le tunnel du jour', '📅 Tunnel of the day');
+  }
+
+  function finish(o) {
+    lastRun = S; endAt = performance.now(); state = 'over'; slow = 0.15; thumb.armed = false; sound.over();
+    const before = best(), r = rival(), s = S.score, won = [];
+    MISSIONS.map((m, i) => [...m, i]).filter((m) => !save.stars.includes(m[3])).slice(0, 3).forEach(([k, goal, text, i]) => { if (reached(k) >= goal) { save.stars.push(i); won.push(text); } });
+    const n = save.name || t('Vous', 'You'), rows = board().filter((x) => x.n !== n || x.s > s); if (!rows.some((x) => x.n === n)) rows.push({ n, s, d: Math.floor(S.dist) });
+    save.boards[seed] = rows.sort((a, b) => b.s - a.s).slice(0, 10); const ids = Object.keys(save.boards); while (ids.length > 12) { const k = ids.shift(); if (+k !== seed) delete save.boards[k]; } keep();
+    const why = o.n != null && !o.open ? (o.n === 0 ? t('La dernière porte demandait le poing.', 'The last door wanted your fist.') : t(`La dernière porte demandait ${o.n} doigt${o.n > 1 ? 's' : ''}.`, `The last door wanted ${o.n} finger${o.n > 1 ? 's' : ''}.`)) : o.kind === 'bar' ? t('Il fallait baisser la tête.', 'You had to duck.') : t('Il fallait suivre la flèche verte avec la tête.', 'You had to follow the green arrow with your head.');
+    const news = r && s > r.s ? t(`🏆 Vous battez <b>${r.name}</b> de ${num(s - r.s)} points !`, `🏆 You beat <b>${r.name}</b> by ${num(s - r.s)} points!`) : before && s > before ? t(`🏆 Nouveau record, <b>+${num(s - before)}</b> points !`, `🏆 New record, <b>+${num(s - before)}</b> points!`) : r ? t(`Encore <b>${num(r.s - s + 1)}</b> points et vous battez ${r.name}.`, `<b>${num(r.s - s + 1)}</b> more points and you beat ${r.name}.`) : before ? t(`À <b>${num(before - s)}</b> points de votre record.`, `<b>${num(before - s)}</b> points from your record.`) : t('Premier score enregistré.', 'First score saved.');
+    if ((before && s > before) || (r && s > r.s)) sound.record();
+    $('o-title').textContent = `${num(s)}`; $('o-text').innerHTML = `${news}<br>${won.length ? `⭐ ${won.join(', ')}` : why}${save.runs % 6 === 0 ? `<br>${t('💪 Bras fatigué ? Changez de main, ou faites une pause.', '💪 Arm tired? Switch hands, or take a break.')}` : ''}`;
+    $('rules').hidden = true; $('rules').style.display = 'none'; $('o-share').hidden = false; label(); $('thumb-t').textContent = t('ou levez le pouce 👍 pour rejouer', 'or hold a thumbs up 👍 to play again');
+    missions(); boards(); setTimeout(() => { if (state === 'over') $('over').hidden = false; }, 850);
+  }
+  function pause(why) { if (state !== 'play') return; state = 'pause'; $('o-title').textContent = 'Pause'; $('o-text').textContent = why; $('rules').style.display = 'none'; $('o-share').hidden = true; label(); $('thumb-t').textContent = t('ou levez le pouce 👍 pour reprendre', 'or hold a thumbs up 👍 to resume'); thumb.armed = false; $('over').hidden = false; }
+  function resume() { state = 'play'; S.safeT = Math.max(S.safeT, 2); $('over').hidden = true; sound.start(); sound.reset(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(t('Le jeu vous attend.', 'The game is waiting for you.')); });
+
+  // ---- Thumbs up, held for 0.9 s: play, without touching anything
+  const thumb = { since: 0, armed: true };
+  function thumbStep(h, now) {
+    const up = h?.gesture === 'thumbs-up'; if (!up) { thumb.since = 0; if (h || now - hand.seen > 500) thumb.armed = true; } else if (thumb.armed && !$('over').hidden) thumb.since ||= now;
+    const p = up && thumb.since ? clamp((now - thumb.since) / 900, 0, 1) : 0; $('ring').style.strokeDashoffset = 100 - 100 * p;
+    if (p >= 1) { thumb.since = 0; thumb.armed = false; go(); }
+  }
+
+  // ---- One picture
+  const show = { steer: 0, duck: 0, fingers: null, hand: null, at: { x: 0.45, y: -0.1 } }, curls = [1, 0, 0, 1, 1];
+  function ghostHand(n) { for (let i = 0; i < 5; i++) { const g = i === 0 ? (n === 5 ? 0 : 1) : n >= i ? 0 : 1; curls[i] += (g - curls[i]) * 0.25; } return GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y: 0.5, curl: curls }), 'right', 1, GazeAccess.SIM_ASPECT); }
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame); let dt = Math.min(0.05, (now - last) / 1000); last = now; if (dt <= 0) return; clock += dt;
+    const { h } = readInput(dt); let inp = input;
+    if (state === 'play') {
+      S.step(dt, input); sound.play(S);
+      if (!mouse && now - hand.seen > 3000 && now - head.seen > 3000) pause(t('Je ne vous vois plus.', 'I can\'t see you any more.'));
+      const b = best(); if (b && !beaten && S.score > b) { beaten = true; pop(t('🏆 RECORD BATTU !', '🏆 RECORD BEATEN!'), '#ffd24a'); sound.record(); }
+    } else {
+      thumbStep(h, now);
+      if (state === 'menu') { inp = pilot(S); S.step(dt, inp); if (S.t > 70) demo(); }
+      if (waiting && now - head.seen < 400 && state !== 'pause') { waiting = 0; label(); start(); }
+    }
+    const k = 1 - Math.exp(-dt * (state === 'menu' ? 9 : 30));
+    if (state !== 'pause') { show.steer += (inp.steer - show.steer) * k; show.duck += (inp.duck - show.duck) * k; }
+    show.fingers = inp.fingers; show.hand = state === 'menu' ? ghostHand(inp.fingers ?? 2) : h; const at = inp.hand || show.at; show.at.x += (at.x - show.at.x) * k; show.at.y += (at.y - show.at.y) * k;
+    $('game').classList.toggle('menu', !$('over').hidden); $('game').classList.toggle('cam-on', !mouse && ga.state !== 'idle');
+    if (ga.toastEl) ga.toastEl.style.visibility = state === 'play' ? 'hidden' : ''; // the game has its own messages
+    const ph = ((S.t - S.world.t0) / S.world.beat) % 1; beat = (1 - ph) ** 3;
+    scene.frame(state === 'over' ? dt * 0.4 : state === 'pause' ? 0 : dt, show, beat, clock); hud(now);
+  }
+
+  // ---- Camera picture, buttons, first screen
+  HandStage($('stage'), { video: 0.85, onHands, draw(ctx, hands, box) { const h = hands[0]; if (!h) return; const n = h.gesture === 'fist' ? '✊' : h.count; ctx.font = `900 ${box.H * 0.24}px system-ui`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#fff'; ctx.strokeText(n, box.W - 10, box.H - 4); ctx.fillText(n, box.W - 10, box.H - 4); } });
+  $('play').onclick = go; $('mute').onclick = () => { save.muted = !save.muted; sound.mute(save.muted); keep(); $('mute').textContent = save.muted ? '🔇' : '🔊'; }; $('mute').textContent = save.muted ? '🔇' : '🔊';
+  $('fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('game').requestFullscreen?.());
+  $('name').placeholder = t('Votre prénom', 'Your first name'); $('name').value = save.name; $('name').onchange = () => { // the scores already made on this computer follow the new name
+    const old = save.name || t('Vous', 'You'); save.name = $('name').value.replace(/[<>&"]/g, '').trim().slice(0, 16); const n = save.name || t('Vous', 'You');
+    for (const k in save.boards) { const seen = new Set(); save.boards[k] = save.boards[k].map((r) => (r.n === old && old === t('Vous', 'You') ? { ...r, n } : r)).filter((r) => !seen.has(r.n) && seen.add(r.n)); }
+    keep(); boards();
+  };
+  async function share(btn) {
+    const top = board().find((r) => r.n === (save.name || t('Vous', 'You'))), old = btn.innerHTML, say = (x) => { btn.textContent = x; setTimeout(() => { btn.innerHTML = old; }, 2200); };
+    if (!top) return say(t('Jouez d\'abord une partie', 'Play a run first'));
+    const url = `${location.origin}${location.pathname}?defi=${writeChallenge({ seed, score: top.s, dist: top.d, name: save.name })}`;
+    try { await navigator.clipboard.writeText(url); say(t('✓ Lien copié', '✓ Link copied')); } catch { prompt(t('Copiez ce lien :', 'Copy this link:'), url); }
+  }
+  $('share').onclick = () => share($('share')); $('o-share').onclick = () => share($('o-share'));
+  $('other').onclick = () => { if (state === 'play') return; seed = seed === dailySeed() ? 1e8 + Math.floor(Math.random() * 8e8) : dailySeed(); state = 'menu'; lastRun = null; menu(); $('other').blur(); };
+  function menu() {
+    const r = rival(); $('o-title').textContent = r ? t('Défi !', 'Challenge!') : t('Haut la main !', 'Hands up!'); $('o-share').hidden = true; $('rules').hidden = false; $('rules').style.display = '';
+    const p = $('o-text'); p.textContent = r ? t(`${r.name} vous défie : ${num(r.s)} points à battre, dans le même tunnel.`, `${r.name} challenges you: ${num(r.s)} points to beat, in the same tunnel.`) : t('Trois vies, un tunnel qui accélère. Jusqu\'où irez-vous ?', 'Three lives, a tunnel that speeds up. How far will you go?');
+    $('thumb-t').textContent = ga.state === 'idle' && !mouse ? t('Placez-vous face à la caméra, une main levée à côté du visage', 'Face the camera, one hand up beside your face') : t('ou levez le pouce 👍 pour jouer', 'or hold a thumbs up 👍 to play');
+    $('over').hidden = false; label(); newRun(); marks(); missions(); boards();
+  }
+  menu(); requestAnimationFrame(frame);
+  window.hlm = { get S() { return S; }, get state() { return state; }, input, head, start, go, pilot, save, get seed() { return seed; } };
+</script>
+</body>
+</html>

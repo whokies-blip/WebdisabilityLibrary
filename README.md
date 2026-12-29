@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| 🧪 **Developer site, 44 live demos with their code** | https://headtrackjs.vercel.app |
+| 🧪 **Developer site, 45 live demos with their code** | https://headtrackjs.vercel.app |
 | ♿ **Accessibility demo** (head mouse, eye tracking, gaze keyboard) | https://headtrackdisability.vercel.app |
 | 🧩 **Chrome extension**, head control on every website | [see below](#chrome-extension) |
 | 🎬 **Videos** (1 min 20 s) | [English](docs/media/HeadTrack-js-en.mp4) · [Français](docs/media/HeadTrack-js-fr.mp4) |
@@ -19,7 +19,7 @@
 
 The library started as an accessibility tool: **HeadTrackDisability** (JavaScript API name: `GazeAccess`) helps people with disabilities (ALS, paralysis, mouse-related pain) use the web with their **eyes** or their **head**. The same engine also gives developers raw face data (head rotation, distance to the screen, blinks, number of faces) to build new products.
 
-## What you can build: 44 live demos
+## What you can build: 45 live demos
 
 Every demo works **without a camera** too: click 🖱 *No camera* and the mouse simulates the head (hold `W` / `R` for a left / right wink, `B` to blink). Each demo's source is a single HTML file in [`showcase/`](showcase/).
 
@@ -63,6 +63,7 @@ Every demo works **without a camera** too: click 🖱 *No camera* and the mouse 
 | [Teleoperated defence humanoid robot](https://headtrackjs.vercel.app/showcase/robot.html) | Defence demonstrator (fictional training scenario) in a realistic 3D site: the head is the walking joystick and aims the robot camera, the arms copy the operator (MediaPipe body model), the fingers copy the hands. Fire mode: the hand moves the reticle and a thumb–index pinch fires, only once the command post has authorised it (human in the loop). Hostile combatants that spot, advance and shoot, buried IEDs found by the robot's detector (blow them up from a distance), mortar strikes with a warning ring, armour, ammunition. Supervised autonomy (patrol, go to a point clicked on the tactical map, return to base, with obstacle avoidance and an automatic stop on a detected IED). A command post panel shows the simulated C2 data link: tactical map, orders and acknowledgements, telemetry, contact / IED / damage reports, latency, losses and rate | `face` (head pose + blendshapes) + `hand` + MediaPipe pose |
 | [Slides with hand gestures](https://headtrackjs.vercel.app/showcase/slides-mains.html) | Swipe an open hand to change slides, pinch with both hands and spread them to zoom, one pinch to pan, index out for a laser pointer, fist to zoom out | `hand` → `x`, `y`, `gesture`, `pinch`, `landmarks[8]` |
 | [30-minute posture analysis](https://headtrackjs.vercel.app/showcase/posture.html) | Records 5 to 60 minutes of work: posture score, time bent, slumped or too close, blinks a minute, breaks; minute-by-minute charts, advice, history and CSV | `face` → `head.faceScale`, `head.faceY`, `pose.pitch`, `pose.roll`, `blink` |
+| [Hands up!](https://headtrackjs.vercel.app/showcase/haut-la-main.html) | A reflex game in a neon tunnel: show the number on the door with your fingers, dodge lasers by tilting or lowering your head, catch orbs with your hand; one tunnel a day, missions, challenge links | `hand` → `count`, `x`, `y`, `landmarks`; `face` → `pose`, `head` |
 | [Finger-gun shooting gallery](https://headtrackjs.vercel.app/showcase/pistolet.html) | Aim with your index and middle fingers, press your thumb onto them to shoot, fist to reload; balloons, bottles, moving targets, 60 s and a leaderboard; recoil-flick and auto-fire modes | `hand` → `extended`, `landmarks[4]`, `[8]`, `[12]`, `gesture` |
 | [Head-steered car race](https://headtrackjs.vercel.app/showcase/course.html) | Tilt your head to steer, open your mouth for turbo, smile to start; 60-second race with a leaderboard | `face` → `pose.roll`, `blendshapes.jawOpen` |
 | [Goalkeeper](https://headtrackjs.vercel.app/showcase/gardien.html) | Your gloves follow your head: stop 10 shots from the computer, or from a friend on the keyboard | `gaze` |
@@ -194,7 +195,7 @@ ga.on('hand', ({ hands }) => hands[0]?.gesture === 'thumbs-up' && like());
 
 In mouse simulation (`tracker: 'mouse'`) a hand follows the pointer: hold <kbd>F</kbd> fist, <kbd>V</kbd> V sign, <kbd>I</kbd> index, <kbd>U</kbd> thumbs up, <kbd>G</kbd> fingers apart, <kbd>J</kbd>–<kbd>M</kbd> thumb on index…little finger; type <kbd>0</kbd>–<kbd>5</kbd> to hold up that many fingers.
 
-The [44 demos above](#what-you-can-build-44-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
+The [45 demos above](#what-you-can-build-45-live-demos) are all built on these events; their code is in [`showcase/`](showcase/).
 
 ### Options
 
@@ -385,7 +386,7 @@ demo/                  test website
 src/captcha/           movement CAPTCHA widget (dist/headtrack-captcha.js)
 server/                CAPTCHA server checks (Node, no dependencies)
 api/                   Vercel functions for the CAPTCHA demo
-showcase/              HeadTrack.js developer site: 44 product demos (one HTML file each)
+showcase/              HeadTrack.js developer site: 45 product demos (one HTML file each)
 scripts/               video recording (Playwright) and build helpers
 docs/                  LinkedIn posts, Chrome Web Store texts, videos and screenshots
 test/                  unit + end-to-end tests
