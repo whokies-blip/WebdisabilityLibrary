@@ -75,10 +75,10 @@ dialog input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 13px 15p
 /* The game's own animated words use the class "go" too: no button look for them. No camera, no camera frame. */
 .g-pop.go, .g-pop.go:hover { background: none; padding: 0; border-radius: 0; } .game:not(.cam-on) .cam { opacity: 0; }
 
-/* Two games, one site */
+/* Several games, one site */
 .games { display: flex; gap: 4px; padding: 4px; background: rgba(18, 14, 46, .7); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; } .games a { display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 9px; border-radius: 10px; text-decoration: none; font-family: var(--show); font-weight: 700; font-size: 15px; letter-spacing: -.03em; white-space: nowrap; color: #cfc9ee; } .games i { font-style: normal; font-size: 18px; } .games a:hover { color: #fff; } .games [aria-current] { background: var(--ink); color: var(--bg); }
 .games [aria-current]:hover { color: var(--bg); }
-.promo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 64px); text-decoration: none; color: var(--dim); font-size: 18px; } .promo img { width: 100%; height: auto; display: block; border-radius: 20px; } .promo span { display: grid; gap: 12px; justify-items: start; } .promo b { color: var(--ink); font-family: var(--show); font-size: clamp(27px, 3.6vw, 50px); letter-spacing: -.035em; line-height: 1.02; } .promo em { font-style: normal; font-weight: 700; color: var(--ink); border-radius: 14px; border: 1px solid rgba(255,255,255,.32); background: rgba(255,255,255,.07); padding: 12px 20px; margin-top: 8px; } .promo:hover em { background: rgba(255,255,255,.15); }
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); margin-bottom: 22px; } .promo { display: grid; align-content: start; gap: 10px; text-decoration: none; color: var(--dim); font-size: 18px; line-height: 1.45; } .promo img { width: 100%; height: auto; display: block; border-radius: 20px; margin-bottom: 8px; transition: transform .25s; } .promo:hover img { transform: translateY(-4px); } .promo b { color: var(--ink); font-family: var(--show); font-size: clamp(22px, 2.4vw, 32px); letter-spacing: -.035em; line-height: 1.05; }
 
 /* The Tower */
 .cement { display: flex; justify-content: center; gap: .5cqw; margin: .9cqh auto 0; } .cement i { width: 4.6cqw; min-width: 26px; height: 1.3cqh; min-height: 8px; border-radius: 4px; background: rgba(255,255,255,.18); transition: background .2s; } .cement i.on { background: var(--gold); box-shadow: 0 0 14px rgba(255,210,74,.7); }
@@ -87,5 +87,15 @@ dialog input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 13px 15p
 .nb { white-space: nowrap; } .tower .g-hint { bottom: 3cqh; left: 20cqw; right: 20cqw; } .tower .g-pop { top: 24cqh; } body.playing .game { touch-action: none; }
 .tower .screen { background: linear-gradient(90deg, rgba(7,5,26,.86), rgba(7,5,26,.34) 46%, rgba(7,5,26,.5)); }
 @media (max-width: 1000px) { .tower .screen { background: rgba(7,5,26,.66); } }
-@media (max-width: 720px) { .promo { grid-template-columns: minmax(0, 1fr); } .games a { font-size: 13px; padding: 7px 9px; gap: 6px; } .bar { padding: 12px 14px; gap: 10px; } .level { bottom: 15.5cqh; width: 64cqw; } .tower .g-hint { bottom: 19.5cqh; left: 12px; right: 12px; } .tower .hud .top { top: 9cqh; } .tower .hud .left { font-size: 19px; } .tower .g-floors { font-size: 19px; } .tower .g-pop { top: 27cqh; } }
+@media (max-width: 720px) { .others { grid-template-columns: minmax(0, 1fr); gap: 34px; } .games a { font-size: 13px; padding: 7px 9px; gap: 6px; } .bar { padding: 12px 14px; gap: 10px; } .level { bottom: 15.5cqh; width: 64cqw; } .tower .g-hint { bottom: 19.5cqh; left: 12px; right: 12px; } .tower .hud .top { top: 9cqh; } .tower .hud .left { font-size: 19px; } .tower .g-floors { font-size: 19px; } .tower .g-pop { top: 27cqh; } }
+@media (max-width: 1180px) { .games a:not([aria-current]) span { display: none; } }
 @media (max-width: 480px) { .games a:not([aria-current]) span { display: none; } .bar:has(.chip) .tongue { display: none; } .bar .chip { margin-left: auto; } }
+
+/* Comet */
+.comete .g-time { font-size: clamp(44px, 11.5cqh, 104px); line-height: 1; font-variant-numeric: tabular-nums; min-width: 3ch; } .comete .g-time.low { color: #ff5c7a; animation: low .5s infinite alternate; } @keyframes low { to { transform: scale(1.09); } }
+.way { width: min(30cqw, 380px); min-width: 150px; height: 10px; margin: .8cqh auto 0; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; } .way i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #7c6bff, #7dffd6); }
+.comete .hud .right .g-score { font-size: clamp(22px, 6cqh, 54px); line-height: 1.05; } .comete .g-place { font-size: clamp(24px, 7cqh, 60px); line-height: 1.05; } .comete .g-hint { bottom: 3cqh; left: 20cqw; right: 26cqw; } .comete .g-pop { top: 25cqh; font-size: clamp(22px, 5.4cqh, 50px); }
+.comete .screen { background: linear-gradient(90deg, rgba(7,5,26,.84), rgba(7,5,26,.3) 48%, rgba(7,5,26,.5)); }
+@media (max-width: 1000px) { .comete .screen { background: rgba(7,5,26,.62); } }
+@media (max-width: 720px) { .comete .hud .top { top: 11.5cqh; } .comete .g-time { font-size: 50px; } .comete .g-place, .comete .hud .right .g-score { font-size: 27px; } .comete .g-hint { bottom: 24cqh; left: 12px; right: 12px; } .comete .g-pop { top: 27cqh; font-size: 24px; } }
+@media (prefers-reduced-motion: reduce) { .comete .g-time.low { animation: none; } }

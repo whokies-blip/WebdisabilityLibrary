@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="{{lang}}" data-game="comete">
+<head>
+{{>head}}
+<title>[[Comète : la course spatiale qui se pilote au poing||Comet: a space race you fly with your fist]]</title>
+<meta name="description" content="[[Votre poing est le manche, votre pouce la détente. Passez les anneaux, détruisez les ennemis, atteignez la porte à temps. Gratuit, sans compte.||Your fist is the stick, your thumb the trigger. Take the rings, destroy the enemies, reach the gate in time. Free, no account.]]">
+<meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="[[Comète||Comet]]">
+<meta property="og:description" content="[[Pilotez au poing, tirez au pouce. Chaque jour, la même course pour tous.||Fly with your fist, fire with your thumb. Every day, the same race for everyone.]]">
+<meta property="og:image" content="{{site}}/comete.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-gaze-ignore>
+{{>bar}}
+
+<main>
+  <section class="game" id="game" aria-label="[[Le jeu||The game]]">
+    <div class="screen" id="screen">
+      <div class="lead">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="title">[[Comète||Comet]]</h1>
+        <p class="say" id="say">[[Votre poing est le manche, votre pouce la détente. Détruisez les ennemis et passez la porte avant la fin du chrono.||Your fist is the stick, your thumb the trigger. Destroy the enemies and reach the gate before time runs out.]]</p>
+{{>acts}}
+      </div>
+{{>panel}}
+    </div>
+  </section>
+
+{{>board}}
+
+  <section class="sec" id="gestes">
+    <h2>[[Serrer, pencher, tirer||Grip, tilt, fire]]</h2>
+    <div class="moves">
+      <figure><canvas id="m-fist" width="640" height="480"></canvas><figcaption><b>[[Fermez le poing||Close your fist]]</b>[[Vous prenez le manche là où votre poing se ferme. Ouvrez la main pour le lâcher : la course vous attend.||You take the stick where your fist closes. Open your hand to let go: the race waits for you.]]</figcaption></figure>
+      <figure><canvas id="m-tilt" width="640" height="480"></canvas><figcaption><b>[[Penchez pour piloter||Tilt to fly]]</b>[[Le coude sur la table, inclinez le poignet ou l'avant-bras. Le vaisseau suit, et les anneaux donnent du turbo.||Elbow on the table, tilt your wrist or forearm. The ship follows, and rings give you turbo.]]</figcaption></figure>
+      <figure><canvas id="m-fire" width="640" height="480"></canvas><figcaption><b>[[Levez le pouce pour tirer||Raise your thumb to fire]]</b>[[Le viseur s'accroche à la cible en face de vous. Ne restez pas appuyé : le canon chauffe.||The sight locks on to the target ahead. Do not hold it forever: the cannon heats up.]]</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>[[Ce qui vous attend||What is out there]]</h2>
+    <dl class="faq">
+      <div><dt>[[Le chrono||The clock]]</dt><dd>[[Chaque porte rend des secondes, un peu moins à chaque fois. Un choc en coûte deux et vous ralentit.||Each gate gives seconds back, a little less every time. A crash costs two and slows you down.]]</dd></div>
+      <div><dt>[[Les ennemis||Enemies]]</dt><dd>[[Les soucoupes violettes tirent sur vous. Un cercle rouge montre où leur tir arrive : écartez-vous, puis détruisez-les.||Purple saucers shoot at you. A red circle shows where their shot will land: move away, then destroy them.]]</dd></div>
+      <div><dt>[[Cristaux, mines et rochers||Crystals, mines and rocks]]</dt><dd>[[Les cristaux roses et les mines se détruisent. Les rochers gris et les barrages s'évitent.||Pink crystals and mines can be destroyed. Grey rocks and barriers must be avoided.]]</dd></div>
+      <div><dt>[[La course||The race]]</dt><dd>[[Vous partez 100e. Dépassez vos concurrents ou faites-les sauter : enchaîner sans choc multiplie les points jusqu'à cinq.||You start 100th. Overtake the other racers or blow them up: chaining moves without a crash multiplies points up to five.]]</dd></div>
+    </dl>
+  </section>
+
+  <section class="sec two">
+    <div><h2>[[Vos étoiles||Your stars]]</h2><p class="dim" id="stars-t"></p><div id="missions"></div></div>
+    <div><h2>[[S'entraîner||Practise]]</h2>
+      <p class="dim">[[Une course au hasard ne compte pas pour le classement. Le lien « Défier un ami » donne à un proche la même course et votre score à battre.||A random race does not count for the leaderboard. "Challenge a friend" gives someone the same race and your score to beat.]]</p>
+      <div class="acts"><button type="button" class="soft" id="random"></button><a class="soft" id="keys" href="?clavier">[[Jouer sans caméra||Play without a camera]]</a></div>
+      <p class="dim" id="keys-t"></p></div>
+  </section>
+
+{{>others}}
+
+  <section class="sec">
+    <h2>[[Avant de jouer||Before you play]]</h2>
+    <dl class="faq">
+      <div><dt>[[La caméra me filme-t-elle ?||Does the camera record me?]]</dt><dd>[[Non. L'image est lue par votre navigateur et ne sort jamais de votre appareil. Rien n'est enregistré.||No. Your browser reads the picture and it never leaves your device. Nothing is recorded.]]</dd></div>
+      <div><dt>[[Faut-il un compte ?||Do I need an account?]]</dt><dd>[[Non. L'inscription sert seulement à entrer au classement : un pseudo, sans e-mail ni mot de passe.||No. Signing up only puts you on the leaderboard: a nickname, no email, no password.]]</dd></div>
+      <div><dt>[[Comment sont vérifiés les scores ?||How are scores checked?]]</dt><dd>[[Votre partie est rejouée sur notre serveur à partir de vos gestes, et c'est lui qui compte les points.||Your run is played again on our server from your moves, and the server counts the points.]]</dd></div>
+      <div><dt>[[Et si mon bras fatigue ?||What if my arm gets tired?]]</dt><dd>[[Gardez le coude posé : quelques centimètres suffisent pour tout le manche. Baissez la main pour souffler, la course vous attend.||Keep your elbow on the table: a few centimetres are enough for the whole stick. Lower your hand to take a breath, the race waits.]]</dd></div>
+    </dl>
+  </section>
+</main>
+{{>foot}}
+
+{{>join}}
+</body>
+</html>

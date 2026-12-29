@@ -28,17 +28,18 @@ for (const [name, [dir, sha]] of Object.entries(MODELS)) {
 }
 
 // ---- Pages: [[français||English]]
-const PAGES = { index: { fr: '', en: 'en', game: 'tunnel', fresh: ['Nouveau tunnel dans', 'New tunnel in'] }, 'la-tour': { fr: 'la-tour', en: 'en/the-tower', game: 'tour', fresh: ['Nouveaux blocs dans', 'New blocks in'] }, 'vie-privee': { fr: 'vie-privee', en: 'en/privacy' }, 404: { fr: '404', en: null } };
+const PAGES = { index: { fr: '', en: 'en', game: 'tunnel', fresh: ['Nouveau tunnel dans', 'New tunnel in'] }, 'la-tour': { fr: 'la-tour', en: 'en/the-tower', game: 'tour', fresh: ['Nouveaux blocs dans', 'New blocks in'] }, comete: { fr: 'comete', en: 'en/comet', game: 'comete', fresh: ['Nouvelle course dans', 'New race in'] }, 'vie-privee': { fr: 'vie-privee', en: 'en/privacy' }, 404: { fr: '404', en: null } };
 const file = (p) => (p === '' ? 'index.html' : p === 'en' ? 'en/index.html' : `${p}.html`), part = (n) => fs.readFileSync(at('src', `${n}.html`), 'utf8');
 for (const [page, urls] of Object.entries(PAGES)) for (const lang of ['fr', 'en']) {
   if (urls[lang] === null) continue; const other = lang === 'fr' ? 'en' : 'fr';
-  const vars = { lang, url: `${SITE}/${urls[lang]}`, fr: `${SITE}/${urls.fr}`, en: `${SITE}/${urls.en ?? 'en'}`, other: `/${urls[other] ?? (other === 'en' ? 'en' : '')}`, tunnel: lang === 'fr' ? '/' : '/en', tour: lang === 'fr' ? '/la-tour' : '/en/the-tower', fresh: urls.fresh?.[lang === 'fr' ? 0 : 1] ?? '', is_tunnel: urls.game === 'tunnel' ? 'aria-current="page"' : '', is_tour: urls.game === 'tour' ? 'aria-current="page"' : '', home: lang === 'fr' ? '/' : '/en', privacy: lang === 'fr' ? '/vie-privee' : '/en/privacy', site: SITE, contact: CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>` : '' };
+  const vars = { lang, url: `${SITE}/${urls[lang]}`, fr: `${SITE}/${urls.fr}`, en: `${SITE}/${urls.en ?? 'en'}`, other: `/${urls[other] ?? (other === 'en' ? 'en' : '')}`, tunnel: lang === 'fr' ? '/' : '/en', tour: lang === 'fr' ? '/la-tour' : '/en/the-tower', comete: lang === 'fr' ? '/comete' : '/en/comet', fresh: urls.fresh?.[lang === 'fr' ? 0 : 1] ?? '', is_tunnel: urls.game === 'tunnel' ? 'aria-current="page"' : '', is_tour: urls.game === 'tour' ? 'aria-current="page"' : '', is_comete: urls.game === 'comete' ? 'aria-current="page"' : '', home: lang === 'fr' ? '/' : '/en', privacy: lang === 'fr' ? '/vie-privee' : '/en/privacy', site: SITE, contact: CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>` : '' };
   let h = part(page).replace(/\{\{>(\w+)\}\}/g, (_, n) => part(n)).replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, (_, fr, en) => (lang === 'fr' ? fr : en));
   h = h.replace(/<!--if contact-->([\s\S]*?)<!--else-->([\s\S]*?)<!--end-->/g, (_, a, b) => (CONTACT ? a : b)).replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in vars)) throw new Error(`${page}: ${k}?`); return vars[k]; });
+  if (urls.game) h = h.replace(new RegExp(`\\n *<a class="promo" data-for="${urls.game}".*`), '').replace(/ data-for="\w+"/g, ''); // the other games only
   if (/\[\[|\]\]|\{\{/.test(h)) throw new Error(`${page} ${lang}: markup left`); out(file(urls[lang]), h);
 }
-for (const f of fs.readdirSync(at('src')).filter((f) => /\.(js|css)$/.test(f))) out(f, fs.readFileSync(at('src', f), 'utf8').replace("from 'three'", "from '/vendor/three.module.min.js'").replace(/from '\.\/(tour-\w+\.js)'/g, "from '/$1'"));
+for (const f of fs.readdirSync(at('src')).filter((f) => /\.(js|css)$/.test(f))) out(f, fs.readFileSync(at('src', f), 'utf8').replace("from 'three'", "from '/vendor/three.module.min.js'").replace(/from '\.\/((?:tour|comete)-\w+\.js)'/g, "from '/$1'"));
 for (const f of fs.readdirSync(at('assets'))) copy(at('assets', f), f);
 out('robots.txt', `User-agent: *\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'en', 'la-tour', 'en/the-tower', 'vie-privee', 'en/privacy'].map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('')}</urlset>\n`);
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'en', 'la-tour', 'en/the-tower', 'comete', 'en/comet', 'vie-privee', 'en/privacy'].map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('')}</urlset>\n`);
 console.log('built', SITE, CONTACT ? 'with a contact address' : 'without contact address');
