@@ -168,7 +168,7 @@
   }
   const HINT = { idle: t('Prenez un objet en main devant la caméra', 'Hold an object in front of the camera'), held: t('Reposez-le, ou sortez-le à gauche par le panier', 'Put it back, or take it out on the left through the basket'), ask: t('Montrez 1, 2 ou 3 doigts, sans bouger', 'Show 1, 2 or 3 fingers and keep still'), help: t('👍 Je le prends    ✋ Non merci', '👍 I\'ll take it    ✋ No thanks'), end: '' };
   /** In the zone, touching the left edge (a large product), or on its way there: a quick gesture is over before the next look. */
-  const inBasket = (h) => { const x = 1 - h.box.x - h.box.w / 2; return x < BASKET || x - h.box.w / 2 < 0.05 || x - (h.vx || 0) * 0.35 < BASKET / 2; };
+  const inBasket = (h) => { const x = 1 - h.box.x - h.box.w / 2; return x < BASKET || (x < 0.33 && x - h.box.w / 2 < 0.05) || x - (h.vx || 0) * 0.35 < BASKET / 2; };
   async function start() {
     const id = ++run; $('start').disabled = true; $('off-p').className = ''; $('off-p').textContent = t('Autorisez la caméra dans votre navigateur…', 'Allow the camera in your browser…');
     try {

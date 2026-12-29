@@ -89,18 +89,21 @@ export async function openEyes(classes) {
   }
 
   // ----- In hand or not: near a hand; or moving, when the product hides the hand. Never when it just stands there. -----
+  // With no hand in sight it must be large and really travel: the box of a small thing far behind always trembles a little.
   function detect() {
     const W = v.videoWidth, H = v.videoHeight;
     return detector.detectForVideo(v, performance.now()).detections.map((d) => ({ pid: d.categories[0].categoryName, s: d.categories[0].score, box: { x: d.boundingBox.originX / W, y: d.boundingBox.originY / H, w: d.boundingBox.width / W, h: d.boundingBox.height / H } })).filter((d) => d.box.w * d.box.h < 0.6);
   }
-  /** Adds to each product how far it travelled, in shares of its size: move over 3 seconds, late over the last 1.6. */
+  /** Adds to each product how far it travelled, in shares of its size: move over 3 seconds, late over the last 1.6; far: move in shares of the image. */
   function follow(D, now) {
     const span = (path, d) => { const X = path.map((q) => q[1]), Y = path.map((q) => q[2]); return Math.max((Math.max(...X) - Math.min(...X)) / d.box.w, (Math.max(...Y) - Math.min(...Y)) / d.box.h); };
     for (const d of D) {
       let o = objs.find((x) => x.pid === d.pid && x.t !== now && Math.hypot(cx(x.box) - cx(d.box), cy(x.box) - cy(d.box)) < Math.max(d.box.w, d.box.h) * 1.2); if (!o) objs.push(o = { pid: d.pid, path: [] });
       o.box = d.box; o.t = now; o.path.push([now, cx(d.box), cy(d.box)]); while (o.path.length > 4 && now - o.path[0][0] > 3000) o.path.shift();
-      d.move = span(o.path, d); const L = o.path.filter((q) => now - q[0] < 1600), [A, B] = [L.findLast((q) => now - q[0] > 120), L.at(-1)];
-      d.late = L.length < 5 ? 1 : span(L, d); d.age = now - o.path[0][0]; d.vx = A ? (B[1] - A[1]) / (B[0] - A[0]) * 1000 : 0; // widths of the image per second
+      d.move = span(o.path, d); const L = o.path.filter((q) => now - q[0] < 1600), S = o.path.slice(-4), steps = S.slice(1).map((q, i) => q[1] - S[i][1]);
+      d.far = d.move * Math.max(d.box.w, d.box.h); d.late = L.length < 5 ? 1 : span(L, d); d.age = now - o.path[0][0]; 
+      // Widths of the image per second, only for a gesture that goes the same way three times in a row: a box also jumps by itself.
+      d.vx = steps.length === 3 && (steps.every((x) => x > 0.025) || steps.every((x) => x < -0.025)) ? (S[3][1] - S[0][1]) / (S[3][0] - S[0][0]) * 1000 : 0;
     }
     objs = objs.filter((o) => now - o.t < 1500); return D;
   }
@@ -111,10 +114,10 @@ export async function openEyes(classes) {
     // A product already in hand has to stay still longer, with no hand in sight: it was put down in front of the camera.
     const hand = (d) => handSeen.some((h) => inter(grow(h.b, 1.15), d.box) > 0.12 * Math.min(h.b.w * h.b.h, d.box.w * d.box.h)), place = (d) => stills.find((q) => { const k = q.box.w * q.box.h / (d.box.w * d.box.h); return Math.hypot((cx(q.box) - cx(d.box)) / d.box.w, (cy(q.box) - cy(d.box)) / d.box.h) < 0.25 && k > 0.5 && k < 2; });
     stills = stills.filter((q) => now - q.t < 30000); tracks = tracks.filter((q) => now - q.t < 1200);
-    for (const d of follow(D, now)) { d.held = held.some((h) => same(h.box, d.box)); let q = place(d); if (!q && !hand(d) && (d.held ? d.age > 2500 && d.late < 1 && d.move <= 0.03 : d.age > 1000 && d.late <= 0.03 && d.move < 0.12)) stills.push(q = {}); if (q) { q.t = now; q.box ||= d.box; } d.still = !!q; }
+    for (const d of follow(D, now)) { d.held = held.some((h) => same(h.box, d.box)); let q = place(d); if (!q && !hand(d) && (d.held ? d.age > 2500 && d.late < 1 && d.move <= 0.03 : d.age > 1000 && d.late < 1 && (d.late <= 0.03 || d.far < 0.015))) stills.push(q = {}); if (q) { q.t = now; q.box ||= d.box; } d.still = !!q; }
     // One object, one name: the general detector may hesitate (bottle, vase). The best name of the first second stays.
     const out = [];
-    for (const d of D.filter((d) => !d.still && (hand(d) || d.move > (d.held ? 0.03 : 0.12)) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0))) if (!out.some((o) => same(o.box, d.box))) {
+    for (const d of D.filter((d) => !d.still && (hand(d) || (d.held ? d.move > 0.03 : d.move > 0.12 && d.far > 0.03 && d.box.w * d.box.h > 0.015)) && d.s > (d.held ? 0.25 : 0.38)).sort((a, b) => b.s + (b.held ? 0.2 : 0) - a.s - (a.held ? 0.2 : 0))) if (!out.some((o) => same(o.box, d.box))) {
       let q = tracks.find((x) => same(x.box, d.box)); if (!q) tracks.push(q = { votes: {}, born: now, name: d.pid });
       q.box = d.box; q.t = now; q.votes[d.pid] = (q.votes[d.pid] || 0) + d.s; if (now - q.born < 1000) q.name = Object.keys(q.votes).sort((a, b) => q.votes[b] - q.votes[a])[0]; out.push({ ...d, pid: q.name });
     }
