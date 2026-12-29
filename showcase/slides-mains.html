@@ -149,7 +149,7 @@ await ga.start();
 
 const trail = [];                                  // where the open hand was, last 0.4 s
 ga.on("hand", ({ t, hands }) => {
-  const pinching = hands.filter((h) => h.pinch < 0.3 && h.gesture !== "fist");
+  const pinching = hands.filter((h) => h.pinch < 0.33 && h.gesture !== "fist");
   if (pinching.length === 2) {                     // zoom = change of distance between hands
     const d = Math.hypot(pinching[0].x - pinching[1].x, pinching[0].y - pinching[1].y);
     setZoom(d / startDistance);
@@ -254,7 +254,7 @@ ga.on("hand", ({ t, hands }) => {
   // ---- Gestures ---------------------------------------------------------------------------------
   let mode = 'idle', swipeHist = [], coolUntil = 0, zoomStart = null, panStart = null, fistSince = 0, lastSwipe = 0;
   const pinched = new WeakSet();
-  const isPinch = (h) => h.gesture !== 'fist' && h.count >= 0 && h.pinch < 0.3;
+  const isPinch = (h) => h.gesture !== 'fist' && h.count >= 0 && h.pinch < GazeAccess.PINCH;
   const isOpen = (h) => h.gesture === 'open' || h.count >= 4;
   function setMode(m) {
     mode = m;

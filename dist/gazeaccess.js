@@ -37,10 +37,12 @@ var GazeAccess = (() => {
     INTERACTIVE_SELECTOR: () => INTERACTIVE_SELECTOR,
     MouseTracker: () => MouseTracker,
     OneEuroFilter: () => OneEuroFilter,
+    PINCH: () => PINCH,
     PointFilter: () => PointFilter,
     RAW_INDEX: () => RAW_INDEX,
     RAW_KEYS: () => RAW_KEYS,
     RidgeRegression: () => RidgeRegression,
+    SIM_ASPECT: () => SIM_ASPECT,
     TargetFinder: () => TargetFinder,
     WebcamTracker: () => WebcamTracker,
     buildVector: () => buildVector,
@@ -50,6 +52,7 @@ var GazeAccess = (() => {
     fingerCurls: () => fingerCurls,
     fingerStates: () => fingerStates,
     gestureName: () => gestureName,
+    handDistance: () => handDistance,
     init: () => init,
     isEditable: () => isEditable,
     simulatedHand: () => simulatedHand,
@@ -901,6 +904,7 @@ var GazeAccess = (() => {
     }
     return out;
   }
+  var PINCH = 0.33;
   function gestureName(f, pinch, curl) {
     if (!f) return null;
     const n = ["index", "middle", "ring", "pinky"].filter((k) => f[k]).length;
@@ -913,24 +917,26 @@ var GazeAccess = (() => {
     if (n === 2 && f.index && f.pinky) return "rock";
     return null;
   }
-  function describeHand(lm, side = "right", score = 1) {
-    const f = fingerStates(lm);
-    const size = dist(lm[0], lm[9]) || 1e-6;
-    const pinch = dist3(lm[4], lm[8]) / size;
+  function describeHand(lm, side = "right", score = 1, aspect = 1) {
+    const p = aspect === 1 ? lm : lm.map((q) => ({ x: q.x * aspect, y: q.y, z: (q.z || 0) * aspect }));
+    const f = fingerStates(p);
+    const size = dist(p[0], p[9]) || 1e-6;
+    const pinch = dist3(p[4], p[8]) / size;
     const extended = { thumb: f.thumb, index: f.index, middle: f.middle, ring: f.ring, pinky: f.pinky };
     const count = FINGERS.filter((k) => extended[k]).length;
-    const curl = fingerCurls(lm);
+    const curl = fingerCurls(p);
     const palm = [0, 5, 9, 13, 17].map((i) => lm[i]);
-    const v1 = { x: lm[8].x - lm[5].x, y: lm[8].y - lm[5].y };
-    const v2 = { x: lm[20].x - lm[17].x, y: lm[20].y - lm[17].y };
+    const v1 = { x: p[8].x - p[5].x, y: p[8].y - p[5].y };
+    const v2 = { x: p[20].x - p[17].x, y: p[20].y - p[17].y };
     const spread = Math.abs(Math.atan2(v1.x * v2.y - v1.y * v2.x, v1.x * v2.x + v1.y * v2.y)) * 180 / Math.PI;
     return {
       side,
       score,
-      landmarks: lm.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z || 0 })),
-      x: 1 - palm.reduce((a, p) => a + p.x, 0) / 5,
-      y: palm.reduce((a, p) => a + p.y, 0) / 5,
+      landmarks: lm.map((q) => ({ x: 1 - q.x, y: q.y, z: q.z || 0 })),
+      x: 1 - palm.reduce((a, q) => a + q.x, 0) / 5,
+      y: palm.reduce((a, q) => a + q.y, 0) / 5,
       size,
+      aspect,
       extended,
       count,
       curl,
@@ -940,16 +946,21 @@ var GazeAccess = (() => {
       gesture: gestureName(f, pinch, curl)
     };
   }
-  function handsFromResult(result) {
+  function handDistance(hand, a, b) {
+    const p = hand.landmarks[a], q = hand.landmarks[b];
+    return Math.hypot((p.x - q.x) * (hand.aspect || 1), p.y - q.y) / (hand.size || 1e-6);
+  }
+  function handsFromResult(result, aspect = 1) {
     const out = [];
     (result?.landmarks || []).forEach((lm, i) => {
       if (!lm || lm.length < 21) return;
       const cat = result.handedness?.[i]?.[0] || result.handednesses?.[i]?.[0];
       const side = cat?.categoryName === "Left" ? "right" : "left";
-      out.push(describeHand(lm, side, cat?.score ?? 1));
+      out.push(describeHand(lm, side, cat?.score ?? 1, aspect));
     });
     return out;
   }
+  var SIM_ASPECT = 4 / 3;
   function simulatedHand({ x = 0.5, y = 0.5, curl = [0, 0, 0, 0, 0], spread = 1, touch = 0, touchAmount = 0, thumbUp = false, size = 0.17 }) {
     const L = size;
     const lm = new Array(21);
@@ -1004,7 +1015,7 @@ var GazeAccess = (() => {
         lm[2] = P(lm[1].x + (to.x - lm[1].x) * 0.38 - 0.1 * L * m, lm[1].y + (to.y - lm[1].y) * 0.38, to.z * 0.3);
       }
     }
-    return lm.map((p) => ({ x: x - p.x * 0.75, y: y + p.y, z: p.z }));
+    return lm.map((p) => ({ x: x - p.x / SIM_ASPECT, y: y + p.y, z: p.z / SIM_ASPECT }));
   }
   function drawHand(ctx, hand, o = {}) {
     const W = o.width ?? ctx.canvas.width;
@@ -1199,7 +1210,7 @@ var GazeAccess = (() => {
         let hands;
         try {
           if (this.landmarker) result = this.landmarker.detectForVideo(v, now);
-          if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now));
+          if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now), v.videoWidth / v.videoHeight || 1);
           this._errors = 0;
         } catch (err) {
           console.error("[GazeAccess] detection failed", err);
@@ -1360,7 +1371,7 @@ var GazeAccess = (() => {
         touchAmount: h2.touchAmount,
         thumbUp: held === "up" && h2.curl[1] > 0.8
       });
-      return [describeHand(lm, "right")];
+      return [describeHand(lm, "right", 1, SIM_ASPECT)];
     }
     async start() {
       if (this.running) return;

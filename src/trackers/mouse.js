@@ -1,6 +1,6 @@
 import { Emitter } from '../core/emitter.js';
 import { RAW_KEYS, RAW_INDEX } from '../core/features.js';
-import { simulatedHand, describeHand } from '../core/hands.js';
+import { simulatedHand, describeHand, SIM_ASPECT } from '../core/hands.js';
 
 /**
  * Simulated gaze driven by the mouse. Lets developers (and automated tests)
@@ -119,7 +119,7 @@ export class MouseTracker extends Emitter {
       x: 1 - (x - r.left) / (r.width || 1), y: (y - r.top) / (r.height || 1), curl: h.curl, spread: h.spread,
       touch: h.touch, touchAmount: h.touchAmount, thumbUp: held === 'up' && h.curl[1] > 0.8,
     });
-    return [describeHand(lm, 'right')];
+    return [describeHand(lm, 'right', 1, SIM_ASPECT)];
   }
 
   async start() {

@@ -230,11 +230,11 @@ ga.on("hand", ({ hands }) => {
     } else if (ex === 'thumb') {
       const keys = Object.keys(TIPS);
       for (const k of keys) {
-        const d = Math.hypot(h.landmarks[4].x - h.landmarks[TIPS[k]].x, h.landmarks[4].y - h.landmarks[TIPS[k]].y) / h.size;
+        const d = GazeAccess.handDistance(h, 4, TIPS[k]);
         $(`fg-${k}`).classList.toggle('hit', d < 0.3);
       }
       const k = keys[st.next];
-      const d = Math.hypot(h.landmarks[4].x - h.landmarks[TIPS[k]].x, h.landmarks[4].y - h.landmarks[TIPS[k]].y) / h.size;
+      const d = GazeAccess.handDistance(h, 4, TIPS[k]);
       $('live-note').textContent = t(`Prochain doigt : ${nm(k)}`, `Next finger: ${nm(k)}`);
       if (st.next === 0 && !st.cycleAt) st.cycleAt = now;
       if (d < 0.3 && !st.touching) {

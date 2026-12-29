@@ -42,6 +42,7 @@ var HeadTrackCaptcha = (() => {
     f.thumbUp = f.thumb && !f.index && !f.middle && !f.ring && !f.pinky && lm[4].y < knucklesTop - 0.35 * palm;
     return f;
   }
+  var SIM_ASPECT = 4 / 3;
 
   // src/captcha/gestures.js
   var clamp = (v, lo = 0, hi = 1.5) => Math.min(hi, Math.max(lo, v));

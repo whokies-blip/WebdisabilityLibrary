@@ -199,7 +199,7 @@ export class WebcamTracker extends Emitter {
       let hands;
       try {
         if (this.landmarker) result = this.landmarker.detectForVideo(v, now);
-        if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now));
+        if (this.handLandmarker) hands = handsFromResult(this.handLandmarker.detectForVideo(v, now), v.videoWidth / v.videoHeight || 1);
         this._errors = 0;
       } catch (err) {
         console.error('[GazeAccess] detection failed', err);

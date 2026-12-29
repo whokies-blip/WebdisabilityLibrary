@@ -12,7 +12,7 @@ const K = ['thumb', 'index', 'middle', 'ring', 'pinky'], TIP = [4, 8, 12, 16, 20
  * 100 (94 to 100 depending on the sign); a hand at rest taken for an answer 1 time out of 93 (27 without the "raised" rule).
  */
 export function shownFingers(lm, aspect) {
-  const h = describeHand(lm.map((p) => ({ x: p.x, y: p.y / aspect, z: p.z || 0 }))), L = h.landmarks, up = [0, 1, 2, 3, 4].filter((i) => h.extended[K[i]]);
+  const h = describeHand(lm, 'right', 1, aspect), L = h.landmarks, up = [0, 1, 2, 3, 4].filter((i) => h.extended[K[i]]);
   const raised = L[9].y < L[0].y && up.every((i) => (i === 0 && up.length > 1) || L[TIP[i]].y < L[BASE[i]].y - 0.2 * h.size);
   return { n: raised ? up.length : 0, thumbUp: raised && h.thumbUp };
 }

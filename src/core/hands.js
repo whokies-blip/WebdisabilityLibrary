@@ -28,7 +28,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-/** Which fingers are stretched out (works whatever the hand's orientation). */
+/** Which fingers are stretched out (works whatever the hand's orientation). lm: in true proportions, see describeHand's `aspect`. */
 export function fingerStates(lm) {
   if (!lm || lm.length < 21) return null;
   const wrist = lm[0];
@@ -70,12 +70,16 @@ export function fingerCurls(lm) {
   return out;
 }
 
+/** `hand.pinch` below this: thumb and index tips touch (92 % of 137 photos of the OK sign, no pointing or open hand). */
+export const PINCH = 0.33;
+
 /** The name of a common gesture, or null. */
 export function gestureName(f, pinch, curl) {
   if (!f) return null;
   const n = ['index', 'middle', 'ring', 'pinky'].filter((k) => f[k]).length;
   if (f.thumbUp) return 'thumbs-up';
-  // Pinch: thumb and index tips together, the index not folded into a fist.
+  // Pinch: thumb and index tips together, the index not folded into a fist. A little stricter than PINCH:
+  // with the other fingers folded too, a fist is close.
   if (pinch < 0.3 && !f.middle && !f.ring && !f.pinky && (curl?.index ?? 0) < 0.75) return 'pinch';
   if (n === 0) return 'fist';
   if (n === 4 && f.thumb) return 'open';
@@ -89,26 +93,32 @@ export function gestureName(f, pinch, curl) {
  * Everything a page needs about one hand.
  * @param {Array<{x,y,z}>} lm 21 landmarks in the camera image (not mirrored)
  * @param {'left'|'right'} side the person's own hand
+ * @param {number} [score]
+ * @param {number} [aspect] width / height of the image the landmarks come from. They are shares of the
+ *   width and of the height: without it a wide image squeezes the hand, and an outstretched thumb looks folded.
  */
-export function describeHand(lm, side = 'right', score = 1) {
-  const f = fingerStates(lm);
-  const size = dist(lm[0], lm[9]) || 1e-6;
-  const pinch = dist3(lm[4], lm[8]) / size;
+export function describeHand(lm, side = 'right', score = 1, aspect = 1) {
+  // Every measure is taken on the hand in its true proportions, in shares of the image height.
+  const p = aspect === 1 ? lm : lm.map((q) => ({ x: q.x * aspect, y: q.y, z: (q.z || 0) * aspect }));
+  const f = fingerStates(p);
+  const size = dist(p[0], p[9]) || 1e-6;
+  const pinch = dist3(p[4], p[8]) / size;
   const extended = { thumb: f.thumb, index: f.index, middle: f.middle, ring: f.ring, pinky: f.pinky };
   const count = FINGERS.filter((k) => extended[k]).length;
-  const curl = fingerCurls(lm);
+  const curl = fingerCurls(p);
   const palm = [0, 5, 9, 13, 17].map((i) => lm[i]);
   // Spread: angle between the index and the pinky (degrees).
-  const v1 = { x: lm[8].x - lm[5].x, y: lm[8].y - lm[5].y };
-  const v2 = { x: lm[20].x - lm[17].x, y: lm[20].y - lm[17].y };
+  const v1 = { x: p[8].x - p[5].x, y: p[8].y - p[5].y };
+  const v2 = { x: p[20].x - p[17].x, y: p[20].y - p[17].y };
   const spread = (Math.abs(Math.atan2(v1.x * v2.y - v1.y * v2.x, v1.x * v2.x + v1.y * v2.y)) * 180) / Math.PI;
   return {
     side,
     score,
-    landmarks: lm.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z || 0 })),
-    x: 1 - palm.reduce((a, p) => a + p.x, 0) / 5,
-    y: palm.reduce((a, p) => a + p.y, 0) / 5,
+    landmarks: lm.map((q) => ({ x: 1 - q.x, y: q.y, z: q.z || 0 })),
+    x: 1 - palm.reduce((a, q) => a + q.x, 0) / 5,
+    y: palm.reduce((a, q) => a + q.y, 0) / 5,
     size,
+    aspect,
     extended,
     count,
     curl,
@@ -119,23 +129,34 @@ export function describeHand(lm, side = 'right', score = 1) {
   };
 }
 
+/** Distance between two landmarks of a described hand, in palm lengths (thumb tip to index tip: 4, 8). */
+export function handDistance(hand, a, b) {
+  const p = hand.landmarks[a], q = hand.landmarks[b];
+  return Math.hypot((p.x - q.x) * (hand.aspect || 1), p.y - q.y) / (hand.size || 1e-6);
+}
+
 /**
  * MediaPipe HandLandmarker results → described hands. Its handedness assumes a mirrored
  * (selfie) image; the camera image here is not mirrored, so the label is swapped.
+ * @param {number} [aspect] width / height of the camera image
  */
-export function handsFromResult(result) {
+export function handsFromResult(result, aspect = 1) {
   const out = [];
   (result?.landmarks || []).forEach((lm, i) => {
     if (!lm || lm.length < 21) return;
     const cat = result.handedness?.[i]?.[0] || result.handednesses?.[i]?.[0];
     const side = cat?.categoryName === 'Left' ? 'right' : 'left';
-    out.push(describeHand(lm, side, cat?.score ?? 1));
+    out.push(describeHand(lm, side, cat?.score ?? 1, aspect));
   });
   return out;
 }
 
+/** Shape of the image `simulatedHand` is made for. */
+export const SIM_ASPECT = 4 / 3;
+
 /**
- * A simulated right hand (camera image coordinates, not mirrored), palm to the camera.
+ * A simulated right hand (camera image coordinates, not mirrored), palm to the camera, as seen
+ * by a 4:3 camera: describe it with `describeHand(lm, 'right', 1, SIM_ASPECT)`.
  * @param {object} s
  * @param {number} s.x palm centre, 0..1 (image)
  * @param {number} s.y palm centre, 0..1
@@ -205,7 +226,7 @@ export function simulatedHand({ x = 0.5, y = 0.5, curl = [0, 0, 0, 0, 0], spread
     }
   }
   // The thumb is drawn on the -x side; flipped so it sits towards the body in the mirror view.
-  return lm.map((p) => ({ x: x - p.x * 0.75, y: y + p.y, z: p.z }));
+  return lm.map((p) => ({ x: x - p.x / SIM_ASPECT, y: y + p.y, z: p.z / SIM_ASPECT }));
 }
 
 /**

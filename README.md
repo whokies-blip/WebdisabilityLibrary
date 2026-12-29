@@ -174,12 +174,14 @@ ga.on('hand', ({ hands }) => {
     // h.side: 'left' | 'right' (the person's own hand)
     // h.gesture: 'fist' | 'open' | 'point' | 'peace' | 'thumbs-up' | 'pinch' | 'rock' | null
     // h.count: fingers held up (0-5); h.extended: { thumb, index, middle, ring, pinky } booleans
-    // h.curl: { thumb, index, … } 0 (straight) to 1 (bent); h.pinch: thumb-index distance / palm size
+    // h.curl: { thumb, index, … } 0 (straight) to 1 (bent); h.pinch: thumb-index distance / palm size (touching below 0.33)
     // h.spread: degrees between index and little finger; h.x, h.y: palm centre (0..1, mirrored like a mirror)
-    // h.landmarks: the 21 MediaPipe points, mirrored; h.size: palm length
+    // h.landmarks: the 21 MediaPipe points, mirrored, x and y from 0 to 1; h.size: palm length, as a share of the image height
+    // h.aspect: camera width / height. To measure on the landmarks yourself, multiply x by it, or use GazeAccess.handDistance
   }
 });
-// Helpers: GazeAccess.drawHand(ctx, hand, { width, height }), GazeAccess.simulatedHand({ curl, … })
+// Helpers: GazeAccess.drawHand(ctx, hand, { width, height }), GazeAccess.simulatedHand({ curl, … }),
+// GazeAccess.handDistance(hand, 4, 12): thumb tip to middle finger tip, in palm lengths
 ```
 
 Hands only (no face, no pointer), e.g. for a gesture game:

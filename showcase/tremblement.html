@@ -96,7 +96,7 @@ await ga.start();
 const samples = [];
 ga.on("hand", ({ hands, t }) => {
   const h = hands[0];
-  if (h) samples.push({ t, x: h.landmarks[8].x, y: h.landmarks[8].y, size: h.size });
+  if (h) samples.push({ t, x: h.landmarks[8].x * h.aspect, y: h.landmarks[8].y, size: h.size });   // shares of the image height
 });
 
 // Then: remove the slow drift, and find the strongest frequency between 2 and 12 Hz.
@@ -169,12 +169,12 @@ function dominantFrequency(values, rate) {
       if (mouse) {
         // Simulated tremor added to the fingertip.
         const a = (+$('sim-a').value / 2 / PALM_MM) * h.size, f = +$('sim-f').value, s = now / 1000;
-        x += a * Math.sin(2 * Math.PI * f * s); y += a * 0.6 * Math.sin(2 * Math.PI * f * s + 1);
+        x += a / h.aspect * Math.sin(2 * Math.PI * f * s); y += a * 0.6 * Math.sin(2 * Math.PI * f * s + 1);
       }
       trail.push({ x, y, t: now });
       trail = trail.filter((p) => now - p.t < 1500);
       if (phase === 'rec') {
-        samples.push({ t: now, x, y, size: h.size });
+        samples.push({ t: now, x: x * h.aspect, y, size: h.size }); // sideways and up-down in the same unit
         const left = DURATION - (now - startAt) / 1000;
         $('ins').textContent = t(`⏺ Ne bougez plus… ${Math.ceil(left)} s`, `⏺ Keep still… ${Math.ceil(left)} s`);
         if (left <= 0) analyse();

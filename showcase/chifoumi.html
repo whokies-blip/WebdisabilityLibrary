@@ -122,7 +122,7 @@ setTimeout(() => {
     ctx.clearRect(0, 0, c.width, c.height);
     const shape = phase === 'count' ? SHAPE.rock : SHAPE[cpuMove];
     const y = 0.52 + (phase === 'count' ? Math.abs(Math.sin(shake)) * -0.1 : 0);
-    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y, size: 0.33, ...shape }));
+    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y, size: 0.33, ...shape }), 'right', 1, GazeAccess.SIM_ASPECT);
     GazeAccess.drawHand(ctx, h, { lineWidth: 10, color: '#f0abfc', joints: '#fff' });
     if (phase === 'count') { shake += 0.25; requestAnimationFrame(drawCpu); }
   }

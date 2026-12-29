@@ -356,7 +356,7 @@ ga.on("hand", ({ t, hands }) => {
   const HOLDS = { 'thumbs-up': () => setHeat(!R.heat), peace: () => setMix(!R.mix), fist: stopAll };
   let hist = [], coolUntil = 0, lastSwipe = 0, mode = '', msgUntil = 0;
   let holdG = null, holdSince = 0, latched = null, pinchStart = null, hold = null;
-  const isPinch = (h) => h.gesture === 'pinch' || (h.gesture !== 'fist' && h.pinch < 0.3);
+  const isPinch = (h) => h.gesture === 'pinch' || (h.gesture !== 'fist' && h.pinch < GazeAccess.PINCH);
   const isOpen = (h) => !isPinch(h) && (h.gesture === 'open' || h.count >= 4);
   function setStatus(m, txt) {
     if (m === mode) return;

@@ -127,7 +127,8 @@ await ga.start();
 let cocked = false;
 // Distance from the thumb tip to the base of the index / middle finger, in palm lengths
 // (distToSegment: point-to-segment distance in 3D, see this page's source).
-const thumbGap = (L, size) => Math.min(...[[5, 6], [9, 10]].map(([a, b]) => distToSegment(L[4], L[a], L[b]))) / size;
+const thumbGap = (L, size) => // L: h.landmarks with x and z multiplied by h.aspect (camera width / height)
+  Math.min(...[[5, 6], [9, 10]].map(([a, b]) => distToSegment(L[4], L[a], L[b]))) / size;
 ga.on("hand", ({ hands }) => {
   const h = hands[0];
   if (!h) return;
@@ -136,9 +137,9 @@ ga.on("hand", ({ hands }) => {
   if (!(index && middle && !ring && !pinky)) return (cocked = false);   // two-finger gun
   const L = h.landmarks;
   aimAt({ x: (L[8].x + L[12].x) / 2, y: (L[8].y + L[12].y) / 2 });     // between the two tips
-  const gap = thumbGap(L, h.size);
-  if (gap > 0.55) cocked = true;                       // thumb up: hammer cocked
-  else if (cocked && gap < 0.38) { cocked = false; shoot(); }   // thumb down on the fingers: bang
+  const gap = thumbGap(L.map((p) => ({ x: p.x * h.aspect, y: p.y, z: p.z * h.aspect })), h.size);
+  if (gap > 0.6) cocked = true;                        // thumb up: hammer cocked
+  else if (cocked && gap < 0.46) { cocked = false; shoot(); }   // thumb down on the fingers: bang
 });
 </script>
 <script src="../dist/gazeaccess.js"></script>
@@ -268,8 +269,8 @@ ga.on("hand", ({ hands }) => {
     const k = Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)));
     return Math.hypot(v[0] - k * d[0], v[1] - k * d[1], v[2] - k * d[2]);
   }
-  const thumbGap = (h) => { const L = h.landmarks; return Math.min(segDist(L[4], L[5], L[6]), segDist(L[4], L[9], L[10])) / (h.size || 1); };
-  const GAP_UP = 0.55, GAP_DOWN = 0.38;
+  const thumbGap = (h) => { const L = h.landmarks.map((p) => ({ x: p.x * h.aspect, y: p.y, z: (p.z || 0) * h.aspect })); return Math.min(segDist(L[4], L[5], L[6]), segDist(L[4], L[9], L[10])) / (h.size || 1); };
+  const GAP_UP = 0.6, GAP_DOWN = 0.46; // on photos of raised fingers, a folded thumb is below 0.46 in 94 % of cases, a thumb held out above 0.6 in 93 %
   function aimAgo(ms) { const now = performance.now(); for (let i = aimHist.length - 1; i >= 0; i--) if (now - aimHist[i].t >= ms) return aimHist[i]; return aimHist[0] || G.aim; }
   function setPose(txt) { $('pose').textContent = txt; }
 

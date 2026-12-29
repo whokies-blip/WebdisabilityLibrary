@@ -118,10 +118,10 @@ ga.on("hand", ({ hands }) => {
   const FN = { thumb: ['le pouce', 'your thumb'], index: ['l\'index', 'your index'], middle: ['le majeur', 'your middle finger'], ring: ['l\'annulaire', 'your ring finger'], pinky: ['l\'auriculaire', 'your little finger'] };
   const fn = (k) => t(FN[k][0], FN[k][1]);
   // Thumb tip to a finger tip, in palm lengths.
-  const touch = (h, k) => Math.hypot(h.landmarks[4].x - h.landmarks[TIP[k]].x, h.landmarks[4].y - h.landmarks[TIP[k]].y) / h.size;
+  const touch = (h, k) => GazeAccess.handDistance(h, 4, TIP[k]);
   // Angle between two fingers (degrees).
   function between(h, a, b) {
-    const L = h.landmarks, base = { index: 5, middle: 9, ring: 13, pinky: 17 };
+    const L = h.landmarks.map((p) => ({ x: p.x * h.aspect, y: p.y })), base = { index: 5, middle: 9, ring: 13, pinky: 17 }; // true proportions, whatever the camera
     const u = { x: L[TIP[a]].x - L[base[a]].x, y: L[TIP[a]].y - L[base[a]].y }, v = { x: L[TIP[b]].x - L[base[b]].x, y: L[TIP[b]].y - L[base[b]].y };
     return Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)) * 180 / Math.PI;
   }
@@ -129,8 +129,8 @@ ga.on("hand", ({ hands }) => {
   const out = (h, ks) => ks.map((k) => [h.extended[k], t(`Tendez ${fn(k)}`, `Stretch out ${fn(k)}`)]);
   const fold = (h, ks) => ks.map((k) => [!h.extended[k], t(`Repliez ${fn(k)}`, `Fold ${fn(k)}`)]);
   const LETTERS = {
-    A: { sim: { curl: [0, 1, 1, 1, 1], thumbUp: true }, rules: (h) => [...fold(h, FOUR), [h.extended.thumb, t('Gardez le pouce tendu, le long de l\'index', 'Keep your thumb out, along the index')]] },
-    B: { sim: { curl: [1, 0, 0, 0, 0], spread: 0.3 }, rules: (h) => [...out(h, FOUR), [!h.extended.thumb, t('Repliez le pouce dans la paume', 'Fold your thumb into the palm')], [between(h, 'index', 'pinky') < 22, t('Serrez les doigts les uns contre les autres', 'Keep the fingers close together')]] },
+    A: { sim: { curl: [0, 1, 1, 1, 1], thumbUp: true }, rules: (h) => [...FOUR.map((k) => [!h.extended[k] && h.curl[k] > 0.55, t(`Repliez ${fn(k)}`, `Fold ${fn(k)}`)]), [h.extended.thumb, t('Gardez le pouce tendu, le long de l\'index', 'Keep your thumb out, along the index')]] },
+    B: { sim: { curl: [1, 0, 0, 0, 0], spread: 0.3 }, rules: (h) => [...out(h, FOUR), [!h.extended.thumb, t('Repliez le pouce dans la paume', 'Fold your thumb into the palm')], [between(h, 'index', 'pinky') < 28, t('Serrez les doigts les uns contre les autres', 'Keep the fingers close together')]] },
     C: { sim: { curl: [0.15, 0.45, 0.45, 0.45, 0.45] }, rules: (h) => [...FOUR.map((k) => [h.curl[k] > 0.25 && h.curl[k] < 0.75, h.curl[k] <= 0.25 ? t(`Arrondissez ${fn(k)}`, `Curve ${fn(k)}`) : t(`Ouvrez un peu ${fn(k)}`, `Open ${fn(k)} a little`)]), [touch(h, 'index') > 0.45, t('Écartez le pouce : la main forme un C', 'Move your thumb away: the hand makes a C')]] },
     D: { sim: { curl: [0, 0, 0.55, 0.55, 0.55], touch: 2, touchAmount: 1 }, rules: (h) => [[h.extended.index, t('Tendez l\'index vers le haut', 'Point your index up')], ...['middle', 'ring', 'pinky'].map((k) => [h.curl[k] > 0.3, t(`Pliez ${fn(k)}`, `Bend ${fn(k)}`)]), [touch(h, 'middle') < 0.45, t('Touchez le majeur avec le pouce', 'Touch your middle finger with your thumb')]] },
     E: { sim: { curl: [1, 0.8, 0.8, 0.8, 0.8] }, rules: (h) => [...FOUR.map((k) => [h.curl[k] > 0.7, t(`Pliez davantage ${fn(k)}`, `Bend ${fn(k)} more`)]), [!h.extended.thumb, t('Repliez le pouce sous les doigts', 'Fold your thumb under the fingers')]] },
@@ -191,7 +191,7 @@ ga.on("hand", ({ hands }) => {
   function drawModel() {
     const c = $('model'), ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
-    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y: 0.45, size: 0.32, ...LETTERS[target].sim }));
+    const h = GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 0.5, y: 0.45, size: 0.32, ...LETTERS[target].sim }), 'right', 1, GazeAccess.SIM_ASPECT);
     GazeAccess.drawHand(ctx, h, { lineWidth: 7, color: '#6d8bff' });
   }
   let audio;
@@ -204,7 +204,7 @@ ga.on("hand", ({ hands }) => {
     transform(hands) {
       if (!mouse || !space || !hands[0]) return hands;
       const h = hands[0];
-      return [GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 1 - h.x, y: h.y, ...LETTERS[target].sim }))];
+      return [GazeAccess.describeHand(GazeAccess.simulatedHand({ x: 1 - h.x, y: h.y, ...LETTERS[target].sim }), 'right', 1, GazeAccess.SIM_ASPECT)];
     },
     onHands(hands, now) {
       const h = hands[0];
