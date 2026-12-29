@@ -21,9 +21,10 @@ async function call(path, body) {
   let r, d; try { r = await fetch(`/api/${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: path === 'ticket' ? 'no-store' : 'default' }); d = await r.json(); } catch { throw Object.assign(new Error('offline'), { code: 'offline' }); }
   if (!r.ok) throw Object.assign(new Error(d.error), { code: d.error }); return d;
 }
-const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }), parisDay = () => PARIS.format(Date.now()).replace(/-/g, '');
+let skew = 0; const clock = () => Date.now() + skew; // the server's time: many computers are set wrong
+const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }), parisDay = () => PARIS.format(clock()).replace(/-/g, '');
 let board = null, boardDown = false, ticket = null, mine = null; // mine: { day, best, rank } as the server last said
-async function getTicket() { if (ticket && ticket.day === parisDay() && Date.now() - ticket.at < 4 * 36e5) return ticket; try { ticket = { ...(await call('ticket')), at: Date.now() }; } catch { ticket = null; } return ticket; }
+async function getTicket() { if (ticket && ticket.day === parisDay() && Date.now() - ticket.at < 4 * 36e5) return ticket; try { const k = await call('ticket'), off = +k.ticket.split('.')[1] - Date.now(); skew = Math.abs(off) > 5000 ? off : 0; ticket = { ...k, at: Date.now() }; } catch { ticket = null; } return ticket; }
 async function getBoard() { try { const b = await call('board'); if (mine && mine.day === b.day && board?.day === b.day && !b.today.rows.some((r) => r.n === save.me?.name && r.s >= mine.best) && mine.rank <= 100) b.today = board.today; board = b; boardDown = false; } catch { boardDown = true; } render(); }
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
 
@@ -53,7 +54,7 @@ async function go() {
   going = true; $('play').disabled = true; $('play').textContent = ga.state === 'idle' ? t('Un instant…', 'One moment…') : $('play').textContent;
   if (ga.state === 'idle' && !keyboard) $('note').textContent = t('Autorisez la caméra : son image reste sur votre appareil. Le premier chargement prend quelques secondes.', 'Allow the camera: its picture stays on your device. The first load takes a few seconds.');
   const [ok] = await Promise.all([game.open(() => { $('note').textContent = t('Placez-vous face à la caméra, une main levée à côté du visage.', 'Face the camera, one hand up beside your face.'); }), Promise.race([getTicket(), new Promise((r) => setTimeout(r, 1500))])]);
-  going = false; $('play').disabled = false; label();
+  going = false; $('play').disabled = false; label(); newDay();
   if (!ok) { $('note').textContent = t('La caméra n\'est pas disponible. Autorisez-la dans votre navigateur, ou choisissez « Jouer sans caméra » plus bas.', 'The camera is not available. Allow it in your browser, or choose "Play without a camera" further down.'); return; }
   if (document.hidden) return; save.runs++; keep(); last = null; playing(true); game.start(seed);
 }
@@ -106,6 +107,7 @@ function render() {
   else if (over && !isDaily()) foot(t('Seul le tunnel du jour compte pour le classement.', 'Only the tunnel of the day counts on the leaderboard.'), t('Jouer le tunnel du jour', 'Play the tunnel of the day'), () => { seed = +day; menu(); });
   else if (over && (last.state === 'failed' || last.state === 'refused')) foot(last.error, last.state === 'failed' && save.me ? t('Renvoyer mon score', 'Send my score again') : see[0], last.state === 'failed' && save.me ? send : see[1]);
   else if (over && !save.me && last.ticket && would) foot(t(`Avec ${num(last.s)} points, vous prendriez la ${place(would)} place.`, `With ${num(last.s)} points, you would take ${place(would)} place.`), t('Garder ma place', 'Keep my spot'), () => dialog('new'), true);
+  else if (over && !last.ticket) foot(t('Le classement ne répondait pas au départ : cette partie ne compte pas.', 'The leaderboard was not answering at the start: this run does not count.'), ...see);
   else if (boardDown && !today) foot(t('Le classement ne répond pas. Vous pouvez jouer quand même.', 'The leaderboard is not answering. You can play anyway.'), t('Réessayer', 'Try again'), getBoard);
   else if (!save.me) foot(t('Jouer est libre. L\'inscription sert seulement à entrer au classement.', 'Playing is free. Signing up only puts you on the leaderboard.'), ...join);
   else if (me) foot(t(`${save.me.name}, vous êtes à la ${place(me)} place sur ${num(today.total)}.`, `${save.me.name}, you are in ${place(me)} place out of ${num(today.total)}.`), ...see);
@@ -122,9 +124,11 @@ function render() {
 }
 for (const k of ['today', 'week']) $(`tab-${k}`).onclick = () => { tab = k; shown = 20; render(); };
 $('more').onclick = () => { shown += 40; render(); };
-setInterval(() => { // the clock, the change of day, fresh scores
-  const now = parisDay(); if (now !== day && game?.state !== 'play') { const was = isDaily(); day = now; mine = null; ticket = null; if (was) { seed = +day; if (game?.state === 'menu') menu(); } getBoard(); }
-  const left = Math.max(0, Math.floor(((board?.next || 0) - Date.now()) / 1000)), p = (n) => String(n).padStart(2, '0'); $('clock').textContent = board ? `${p(Math.floor(left / 3600))}:${p(Math.floor(left / 60) % 60)}:${p(left % 60)}` : '--:--:--';
+function newDay() { // midnight in Paris: another tunnel, an empty leaderboard
+  const now = parisDay(); if (now === day || game?.state === 'play') return; const was = isDaily(); day = now; mine = null; if (ticket?.day !== day) ticket = null; if (was) { seed = +day; if (game?.state === 'menu') menu(); } getBoard();
+}
+setInterval(() => {
+  newDay(); const left = Math.max(0, Math.floor(((board?.next || 0) - clock()) / 1000)), p = (n) => String(n).padStart(2, '0'); $('clock').textContent = board ? `${p(Math.floor(left / 3600))}:${p(Math.floor(left / 60) % 60)}:${p(left % 60)}` : '--:--:--';
 }, 1000);
 setInterval(() => { if (!document.hidden && game?.state !== 'play') getBoard(); }, 30000);
 
@@ -167,4 +171,4 @@ $('share').onclick = async () => {
 $('play').onclick = go;
 addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !$('join').open && scrollY < innerHeight / 2 && !e.target.closest?.('button, a, input')) { e.preventDefault(); go(); } });
 addEventListener('resize', render);
-chip(); menu(); getBoard(); getTicket(); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
+chip(); menu(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
