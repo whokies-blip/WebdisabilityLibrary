@@ -6,20 +6,28 @@ import { unpackPath } from '../src/serpent-wire.js';
 const HOME = 'arena/home.json', KNOCKS = 16, STAY = 760e3; // STAY: the host cuts a connection after 800 s
 
 export function createHost({ store, nameOf = async () => '', secret = async () => 'local', now = Date.now, later = setTimeout, every = setInterval, stay = STAY }) {
-  const arena = createArena(), since = now(); let home = null, read = 0, asking = null, timer = null, beatT = 0, mine = false;
+  const arena = createArena(), since = now(); let home = null, read = 0, asking = null, timer = null, beatT = 0, mine = false, term = 0, stuck = 0; // stuck: when somebody last stayed here for want of reaching the main arena
   const sign = async (text) => crypto.createHmac('sha256', await secret()).update('arena ' + text).digest('hex').slice(0, 32), fresh = (h) => h && now() - h.at < ARENA.home;
   const look = () => { if (now() - read < 2500) return Promise.resolve(home); return (asking ??= Promise.resolve(store.get(HOME)).then((h) => { home = h; read = now(); return h; }, () => home).finally(() => { asking = null; })); };
-  const note = async (at = now()) => { home = { code: arena.code, at, since, full: arena.full(), people: arena.people() }; read = now(); try { await store.put(HOME, home, { days: 1 }); } catch (e) { console.warn('arena note', e?.name); } };
-  async function beat() { read = 0; const h = await look(); if (fresh(h) && h.code !== arena.code && !h.full && !(h.since > since)) { mine = false; for (const p of [...arena.players]) if (!p.gone_) moveOn(p); return; } if (!fresh(h) || h.code === arena.code || h.since > since) { mine = true; await note(); } }
+  const note = async (at = now()) => { home = { code: arena.code, at, since, term, full: arena.full(), people: arena.people() }; read = now(); try { await store.put(HOME, home, { days: 1 }); } catch (e) { console.warn('arena note', e?.name); } };
+  /** Now and then: is this still the arena for everyone? The host tends to send all newcomers to the same machine, not always the one that opened first:
+   *  when people keep landing here without reaching the other arena, this one takes over (term), and the other sends its players here. */
+  async function beat() {
+    read = 0; const h = await look(); if (!fresh(h) || h.code === arena.code) { mine = true; return note(); } if (arena.full()) { mine = false; return; } // full: newcomers gather in the other one
+    const t = h.term || 0, ahead = t > term || (t === term && !(h.since > since)), take = stuck && arena.people() * 3 >= h.people;
+    if (h.full || !ahead || take) { if (ahead) term = t + 1; mine = true; stuck = 0; return note(); }
+    mine = false; if (stuck && now() - stuck < 30e3) return; stuck = 0; for (const p of [...arena.players]) if (!p.gone_) moveOn(p); // they could not get there a moment ago: let them play a while before trying again
+  }
   /** Sends a player to knock again, with a signed note of how long their snake is: before the host cuts the line, or when two arenas opened at the same moment. */
   async function moveOn(p) {
     const link = p.link; if (link.shut) return; const l = p.S ? Math.round(arena.total(p.S) * 10) / 10 : 0, at = now(); if (p.S) { p.S.player = null; p.S.alive = false; arena.snakes.delete(p.S.id); p.S = null; } arena.forget(p); p.left = true; link.send(JSON.stringify({ t: 'move', pass: l ? `${l}_${at}_${await sign(`${l}_${at}`)}` : '' })); link.close();
   }
   function run() { if (timer) return; timer = every(() => { arena.advance(); if (now() - beatT > ARENA.beat && arena.people()) { beatT = now() - Math.random() * 2500; beat(); } if (!arena.players.size) { clearInterval(timer); timer = null; if (mine) { mine = false; note(0); } } }, ARENA.tick); timer.unref?.(); }
+  const soon = () => { beatT = now() - ARENA.beat + 1500 + Math.random() * 1000; };
   /** Should a newcomer play here? */
   async function here({ arena: wanted, knock = 0 }) {
     if (wanted) return wanted === arena.code && !arena.full(); const h = await look(); if (fresh(h) && h.code !== arena.code && !h.full && knock < KNOCKS) return false; if (arena.full()) return knock >= KNOCKS && arena.people() < ARENA.full * 1.3;
-    if (!mine && (!fresh(h) || h.code === arena.code)) { mine = true; beatT = now() - ARENA.beat + 1500 + Math.random() * 1000; note(); } return true;
+    if (!mine && (!fresh(h) || h.code === arena.code)) { mine = true; soon(); note(); } else if (!mine && fresh(h) && !h.full) { stuck = now(); if ((arena.people() + 1) * 3 >= h.people) soon(); } return true;
   }
   function connect(link) {
     let p = null, busy = false, t0 = now(), count = 0; const say = (m) => link.send(JSON.stringify(m)), away = (why = 'elsewhere') => { say({ t: why, code: arena.code }); link.close(); };
