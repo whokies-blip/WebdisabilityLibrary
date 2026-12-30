@@ -7,7 +7,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HTML = (o) => `<canvas c
     <div class="g-pop"></div><div class="g-hint" role="status"></div></div>
   <div class="cam"><div class="g-stage"></div></div><div class="tools"><button type="button" class="g-mute"></button><button type="button" class="g-fs">⛶</button></div>`;
 
-/** spec: { id, html, hand: 'sling' | 'pinch' | 'tip' | 'count', sling, createScene, sound, createRun, createRecordedRun, createPilot, warm, zones, title(S), order(S, k), hud(S, set, k), onEvent(kind, d, k), draw(ctx, h, box), map(p, S): pointer → place in the game, why, wait } */
+/** spec: { id, html, hand: 'sling' | 'pinch' | 'tip' | 'count', sling, createScene, sound, createRun, createRecordedRun, createPilot, warm, zones, title(S), order(S, k), hud(S, set, k), onEvent(kind, d, k), draw(ctx, h, box), map(p, S): pointer → place in the game, why, wait, read(h, dt, K): the game reads the hand itself } */
 export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMute = () => {}, targets = () => ({ record: null, rivals: [] }), onOver = () => {}, onPause = () => {}, onThumb = () => {}, onRing = () => {} }) {
   root.insertAdjacentHTML('afterbegin', HTML(spec.html || {})); root.classList.add('kit', spec.id);
   const $ = (c) => root.querySelector('.' + c), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'), scene = spec.createScene($('g-gl')), sound = spec.sound; sound.mute(muted);
@@ -17,7 +17,8 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   const hand = { h: null, seen: 0 }, pull = { x: 0, y: 0 }, sling = createSling(spec.sling), counter = createCounter(), pointer = createPointer({ tip: spec.hand === 'tip', ...spec.pointer }), input = { x: 0, y: 0, on: false, act: false, away: true }, M = { u: 0, v: 0, x: 0, y: 0, x0: 0, y0: 0, down: false, seen: false }, reach = spec.sling?.reach || 3;
   function readInput(dt) {
     const now = performance.now(), h = now - hand.seen < 260 ? hand.h : null, wasOn = input.on;
-    if (spec.hand === 'sling') {
+    if (spec.read) { spec.read(h, dt, K); input.away = !h && !mouse; if (mouse) M.seen = true; }
+    else if (spec.hand === 'sling') {
       if (mouse) { const k = scene.wide / (root.clientWidth || 1), px = (M.x - M.x0) * k * (spec.mouseGain || 1), py = -(M.y - M.y0) * k * (spec.mouseGain || 1), l = Math.hypot(px, py), q = l > reach ? reach / l : 1; if (M.down || input.on) { pull.x = px * q; pull.y = py * q; } input.on = M.down; input.away = !M.seen; }
       else { sling.step(h, dt); pull.x = sling.x; pull.y = sling.y; input.on = sling.held; input.away = !h || sling.away; }
       input.x = scene.turned ? pull.y : pull.x; input.y = scene.turned ? -pull.x : pull.y;
