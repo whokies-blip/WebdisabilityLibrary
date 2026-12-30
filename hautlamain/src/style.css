@@ -4,16 +4,16 @@
 @font-face { font-family: Figtree; src: url(/fonts/figtree-latin-ext.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-2BA, U+1E00-1EFF; }
 :root { --bg: #07051a; --up: #120e2e; --line: #2c2652; --ink: #f4f2ff; --dim: #aaa3cf; --cyan: #22d3ee; --pink: #f0abfc; --open: #4ade80; --gold: #ffd24a; --bad: #ff8098; --show: Unbounded, system-ui, sans-serif; --pad: clamp(18px, 4.5vw, 72px); color-scheme: dark; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
-html { background: var(--bg); scroll-behavior: smooth; scrollbar-gutter: stable; scrollbar-color: #3b3468 var(--bg); scroll-padding-top: 76px; }
+html { background: #f6f5fd; scroll-behavior: smooth; scrollbar-gutter: stable; scrollbar-color: #8f88b5 #f6f5fd; scroll-padding-top: 76px; }
 html:has(body.playing) { scrollbar-gutter: auto; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: #f6f5fd; color: #0b0822; font: 400 17px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2 { font-family: var(--show); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin: 0; text-wrap: balance; } h2 { font-size: clamp(27px, 3.6vw, 50px); }
 p { margin: 0; text-wrap: pretty; } a { color: inherit; } button, input { font: inherit; color: inherit; } button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
 .dim { color: var(--dim); } .small, small { font-size: 14px; }
 
 .bar { position: absolute; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 16px var(--pad); transition: opacity .25s, visibility .25s; }
-.logo { font-family: var(--show); font-weight: 800; font-size: 17px; letter-spacing: -.03em; text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; } .logo i { font-style: normal; width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--open); border-radius: 10px; font-size: 17px; }
+.logo { font-family: var(--show); font-weight: 800; font-size: 17px; letter-spacing: -.03em; text-decoration: none; display: flex; align-items: center; gap: 11px; white-space: nowrap; } .logo img { display: block; width: 42px; height: 42px; }
 .bar nav { display: flex; gap: 24px; margin-left: auto; font-weight: 600; font-size: 16px; } .bar nav a { text-decoration: none; } .bar nav a:hover { color: var(--cyan); }
 .chip { background: rgba(18, 14, 46, .7); border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: 16px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chip:hover { border-color: var(--open); }
 body.playing .bar { opacity: 0; visibility: hidden; }
@@ -147,3 +147,17 @@ body.playing .game { min-height: 0; }
 @media (max-width: 720px) { .coupe .g-hint { bottom: auto; top: 20cqh; font-size: 17px; } .coupe .g-pop { top: 28cqh; } }
 .d-count { margin-top: 4px; font: 800 clamp(17px, 3.6cqh, 30px) Unbounded, system-ui; color: #ffe45c; text-shadow: 0 2px 10px rgba(0,0,0,.45); min-height: 1.2em; } .game.menu .d-count { display: none; }
 @media (max-width: 720px) { .domino .g-hint { bottom: auto; top: 20cqh; font-size: 17px; } .domino .g-pop { top: 28cqh; } }
+
+/* The console around the games: bright pages, dark games */
+.game, .bar { color: var(--ink); } .home, .text, .sec, .foot, .ask, dialog, .home .bar, .text .bar { --bg: #f6f5fd; --up: #e9e6f8; --line: #d6d1ec; --ink: #0b0822; --dim: #554f73; --open: #0a7f41; --cyan: #0a6f87; --gold: #8a5a00; --bad: #b81f3c; color: var(--ink); color-scheme: light; }
+.sec .soft, dialog .soft, .prose .soft { border-color: rgba(11, 8, 34, .3); background: rgba(11, 8, 34, .04); } .sec .soft:hover, dialog .soft:hover { background: rgba(11, 8, 34, .1); } .sec .go, dialog .go { background: #4ade80; color: #04210f; } .sec .rank .free { color: #6f688f; } .sec .rank li:first-child i.first { background: #ffd24a; border-color: #ffd24a; color: #0b0822; } .prose p, .prose li { color: #2b2647; }
+dialog { background: #fff; border: 0; } dialog input:not([type=checkbox]) { border-color: #8f88b5; } dialog .x button { background: rgba(11, 8, 34, .07); } .text .bar { position: relative; } .prose { padding-top: 48px; }
+.foot { align-items: center; } .foot button { background: none; border: 0; padding: 0; text-decoration: underline; margin-right: 14px; }
+@media (max-width: 640px) { .bar:not(.plain) .logo span { display: none; } }
+
+/* Cookies */
+.ask { position: fixed; z-index: 90; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(1080px, calc(100vw - 32px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 36px; align-items: center; padding: 20px 24px; background: #fff; border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 18px 50px rgba(11, 8, 34, .28); } .ask .ask-t { font: 800 21px/1.1 var(--show); letter-spacing: -.03em; margin-bottom: 6px; } .ask p { font-size: 16px; line-height: 1.45; } .ask-do { display: flex; gap: 10px; } .ask button { min-width: 116px; font-weight: 800; padding: 13px 20px; border-radius: 99px; border: 3px solid var(--ink); background: #fff; } .ask button:hover { background: var(--ink); color: #fff; } body.playing .ask, body.building .ask, .building ~ .ask { display: none; }
+@media (max-width: 760px) { .ask { grid-template-columns: minmax(0, 1fr); bottom: 10px; width: calc(100vw - 20px); padding: 16px 18px; border-width: 3px; gap: 12px; } .ask button { flex: 1; min-width: 0; padding: 11px 12px; } .ask .ask-t { font-size: 19px; } }
+
+.text .games summary { background: #fff; border-color: rgba(11, 8, 34, .3); } .text .games summary:hover, .text .games[open] summary { border-color: var(--ink); } .text .games .grid { background: #fff; border-color: rgba(11, 8, 34, .2); box-shadow: 0 24px 60px rgba(11, 8, 34, .22); } .text .games a { color: var(--ink); } .text .games a:hover { background: rgba(11, 8, 34, .08); color: var(--ink); }
+@media (max-height: 520px) { .ask { bottom: 8px; padding: 12px 18px; width: calc(100vw - 20px); gap: 8px 22px; } .ask .ask-t { font-size: 17px; margin-bottom: 2px; } .ask p { font-size: 14.5px; line-height: 1.35; } .ask button { padding: 9px 16px; } }

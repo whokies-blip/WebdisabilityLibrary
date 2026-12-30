@@ -9,6 +9,6 @@ export default ({ t }) => ({
     same: t('dans le même tunnel', 'in the same tunnel'), practice: t('Tunnel d\'entraînement', 'Practice tunnel'), onlyDaily: t('Seul le tunnel du jour compte pour le classement.', 'Only the tunnel of the day counts on the leaderboard.'), playDaily: t('Jouer le tunnel du jour', 'Play the tunnel of the day'),
     random: t('Un tunnel au hasard', 'A random tunnel'), daily: t('Le tunnel du jour', 'Tunnel of the day'), rule: t('Votre meilleur score du jour compte. Le tunnel est le même pour tout le monde.', 'Your best score of the day counts. The tunnel is the same for everyone.'),
     noCam: t('Vous jouez au clavier et à la souris : les scores ne comptent pas pour le classement.', 'You are playing with the keyboard and mouse: scores do not count on the leaderboard.'), noCamAd: t('Au clavier et à la souris, pour découvrir le jeu. Les scores ne comptent pas pour le classement.', 'With the keyboard and mouse, to discover the game. Scores do not count on the leaderboard.'),
-    share: (s) => t(`${s} points à « Haut la main ! ». À vous ?`, `${s} points on "Hands up!". Your turn?`),
+    share: (s) => t(`${s} points dans « Le tunnel ». À vous ?`, `${s} points in "The Tunnel". Your turn?`),
   },
 });
