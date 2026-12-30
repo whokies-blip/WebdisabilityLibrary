@@ -6,7 +6,7 @@ const SLOP = 0.012, PUSH = 0.2, PI = 3.141592653589793;
 /** gravity: units per second², downwards. onHit(a, b, impulse, x, y): two things hit each other hard in this step. */
 export function createWorld({ gravity = 14, iterations = 10, onHit = null, calm = 0.55 } = {}) {
   const W = { bodies: [], joints: [], t: 0, awake: true, gravity }; let ids = 0, still = 0, old = new Map(), arbs = [];
-  /** { box: [w, h] } or { ball: r }, x, y, c, s, vx, vy, va, density, grip, bounce, fixed, kind, skip: a group whose members ignore each other, ghost: touches but does not push. */
+  /** { box: [w, h] } or { ball: r }, x, y, c, s, vx, vy, va, density, grip, bounce, fixed, kind, skip: a group whose members ignore each other, ghost: touches but does not push, roll: how fast it stops turning. */
   W.add = (o) => {
     const B = { id: ids++, x: 0, y: 0, c: 1, s: 0, vx: 0, vy: 0, va: 0, grip: 0.6, bounce: 0, density: 1, skip: 0, drag: 0.05, ghost: false, live: true, hit: 0, touch: 0, ...o };
     if (o.ball) { B.r = o.ball; B.area = PI * B.r * B.r; B.reach = B.r; } else { B.w = o.box[0] / 2; B.h = o.box[1] / 2; B.area = 4 * B.w * B.h; B.reach = sqrt(B.w * B.w + B.h * B.h); }
@@ -65,7 +65,7 @@ export function createWorld({ gravity = 14, iterations = 10, onHit = null, calm 
 
   W.step = (dt) => {
     W.t += dt; if (!W.awake) return; pairs(); const inv = 1 / dt, L = W.bodies;
-    for (const B of L) { B.hit = 0; B.touch = 0; if (B.im) { B.vy -= gravity * (B.lift === undefined ? 1 : B.lift) * dt; const d = 1 - B.drag * dt; B.vx *= d; B.vy *= d; B.va *= 1 - (B.r ? 0.9 : 0.35) * dt; } }
+    for (const B of L) { B.hit = 0; B.touch = 0; if (B.im) { B.vy -= gravity * (B.lift === undefined ? 1 : B.lift) * dt; const d = 1 - B.drag * dt; B.vx *= d; B.vy *= d; B.va *= 1 - (B.roll === undefined ? (B.r ? 0.9 : 0.35) : B.roll) * dt; } }
     for (const A of arbs) {
       const { a, b } = A; if (A.ghost) continue; a.touch++; b.touch++;
       for (const k of A.k) {

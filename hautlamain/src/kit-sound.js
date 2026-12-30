@@ -1,7 +1,7 @@
 // Music and effects of the newer games, made on the fly (no audio file). mood: { tempo, chords, scale, lead, bass }.
 export function createSound(mood = {}) {
   const { tempo = 96, chords = [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [48, 55, 60, 64, 67], [43, 55, 59, 62, 67]], pattern = [1, 3, 2, 4, 3, 2, 4, 3], lead = 'triangle', beat = 2, vol = 0.45 } = mood;
-  let ac = null, out, music, noise, pull = null, muted = false, next = 0, step = 0, busy = 0; const midi = (n) => 440 * 2 ** ((n - 69) / 12), SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  let ac = null, film = null, out, music, noise, pull = null, muted = false, next = 0, step = 0, busy = 0; const midi = (n) => 440 * 2 ** ((n - 69) / 12), SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   function start() {
     if (!ac) { ac = new AudioContext(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = vol; music.connect(out); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const o = ac.createOscillator(), g = ac.createGain(), q = ac.createBiquadFilter(); o.type = 'sawtooth'; q.type = 'lowpass'; q.frequency.value = 700; g.gain.value = 0; o.connect(q).connect(g).connect(out); o.start(); pull = { o, g }; }
     out.gain.value = muted ? 0 : 0.6; ac.resume?.();
@@ -10,6 +10,8 @@ export function createSound(mood = {}) {
   function hiss(t, len, v, freq, type = 'highpass', bus = out) { const s = ac.createBufferSource(), g = ac.createGain(), q = ac.createBiquadFilter(); s.buffer = noise; q.type = type; q.frequency.value = freq; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(q).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len); }
   const now = () => ac.currentTime, ok = () => ac && !muted, few = () => { const t = now(); if (t - busy < 0.018) return false; busy = t; return true; };
   return {
+    /** The sounds as a stream, for the film of the game. */
+    tap() { if (!ac) return null; if (!film) { film = ac.createMediaStreamDestination(); out.connect(film); } return film.stream; },
     start, tone, hiss, midi, now, ok, get muted() { return muted; }, mute(v) { muted = v; if (out) out.gain.value = v ? 0 : 0.6; }, reset() { next = 0; step = 0; if (pull) pull.g.gain.setTargetAtTime(0, now(), 0.02); },
     /** Every frame of a run: writes the music a little ahead. n: how far in the run, more instruments join in. */
     play(n = 0) {
