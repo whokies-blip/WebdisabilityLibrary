@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{lang}}" data-game="{{game}}" data-draw="{{game}}">
+<head>
+{{>head}}
+<title>{{v_title}}</title>
+<meta name="description" content="{{v_desc}}">
+<meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="{{name}}">
+<meta property="og:description" content="{{v_og}}">
+<meta property="og:image" content="{{site}}/{{image}}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-gaze-ignore>
+{{>bar}}
+
+<main>
+  <section class="game" id="game" aria-label="[[Le jeu||The game]]">
+    <div class="screen" id="screen">
+      <div class="lead">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="title">{{name}}</h1>
+        <p class="say" id="say">{{v_say}}</p>
+{{>acts}}
+      </div>
+{{>panel}}
+    </div>
+  </section>
+
+{{>board}}
+
+  <section class="sec" id="gestes">
+    <h2>{{v_how}}</h2>
+    <div class="moves">
+{{moves}}
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>{{v_change}}</h2>
+    <dl class="faq">
+{{news}}
+    </dl>
+  </section>
+
+  <section class="sec two">
+    <div><h2>[[Vos étoiles||Your stars]]</h2><p class="dim" id="stars-t"></p><div id="missions"></div></div>
+    <div><h2>[[S'entraîner||Practise]]</h2>
+      <p class="dim">{{v_train}}</p>
+      <div class="acts"><button type="button" class="soft" id="random"></button><a class="soft" id="keys" href="?clavier">[[Jouer sans caméra||Play without a camera]]</a></div>
+      <p class="dim" id="keys-t"></p></div>
+  </section>
+
+{{>others}}
+
+  <section class="sec">
+    <h2>[[Avant de jouer||Before you play]]</h2>
+    <dl class="faq">
+      <div><dt>[[La caméra me filme-t-elle ?||Does the camera record me?]]</dt><dd>[[Non. L'image est lue par votre navigateur et ne sort jamais de votre appareil. Rien n'est enregistré.||No. Your browser reads the picture and it never leaves your device. Nothing is recorded.]]</dd></div>
+      <div><dt>[[Faut-il un compte ?||Do I need an account?]]</dt><dd>[[Non. L'inscription sert seulement à entrer au classement : un pseudo, sans e-mail ni mot de passe.||No. Signing up only puts you on the leaderboard: a nickname, no email, no password.]]</dd></div>
+      <div><dt>[[Comment sont vérifiés les scores ?||How are scores checked?]]</dt><dd>[[Votre partie est rejouée sur notre serveur à partir de vos gestes, et c'est lui qui compte les points.||Your run is played again on our server from your moves, and the server counts the points.]]</dd></div>
+      <div><dt>[[Et si mon bras fatigue ?||What if my arm gets tired?]]</dt><dd>{{v_tired}}</dd></div>
+    </dl>
+  </section>
+</main>
+{{>foot}}
+
+{{>join}}
+</body>
+</html>

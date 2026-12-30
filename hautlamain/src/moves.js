@@ -70,6 +70,7 @@ Object.assign(DRAW, {
   'm-follow'(c, t) { const p = (t / 4.6) % 1, at = 0.1 + 0.78 * p, bad = clamp(1 - Math.abs(p - 0.74) / 0.09), hit = Math.abs(p - 0.74) < 0.02; wireTo(c, LOOP, 0, 1, '#7fd8ff'); wireTo(c, LOOP, 0, at, GOLD); hoop(c, LOOP, at, bad > 0.75 ? RED : bad > 0.3 ? GOLD : OPEN, { dy: -30 * ease(bad) }); if (hit) text(c, '⚡', 470, 90, 70, '#fff'); },
   'm-flame'(c, t) { const p = (t / 3.6) % 1, f = 0.02 + 0.6 * p, at = Math.min(0.93, 0.24 + 0.72 * p ** 0.9), i = Math.round(f * (WAVES.length - 1)); wireTo(c, WAVES, f, 1, '#ff9a5a'); wireTo(c, WAVES, 0, f, '#3a2f52', 6); wireTo(c, WAVES, f, at, GOLD); hoop(c, WAVES, at, OPEN); blaze(c, WAVES[i][0], WAVES[i][1], t); },
 });
+const more = document.documentElement.dataset.draw; if (more) Object.assign(DRAW, (await import(`/draw-${more}.js`)).default({ G, box, ease, clamp, hand, pincer, text, OPEN, CYAN, GOLD, RED })); // the newer games bring their own
 const live = new Set();
 const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) live.add(e.target); else live.delete(e.target); }));
 const list = Object.keys(DRAW).map((id) => document.getElementById(id)).filter(Boolean); list.forEach((el) => seen.observe(el));

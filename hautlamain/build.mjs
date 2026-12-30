@@ -1,6 +1,6 @@
 // Builds public/: the pages in French and English, the game shared with the showcase, and every file the camera needs.
 // Nothing is loaded from another site: visitors only ever talk to this one.
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { GAMES, COUNT } from './games.mjs';
 const DIR = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(DIR, '..'), OUT = path.join(DIR, 'public'), at = (...p) => path.join(DIR, ...p);
 const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://haut-la-main.vercel.app');
 const CONTACT = /^[^\s@<>"']+@[^\s@<>"']+$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '';
@@ -28,19 +28,23 @@ for (const [name, [dir, sha]] of Object.entries(MODELS)) {
 }
 
 // ---- Pages: [[français||English]]
-const PAGES = { index: { fr: '', en: 'en', game: 'tunnel', fresh: ['Nouveau tunnel dans', 'New tunnel in'] }, 'la-tour': { fr: 'la-tour', en: 'en/the-tower', game: 'tour', fresh: ['Nouveaux blocs dans', 'New blocks in'] }, comete: { fr: 'comete', en: 'en/comet', game: 'comete', fresh: ['Nouvelle course dans', 'New race in'] }, 'le-fil': { fr: 'le-fil', en: 'en/the-wire', game: 'fil', fresh: ['Nouveaux fils dans', 'New wires in'] }, 'le-serpent': { fr: 'le-serpent', en: 'en/the-snake', game: 'serpent', fresh: ['Nouveaux fruits dans', 'New fruit in'] }, 'vie-privee': { fr: 'vie-privee', en: 'en/privacy' }, 404: { fr: '404', en: null } };
-const file = (p) => (p === '' ? 'index.html' : p === 'en' ? 'en/index.html' : `${p}.html`), part = (n) => fs.readFileSync(at('src', `${n}.html`), 'utf8');
-for (const [page, urls] of Object.entries(PAGES)) for (const lang of ['fr', 'en']) {
-  if (urls[lang] === null) continue; const other = lang === 'fr' ? 'en' : 'fr';
-  const vars = { lang, url: `${SITE}/${urls[lang]}`, fr: `${SITE}/${urls.fr}`, en: `${SITE}/${urls.en ?? 'en'}`, other: `/${urls[other] ?? (other === 'en' ? 'en' : '')}`, tunnel: lang === 'fr' ? '/' : '/en', tour: lang === 'fr' ? '/la-tour' : '/en/the-tower', comete: lang === 'fr' ? '/comete' : '/en/comet', fil: lang === 'fr' ? '/le-fil' : '/en/the-wire', serpent: lang === 'fr' ? '/le-serpent' : '/en/the-snake', fresh: urls.fresh?.[lang === 'fr' ? 0 : 1] ?? '', is_tunnel: urls.game === 'tunnel' ? 'aria-current="page"' : '', is_tour: urls.game === 'tour' ? 'aria-current="page"' : '', is_comete: urls.game === 'comete' ? 'aria-current="page"' : '', is_fil: urls.game === 'fil' ? 'aria-current="page"' : '', is_serpent: urls.game === 'serpent' ? 'aria-current="page"' : '', home: lang === 'fr' ? '/' : '/en', privacy: lang === 'fr' ? '/vie-privee' : '/en/privacy', site: SITE, contact: CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>` : '' };
-  let h = part(page).replace(/\{\{>(\w+)\}\}/g, (_, n) => part(n)).replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, (_, fr, en) => (lang === 'fr' ? fr : en));
-  h = h.replace(/<!--if contact-->([\s\S]*?)<!--else-->([\s\S]*?)<!--end-->/g, (_, a, b) => (CONTACT ? a : b)).replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in vars)) throw new Error(`${page}: ${k}?`); return vars[k]; });
-  h = h.replace('<!--modes-->', () => (urls.game === 'serpent' ? part('modes').replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, (_, fr, en) => (lang === 'fr' ? fr : en)) : ''));
-  if (urls.game) h = h.replace(new RegExp(`\\n *<a class="promo" data-for="${urls.game}".*`), '').replace(/ data-for="\w+"/g, ''); // the other games only
-  if (/\[\[|\]\]|\{\{/.test(h)) throw new Error(`${page} ${lang}: markup left`); out(file(urls[lang]), h);
+const PAGES = [...GAMES, { page: 'vie-privee', fr: 'vie-privee', en: 'en/privacy' }, { page: '404', fr: '404', en: null }], file = (p) => (p === '' ? 'index.html' : p === 'en' ? 'en/index.html' : `${p}.html`), part = (n) => fs.readFileSync(at('src', `${n}.html`), 'utf8');
+for (const g of PAGES) for (const lang of ['fr', 'en']) {
+  if (g[lang] === null) continue; const other = lang === 'fr' ? 'en' : 'fr', k = lang === 'fr' ? 0 : 1, say = (p) => p[k], link = (x) => `/${x[lang]}`, v = g.view, here = GAMES.find((x) => x.id === g.id);
+  const vars = {
+    lang, url: `${SITE}/${g[lang]}`, fr: `${SITE}/${g.fr}`, en: `${SITE}/${g.en ?? 'en'}`, other: `/${g[other] ?? (other === 'en' ? 'en' : '')}`, fresh: g.fresh ? say(g.fresh) : '', privacy: lang === 'fr' ? '/vie-privee' : '/en/privacy', site: SITE, contact: CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>` : '', game: g.id || '', name: g.name ? say(g.name) : '', image: g.image || '', count: say(COUNT[GAMES.length]),
+    now: here ? `<i>${here.icon}</i><span>${say(here.name)}</span>` : `<i>✋</i><span>${say(['Les jeux', 'The games'])}</span>`,
+    menu: GAMES.map((x) => `<a href="${link(x)}"${x === here ? ' aria-current="page"' : ''}><i>${x.icon}</i><span>${say(x.name)}</span></a>`).join(''),
+    promos: GAMES.filter((x) => x !== here).map((x) => `    <a class="promo" href="${link(x)}"><img src="/${x.image}" alt="" width="1200" height="630" loading="lazy"><b>${say(x.name)}</b><span>${say(x.line)}</span></a>`).join('\n'),
+    ...(v && { v_title: say(v.title), v_desc: say(v.desc), v_og: say(v.og), v_say: say(v.say), v_how: say(v.how), v_change: say(v.change), v_train: say(v.train), v_tired: say(v.tired), moves: v.moves.map(([id, b, x]) => `      <figure><canvas id="${id}" width="640" height="480"></canvas><figcaption><b>${say(b)}</b>${say(x)}</figcaption></figure>`).join('\n'), news: v.news.map(([a, b]) => `      <div><dt>${say(a)}</dt><dd>${say(b)}</dd></div>`).join('\n') }),
+  };
+  const tongue = (x) => x.replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, (_, fr, en) => (lang === 'fr' ? fr : en)); let h = part(g.page); for (let i = 0; i < 2; i++) h = h.replace(/\{\{>(\w+)\}\}/g, (_, n) => part(n)); h = tongue(h);
+  h = h.replace(/<!--if contact-->([\s\S]*?)<!--else-->([\s\S]*?)<!--end-->/g, (_, a, b) => (CONTACT ? a : b)).replace(/\{\{(\w+)\}\}/g, (_, n) => { if (!(n in vars)) throw new Error(`${g.page}: ${n}?`); return vars[n]; });
+  h = h.replace('<!--modes-->', () => (g.id === 'serpent' ? tongue(part('modes')) : ''));
+  if (/\[\[|\]\]|\{\{/.test(h)) throw new Error(`${g.fr} ${lang}: markup left`); out(file(g[lang]), h);
 }
-for (const f of fs.readdirSync(at('src')).filter((f) => /\.(js|css)$/.test(f))) out(f, fs.readFileSync(at('src', f), 'utf8').replace("from 'three'", "from '/vendor/three.module.min.js'").replace(/from '\.\/((?:tour|comete|fil|serpent)-\w+\.js)'/g, "from '/$1'"));
+for (const f of fs.readdirSync(at('src')).filter((f) => /\.(js|css)$/.test(f))) out(f, fs.readFileSync(at('src', f), 'utf8').replace("from 'three'", "from '/vendor/three.module.min.js'").replace(/from '\.\/([\w-]+\.js)'/g, "from '/$1'"));
 for (const f of fs.readdirSync(at('assets'))) copy(at('assets', f), f);
 out('robots.txt', `User-agent: *\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'en', 'la-tour', 'en/the-tower', 'comete', 'en/comet', 'le-fil', 'en/the-wire', 'le-serpent', 'en/the-snake', 'vie-privee', 'en/privacy'].map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('')}</urlset>\n`);
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PAGES.filter((g) => g.en).flatMap((g) => [g.fr, g.en]).map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('')}</urlset>\n`);
 console.log('built', SITE, CONTACT ? 'with a contact address' : 'without contact address');

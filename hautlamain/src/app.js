@@ -168,6 +168,7 @@ function dialog(view) {
   if (view === 'new') $('j-why').textContent = last?.ticket && isDaily() ? t(`Votre partie à ${num(last.s)} points sera comptée.`, `Your run of ${num(last.s)} points will count.`) : t('C\'est facultatif : on peut jouer sans.', 'This is optional: you can play without it.');
   if (!$('join').open) $('join').showModal(); if (view !== 'me') $(view === 'new' ? 'j-name' : 'l-code').focus();
 }
+{ const m = document.querySelector('details.games'); addEventListener('pointerdown', (e) => { if (m.open && !m.contains(e.target)) m.open = false; }); addEventListener('keydown', (e) => { if (e.key === 'Escape') m.open = false; }); }
 $('chip').onclick = () => dialog(save.me ? 'me' : 'new'); $('j-have').onclick = () => dialog('old'); $('j-back').onclick = () => dialog('new'); $('me-ok').onclick = () => $('join').close();
 $('join').addEventListener('click', (e) => { if (e.target === $('join')) { const r = $('join').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('join').close(); } });
 function form(id, err, act) { $(id).onsubmit = async (e) => { e.preventDefault(); const b = $(id).querySelector('button'); b.disabled = true; $(err).textContent = ''; try { await act(); } catch (x) { $(err).textContent = say(x.code); } b.disabled = false; }; }
