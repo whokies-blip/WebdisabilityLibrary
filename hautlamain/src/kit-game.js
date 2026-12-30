@@ -27,7 +27,7 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
       if (mouse) { const p = scene.point(M.u, M.v); input.x = p.x; input.y = p.y; input.on = M.down; input.away = !M.seen; }
       else { pointer.step(h, dt, scene.aspect); const p = spec.map(pointer, S, scene); if (h) { input.x = p.x; input.y = p.y; } input.on = pointer.on; input.away = !h; }
     }
-    input.act = !!spec.act && input.on && !wasOn; return { h, now, here: mouse ? M.seen : !!h };
+    if (!spec.read) input.act = !!spec.act && input.on && !wasOn; return { h, now, here: mouse ? M.seen : !!h };
   }
   const point = (e) => { const r = root.getBoundingClientRect(); M.x = e.clientX; M.y = e.clientY; M.u = ((e.clientX - r.left) / r.width) * 2 - 1; M.v = 1 - ((e.clientY - r.top) / r.height) * 2; M.seen = true; };
   if (mouse) { root.addEventListener('pointerdown', (e) => { point(e); if (e.target.closest('button, a')) return; M.x0 = M.x; M.y0 = M.y; M.down = true; }); addEventListener('pointermove', point); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { M.down = false; }); addEventListener('blur', () => { M.down = false; }); }
@@ -36,7 +36,7 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   // ---- Words on the screen
   const again = (el) => { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }, pop = (text, color = '#fff') => { const p = $('g-pop'); p.textContent = text; p.style.color = color; popT = performance.now(); again(p); }, flash = (color) => { const f = $('g-flash'); f.style.background = `radial-gradient(circle, transparent 35%, ${color})`; again(f); };
   const set = (c, v) => { const el = (E[c] ||= $(c)); if (el && el.textContent !== v) el.textContent = v; }, E = {}, hearts = [...$('g-lives').children];
-  const K = { t, num, scene, sound, input, mouse, pop, flash, set, $, root, get live() { return state === 'play'; }, get state() { return state; }, get S() { return S; }, get clock() { return clock; }, seed: () => seed, ga, hand };
+  const K = { t, num, scene, sound, input, mouse, pop, flash, set, $, root, get live() { return state === 'play'; }, get state() { return state; }, get S() { return S; }, get clock() { return clock; }, seed: () => seed, ga, hand, ptr: M };
   function hud(now, here) {
     set('g-hint', state !== 'play' ? '' : !here && !mouse && !S.busy ? t('✋ Montrez votre main à la caméra', '✋ Show your hand to the camera') : spec.order(S, K) || ''); set('g-score', num(S.score)); set('g-mult', S.mult > 1 ? `×${S.mult}` : ''); hearts.forEach((h, i) => h.classList.toggle('off', i >= S.lives)); set('g-floors', spec.title(S, K)); set('g-zone', spec.zones ? spec.zones[S.zone % spec.zones.length] : ''); spec.hud?.(S, K);
     if (state !== 'play') return set('g-goal', '');
@@ -76,7 +76,7 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
       shown = mouse ? ghost(M.down, dt) : h; K.waiting = wait;
     } else { thumbStep(h, now); if (state === 'menu') { showT += dt; inp = auto(S, dt); S.step(dt, inp); shown = ghost(inp.on, dt); if (showT > 120) show(); } }
     K.here = here; root.classList.toggle('cam-on', !mouse && ga.state !== 'idle'); if (ga.toastEl) ga.toastEl.style.visibility = state === 'play' ? 'hidden' : '';
-    const wide = root.clientWidth > 1000; side += ((menu && wide ? spec.side ?? 0.28 : 0) - side) * Math.min(1, dt * 4); scene.frame(state === 'pause' ? 0 : k, { hand: state === 'over' || state === 'pause' ? null : shown, input: inp }, clock, { over: state === 'over', side, menu, live: state === 'play', real: dt }); hud(now, here);
+    const wide = root.clientWidth > 1000; side += ((menu && wide ? spec.side ?? 0.28 : 0) - side) * Math.min(1, dt * 4); scene.frame(state === 'pause' ? 0 : k, { hand: state === 'over' || state === 'pause' ? null : shown, input: inp, waiting: state === 'play' && !!K.waiting }, clock, { over: state === 'over', side, menu, live: state === 'play', real: dt }); hud(now, here);
   }
 
   // ---- Camera picture and buttons

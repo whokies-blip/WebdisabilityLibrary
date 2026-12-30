@@ -52,3 +52,16 @@ export function createPuppet({ reach = 0.62, still = 0.2 } = {}) {
   };
   g.reset = () => { g.x = 0; g.shape = next = 0; g.here = false; g.on = false; }; return g;
 }
+
+/** A hand that holds things: x, y (-1…1), on while it is closed, wide when it is a fist, thumb when the thumb is up.
+ *  The place is the row of knuckles, which does not move when the fingers close or open: nothing jumps when one takes hold or lets go. */
+export function createGrip({ gain = 1.5, low = 0.56 } = {}) {
+  const g = { x: 0, y: 0, on: false, wide: false, thumb: false, seen: false }; let least = 1, next = '', t = 0;
+  g.step = (h, dt, aspect = 1.6) => {
+    if (!h) { g.seen = g.on = g.wide = g.thumb = false; next = ''; return g; } const L = h.landmarks, mx = (L[5].x + L[9].x + L[13].x + L[17].x) / 4, my = (L[5].y + L[9].y + L[13].y + L[17].y) / 4, tx = clamp((mx - 0.5) * 2 * gain, -1.2, 1.2), ty = clamp((low - my) * 2 * gain, -1.2, 1.2); if (!g.seen) { g.x = tx; g.y = ty; g.seen = true; }
+    const far = Math.hypot((tx - g.x) * aspect, ty - g.y), k = 1 - Math.exp(-dt * (8 + 120 * far)); g.x += (tx - g.x) * k; g.y += (ty - g.y) * k;
+    const e = h.extended, out = e.index + e.middle + e.ring + e.pinky, up = h.gesture === 'thumbs-up', fist = !up && (h.gesture === 'fist' || shapeOf(h) === 2), pinch = !up && !fist && h.pinch < (g.on && !g.wide ? Math.min(0.5, Math.max(0.4, least + 0.16)) : PINCHED), s = up ? 'thumb' : fist ? 'fist' : pinch ? 'pinch' : out >= 3 || h.pinch > OPEN ? 'open' : g.on ? 'open' : '';
+    if (s !== next) { next = s; t = 0; } else t += dt; const now = g.thumb ? 'thumb' : g.on ? (g.wide ? 'fist' : 'pinch') : 'open'; if (s && s !== now && t >= (s === 'pinch' ? 0.03 : s === 'thumb' ? 0.12 : s === 'fist' ? 0.06 : 0.04)) { g.on = s === 'pinch' || s === 'fist'; g.wide = s === 'fist'; g.thumb = s === 'thumb'; if (s === 'pinch') least = 1; } if (g.on && !g.wide) least = Math.min(least, h.pinch); return g;
+  };
+  return g;
+}
