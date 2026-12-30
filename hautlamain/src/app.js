@@ -49,16 +49,17 @@ try {
 } catch (e) { console.error(e); $('play').disabled = true; $('note').textContent = t('Votre navigateur n\'affiche pas la 3D. Essayez avec Chrome, Edge, Firefox ou Safari à jour.', 'Your browser cannot show 3D. Try an up-to-date Chrome, Edge, Firefox or Safari.'); }
 
 const playing = (on) => { $('screen').hidden = on; game.setMenu(!on); document.body.classList.toggle('playing', on); document.documentElement.style.overflow = on ? 'hidden' : ''; if (on) scrollTo({ top: 0, behavior: 'instant' }); };
-const label = () => { $('play').textContent = game.state === 'pause' ? t('Reprendre', 'Resume') : game.state === 'over' ? t('Rejouer', 'Play again') : t('Jouer', 'Play'); };
+const label = () => { if ($('extra')) $('extra').textContent = game.state === 'pause' && game.mode ? t('Quitter', 'Leave') : G.extra; $('play').textContent = game.state === 'pause' ? t('Reprendre', 'Resume') : game.state === 'over' ? t('Rejouer', 'Play again') : t('Jouer', 'Play'); };
 let going = false, drawnBy = null; // drawnBy: the ticket that gave this run its questions, for the games that draw new ones each time
-async function go() {
-  if (!game || going || game.state === 'play') return; if (game.state === 'pause') { playing(true); return game.resume(); }
+/** kind: the second way to play, for the games that have one (G.extra). */
+async function go(kind = '') {
+  if (!game || going || game.state === 'play') return; if (game.state === 'pause') { if (kind && game.mode === kind) { game.setMode(''); return menu(); } if (!kind) { playing(true); return game.resume(); } }
   going = true; $('play').disabled = true; $('play').textContent = ga.state === 'idle' ? t('Un instant…', 'One moment…') : $('play').textContent;
   if (ga.state === 'idle' && !keyboard) $('note').textContent = t('Autorisez la caméra : son image reste sur votre appareil. Le premier chargement prend quelques secondes.', 'Allow the camera: its picture stays on your device. The first load takes a few seconds.');
   const [ok] = await Promise.all([game.open(() => { $('note').textContent = W.ready; }), Promise.race([getTicket(), new Promise((r) => setTimeout(r, 1500))])]);
   going = false; $('play').disabled = false; label(); newDay();
   if (!ok) { $('note').textContent = t('La caméra n\'est pas disponible. Autorisez-la dans votre navigateur, ou choisissez « Jouer sans caméra » plus bas.', 'The camera is not available. Allow it in your browser, or choose "Play without a camera" further down.'); return; }
-  if (document.hidden) return; save.runs++; keep(); last = null; playing(true); drawnBy = G.seedOf && isDaily() ? ticket : null; game.start(drawnBy ? G.seedOf(drawnBy.ticket) : G.seedOf && isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : seed); if (drawnBy) ticket = null; // a new ticket, and so new questions, for the next run
+  if (document.hidden) return; game.setMode?.(kind); if (kind) { last = null; playing(true); return game.start(1); } save.runs++; keep(); last = null; playing(true); drawnBy = G.seedOf && isDaily() ? ticket : null; game.start(drawnBy ? G.seedOf(drawnBy.ticket) : G.seedOf && isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : seed); if (drawnBy) ticket = null; // a new ticket, and so new questions, for the next run
 }
 
 function finish(S, o) {
@@ -172,7 +173,7 @@ $('share').onclick = async () => {
   if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ url, text: W.share(num(top.s)) }); } catch { /* closed */ } return; }
   try { await navigator.clipboard.writeText(url); b.textContent = t('Lien copié', 'Link copied'); back(); } catch { prompt(t('Copiez ce lien :', 'Copy this link:'), url); }
 };
-$('play').onclick = go;
+$('play').onclick = () => go(); if (G.extra) { const b = Object.assign(document.createElement('button'), { type: 'button', id: 'extra', className: 'soft' }); $('play').after(b); b.onclick = () => go('extra'); label(); }
 addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !$('join').open && scrollY < innerHeight / 2 && !e.target.closest?.('button, a, input')) { e.preventDefault(); go(); } });
 addEventListener('resize', render);
 chip(); menu(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
