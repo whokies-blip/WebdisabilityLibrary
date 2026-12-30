@@ -66,3 +66,8 @@ test('landmarks and palm position stay shares of the image, for drawing', () => 
   assert.equal(h.side, 'right'); assert.equal(h.aspect, 16 / 9);
   h.landmarks.forEach((p, i) => { assert.ok(Math.abs(p.x - (1 - lm[i].x)) < 1e-12); assert.equal(p.y, lm[i].y); });
 });
+
+test('a thumb held out close to the index still counts: three, the French way', () => {
+  const open = simulatedHand({ x: 0.5, y: 0.5, curl: [0, 0, 0, 1, 1] }), lm = open.map((p) => ({ ...p })), h = () => describeHand(lm, 'right', 1, SIM_ASPECT); assert.equal(h().count, 3);
+  const far = handDistance(h(), 4, 9); for (const k of [3, 4]) for (const a of ['x', 'y']) lm[k][a] += (lm[2][a] - lm[k][a]) * (k === 4 ? 0.22 : 0.1); assert.ok(handDistance(h(), 4, 9) < far); assert.equal(h().count, 3); assert.equal(describeHand(simulatedHand({ x: 0.5, y: 0.5, curl: [1, 0, 0, 1, 1] }), 'right', 1, SIM_ASPECT).count, 2);
+});
