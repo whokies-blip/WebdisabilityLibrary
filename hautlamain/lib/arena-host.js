@@ -10,22 +10,27 @@ export function createHost({ store, nameOf = async () => '', secret = async () =
   const sign = async (text) => crypto.createHmac('sha256', await secret()).update('arena ' + text).digest('hex').slice(0, 32), fresh = (h) => h && now() - h.at < ARENA.home;
   const look = () => { if (now() - read < 2500) return Promise.resolve(home); return (asking ??= Promise.resolve(store.get(HOME)).then((h) => { home = h; read = now(); return h; }, () => home).finally(() => { asking = null; })); };
   const note = async (at = now()) => { home = { code: arena.code, at, since, full: arena.full(), people: arena.people() }; read = now(); try { await store.put(HOME, home, { days: 1 }); } catch (e) { console.warn('arena note', e?.name); } };
-  async function beat() { read = 0; const h = await look(); if (fresh(h) && h.code !== arena.code && !h.full && !(h.since > since)) { mine = false; return; } if (!fresh(h) || h.code === arena.code || h.since > since) { mine = true; await note(); } }
-  function run() { if (timer) return; timer = every(() => { arena.advance(); if (now() - beatT > ARENA.beat && arena.people()) { beatT = now(); beat(); } if (!arena.players.size) { clearInterval(timer); timer = null; if (mine) { mine = false; note(0); } } }, ARENA.tick); timer.unref?.(); }
+  async function beat() { read = 0; const h = await look(); if (fresh(h) && h.code !== arena.code && !h.full && !(h.since > since)) { mine = false; for (const p of [...arena.players]) if (!p.gone_) moveOn(p); return; } if (!fresh(h) || h.code === arena.code || h.since > since) { mine = true; await note(); } }
+  /** Sends a player to knock again, with a signed note of how long their snake is: before the host cuts the line, or when two arenas opened at the same moment. */
+  async function moveOn(p) {
+    const link = p.link; if (link.shut) return; const l = p.S ? Math.round(arena.total(p.S) * 10) / 10 : 0, at = now(); if (p.S) { p.S.player = null; p.S.alive = false; arena.snakes.delete(p.S.id); p.S = null; } arena.forget(p); p.left = true; link.send(JSON.stringify({ t: 'move', pass: l ? `${l}_${at}_${await sign(`${l}_${at}`)}` : '' })); link.close();
+  }
+  function run() { if (timer) return; timer = every(() => { arena.advance(); if (now() - beatT > ARENA.beat && arena.people()) { beatT = now() - Math.random() * 2500; beat(); } if (!arena.players.size) { clearInterval(timer); timer = null; if (mine) { mine = false; note(0); } } }, ARENA.tick); timer.unref?.(); }
   /** Should a newcomer play here? */
   async function here({ arena: wanted, knock = 0 }) {
     if (wanted) return wanted === arena.code && !arena.full(); const h = await look(); if (fresh(h) && h.code !== arena.code && !h.full && knock < KNOCKS) return false; if (arena.full()) return knock >= KNOCKS && arena.people() < ARENA.full * 1.3;
-    if (!mine && (!fresh(h) || h.code === arena.code)) { mine = true; beatT = now(); note(); } return true;
+    if (!mine && (!fresh(h) || h.code === arena.code)) { mine = true; beatT = now() - ARENA.beat + 1500 + Math.random() * 1000; note(); } return true;
   }
   function connect(link) {
     let p = null, busy = false, t0 = now(), count = 0; const say = (m) => link.send(JSON.stringify(m)), away = (why = 'elsewhere') => { say({ t: why, code: arena.code }); link.close(); };
+    const limit = () => later(() => { if (p && p.link === link && !p.left) moveOn(p); }, stay).unref?.();
     const ACT = {
       async hello(m) {
         if (!(await here(m))) return away(); let len; if (typeof m.pass === 'string') { const [l, at, mac] = m.pass.split('_'); if (mac === (await sign(`${l}_${at}`)) && now() - +at < 3e4) len = +l; } let name = ''; if (m.code) { try { name = await nameOf(m.code); } catch { /* plays as a guest */ } }
-        if (link.shut) return; p = arena.enter(link, { name, vw: m.vw, vh: m.vh, len }); run(); later(async () => { if (!p || p.link !== link || link.shut) return; const l = p.S ? Math.round(arena.total(p.S) * 10) / 10 : 0, at = now(); if (p.S) { p.S.player = null; p.S.alive = false; arena.snakes.delete(p.S.id); p.S = null; } arena.forget(p); say({ t: 'move', pass: l ? `${l}_${at}_${await sign(`${l}_${at}`)}` : '' }); p = null; link.close(); }, stay).unref?.();
+        if (link.shut) return; p = arena.enter(link, { name, vw: m.vw, vh: m.vh, len }); run(); limit();
       },
-      async back(m) { const q = [...arena.players].find((x) => x.key === m.key); if (!q) return away(); const old = q.link; q.link = link; q.gone_ = false; p = q; old.shut = true; old.close(); if (p.S) p.S.heard = arena.t; arena.hello(p); run(); },
-      async spawn() { if (p.S) return; if (!(await here({}))) { arena.forget(p); p = null; return away(); } if (p && !p.S && !link.shut) arena.begin(p); },
+      async back(m) { const q = [...arena.players].find((x) => x.key === m.key); if (!q) return away(); const old = q.link; q.link = link; q.gone_ = false; p = q; old.shut = true; old.close(); if (p.S) p.S.heard = arena.t; arena.hello(p); run(); limit(); },
+      async spawn() { if (p.S || p.left) return; if (!(await here({}))) { arena.forget(p); p = null; return away(); } if (p && !p.S && !link.shut) arena.begin(p); },
       async view(m) { p.vw = Math.max(5, Math.min(20, +m.vw || 14)); p.vh = Math.max(5, Math.min(20, +m.vh || 8)); },
     };
     return {
