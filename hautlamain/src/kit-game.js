@@ -1,5 +1,5 @@
 // The newer games as a block to put in a page: camera, hand, words during the run, pause, thumbs up. Each game brings its rules, its picture and its words (spec).
-import { createSling, createPointer } from './kit-hand.js';
+import { createSling, createPointer, createCounter } from './kit-hand.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HTML = (o) => `<canvas class="g-gl"></canvas><div class="g-flash"></div>
   <div class="hud"><div class="left"><div class="g-lives">${`<i>${o.heart || '💙'}</i>`.repeat(o.lives || 0)}</div><div class="g-mult"></div>${o.left || ''}</div>
     <div class="top"><div class="g-score">0</div>${o.top || ''}<div class="g-goal"></div></div>
@@ -7,21 +7,22 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HTML = (o) => `<canvas c
     <div class="g-pop"></div><div class="g-hint" role="status"></div></div>
   <div class="cam"><div class="g-stage"></div></div><div class="tools"><button type="button" class="g-mute"></button><button type="button" class="g-fs">⛶</button></div>`;
 
-/** spec: { id, html, hand: 'sling' | 'pinch' | 'tip', sling, createScene, sound, createRun, createRecordedRun, createPilot, warm, zones, title(S), order(S, k), hud(S, set, k), onEvent(kind, d, k), draw(ctx, h, box), map(p, S): pointer → place in the game, why, wait } */
+/** spec: { id, html, hand: 'sling' | 'pinch' | 'tip' | 'count', sling, createScene, sound, createRun, createRecordedRun, createPilot, warm, zones, title(S), order(S, k), hud(S, set, k), onEvent(kind, d, k), draw(ctx, h, box), map(p, S): pointer → place in the game, why, wait } */
 export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMute = () => {}, targets = () => ({ record: null, rivals: [] }), onOver = () => {}, onPause = () => {}, onThumb = () => {}, onRing = () => {} }) {
   root.insertAdjacentHTML('afterbegin', HTML(spec.html || {})); root.classList.add('kit', spec.id);
   const $ = (c) => root.querySelector('.' + c), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'), scene = spec.createScene($('g-gl')), sound = spec.sound; sound.mute(muted);
   let S = null, seed = 1, state = 'menu', menu = true, beaten = false, passed = new Set(), popT = 0, clock = 0, aims = { record: null, rivals: [] }, auto = null, side = 0, taken = false, showT = 0, lostT = 0;
 
   // ---- Hand or mouse → input
-  const hand = { h: null, seen: 0 }, pull = { x: 0, y: 0 }, sling = createSling(spec.sling), pointer = createPointer({ tip: spec.hand === 'tip', ...spec.pointer }), input = { x: 0, y: 0, on: false, act: false, away: true }, M = { u: 0, v: 0, x: 0, y: 0, x0: 0, y0: 0, down: false, seen: false }, reach = spec.sling?.reach || 3;
+  const hand = { h: null, seen: 0 }, pull = { x: 0, y: 0 }, sling = createSling(spec.sling), counter = createCounter(), pointer = createPointer({ tip: spec.hand === 'tip', ...spec.pointer }), input = { x: 0, y: 0, on: false, act: false, away: true }, M = { u: 0, v: 0, x: 0, y: 0, x0: 0, y0: 0, down: false, seen: false }, reach = spec.sling?.reach || 3;
   function readInput(dt) {
     const now = performance.now(), h = now - hand.seen < 260 ? hand.h : null, wasOn = input.on;
     if (spec.hand === 'sling') {
       if (mouse) { const k = scene.wide / (root.clientWidth || 1), px = (M.x - M.x0) * k * (spec.mouseGain || 1), py = -(M.y - M.y0) * k * (spec.mouseGain || 1), l = Math.hypot(px, py), q = l > reach ? reach / l : 1; if (M.down || input.on) { pull.x = px * q; pull.y = py * q; } input.on = M.down; input.away = !M.seen; }
       else { sling.step(h, dt); pull.x = sling.x; pull.y = sling.y; input.on = sling.held; input.away = !h || sling.away; }
       input.x = scene.turned ? pull.y : pull.x; input.y = scene.turned ? -pull.x : pull.y;
-    } else {
+    } else if (spec.hand === 'count') { input.x = mouse ? K.pick || 0 : counter.step(h, dt); input.y = 0; input.on = input.x > 0; input.away = !h && !mouse; if (mouse) M.seen = true; }
+    else {
       if (mouse) { const p = scene.point(M.u, M.v); input.x = p.x; input.y = p.y; input.on = M.down; input.away = !M.seen; }
       else { pointer.step(h, dt, scene.aspect); const p = spec.map(pointer, S, scene); if (h) { input.x = p.x; input.y = p.y; } input.on = pointer.on; input.away = !h; }
     }
@@ -52,11 +53,9 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   const marks = () => { aims = targets(); };
   /** The show behind the menus: the game plays by itself. */
   function show(s = seed) { seed = s; state = 'menu'; showT = 0; let on = false, R = null; R = spec.createRun({ seed, onEvent: (k, d) => { if (on && S === R) onEvent(k, d); }, ...spec.showWith }); auto = spec.createPilot({ skill: 0.9 }); spec.warm?.(R, spec.createPilot({ skill: 1 })); S = R; scene.setRun(R); on = true; sound.reset(); marks(); }
-  function start(s = seed) { seed = s; beaten = false; passed = new Set(); popT = 0; taken = false; let R = null; R = spec.createRecordedRun({ seed, onEvent: (k, d) => { if (R && S === R) onEvent(k, d); }, ...(spec.runWith?.() || {}) }); S = R; scene.setRun(S); sound.reset(); state = 'play'; lostT = 0; M.down = false; setMenu(false); sound.start(); marks(); spec.onStart?.(S, K); }
-  /** Everything stands still: the page draws something else, a castle being built. */
-  function hold(on) { state = on ? 'hold' : 'menu'; sound.stretch(0); if (on) setMenu(false); }
+  function start(s = seed) { seed = s; beaten = false; passed = new Set(); popT = 0; taken = false; let R = null; R = spec.createRecordedRun({ seed, onEvent: (k, d) => { if (R && S === R) onEvent(k, d); }, ...(spec.runWith?.() || {}) }); S = R; scene.setRun(S); sound.reset(); state = 'play'; lostT = 0; M.down = false; counter.reset(); K.pick = 0; setMenu(false); sound.start(); marks(); spec.onStart?.(S, K); }
   function pause(reason) { if (state !== 'play') return; state = 'pause'; thumb.armed = false; sound.stretch(0); onPause(reason); }
-  function resume() { if (state !== 'pause') return; state = 'play'; lostT = 0; taken = false; S.askResume(); setMenu(false); sound.start(); sound.reset(); }
+  function resume() { if (state !== 'pause') return; state = 'play'; lostT = 0; taken = false; counter.reset(); S.askResume(); setMenu(false); sound.start(); sound.reset(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(spec.waits); }); function setMenu(on) { menu = on; root.classList.toggle('menu', on); }
   /** Opens the camera and waits for its first pictures. false: no camera, or not allowed. */
   async function open(onWait = () => {}) { if (mouse) return true; if (ga.state === 'idle') { try { await ga.start(); } catch { /* the page says it */ } } for (let i = 0; i < 400 && ga.state !== 'running'; i++) { if (ga.state === 'idle') return false; if (!i) onWait(); await new Promise((r) => setTimeout(r, 80)); } return ga.state === 'running'; }
@@ -68,14 +67,14 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   // ---- One picture
   let pinch = 0, last = performance.now(); const GA = window.GazeAccess;
   /** A drawn hand, for the show and for the mouse. */
-  function ghost(closed, dt) { pinch += ((closed ? 1 : 0) - pinch) * Math.min(1, dt * 14); return spec.hand === 'tip' ? GA.describeHand(GA.simulatedHand({ x: 0.5, y: 0.5, curl: [0.8, 0, 1, 1, 1] }), 'right', 1, GA.SIM_ASPECT) : GA.describeHand(GA.simulatedHand({ x: 0.5, y: 0.5, curl: [0.1, 0.12 + 0.4 * pinch, 0.16, 0.2, 0.25], touch: 1, touchAmount: pinch }), 'right', 1, GA.SIM_ASPECT); }
+  function ghost(closed, dt) { pinch += ((closed ? 1 : 0) - pinch) * Math.min(1, dt * 14); return spec.hand === 'count' ? GA.describeHand(GA.simulatedHand({ x: 0.5, y: 0.5, curl: [[1, 1, 1, 1, 1], [1, 0, 1, 1, 1], [1, 0, 0, 1, 1], [1, 0, 0, 0, 1]][input.x || 0] }), 'right', 1, GA.SIM_ASPECT) : spec.hand === 'tip' ? GA.describeHand(GA.simulatedHand({ x: 0.5, y: 0.5, curl: [0.8, 0, 1, 1, 1] }), 'right', 1, GA.SIM_ASPECT) : GA.describeHand(GA.simulatedHand({ x: 0.5, y: 0.5, curl: [0.1, 0.12 + 0.4 * pinch, 0.16, 0.2, 0.25], touch: 1, touchAmount: pinch }), 'right', 1, GA.SIM_ASPECT); }
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (dt <= 0) return; clock += dt; let shown = null, inp = input, k = dt; const { h, here } = readInput(dt);
     if (state === 'play') {
-      if (here && (input.on || spec.hand !== 'sling' || S.busy)) taken = true; lostT = here || mouse ? 0 : lostT + dt; const wait = (lostT >= 0.6 || !taken) && !S.busy; k = wait ? 0 : dt * (spec.tempo?.(S) ?? 1); if (k) S.advance(k, input); if (state === 'play') { sound.play(S.n); spec.sing?.(S, K); if (lostT > 15 && !S.busy) pause(t('Je ne vois plus votre main.', 'I can\'t see your hand any more.')); }
+      if (here && (input.on || spec.hand !== 'sling' || S.busy)) taken = true; lostT = here || mouse ? 0 : lostT + dt; const wait = (lostT >= 0.6 || !taken) && !S.busy; k = wait ? 0 : dt * (spec.tempo?.(S) ?? 1); if (k) S.advance(k, input); if (state === 'play') { sound.play(S.n); spec.sing?.(S, K); if (lostT > (spec.patience?.() ?? (S.busy ? Infinity : 15))) pause(t('Je ne vois plus votre main.', 'I can\'t see your hand any more.')); }
       shown = mouse ? ghost(M.down, dt) : h; K.waiting = wait;
     } else { thumbStep(h, now); if (state === 'menu') { showT += dt; inp = auto(S, dt); S.step(dt, inp); shown = ghost(inp.on, dt); if (showT > 120) show(); } }
-    root.classList.toggle('cam-on', !mouse && ga.state !== 'idle'); if (ga.toastEl) ga.toastEl.style.visibility = state === 'play' ? 'hidden' : '';
+    K.here = here; root.classList.toggle('cam-on', !mouse && ga.state !== 'idle'); if (ga.toastEl) ga.toastEl.style.visibility = state === 'play' ? 'hidden' : '';
     const wide = root.clientWidth > 1000; side += ((menu && wide ? spec.side ?? 0.28 : 0) - side) * Math.min(1, dt * 4); scene.frame(state === 'pause' ? 0 : k, { hand: state === 'over' || state === 'pause' ? null : shown, input: inp }, clock, { over: state === 'over', side, menu, live: state === 'play', real: dt }); hud(now, here);
   }
 
@@ -84,5 +83,5 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   const mute = $('g-mute'), face = () => { mute.textContent = sound.muted ? '🔇' : '🔊'; }; face(); mute.title = t('Son', 'Sound'); mute.setAttribute('aria-label', mute.title); mute.onclick = () => { sound.mute(!sound.muted); face(); onMute(sound.muted); };
   $('g-fs').title = t('Plein écran', 'Full screen'); $('g-fs').setAttribute('aria-label', $('g-fs').title); $('g-fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.());
   setMenu(true); show(seed); requestAnimationFrame(frame);
-  const api = { get S() { return S; }, get state() { return state; }, get seed() { return seed; }, input, hand, sling, pointer, show, start, pause, resume, open, marks, setMenu, why: (o) => (o ? spec.why?.(o, S, K) || '' : ''), num, sound, scene, K, hold, get waiting() { return (lostT >= 0.6 || !taken) && !S.busy; } }; spec.ready?.(api, K); return api;
+  const api = { get S() { return S; }, get state() { return state; }, get seed() { return seed; }, input, hand, sling, pointer, show, start, pause, resume, open, marks, setMenu, why: (o) => (o ? spec.why?.(o, S, K) || '' : ''), num, sound, scene, K, get waiting() { return (lostT >= 0.6 || !taken) && !S.busy; } }; spec.ready?.(api, K); return api;
 }

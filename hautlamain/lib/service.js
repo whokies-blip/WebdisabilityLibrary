@@ -11,13 +11,13 @@ import * as chateau from '../src/chateau-day.js';
 import * as boulet from '../src/boulet-run.js';
 import * as coupe from '../src/coupe-run.js';
 import * as domino from '../src/domino-run.js';
+import * as route from '../src/route-run.js';
 import { nameKey, checkName } from './names.js';
-import { createCastles } from './castles.js';
 
 export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
 const refuse = (why) => new Fail('run_refused', 400, why);
 const DAY = 864e5, KEEP_SCORES = 40, KEEP_PLAYER = 365, TICKET_LIFE = 6 * 36e5, MAX_MOVES = 1.2e6, BIG = 99999999;
-const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil }, serpent: { dir: 'serpent', rules: serpent }, gravite: { dir: 'gravite', rules: gravite }, chateau: { dir: 'chateau', rules: chateau }, boulet: { dir: 'boulet', rules: boulet }, coupe: { dir: 'coupe', rules: coupe }, domino: { dir: 'domino', rules: domino } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
+const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil }, serpent: { dir: 'serpent', rules: serpent }, gravite: { dir: 'gravite', rules: gravite }, chateau: { dir: 'chateau', rules: chateau }, boulet: { dir: 'boulet', rules: boulet }, coupe: { dir: 'coupe', rules: coupe }, domino: { dir: 'domino', rules: domino }, route: { dir: 'route', rules: route } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
 const gameOf = (g) => { const k = g ?? 'tunnel'; if (typeof k !== 'string' || !Object.hasOwn(GAMES, k)) throw new Fail('bad_request'); return GAMES[k]; };
 const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // no 0/O, 1/I/L, U: easy to copy by hand
 
@@ -58,9 +58,11 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
     if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw refuse('size');
     const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / rules.SAMPLE) * 2 * rules.TICK;
     if (!m.length || m.length % rules.SAMPLE) throw refuse('size'); if (secs * 1000 > age + 4000) throw refuse(`${Math.round(secs)} s of moves, ticket ${Math.round(age / 1000)} s old`); // no run can last longer than the time since its ticket
-    const S = rules.replay(+day, m); if (!S.over) throw refuse(`not over after ${Math.round(secs)} s, ${S.score} points`); if (!rules.looksHuman(S)) throw refuse('faster than a person'); return S;
+    const S = rules.replay(rules.seedOf ? rules.seedOf(String(ticket)) : +day, m); if (!S.over) throw refuse(`not over after ${Math.round(secs)} s, ${S.score} points`); if (!rules.looksHuman(S)) throw refuse('faster than a person'); return S;
   }
-  const castles = createCastles({ store, now, auth, checkRun, Fail });
+
+  /** The castles players put online until the end of 2026, and who attacked them: shown nowhere any more, erased with the account, or by themselves after a year. */
+  const oldCastles = async (p) => { const mine = await store.list(`castles/${p.id}/`), ids = new Set(mine.map((x) => x.split('/')[2].split('~')[0])); return [...mine, ...(await store.list('sieges/')).filter((x) => { const [, castle, f] = x.split('/'); return f.startsWith(`${p.id}~`) || ids.has(castle); })]; };
 
   // One file per player and day, named so that the list comes out ranked.
   const entry = (path) => { const [day, f] = path.split('/').slice(1), [r, d, id, n] = f.replace('.json', '').split('~'); return { path, day, id, s: BIG - +r, d: +d, n: Buffer.from(n, 'base64url').toString() }; };
@@ -85,9 +87,6 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
       return { day, next: nextDay(now()), today: pack(day, by[day]), week: pack(day, only([...sum.values()])), champion: champ ? { n: champ.n, s: champ.s } : null };
     },
 
-    /** How many people are in the great arena of "The Snake", as it last said. */
-    async crowd() { const h = await store.get('arena/home.json'); return { people: h && now() - h.at < 25e3 ? h.people || 0 : 0 }; },
-
     async signup({ name, consent }) {
       if (consent !== true) throw new Fail('consent'); const n = checkName(name); if (n.error) throw new Fail(n.error);
       const code = letters(16), id = code.slice(0, 6), p = { id, name: n.name, h: await sign('code ' + code, 64), at: now(), since: now() }, nf = await nameFile(p.name);
@@ -96,8 +95,6 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
       return { name: p.name, code: show(code) };
     },
     async login({ code }) { return { name: (await auth(code)).name }; },
-
-    castles: castles.castles, mycastle: castles.mycastle, build: castles.build, siege: castles.siege,
 
     async score({ code, ticket, moves, game }) {
       const { dir, rules } = gameOf(game), p = await auth(code), S = await checkRun({ ticket, moves, rules }), day = ticket.split('.')[0];
@@ -113,7 +110,7 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
 
     async remove({ code }) {
       const p = await auth(code), all = (await Promise.all(Object.values(GAMES).map((g) => store.list(`${g.dir}/`)))).flat().filter((x) => entry(x).id === p.id);
-      await store.del([...all, ...(await castles.files(p)), await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
+      await store.del([...all, ...(await oldCastles(p)), await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
     },
   };
 }

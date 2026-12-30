@@ -2,10 +2,10 @@
 <html lang="{{lang}}" data-game="serpent">
 <head>
 {{>head}}
-<title>[[Le serpent : en solo ou en réseau, avec votre doigt||The Snake: alone or online, with your finger]]</title>
-<meta name="description" content="[[Votre index guide un serpent de lumière. En solo, ou en réseau dans une grande arène ouverte à tous. Gratuit, sans compte.||Your index finger leads a snake of light. Alone, or online in a big arena open to everyone. Free, no account.]]">
+<title>[[Le serpent : le jeu qui se joue du bout du doigt||The Snake: a game you play with your fingertip]]</title>
+<meta name="description" content="[[Votre index guide un serpent de lumière. Trois vies, cinq mondes, des pommes d'or. Gratuit, sans compte.||Your index finger leads a snake of light. Three lives, five worlds, golden apples. Free, no account.]]">
 <meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="[[Le serpent||The Snake]]">
-<meta property="og:description" content="[[En solo, ou en réseau dans la grande arène.||Alone, or online in the big arena.]]">
+<meta property="og:description" content="[[Mangez, grandissez, ne vous mordez pas la queue.||Eat, grow, do not bite your tail.]]">
 <meta property="og:image" content="{{site}}/serpent.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 </head>
 <body data-gaze-ignore>
@@ -27,21 +27,21 @@
 {{>board}}
 
   <section class="sec" id="gestes">
-    <h2>[[Pointer, manger, frôler||Point, eat, skim]]</h2>
+    <h2>[[Pointer, manger, se faufiler||Point, eat, slip through]]</h2>
     <div class="moves">
       <figure><canvas id="m-point" width="640" height="480"></canvas><figcaption><b>[[Bougez l'index||Move your index finger]]</b>[[Le serpent part du même côté. Quelques centimètres suffisent, et rien n'est à régler. Doigt immobile : il va tout droit.||The snake goes the same way. A few centimetres are enough, with nothing to set up. Finger still: it goes straight.]]</figcaption></figure>
-      <figure><canvas id="m-eat" width="640" height="480"></canvas><figcaption><b>[[Mangez pour grandir||Eat to grow]]</b>[[Plus vous êtes long, moins il reste de place. En solo, évitez aussi votre propre queue.||The longer you are, the less room is left. When you play alone, avoid your own tail too.]]</figcaption></figure>
-      <figure><canvas id="m-skim" width="640" height="480"></canvas><figcaption><b>[[Frôlez les autres||Skim the others]]</b>[[En réseau, passer tout près d'un serpent vous fait accélérer. Celui dont la tête touche un corps a perdu.||Online, passing close to a snake speeds you up. Whoever's head touches a body is out.]]</figcaption></figure>
+      <figure><canvas id="m-eat" width="640" height="480"></canvas><figcaption><b>[[Mangez pour grandir||Eat to grow]]</b>[[Plus vous êtes long, moins il reste de place. Des fruits avalés d'affilée multiplient vos points.||The longer you are, the less room is left. Fruit eaten in a row multiplies your points.]]</figcaption></figure>
+      <figure><canvas id="m-skim" width="640" height="480"></canvas><figcaption><b>[[Évitez votre queue||Mind your tail]]</b>[[Le mur, un rocher ou votre propre corps coûtent une vie. Les ciseaux raccourcissent la queue quand elle devient trop longue.||The wall, a rock or your own body cost a life. Scissors shorten your tail when it gets too long.]]</figcaption></figure>
     </div>
   </section>
 
   <section class="sec">
-    <h2>[[Deux façons de jouer||Two ways to play]]</h2>
+    <h2>[[Ce qui vous attend||What awaits you]]</h2>
     <dl class="faq">
-      <div><dt>Solo</dt><dd>[[Trois vies, cinq mondes, des pommes d'or et des ciseaux qui raccourcissent la queue. C'est la partie du jour : elle compte pour le classement.||Three lives, five worlds, golden apples, and scissors that shorten your tail. This is the run of the day: it counts on the leaderboard.]]</dd></div>
-      <div><dt>[[Réseau||Online]]</dt><dd>[[Tout le monde se retrouve dans la même arène, jusqu'à 300 joueurs. Elle s'agrandit quand du monde arrive.||Everyone meets in one arena, up to 300 players. It grows as people come in.]]</dd></div>
-      <div><dt>[[Faire tomber les autres||Bringing others down]]</dt><dd>[[Passez devant la tête d'un serpent : s'il touche votre corps, il tombe. Il devient un festin pour qui arrive le premier.||Pass in front of a snake's head: if it touches your body, it falls. It becomes a feast for whoever gets there first.]]</dd></div>
-      <div><dt>[[Jouer avec des amis||Playing with friends]]</dt><dd>[[« Inviter des amis » copie un lien qui mène dans la même arène que vous. Avec un pseudo, votre nom s'affiche au-dessus de votre serpent.||"Invite friends" copies a link that leads to the same arena as you. With a nickname, your name shows above your snake.]]</dd></div>
+      <div><dt>[[Trois vies||Three lives]]</dt><dd>[[Un choc en coûte une, et le serpent repart plus court. Votre meilleur score du jour compte pour le classement.||A crash costs one, and the snake starts again shorter. Your best score of the day counts on the leaderboard.]]</dd></div>
+      <div><dt>[[Cinq mondes||Five worlds]]</dt><dd>[[Le jardin, le lagon, les braises, la banquise, le cosmos. Le décor change tous les sept fruits, et des rochers apparaissent.||The garden, the lagoon, the embers, the ice field, the cosmos. The place changes every seven fruits, and rocks appear.]]</dd></div>
+      <div><dt>[[La pomme d'or||The golden apple]]</dt><dd>[[Elle ne reste que quelques secondes, et vaut quatre fruits.||It only stays a few seconds, and is worth four fruits.]]</dd></div>
+      <div><dt>[[Défier un ami||Challenge a friend]]</dt><dd>[[Le lien lui donne les mêmes fruits, et votre score à battre.||The link gives them the same fruit, and your score to beat.]]</dd></div>
     </dl>
   </section>
 
@@ -58,10 +58,9 @@
   <section class="sec">
     <h2>[[Avant de jouer||Before you play]]</h2>
     <dl class="faq">
-      <div><dt>[[La caméra me filme-t-elle ?||Does the camera record me?]]</dt><dd>[[Non. L'image est lue par votre navigateur et ne sort jamais de votre appareil, même en réseau : les autres ne voient que votre serpent.||No. Your browser reads the picture and it never leaves your device, even online: the others only see your snake.]]</dd></div>
-      <div><dt>[[Faut-il un compte ?||Do I need an account?]]</dt><dd>[[Non, même en réseau. L'inscription sert à entrer au classement et à montrer votre pseudo dans l'arène, sans e-mail ni mot de passe.||No, not even online. Signing up puts you on the leaderboard and shows your nickname in the arena, with no email and no password.]]</dd></div>
-      <div><dt>[[Que veut dire 🤖 ?||What does 🤖 mean?]]</dt><dd>[[C'est un robot. Quand il y a peu de monde, quelques-uns animent l'arène. Ils laissent leur place aux joueurs qui arrivent.||It is a robot. When few people are around, some of them keep the arena lively. They give up their spots to players who come in.]]</dd></div>
-      <div><dt>[[Et si mon bras fatigue ?||What if my arm gets tired?]]</dt><dd>[[Posez le coude sur la table : seul le doigt bouge. Baissez la main pour souffler, le serpent vous attend. En réseau, il tourne en rond.||Rest your elbow on the table: only the finger moves. Lower your hand to take a breath and the snake waits for you. Online, it goes round in circles.]]</dd></div>
+      <div><dt>[[La caméra me filme-t-elle ?||Does the camera record me?]]</dt><dd>[[Non. L'image est lue par votre navigateur et ne sort jamais de votre appareil. Rien n'est enregistré.||No. Your browser reads the picture and it never leaves your device. Nothing is recorded.]]</dd></div>
+      <div><dt>[[Faut-il un compte ?||Do I need an account?]]</dt><dd>[[Non. L'inscription sert seulement à entrer au classement : un pseudo, sans e-mail ni mot de passe.||No. Signing up only puts you on the leaderboard: a nickname, no email, no password.]]</dd></div>
+      <div><dt>[[Et si mon bras fatigue ?||What if my arm gets tired?]]</dt><dd>[[Posez le coude sur la table : seul le doigt bouge. Baissez la main pour souffler, le serpent vous attend.||Rest your elbow on the table: only the finger moves. Lower your hand to take a breath and the snake waits for you.]]</dd></div>
     </dl>
   </section>
 </main>

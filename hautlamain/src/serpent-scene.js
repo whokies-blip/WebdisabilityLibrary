@@ -1,4 +1,4 @@
-// "The Snake", in pictures: snakes of light on a floor that changes with the place, seen from above. Draws the solo game and the arena. The rules are in serpent-run.js.
+// "The Snake", in pictures: snakes of light on a floor that changes with the place, seen from above. The rules are in serpent-run.js.
 import * as THREE from 'three';
 import { RULES, KINDS, widthOf } from './serpent-run.js';
 

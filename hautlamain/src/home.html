@@ -4,9 +4,9 @@
 {{>head}}
 <link rel="stylesheet" href="/home.css">
 <title>[[Haut la main : votre PC est une console de jeux||Hands up: your PC is a games console]]</title>
-<meta name="description" content="[[Dix jeux gratuits qui se jouent avec les mains, devant la webcam de votre ordinateur. Rien à acheter, rien à installer. Les images de la webcam ne sont jamais envoyées sur un serveur.||Ten free games you play with your hands, in front of your computer's webcam. Nothing to buy, nothing to install. The webcam pictures are never sent to a server.]]">
+<meta name="description" content="[[{{count}} jeux gratuits qui se jouent avec les mains, devant la webcam de votre ordinateur. Rien à acheter, rien à installer. Les images de la webcam ne sont jamais envoyées sur un serveur.||{{count}} free games you play with your hands, in front of your computer's webcam. Nothing to buy, nothing to install. The webcam pictures are never sent to a server.]]">
 <meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="[[Votre PC est une console||Your PC is a console]]">
-<meta property="og:description" content="[[Dix jeux gratuits qui se jouent avec les mains, devant la webcam.||Ten free games you play with your hands, in front of the webcam.]]">
+<meta property="og:description" content="[[{{count}} jeux gratuits qui se jouent avec les mains, devant la webcam.||{{count}} free games you play with your hands, in front of the webcam.]]">
 <meta property="og:image" content="{{site}}/[[partage||share]].jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="home">
@@ -21,7 +21,7 @@
       <div class="start"><a class="power" id="start" href="{{first}}">[[Jouer||Play]]</a><p id="now" aria-live="off"><b>{{first_name}}</b><span>{{first_act}}</span></p></div>
     </div>
     <div class="pc" aria-hidden="true">
-      <div class="lid"><i class="cam" id="cam"><i></i></i><div class="tv" id="tv"><img src="/clips/tunnel.jpg" alt="" width="960" height="600"></div></div><div class="deck"></div>
+      <div class="lid"><i class="cam" id="cam"><i></i></i><div class="tv" id="tv"><img src="/clips/{{first_id}}.jpg" alt="" width="960" height="600"></div></div><div class="deck"></div>
       <canvas class="glove" id="glove" width="520" height="520"></canvas>
     </div>
     <button type="button" class="pause" id="pause" aria-pressed="false" aria-label="[[Arrêter les bandes-annonces||Stop the trailers]]"></button>
@@ -58,7 +58,7 @@
       <div><dt>[[Les manettes||The controllers]]</dt><dd>[[Vos mains. Rien à recharger.||Your hands. Nothing to charge.]]</dd></div>
       <div><dt>[[Le capteur||The sensor]]</dt><dd>[[La webcam de l'ordinateur.||Your computer's webcam.]]</dd></div>
       <div><dt>[[L'installation||Setting up]]</dt><dd>[[Aucune. Le jeu s'ouvre dans le navigateur.||None. The game opens in your browser.]]</dd></div>
-      <div><dt>[[Les joueurs||Players]]</dt><dd>[[Seul, ou en réseau dans Le serpent et Château fort.||Alone, or online in The Snake and Castle.]]</dd></div>
+      <div><dt>[[Les joueurs||Players]]</dt><dd>[[Un seul devant l'écran, et tout le monde au classement. Un lien suffit pour défier un ami.||One in front of the screen, everyone on the leaderboard. A link is enough to challenge a friend.]]</dd></div>
       <div><dt>[[Le prix||The price]]</dt><dd>[[Gratuit. Ni publicité, ni achat dans les jeux.||Free. No ads, nothing to buy in the games.]]</dd></div>
     </dl>
   </section>
@@ -72,7 +72,7 @@
         <p class="lane no"><span>[[Les images de la webcam||The webcam pictures]]</span><i></i><em>[[Jamais envoyées||Never sent]]</em></p>
         <p class="lane yes"><span>[[Vos gestes, en chiffres||Your moves, as numbers]]</span><i></i><em>[[Si vous entrez au classement, pour vérifier votre score||If you join the leaderboard, to check your score]]</em></p>
       </div>
-      <p class="aside">[[En réseau, la position de votre serpent passe aussi par le serveur, pour que les autres vous voient.||Online, the position of your snake also goes through the server, so that others can see you.]] <a href="{{privacy}}">[[Tout le détail||All the details]]</a></p>
+      <p class="aside"><a href="{{privacy}}">[[Tout le détail||All the details]]</a></p>
     </div>
   </section>
 

@@ -20,6 +20,7 @@ const FLAT = [0, 0, 0, 0, 0], POINT = [1, 0, 1, 1, 1], FIST = [1, 1, 1, 1, 1], S
 /** Each move: seconds → a pose. x and y from -1 to 1. */
 export const MOVES = {
   count(t) { const list = [3, 1, 5, 2], d = 1.4, i = Math.floor(t / d), k = ease((t / d - i) * 5); return { rot: 0.16 * Math.sin((t / d / 2) * TAU), curl: blend(COUNT[list[(i + 3) % 4]], COUNT[list[i % 4]], k) }; },
+  answer(t) { const d = 1.5, i = Math.floor(t / d), k = ease((t / d - i) * 5), n = (v) => ((v % 3) + 3) % 3; return { x: mix(n(i - 1) - 1, n(i) - 1, k) * 0.7, rot: 0.1 * Math.sin((t / d / 2) * TAU), curl: blend(COUNT[n(i - 1) + 1], COUNT[n(i) + 1], k) }; },
   circle(t) { return { x: 0.75 * Math.cos(t * 1.9), y: 0.6 * Math.sin(t * 3.8) * 0.8, rot: 0.14 * Math.cos(t * 1.9), curl: POINT }; },
   swing(t) { return { x: 0.95 * Math.sin(t * 2.4), y: -0.2 + 0.25 * Math.cos(t * 4.8), rot: 0.22 * Math.sin(t * 2.4), curl: POINT }; },
   slash(t) { const p = (t / 1.9) % 1, go = ease((p - 0.3) / 0.12), back = ease((p - 0.62) / 0.32), k = go - back; return { x: mix(0.9, -0.9, k), y: mix(-0.7, 0.55, k), rot: mix(0.4, -0.5, k), curl: POINT }; },

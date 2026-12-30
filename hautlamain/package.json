@@ -2,7 +2,7 @@
   "name": "haut-la-main",
   "private": true,
   "type": "module",
-  "description": "The site of the game \"Haut la main !\": play free, sign up only to enter the leaderboard.",
+  "description": "A games console played with the hands: play free, sign up only to enter the leaderboard.",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node dev.mjs"
@@ -15,7 +15,6 @@
     "@fontsource-variable/unbounded": "6.0.1",
     "@mediapipe/tasks-vision": "0.10.21",
     "@vercel/blob": "3.0.1",
-    "three": "0.170.0",
-    "ws": "8.23.4"
+    "three": "0.170.0"
   }
 }

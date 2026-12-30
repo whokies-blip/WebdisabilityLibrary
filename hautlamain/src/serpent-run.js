@@ -1,5 +1,5 @@
 // "The Snake": the rules, without camera or screen. Alone (walls, your own tail, three lives), a small round
-// for the show behind the menu, and what the great arena of the network, which the server runs, needs.
+// for the show behind the menu.
 // Only + - * / and square roots here, so that a server playing the same moves finds the same score.
 export const RULES = {
   speed: 4, dash: 1.5, turn: 5.4, step: 0.2, start: 5, grow: 0.85, neck: 1.7, width: 0.3, wide: 0.72, magnet: 0.75, near: 1.15, // units, units per second
@@ -50,7 +50,7 @@ export function feel(S, grid, self) {
   return { hit, near: at && best < RULES.near ? 1 - Math.max(0, best) / RULES.near : 0, by: at };
 }
 
-/** Looks a little ahead and takes the best way: for the show, for the robots of the arena and for the tests. skill 0…1. Returns a direction. */
+/** Looks a little ahead and takes the best way: for the show and for the tests. skill 0…1. Returns a direction. */
 export function createPilot({ skill = 0.8, noise = () => 0 } = {}) {
   let wait = 0, ox = 1, oy = 0; const FAN = [[1, 0], [0.92, 0.39], [0.92, -0.39], [0.7, 0.71], [0.7, -0.71], [0.38, 0.92], [0.38, -0.92], [0, 1], [0, -1], [-0.6, 0.8], [-0.6, -0.8]];
   return (S, W, dt) => {

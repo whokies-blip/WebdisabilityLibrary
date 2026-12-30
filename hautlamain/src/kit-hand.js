@@ -31,3 +31,8 @@ export function createPointer({ tip = false, gain = 1.5, low = 0.56 } = {}) {
   };
   return g;
 }
+
+/** How many fingers are up: 1, 2, 3, or 0 (a fist, an open hand, no hand). The thumb alone counts as one, as in France. */
+export function fingersOf(h) { if (!h || h.gesture === 'fist') return 0; const e = h.extended, n = e.index + e.middle + e.ring + e.pinky; return n === 4 ? 0 : n === 0 ? (e.thumb ? 1 : 0) : n === 3 ? 3 : n === 2 ? (e.thumb && e.index && e.middle ? 3 : 2) : e.thumb ? 2 : 1; }
+/** The same, without the numbers one goes through while opening the hand. */
+export function createCounter({ steady = 0.12, lost = 0.3 } = {}) { const g = { n: 0 }; let next = 0, t = 0; g.step = (h, dt) => { const v = fingersOf(h); if (v !== next) { next = v; t = 0; } else t += dt; if (v !== g.n && t >= (h ? steady : lost)) g.n = v; return g.n; }; g.reset = () => { g.n = next = t = 0; }; return g; }
