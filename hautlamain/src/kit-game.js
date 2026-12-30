@@ -47,12 +47,14 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   // ---- The run
   function onEvent(kind, d) {
     spec.onEvent(kind, d, K); if (kind !== 'over') return;
-    if (state === 'play') { state = 'over'; thumb.armed = false; sound.stretch(0); sound.over(); onOver(S, d); } else setTimeout(() => { if (state === 'menu') show(seed); }, 2600);
+    if (state === 'play') { state = 'over'; thumb.armed = false; sound.stretch(0); sound.over(); onOver(S, d); } else setTimeout(() => { if (state === 'menu' && S.over) show(seed); }, 2600);
   }
   const marks = () => { aims = targets(); };
   /** The show behind the menus: the game plays by itself. */
   function show(s = seed) { seed = s; state = 'menu'; showT = 0; let on = false, R = null; R = spec.createRun({ seed, onEvent: (k, d) => { if (on && S === R) onEvent(k, d); }, ...spec.showWith }); auto = spec.createPilot({ skill: 0.9 }); spec.warm?.(R, spec.createPilot({ skill: 1 })); S = R; scene.setRun(R); on = true; sound.reset(); marks(); }
   function start(s = seed) { seed = s; beaten = false; passed = new Set(); popT = 0; taken = false; let R = null; R = spec.createRecordedRun({ seed, onEvent: (k, d) => { if (R && S === R) onEvent(k, d); }, ...(spec.runWith?.() || {}) }); S = R; scene.setRun(S); sound.reset(); state = 'play'; lostT = 0; M.down = false; setMenu(false); sound.start(); marks(); spec.onStart?.(S, K); }
+  /** Everything stands still: the page draws something else, a castle being built. */
+  function hold(on) { state = on ? 'hold' : 'menu'; sound.stretch(0); if (on) setMenu(false); }
   function pause(reason) { if (state !== 'play') return; state = 'pause'; thumb.armed = false; sound.stretch(0); onPause(reason); }
   function resume() { if (state !== 'pause') return; state = 'play'; lostT = 0; taken = false; S.askResume(); setMenu(false); sound.start(); sound.reset(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(spec.waits); }); function setMenu(on) { menu = on; root.classList.toggle('menu', on); }
@@ -82,5 +84,5 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   const mute = $('g-mute'), face = () => { mute.textContent = sound.muted ? '🔇' : '🔊'; }; face(); mute.title = t('Son', 'Sound'); mute.setAttribute('aria-label', mute.title); mute.onclick = () => { sound.mute(!sound.muted); face(); onMute(sound.muted); };
   $('g-fs').title = t('Plein écran', 'Full screen'); $('g-fs').setAttribute('aria-label', $('g-fs').title); $('g-fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.());
   setMenu(true); show(seed); requestAnimationFrame(frame);
-  const api = { get S() { return S; }, get state() { return state; }, get seed() { return seed; }, input, hand, sling, pointer, show, start, pause, resume, open, marks, setMenu, why: (o) => (o ? spec.why?.(o, S, K) || '' : ''), num, sound, scene, K, get waiting() { return (lostT >= 0.6 || !taken) && !S.busy; } }; spec.ready?.(api, K); return api;
+  const api = { get S() { return S; }, get state() { return state; }, get seed() { return seed; }, input, hand, sling, pointer, show, start, pause, resume, open, marks, setMenu, why: (o) => (o ? spec.why?.(o, S, K) || '' : ''), num, sound, scene, K, hold, get waiting() { return (lostT >= 0.6 || !taken) && !S.busy; } }; spec.ready?.(api, K); return api;
 }

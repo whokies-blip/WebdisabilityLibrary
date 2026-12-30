@@ -16,6 +16,7 @@ const keep = () => { const { stars, runs, best } = save, mine = { stars, runs, b
 const ERRORS = {
   name_length: t('Le pseudo doit avoir entre 2 et 16 caractères.', 'The nickname must have 2 to 16 characters.'), name_letters: t('Utilisez des lettres et des chiffres, avec au moins une lettre.', 'Use letters and digits, with at least one letter.'),
   name_private: t('Ne mettez ni numéro de téléphone ni adresse.', 'Do not use a phone number or an address.'), name_refused: t('Ce pseudo n\'est pas accepté. Choisissez-en un autre.', 'This nickname is not allowed. Pick another one.'), name_taken: t('Ce pseudo est déjà pris.', 'This nickname is taken.'),
+  castle_wrong: t('Ce château ne tient pas debout tout seul.', 'This castle does not stand by itself.'), castle_holds: t('Ce château doit pouvoir tomber.', 'This castle must be able to fall.'), castle_gone: t('Ce château a été remplacé par son propriétaire.', 'The owner has replaced this castle.'), castle_mine: t('C\'est votre propre château.', 'This is your own castle.'),
   consent: t('Cochez la case pour apparaître au classement.', 'Tick the box to appear on the leaderboard.'), code_wrong: t('Ce code ne correspond à aucun compte.', 'No account matches this code.'), too_many: t('Trop d\'essais. Attendez une minute.', 'Too many tries. Wait a minute.'),
   run_old: t('Cette partie est trop ancienne pour le classement.', 'This run is too old for the leaderboard.'), run_refused: t('Le serveur n\'a pas pu vérifier cette partie. Elle ne compte pas au classement.', 'The server could not check this run. It does not count on the leaderboard.'),
 }, OFFLINE = t('Le classement ne répond pas. Réessayez dans un instant.', 'The leaderboard is not answering. Try again in a moment.'), say = (code) => ERRORS[code] || OFFLINE;
@@ -45,20 +46,20 @@ function rivals() {
 }
 let game = null; const other = () => (G.modes && game && game.mode !== 'solo' ? game.mode : null); // several players: no ticket, no score of the day
 try {
-  game = G.createGame({ root: $('game'), ga, t, lang, mouse: keyboard, keyboard: keyboard && G.keyboard, muted: save.muted, onMute: (v) => { save.muted = v; keep(); }, code: () => save.me?.code || '', onTop: () => { if (other()) othersPanel(); }, targets: () => ({ record: best(), rivals: rivals() }), onOver: (S, o) => (S ? finish(S, o) : othersOver(o)), onPause: paused, onThumb: () => { if (!$('join').open) go(); }, onRing: (p) => { const r = $('ring').style; r.strokeDashoffset = 100 - 100 * p; r.opacity = p > 0 ? 1 : 0; } });
+  game = G.createGame({ root: $('game'), ga, t, lang, mouse: keyboard, keyboard: keyboard && G.keyboard, muted: save.muted, onMute: (v) => { save.muted = v; keep(); }, code: () => save.me?.code || '', onTop: () => { if (other()) othersPanel(); }, targets: () => ({ record: best(), rivals: rivals() }), onOver: (S, o) => (S && !other() ? finish(S, o) : othersOver(o, S)), onPause: paused, onThumb: () => { if (!$('join').open) go(); }, onRing: (p) => { const r = $('ring').style; r.strokeDashoffset = 100 - 100 * p; r.opacity = p > 0 ? 1 : 0; } });
 } catch (e) { console.error(e); $('play').disabled = true; $('note').textContent = t('Votre navigateur n\'affiche pas la 3D. Essayez avec Chrome, Edge, Firefox ou Safari à jour.', 'Your browser cannot show 3D. Try an up-to-date Chrome, Edge, Firefox or Safari.'); }
 
 const playing = (on) => { $('screen').hidden = on; game.setMenu(!on); document.body.classList.toggle('playing', on); document.documentElement.style.overflow = on ? 'hidden' : ''; if (on) scrollTo({ top: 0, behavior: 'instant' }); };
-const label = () => { $('play').textContent = game.state === 'pause' ? t('Reprendre', 'Resume') : game.state === 'over' ? t('Rejouer', 'Play again') : t('Jouer', 'Play'); };
+const label = () => { $('play').textContent = game.state === 'pause' ? t('Reprendre', 'Resume') : other() && G.modes[game.mode].play ? G.modes[game.mode].play() : game.state === 'over' ? t('Rejouer', 'Play again') : t('Jouer', 'Play'); };
 let going = false;
 async function go() {
-  if (!game || going || game.state === 'play') return; if (game.state === 'pause') { playing(true); return game.resume(); }
+  if (!game || going || game.state === 'play' || game.state === 'hold') return; if (game.state === 'pause') { playing(true); return game.resume(); }
   going = true; $('play').disabled = true; $('play').textContent = ga.state === 'idle' ? t('Un instant…', 'One moment…') : $('play').textContent;
   if (ga.state === 'idle' && !keyboard) $('note').textContent = t('Autorisez la caméra : son image reste sur votre appareil. Le premier chargement prend quelques secondes.', 'Allow the camera: its picture stays on your device. The first load takes a few seconds.');
   const [ok] = await Promise.all([game.open(() => { $('note').textContent = W.ready; }), Promise.race([getTicket(), new Promise((r) => setTimeout(r, 1500))])]);
   going = false; $('play').disabled = false; label(); newDay();
   if (!ok) { $('note').textContent = t('La caméra n\'est pas disponible. Autorisez-la dans votre navigateur, ou choisissez « Jouer sans caméra » plus bas.', 'The camera is not available. Allow it in your browser, or choose "Play without a camera" further down.'); return; }
-  if (document.hidden) return; if (other()) { playing(true); return game.start(seed); } save.runs++; keep(); last = null; playing(true); game.start(seed);
+  if (document.hidden) return; if (other()) { G.modes[game.mode].before?.(); playing(true); return game.start(seed); } save.runs++; keep(); last = null; playing(true); game.start(seed);
 }
 
 function finish(S, o) {
@@ -96,19 +97,21 @@ const invite = async () => {
 function modeButtons() {
   if (!G.modes) return; for (const b of $('modes').children) b.setAttribute('aria-checked', String(b.dataset.mode === game.mode)); $('sub-solo').hidden = game.mode !== 'solo'; $('sub-net').hidden = game.mode !== 'net';
 }
-function choose(mode) { if (game.state === 'play') return; if (rival() && mode === 'solo') seed = defi.seed; game.setMode(mode); menu(); modeButtons(); if (mode === 'net') getCrowd(); }
+function choose(mode) { if (game.state === 'play') return; if (rival() && mode === 'solo') seed = defi.seed; game.setMode(mode); menu(); modeButtons(); if (mode === 'net') (G.modes.net.enter || getCrowd)(); }
 async function getCrowd() { try { crowd = (await call('crowd')).people; } catch { crowd = null; } if (other() === 'net') othersPanel(); }
 function othersMenu() {
-  const m = G.modes[game.mode]; last = null; $('title').className = ''; $('title').innerHTML = FIRST.title; $('say').textContent = m.say; $('note').textContent = keyboard ? m.keys : ''; $('share').hidden = true; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : ga.state === 'idle' ? m.idle : t('ou levez le pouce pour jouer', 'or hold a thumbs up to play'); label(); render(); stars();
+  const m = G.modes[game.mode]; last = null; $('title').className = ''; if (m.title) $('title').textContent = m.title(); else $('title').innerHTML = FIRST.title; $('say').textContent = m.title ? m.say() : m.say; $('note').textContent = keyboard ? m.keys : ''; m.show?.(); $('share').hidden = true; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : ga.state === 'idle' ? m.idle : t('ou levez le pouce pour jouer', 'or hold a thumbs up to play'); label(); render(); stars();
 }
-function othersOver(o) {
-  const [title, say, note] = G.modes[game.mode].over(o, { num, place }); $('title').textContent = title; $('title').className = 'score'; $('say').textContent = say; $('note').textContent = note || ''; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : t('ou levez le pouce pour rejouer', 'or hold a thumbs up to play again'); $('share').hidden = true; label(); render(); setTimeout(() => { if (game.state === 'over') playing(false); }, o.left || o.lost ? 0 : G.overDelay);
+function othersOver(o, S) {
+  const [title, say, note] = G.modes[game.mode].over(o, { num, place }, S); $('title').textContent = title; $('title').className = 'score'; $('say').textContent = say; $('note').textContent = note || ''; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : t('ou levez le pouce pour rejouer', 'or hold a thumbs up to play again'); $('share').hidden = true; label(); render(); setTimeout(() => { if (game.state === 'over') playing(false); }, o.left || o.lost ? 0 : G.overDelay);
 }
+/** The words of the last run changed: the server has answered. */
+function othersSay([title, say, note]) { $('title').textContent = title; $('say').textContent = say; $('note').textContent = note || ''; label(); render(); }
 function othersPanel() {
   const m = G.modes[game.mode], N = matchMedia('(max-width: 1000px)').matches ? 3 : 5, p = m.panel(game, { crowd, N }); $('kicker').textContent = ''; $('p-title').textContent = p.title; $('p-count').textContent = p.count || ''; $('p-text').textContent = p.text; $('p-foot').classList.remove('call');
-  $('p-rank').innerHTML = p.rows.slice(0, N).map((r) => `<li class="${r.me ? 'me' : ''}${r.free ? 'free' : ''}"><i>${r.i}</i><span>${esc(r.name)}</span><b>${esc(r.v ?? '')}</b></li>`).join(''); $('p-act').textContent = p.act; $('p-act').onclick = save.me ? invite : () => dialog('new');
+  $('p-rank').innerHTML = p.rows.slice(0, N).map((r) => `<li class="${r.me ? 'me' : ''}${r.free ? 'free' : ''}"><i>${r.i}</i><span>${esc(r.name)}</span><b>${esc(r.v ?? '')}</b></li>`).join(''); p.rows.slice(0, N).forEach((r, i) => { const li = $('p-rank').children[i]; if (r.act) { li.classList.add('do'); li.onclick = r.act; } }); $('p-act').textContent = p.act; $('p-act').onclick = p.fn || (save.me ? invite : () => dialog('new')); $('p-foot').classList.toggle('call', !!p.big);
 }
-if (G.modes) { for (const b of $('modes').children) b.onclick = () => choose(b.dataset.mode); $('invite').onclick = invite; }
+if (G.modes) { for (const b of $('modes').children) b.onclick = () => choose(b.dataset.mode); if (!G.modes.net.attach) $('invite').onclick = invite; }
 
 // ---- Leaderboard
 const row = (r, i, me) => `<li class="${me ? 'me' : ''}"><i class="${i === 1 ? 'first' : ''}${i > 999 ? ' long' : ''}">${i}</i><span>${esc(r.n)}${r.k ? `<small>${r.k} ${t(r.k > 1 ? 'jours' : 'jour', r.k > 1 ? 'days' : 'day')}</small>` : r.d && G.note(r.d) ? `<small>${G.note(r.d)}</small>` : ''}</span><b>${num(r.s)}</b></li>`;
@@ -125,7 +128,7 @@ function render() {
   } else for (let i = 1; i <= N; i++) list.push(`<li class="free"><i>${i}</i><span>${boardDown ? '' : '…'}</span><b></b></li>`);
   $('p-rank').innerHTML = list.join('');
 
-  const over = !!last, would = today && last ? 1 + today.scores.filter((s) => s > last.s).length : null, foot = (text, act, fn, big) => { $('p-text').textContent = text; $('p-act').textContent = act; $('p-act').onclick = fn; $('p-foot').classList.toggle('call', !!big); };
+  const over = !!last, would = today && last && last.s > 0 ? 1 + today.scores.filter((s) => s > last.s).length : null, foot = (text, act, fn, big) => { $('p-text').textContent = text; $('p-act').textContent = act; $('p-act').onclick = fn; $('p-foot').classList.toggle('call', !!big); };
   const see = [t('Voir tout le classement', 'See the whole leaderboard'), () => $('classement').scrollIntoView()], join = [t('S\'inscrire au classement', 'Join the leaderboard'), () => dialog('new')];
   $('kicker').textContent = !over ? (rival() ? '' : isDaily() ? '' : W.practice) : last.state === 'sending' ? t('Vérification du score…', 'Checking the score…') : last.state === 'done' && me ? t(`${place(me)} place aujourd'hui`, `${place(me)} today`) : keyboard ? t('Partie sans caméra', 'Run without a camera') : !isDaily() ? t('Partie d\'entraînement', 'Practice run') : t('Partie terminée', 'Run over');
   if (over && keyboard) foot(t('Sans caméra, le score ne compte pas pour le classement.', 'Without a camera, the score does not count on the leaderboard.'), ...see);
@@ -172,8 +175,8 @@ function dialog(view) {
 $('chip').onclick = () => dialog(save.me ? 'me' : 'new'); $('j-have').onclick = () => dialog('old'); $('j-back').onclick = () => dialog('new'); $('me-ok').onclick = () => $('join').close();
 $('join').addEventListener('click', (e) => { if (e.target === $('join')) { const r = $('join').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('join').close(); } });
 function form(id, err, act) { $(id).onsubmit = async (e) => { e.preventDefault(); const b = $(id).querySelector('button'); b.disabled = true; $(err).textContent = ''; try { await act(); } catch (x) { $(err).textContent = say(x.code); } b.disabled = false; }; }
-form('j-form', 'j-err', async () => { const r = await call('player', { name: $('j-name').value, consent: $('j-ok').checked }); save.me = { name: r.name, code: r.code }; mine = null; keepMe(); chip(); render(); dialog('me'); if (last) { await send(); if ($('join').open && !$('j-me').hidden) dialog('me'); } });
-form('l-form', 'l-err', async () => { const r = await call('login', { code: $('l-code').value }); save.me = { name: r.name, code: $('l-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/.{4}/g).join('-') }; mine = null; $('l-code').value = ''; keepMe(); chip(); await getBoard(); dialog('me'); if (last) await send(); });
+form('j-form', 'j-err', async () => { const r = await call('player', { name: $('j-name').value, consent: $('j-ok').checked }); save.me = { name: r.name, code: r.code }; mine = null; keepMe(); chip(); render(); dialog('me'); G.modes?.net.signed?.(); if (last) { await send(); if ($('join').open && !$('j-me').hidden) dialog('me'); } });
+form('l-form', 'l-err', async () => { const r = await call('login', { code: $('l-code').value }); save.me = { name: r.name, code: $('l-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/.{4}/g).join('-') }; mine = null; $('l-code').value = ''; keepMe(); chip(); await getBoard(); dialog('me'); G.modes?.net.signed?.(); if (last) await send(); });
 $('me-copy').onclick = async () => { const b = $('me-copy'), old = t('Copier', 'Copy'); try { await navigator.clipboard.writeText(code()); b.textContent = t('Copié', 'Copied'); setTimeout(() => { b.textContent = old; }, 1800); } catch { $('me-code').select(); } };
 $('me-out').onclick = () => { save.me = null; mine = null; keepMe(); chip(); render(); $('join').close(); };
 $('me-del').onclick = async () => {
@@ -200,4 +203,5 @@ $('share').onclick = async () => {
 $('play').onclick = go;
 addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !$('join').open && scrollY < innerHeight / 2 && !e.target.closest?.('button, a, input')) { e.preventDefault(); go(); } });
 addEventListener('resize', render);
-chip(); if (G.modes && game && params.has('arene')) { game.setMode('net', { arena: (params.get('arene') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) }); getCrowd(); } menu(); if (game) modeButtons(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
+if (game) G.modes?.net.attach?.({ game, call, save, say, dialog, esc, num, choose, go, menu, modeButtons, othersSay, othersPanel, b64, playing, run: () => ticket?.ticket || null });
+chip(); if (G.modes && game && params.has('arene')) { game.setMode('net', { arena: (params.get('arene') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) }); getCrowd(); } menu(); if (game) modeButtons(); if (game) G.modes?.net.boot?.(params); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };

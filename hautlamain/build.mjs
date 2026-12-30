@@ -40,7 +40,7 @@ for (const g of PAGES) for (const lang of ['fr', 'en']) {
   };
   const tongue = (x) => x.replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, (_, fr, en) => (lang === 'fr' ? fr : en)); let h = part(g.page); for (let i = 0; i < 2; i++) h = h.replace(/\{\{>(\w+)\}\}/g, (_, n) => part(n)); h = tongue(h);
   h = h.replace(/<!--if contact-->([\s\S]*?)<!--else-->([\s\S]*?)<!--end-->/g, (_, a, b) => (CONTACT ? a : b)).replace(/\{\{(\w+)\}\}/g, (_, n) => { if (!(n in vars)) throw new Error(`${g.page}: ${n}?`); return vars[n]; });
-  h = h.replace('<!--modes-->', () => (g.id === 'serpent' ? tongue(part('modes')) : ''));
+  h = h.replace('<!--modes-->', () => (g.modes ? tongue(part(g.modes)) : '')).replace('<!--extra-->', () => (g.extra ? tongue(part(g.extra)) : ''));
   if (/\[\[|\]\]|\{\{/.test(h)) throw new Error(`${g.fr} ${lang}: markup left`); out(file(g[lang]), h);
 }
 for (const f of fs.readdirSync(at('src')).filter((f) => /\.(js|css)$/.test(f))) out(f, fs.readFileSync(at('src', f), 'utf8').replace("from 'three'", "from '/vendor/three.module.min.js'").replace(/from '\.\/([\w-]+\.js)'/g, "from '/$1'"));

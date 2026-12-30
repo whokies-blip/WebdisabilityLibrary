@@ -9,6 +9,7 @@ import * as serpent from '../src/serpent-run.js';
 import * as gravite from '../src/gravite-run.js';
 import * as chateau from '../src/chateau-day.js';
 import { nameKey, checkName } from './names.js';
+import { createCastles } from './castles.js';
 
 export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
 const refuse = (why) => new Fail('run_refused', 400, why);
@@ -46,6 +47,18 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
     return p;
   }
 
+  /** Plays a run again from its ticket and its moves. */
+  async function checkRun({ ticket, moves, rules }) {
+    const [day, at, nonce, mac] = String(ticket || '').split('.'), body = `${day}.${at}.${nonce}`;
+    if (!mac || !same(mac, await sign('ticket ' + body))) throw refuse('ticket');
+    const age = now() - +at; if (age > TICKET_LIFE || ![parisDay(now()), shift(parisDay(now()), -1)].includes(day)) throw new Fail('run_old');
+    if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw refuse('size');
+    const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / rules.SAMPLE) * 2 * rules.TICK;
+    if (!m.length || m.length % rules.SAMPLE) throw refuse('size'); if (secs * 1000 > age + 4000) throw refuse(`${Math.round(secs)} s of moves, ticket ${Math.round(age / 1000)} s old`); // no run can last longer than the time since its ticket
+    const S = rules.replay(+day, m); if (!S.over) throw refuse(`not over after ${Math.round(secs)} s, ${S.score} points`); if (!rules.looksHuman(S)) throw refuse('faster than a person'); return S;
+  }
+  const castles = createCastles({ store, now, auth, checkRun, Fail });
+
   // One file per player and day, named so that the list comes out ranked.
   const entry = (path) => { const [day, f] = path.split('/').slice(1), [r, d, id, n] = f.replace('.json', '').split('~'); return { path, day, id, s: BIG - +r, d: +d, n: Buffer.from(n, 'base64url').toString() }; };
   const file = (dir, day, p, s, d) => `${dir}/${day}/${String(BIG - s).padStart(8, '0')}~${d}~${p.id}~${Buffer.from(p.name).toString('base64url')}.json`;
@@ -81,14 +94,10 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
     },
     async login({ code }) { return { name: (await auth(code)).name }; },
 
+    castles: castles.castles, mycastle: castles.mycastle, build: castles.build, siege: castles.siege,
+
     async score({ code, ticket, moves, game }) {
-      const { dir, rules } = gameOf(game), p = await auth(code), [day, at, nonce, mac] = String(ticket || '').split('.'), body = `${day}.${at}.${nonce}`;
-      if (!mac || !same(mac, await sign('ticket ' + body))) throw refuse('ticket');
-      const age = now() - +at; if (age > TICKET_LIFE || ![parisDay(now()), shift(parisDay(now()), -1)].includes(day)) throw new Fail('run_old');
-      if (typeof moves !== 'string' || moves.length > MAX_MOVES * 1.34) throw refuse('size');
-      const m = new Uint8Array(Buffer.from(moves, 'base64')), secs = (m.length / rules.SAMPLE) * 2 * rules.TICK;
-      if (!m.length || m.length % rules.SAMPLE) throw refuse('size'); if (secs * 1000 > age + 4000) throw refuse(`${Math.round(secs)} s of moves, ticket ${Math.round(age / 1000)} s old`); // no run can last longer than the time since its ticket
-      const S = rules.replay(+day, m); if (!S.over) throw refuse(`not over after ${Math.round(secs)} s, ${S.score} points`); if (!rules.looksHuman(S)) throw refuse('faster than a person');
+      const { dir, rules } = gameOf(game), p = await auth(code), S = await checkRun({ ticket, moves, rules }), day = ticket.split('.')[0];
       const s = Math.min(BIG, S.score), d = Math.floor(S.dist), list = await read(dir, day), mine = list.filter((e) => e.id === p.id).sort((a, b) => b.s - a.s), best = mine[0]?.s || 0;
       let after = list;
       if (s > best) {
@@ -101,7 +110,7 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
 
     async remove({ code }) {
       const p = await auth(code), all = (await Promise.all(Object.values(GAMES).map((g) => store.list(`${g.dir}/`)))).flat().filter((x) => entry(x).id === p.id);
-      await store.del([...all, await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
+      await store.del([...all, ...(await castles.files(p)), await nameFile(p.name), `players/${p.id}.json`]); memo.clear(); return { removed: true };
     },
   };
 }

@@ -57,11 +57,14 @@ export function castlesOf(seed, pool) {
   return out;
 }
 
-/** castles: a list like castlesOf gives; or one castle of a player, for a siege (hearts: 1). */
-export function createRun({ seed = 1, pool = [], castles = castlesOf(seed, pool), hearts = RULES.hearts, onEvent = () => {} } = {}) {
+/** The run of a siege: the castle of a player, three cannonballs, one try. */
+export const siegeOf = (code) => ({ castles: [{ pieces: readCastle(code), shots: ['ball', 'split', 'bomb'], par: 1, sol: [[-2.9, -0.7, 0.9], [-2.7, -1.1, 0.8], [-2.9, -0.4, 0.9]] }], hearts: 1, zone: [...code].reduce((a, c) => a + c.charCodeAt(0), 0) % ZONES });
+
+/** castles: a list like castlesOf gives, or the one of a siege. */
+export function createRun({ seed = 1, pool = [], castles = castlesOf(seed, pool), hearts = RULES.hearts, zone = 0, onEvent = () => {} } = {}) {
   const S = { seed, castles, t: 0, n: 0, zone: 0, score: 0, lives: hearts, mult: 1, over: false, won: false, phase: 'aim', wait: 0, siege: null, shot: 0, left: RULES.shots, kinds: [], pull: { x: 0, y: 0, on: false }, trails: [], path: null, dist: 0, busy: false, shots: 0, quick: 0, jumps: 0, last: 0, stars: [], tries: 0, stats: { castles: 0, stars: 0, three: 0, ghosts: 0, stones: 0, blocks: 0, powers: 0, best: 0, row: 0 } }; let held = 0, row = 0, clean = false, kills = 0;
   const tell = (k, d) => { if (k === 'break') { S.stats.blocks++; if (d.B.m0 === 's') S.stats.stones++; } if (k === 'ghost') { S.stats.ghosts++; kills++; S.stats.best = Math.max(S.stats.best, kills); } onEvent(k, d); };
-  const enter = () => { const c = castles[S.n]; S.zone = zoneOf(S.n); S.siege = createSiege(c.pieces, tell); S.kinds = c.shots; S.shot = 0; S.left = c.shots.length; S.trails = []; S.path = null; S.phase = 'aim'; S.busy = false; S.pull = { x: 0, y: 0, on: false }; clean = false; onEvent('castle', c); };
+  const enter = () => { const c = castles[S.n]; S.zone = (zone + zoneOf(S.n)) % ZONES; S.siege = createSiege(c.pieces, tell); S.kinds = c.shots; S.shot = 0; S.left = c.shots.length; S.trails = []; S.path = null; S.phase = 'aim'; S.busy = false; S.pull = { x: 0, y: 0, on: false }; clean = false; onEvent('castle', c); };
   S.resume = () => { S.wait = S.phase === 'aim' ? RULES.resume : S.wait; S.pull = { x: 0, y: 0, on: false }; }; S.kind = () => S.kinds[Math.min(S.shot, S.kinds.length - 1)];
   function win() {
     const par = castles[S.n].par || 1, stars = clamp(4 - Math.max(1, S.shot - par + 1), 1, 3), left = S.left, gain = (S.siege.points + left * 1500 + stars * 500) * S.mult; S.score += gain; S.stars[S.n] = stars; S.stats.castles++; S.stats.stars += stars; if (stars === 3) { S.stats.three++; row++; S.stats.row = Math.max(S.stats.row, row); S.mult = Math.min(5, S.mult + 1); } else { row = 0; if (stars === 1) S.mult = 1; } S.dist = S.n + 1; S.phase = 'won'; S.wait = RULES.won; clean = true; onEvent('won', { gain, stars, left, mult: S.mult });
