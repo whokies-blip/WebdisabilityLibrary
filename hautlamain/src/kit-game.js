@@ -16,7 +16,7 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
   // ---- Hand or mouse → input
   const hand = { h: null, seen: 0 }, pull = { x: 0, y: 0 }, sling = createSling(spec.sling), pointer = createPointer({ tip: spec.hand === 'tip', ...spec.pointer }), input = { x: 0, y: 0, on: false, act: false, away: true }, M = { u: 0, v: 0, x: 0, y: 0, x0: 0, y0: 0, down: false, seen: false }, reach = spec.sling?.reach || 3;
   function readInput(dt) {
-    const now = performance.now(), h = now - hand.seen < 260 ? hand.h : null; input.act = false;
+    const now = performance.now(), h = now - hand.seen < 260 ? hand.h : null, wasOn = input.on;
     if (spec.hand === 'sling') {
       if (mouse) { const k = scene.wide / (root.clientWidth || 1), px = (M.x - M.x0) * k * (spec.mouseGain || 1), py = -(M.y - M.y0) * k * (spec.mouseGain || 1), l = Math.hypot(px, py), q = l > reach ? reach / l : 1; if (M.down || input.on) { pull.x = px * q; pull.y = py * q; } input.on = M.down; input.away = !M.seen; }
       else { sling.step(h, dt); pull.x = sling.x; pull.y = sling.y; input.on = sling.held; input.away = !h || sling.away; }
@@ -25,10 +25,10 @@ export function createKit(spec, { root, ga, t, lang, mouse, muted = false, onMut
       if (mouse) { const p = scene.point(M.u, M.v); input.x = p.x; input.y = p.y; input.on = M.down; input.away = !M.seen; }
       else { pointer.step(h, dt, scene.aspect); const p = spec.map(pointer, S, scene); if (h) { input.x = p.x; input.y = p.y; } input.on = pointer.on; input.away = !h; }
     }
-    if (spec.act) input.act = mouse ? M.click : spec.act(h, S, now); M.click = false; return { h, now, here: mouse ? M.seen : !!h };
+    input.act = !!spec.act && input.on && !wasOn; return { h, now, here: mouse ? M.seen : !!h };
   }
   const point = (e) => { const r = root.getBoundingClientRect(); M.x = e.clientX; M.y = e.clientY; M.u = ((e.clientX - r.left) / r.width) * 2 - 1; M.v = 1 - ((e.clientY - r.top) / r.height) * 2; M.seen = true; };
-  if (mouse) { root.addEventListener('pointerdown', (e) => { point(e); if (e.target.closest('button, a')) return; M.x0 = M.x; M.y0 = M.y; M.down = M.click = true; }); addEventListener('pointermove', point); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { M.down = false; }); addEventListener('blur', () => { M.down = false; }); }
+  if (mouse) { root.addEventListener('pointerdown', (e) => { point(e); if (e.target.closest('button, a')) return; M.x0 = M.x; M.y0 = M.y; M.down = true; }); addEventListener('pointermove', point); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { M.down = false; }); addEventListener('blur', () => { M.down = false; }); }
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => sound.start());
 
   // ---- Words on the screen
