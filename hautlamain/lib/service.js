@@ -5,12 +5,13 @@ import * as tunnel from '../../showcase/haut-la-main-run.js';
 import * as tour from '../src/tour-run.js';
 import * as comete from '../src/comete-run.js';
 import * as fil from '../src/fil-run.js';
+import * as serpent from '../src/serpent-run.js';
 import { nameKey, checkName } from './names.js';
 
 export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
 const refuse = (why) => new Fail('run_refused', 400, why);
 const DAY = 864e5, KEEP_SCORES = 40, KEEP_PLAYER = 365, TICKET_LIFE = 6 * 36e5, MAX_MOVES = 1.2e6, BIG = 99999999;
-const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
+const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil }, serpent: { dir: 'serpent', rules: serpent } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
 const gameOf = (g) => { const k = g ?? 'tunnel'; if (typeof k !== 'string' || !Object.hasOwn(GAMES, k)) throw new Fail('bad_request'); return GAMES[k]; };
 const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // no 0/O, 1/I/L, U: easy to copy by hand
 
@@ -56,6 +57,7 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
   function pack(day, list) { return { rows: rows(list), total: list.length, scores: list.slice(0, 3000).map((e) => e.s) }; }
 
   return {
+    sign, // a word only this site can write
     async ticket() { const day = parisDay(now()), body = `${day}.${Math.floor(now())}.${letters(8)}`; return { day, ticket: `${body}.${await sign('ticket ' + body)}` }; },
 
     async board({ game } = {}) {
@@ -64,6 +66,9 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
       const champ = by[y][0];
       return { day, next: nextDay(now()), today: pack(day, by[day]), week: pack(day, only([...sum.values()])), champion: champ ? { n: champ.n, s: champ.s } : null };
     },
+
+    /** How many people are in the great arena of "The Snake", as it last said. */
+    async crowd() { const h = await store.get('arena/home.json'); return { people: h && now() - h.at < 25e3 ? h.people || 0 : 0 }; },
 
     async signup({ name, consent }) {
       if (consent !== true) throw new Fail('consent'); const n = checkName(name); if (n.error) throw new Fail(n.error);

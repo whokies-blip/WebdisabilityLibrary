@@ -43,9 +43,9 @@ function rivals() {
   const out = rival() ? [rival()] : []; if (!isDaily() || board?.day !== day) return out;
   for (const r of board.today.rows) if (r.n !== save.me?.name && out.length < 10 && out.every((o) => Math.abs(o.d - r.d) >= G.gap)) out.push({ s: r.s, d: r.d, name: r.n }); return out;
 }
-let game = null;
+let game = null; const other = () => (G.modes && game && game.mode !== 'solo' ? game.mode : null); // several players: no ticket, no score of the day
 try {
-  game = G.createGame({ root: $('game'), ga, t, lang, mouse: keyboard, keyboard: keyboard && G.keyboard, muted: save.muted, onMute: (v) => { save.muted = v; keep(); }, targets: () => ({ record: best(), rivals: rivals() }), onOver: finish, onPause: paused, onThumb: () => { if (!$('join').open) go(); }, onRing: (p) => { const r = $('ring').style; r.strokeDashoffset = 100 - 100 * p; r.opacity = p > 0 ? 1 : 0; } });
+  game = G.createGame({ root: $('game'), ga, t, lang, mouse: keyboard, keyboard: keyboard && G.keyboard, muted: save.muted, onMute: (v) => { save.muted = v; keep(); }, code: () => save.me?.code || '', onTop: () => { if (other()) othersPanel(); }, targets: () => ({ record: best(), rivals: rivals() }), onOver: (S, o) => (S ? finish(S, o) : othersOver(o)), onPause: paused, onThumb: () => { if (!$('join').open) go(); }, onRing: (p) => { const r = $('ring').style; r.strokeDashoffset = 100 - 100 * p; r.opacity = p > 0 ? 1 : 0; } });
 } catch (e) { console.error(e); $('play').disabled = true; $('note').textContent = t('Votre navigateur n\'affiche pas la 3D. Essayez avec Chrome, Edge, Firefox ou Safari à jour.', 'Your browser cannot show 3D. Try an up-to-date Chrome, Edge, Firefox or Safari.'); }
 
 const playing = (on) => { $('screen').hidden = on; game.setMenu(!on); document.body.classList.toggle('playing', on); document.documentElement.style.overflow = on ? 'hidden' : ''; if (on) scrollTo({ top: 0, behavior: 'instant' }); };
@@ -58,7 +58,7 @@ async function go() {
   const [ok] = await Promise.all([game.open(() => { $('note').textContent = W.ready; }), Promise.race([getTicket(), new Promise((r) => setTimeout(r, 1500))])]);
   going = false; $('play').disabled = false; label(); newDay();
   if (!ok) { $('note').textContent = t('La caméra n\'est pas disponible. Autorisez-la dans votre navigateur, ou choisissez « Jouer sans caméra » plus bas.', 'The camera is not available. Allow it in your browser, or choose "Play without a camera" further down.'); return; }
-  if (document.hidden) return; save.runs++; keep(); last = null; playing(true); game.start(seed);
+  if (document.hidden) return; if (other()) { playing(true); return game.start(seed); } save.runs++; keep(); last = null; playing(true); game.start(seed);
 }
 
 function finish(S, o) {
@@ -81,11 +81,34 @@ async function send() {
 function paused(why) { $('title').textContent = 'Pause'; $('title').className = ''; $('kicker').textContent = ''; $('say').textContent = why; $('note').textContent = ''; $('share').hidden = true; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : t('ou levez le pouce pour reprendre', 'or hold a thumbs up to resume'); label(); playing(false); }
 const FIRST = { title: $('title').innerHTML, say: $('say').innerHTML };
 function menu() {
-  const r = rival(); last = null; $('title').className = ''; $('title').innerHTML = r ? t('Défi !', 'Challenge!') : FIRST.title; $('share').hidden = true; $('note').textContent = keyboard ? W.keys : '';
+  if (other()) return othersMenu(); const r = rival(); last = null; $('title').className = ''; $('title').innerHTML = r ? t('Défi !', 'Challenge!') : FIRST.title; $('share').hidden = true; $('note').textContent = keyboard ? W.keys : '';
   $('say').innerHTML = r ? t(`${esc(r.name)} vous attend à <b>${num(r.s)}</b> points, ${W.same}.`, `${esc(r.name)} is waiting at <b>${num(r.s)}</b> points, ${W.same}.`) : FIRST.say;
   $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : ga.state === 'idle' ? W.idle : t('ou levez le pouce pour jouer', 'or hold a thumbs up to play');
   game?.show(seed); if (game) label(); render(); stars();
 }
+
+// ---- Several players: the arena of the network, for the games that have one
+let crowd = null; // how many people are in the arena
+const invite = async () => {
+  const b = $('invite'), url = `${location.origin}${location.pathname}?arene${game.arena ? `=${game.arena}` : ''}`; if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ url, text: G.modes.net.share }); } catch { /* closed */ } return; }
+  try { await navigator.clipboard.writeText(url); b.textContent = t('Lien copié', 'Link copied'); setTimeout(() => { b.textContent = t('Inviter des amis', 'Invite friends'); }, 2200); } catch { prompt(t('Copiez ce lien :', 'Copy this link:'), url); }
+};
+function modeButtons() {
+  if (!G.modes) return; for (const b of $('modes').children) b.setAttribute('aria-checked', String(b.dataset.mode === game.mode)); $('sub-solo').hidden = game.mode !== 'solo'; $('sub-net').hidden = game.mode !== 'net';
+}
+function choose(mode) { if (game.state === 'play') return; if (rival() && mode === 'solo') seed = defi.seed; game.setMode(mode); menu(); modeButtons(); if (mode === 'net') getCrowd(); }
+async function getCrowd() { try { crowd = (await call('crowd')).people; } catch { crowd = null; } if (other() === 'net') othersPanel(); }
+function othersMenu() {
+  const m = G.modes[game.mode]; last = null; $('title').className = ''; $('title').innerHTML = FIRST.title; $('say').textContent = m.say; $('note').textContent = keyboard ? m.keys : ''; $('share').hidden = true; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : ga.state === 'idle' ? m.idle : t('ou levez le pouce pour jouer', 'or hold a thumbs up to play'); label(); render(); stars();
+}
+function othersOver(o) {
+  const [title, say, note] = G.modes[game.mode].over(o, { num, place }); $('title').textContent = title; $('title').className = 'score'; $('say').textContent = say; $('note').textContent = note || ''; $('thumb-t').textContent = keyboard ? t('ou appuyez sur Espace', 'or press Space') : t('ou levez le pouce pour rejouer', 'or hold a thumbs up to play again'); $('share').hidden = true; label(); render(); setTimeout(() => { if (game.state === 'over') playing(false); }, o.left || o.lost ? 0 : G.overDelay);
+}
+function othersPanel() {
+  const m = G.modes[game.mode], N = matchMedia('(max-width: 1000px)').matches ? 3 : 5, p = m.panel(game, { crowd, N }); $('kicker').textContent = ''; $('p-title').textContent = p.title; $('p-count').textContent = p.count || ''; $('p-text').textContent = p.text; $('p-foot').classList.remove('call');
+  $('p-rank').innerHTML = p.rows.slice(0, N).map((r) => `<li class="${r.me ? 'me' : ''}${r.free ? 'free' : ''}"><i>${r.i}</i><span>${esc(r.name)}</span><b>${esc(r.v ?? '')}</b></li>`).join(''); $('p-act').textContent = p.act; $('p-act').onclick = save.me ? invite : () => dialog('new');
+}
+if (G.modes) { for (const b of $('modes').children) b.onclick = () => choose(b.dataset.mode); $('invite').onclick = invite; }
 
 // ---- Leaderboard
 const row = (r, i, me) => `<li class="${me ? 'me' : ''}"><i class="${i === 1 ? 'first' : ''}${i > 999 ? ' long' : ''}">${i}</i><span>${esc(r.n)}${r.k ? `<small>${r.k} ${t(r.k > 1 ? 'jours' : 'jour', r.k > 1 ? 'days' : 'day')}</small>` : r.d && G.note(r.d) ? `<small>${G.note(r.d)}</small>` : ''}</span><b>${num(r.s)}</b></li>`;
@@ -114,6 +137,8 @@ function render() {
   else if (!save.me) foot(t('Jouer est libre. L\'inscription sert seulement à entrer au classement.', 'Playing is free. Signing up only puts you on the leaderboard.'), ...join);
   else if (me) foot(t(`${save.me.name}, vous êtes à la ${place(me)} place sur ${num(today.total)}.`, `${save.me.name}, you are in ${place(me)} place out of ${num(today.total)}.`), ...see);
   else foot(t(`${save.me.name}, pas encore de score aujourd'hui.`, `${save.me.name}, no score yet today.`), ...see);
+
+  if (other()) othersPanel(); else if (G.modes) $('p-title').textContent = t('Aujourd\'hui', 'Today');
 
   // The whole list
   const b = board?.[tab], mineAt = b && save.me ? b.rows.findIndex((r) => r.n === save.me.name) : -1, full = [];
@@ -163,7 +188,7 @@ function stars() {
   $('missions').innerHTML = open.length ? open.map(({ k, goal, text }) => { const v = Math.min(goal, G.reached(last?.S, k)); return `<div class="mission"><span>${text}<small>${num(v)} / ${num(goal)}</small></span><em><i style="width:${(100 * v) / goal}%"></i></em></div>`; }).join('') : `<p>${t('Toutes les missions sont réussies. Respect.', 'All missions done. Respect.')}</p>`;
   $('random').textContent = isDaily() ? W.random : W.daily;
 }
-$('random').onclick = () => { if (game?.state === 'play') return; seed = isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : +day; menu(); scrollTo({ top: 0 }); };
+$('random').onclick = () => { if (game?.state === 'play') return; if (other()) { game.setMode('solo'); modeButtons(); } seed = isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : +day; menu(); scrollTo({ top: 0 }); };
 if (keyboard) { $('keys').textContent = t('Revenir à la caméra', 'Back to the camera'); $('keys').href = location.pathname; }
 $('keys-t').textContent = keyboard ? W.noCam : W.noCamAd;
 $('share').onclick = async () => {
@@ -174,4 +199,4 @@ $('share').onclick = async () => {
 $('play').onclick = go;
 addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !$('join').open && scrollY < innerHeight / 2 && !e.target.closest?.('button, a, input')) { e.preventDefault(); go(); } });
 addEventListener('resize', render);
-chip(); menu(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
+chip(); if (G.modes && game && params.has('arene')) { game.setMode('net', { arena: (params.get('arene') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) }); getCrowd(); } menu(); if (game) modeButtons(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };
