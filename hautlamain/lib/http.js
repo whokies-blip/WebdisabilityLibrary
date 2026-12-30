@@ -17,7 +17,7 @@ export function createHandler(getStore) {
       const u = new URL(req.url, 'http://x'), what = ROUTES[`${req.method} ${(u.searchParams.get('path') || u.pathname.replace(/^\/api\/?/, '')).replace(/\/$/, '')}`];
       if (!what) return json({ error: 'not_found' }, 404); limit(req, what);
       service ??= Promise.resolve(getStore()).then((store) => createService({ store })); service.catch(() => { service = null; });
-      let body = { game: u.searchParams.get('game') ?? undefined }; if (req.method === 'POST') { try { body = await req.json(); } catch { throw new Fail('bad_request'); } if (!body || typeof body !== 'object') throw new Fail('bad_request'); }
+      let body = { game: u.searchParams.get('game') ?? undefined, id: u.searchParams.get('id') ?? undefined }; if (req.method === 'POST') { try { body = await req.json(); } catch { throw new Fail('bad_request'); } if (!body || typeof body !== 'object') throw new Fail('bad_request'); }
       return json(await (await service)[what](body), 200, what === 'board' || what === 'crowd' || what === 'castles' ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' : undefined);
     } catch (e) {
       if (e.why) console.warn('run refused:', e.why); // no name, no address

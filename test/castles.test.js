@@ -18,6 +18,11 @@ test('a castle goes online with the proof of its author, others attack it, the a
   await w.s.build({ code: tom, ticket: t1.ticket, moves: win.moves, castle: EASY }); assert.ok((await w.s.mycastle({ code: lea })).castle.visits[0].castle, 'revenge is possible');
   await assert.rejects(w.s.siege({ code: lea, ticket: t1.ticket, moves: win.moves, id }), { code: 'castle_mine' }); await assert.rejects(w.s.siege({ code: tom, ticket: t1.ticket, moves: win.moves, id: 'nothere' }), { code: 'castle_gone' });
 });
+test('the link of a castle works at once, even where the list was read a moment before', async () => {
+  const w = world(); let at = Date.UTC(2026, 11, 30, 10, 2) + 0; const other = createService({ store: w.store, now: () => at }), lea = await join(w, 'Léa'), { ticket } = await w.s.ticket(), win = play(EASY, true); w.wait(120);
+  assert.equal((await other.castles()).total, 0); const { id } = await w.s.build({ code: lea, ticket, moves: win.moves, castle: EASY }); at += 2000; assert.equal((await other.castles()).total, 0, 'the list is kept for ten seconds'); const l = await other.castles({ id }); assert.equal(l.castles[0].id, id);
+  at += 2000; assert.equal((await other.castles({ id: 'nothere' })).total, 1); assert.equal((await other.castles({ id: { x: 1 } })).total, 1);
+});
 test('no castle without its proof, or that nobody could build', async () => {
   const w = world(), code = await join(w, 'Zoé'), { ticket } = await w.s.ticket(), win = play(EASY, true), lose = play(EASY, false); w.wait(200); const go = (o) => w.s.build({ code, ticket, moves: win.moves, castle: EASY, ...o });
   await assert.rejects(go({ moves: lose.moves }), { code: 'castle_holds' }); await assert.rejects(go({ castle: HARD }), (e) => ['castle_holds', 'castle_wrong', 'run_refused'].includes(e.code)); await assert.rejects(go({ castle: 'cw70' }), { code: 'castle_wrong' }); await assert.rejects(go({ castle: `${EASY}ew70` }), { code: 'castle_wrong' }); await assert.rejects(go({ castle: 'cw70cwc0aw7aoo90' }), (e) => ['castle_wrong', 'run_refused', 'castle_holds'].includes(e.code)); await assert.rejects(go({ castle: { x: 1 } }), { code: 'castle_wrong' }); await assert.rejects(go({ ticket: 'x.y.z.w' }), { code: 'run_refused' }); await assert.rejects(go({ code: 'AAAA' }), { code: 'code_wrong' });
