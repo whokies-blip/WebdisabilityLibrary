@@ -118,3 +118,6 @@ dialog input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 13px 15p
 .serpent .g-hint { bottom: 3cqh; left: 20cqw; right: 20cqw; } .serpent .g-pop { top: 24cqh; font-size: clamp(24px, 6.4cqh, 58px); }
 @media (max-width: 1000px) { .serpent .screen { background: rgba(7,5,26,.66); } }
 @media (max-width: 720px) { .modes { width: 100%; } .modes button { flex: 1 1 auto; padding: 11px 8px; } .serpent .lead { width: 100%; } .serpent .hud .top { top: 9cqh; } .serpent .hud .left, .serpent .g-floors, .serpent .g-rank { font-size: 19px; } .serpent .g-hint { bottom: 21cqh; left: 12px; right: 12px; } .serpent .g-pop { top: 27cqh; font-size: 26px; } .g-top li:nth-child(n+4):not(.me) { display: none; } .g-top { width: 132px; } .g-map { width: 74px; } }
+@media (max-width: 720px) { .serpent.m-net .hud .right { width: 138px; } .serpent .g-top { width: 100%; } .serpent.m-net .hud .top { top: 6.2cqh; left: 12px; right: auto; transform: none; text-align: left; width: auto; } .serpent.m-net .g-goal { font-size: 14px; text-align: left; } }
+/* A phone held sideways: the whole game stays in sight while playing. */
+body.playing .game { min-height: 0; }
