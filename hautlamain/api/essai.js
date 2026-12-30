@@ -1,0 +1,11 @@
+// Test only, never online: opens many connections to the arena from the host's side and reports what they saw.
+import { WebSocket } from 'ws';
+export async function GET(req) {
+  if (process.env.VERCEL_ENV === 'production') return new Response('', { status: 404 });
+  const q = new URL(req.url, 'http://x').searchParams, N = Math.min(400, +q.get('n') || 10), T = Math.min(40, +q.get('s') || 5), base = q.get('to') || `https://${process.env.VERCEL_URL}`, socks = [], by = {}, errs = {}; let bytes = 0;
+  const one = () => new Promise((ok) => { const t = performance.now(), ws = new WebSocket(base.replace('http', 'ws') + '/api/arena', { origin: base, headers: { cookie: req.headers.get('cookie') || '' }, handshakeTimeout: 15000 }); ws.on('error', (e) => { errs[e.message] = (errs[e.message] || 0) + 1; ok(); }); ws.on('close', (c) => { ws.cut = c; }); ws.on('message', (d, bin) => { if (bin) { bytes += d.length; ws.gap = Math.max(ws.gap || 0, ws.l ? performance.now() - ws.l : 0); ws.l = performance.now(); return; } const m = JSON.parse(d); if (!ws.here) { ws.here = m.here; by[m.here] = (by[m.here] || 0) + 1; ws.took = performance.now() - t; socks.push(ws); ok(); } else ws.stat = { ...m, rtt: Math.round(performance.now() - ws.asked) }; }); });
+  const t0 = performance.now(); for (let i = 0; i < N; i += 20) await Promise.all(Array.from({ length: Math.min(20, N - i) }, one)); const opened = Math.round(performance.now() - t0);
+  const ask = async () => { const f = Object.values(Object.fromEntries(socks.map((s) => [s.here, s]))); for (const s of f) { s.asked = performance.now(); s.stat = null; s.send(Buffer.from([1])); } await new Promise((r) => setTimeout(r, 1200)); return f.map((s) => s.stat); };
+  await ask(); await new Promise((r) => setTimeout(r, T * 1000)); const stats = await ask(), g = socks.map((s) => s.gap || 0).sort((a, b) => a - b), k = socks.map((s) => s.took).sort((a, b) => a - b); const cut = socks.filter((s) => s.cut).length; socks.forEach((s) => s.close());
+  return Response.json({ open: socks.length, opened, take: [Math.round(k[k.length >> 1]), Math.round(k.at(-1))], cut, errs, by, stats, gap: [Math.round(g[g.length >> 1]), Math.round(g.at(-1))], MB: Math.round(bytes / 1e5) / 10 });
+}
