@@ -3,12 +3,12 @@ import { createGame } from '/chateau-game.js';
 const MISSIONS = (t) => [
   ['castles', 1, t('Libérer un château', 'Free a castle')], ['ghosts', 6, t('Chasser 6 fantômes en une partie', 'Chase out 6 ghosts in one run')], ['three', 1, t('Obtenir trois étoiles sur un château', 'Get three stars on a castle')],
   ['castles', 3, t('Libérer 3 châteaux', 'Free 3 castles')], ['best', 2, t('2 fantômes d\'un seul boulet', '2 ghosts with a single cannonball')], ['blocks', 40, t('Casser 40 blocs en une partie', 'Break 40 blocks in one run')],
-  ['castles', 6, t('Libérer 6 châteaux', 'Free 6 castles')], ['row', 3, t('Trois étoiles sur 3 châteaux de suite', 'Three stars on 3 castles in a row')], ['powers', 4, t('Utiliser 4 pouvoirs en une partie', 'Use 4 powers in one run')],
-  ['best', 3, t('3 fantômes d\'un seul boulet', '3 ghosts with a single cannonball')], ['castles', 10, t('Libérer les 10 châteaux du jour', 'Free all 10 castles of the day')], ['stars', 25, t('25 étoiles en une partie', '25 stars in one run')],
+  ['kings', 1, t('Chasser un roi', 'Chase out a king')], ['row', 3, t('Trois étoiles sur 3 châteaux de suite', 'Three stars on 3 castles in a row')], ['powers', 4, t('Utiliser 4 pouvoirs en une partie', 'Use 4 powers in one run')],
+  ['best', 3, t('3 fantômes d\'un seul boulet', '3 ghosts with a single cannonball')], ['castles', 10, t('Atteindre la neige : 10 châteaux', 'Reach the snow: 10 castles')], ['castles', 20, t('Atteindre l\'aurore : 20 châteaux', 'Reach daybreak: 20 castles')],
 ].map(([k, goal, text], i) => ({ i, k, goal, text }));
 export default ({ t }) => ({
   id: 'chateau', createGame, keyboard: false, options: { trackFace: false }, gap: 1, overDelay: 1900, missions: MISSIONS(t), note: (d) => t(`${d} château${d > 1 ? 'x' : ''}`, `${d} castle${d > 1 ? 's' : ''}`),
-  titleFor: (_, n) => [[10, t('Roi des châteaux', 'King of castles')], [7, t('Maître artilleur', 'Master gunner')], [4, t('Capitaine', 'Captain')], [2, t('Écuyer', 'Squire')], [0, t('Apprenti', 'Apprentice')]].find(([k]) => n >= k)[1],
+  titleFor: (_, n) => [[25, t('Roi des châteaux', 'King of castles')], [18, t('Maître artilleur', 'Master gunner')], [12, t('Capitaine', 'Captain')], [7, t('Chevalier', 'Knight')], [3, t('Écuyer', 'Squire')], [0, t('Apprenti', 'Apprentice')]].find(([k]) => n >= k)[1],
   reached: (run, k) => (!run ? 0 : k === 'score' ? run.score : run.stats[k]),
   words: {
     idle: t('Webcam nécessaire. On joue assis, le coude posé.', 'Webcam needed. Play seated, elbow on the table.'), ready: t('Levez une main devant la caméra.', 'Hold up one hand in front of the camera.'),

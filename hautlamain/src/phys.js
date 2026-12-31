@@ -98,7 +98,7 @@ export function createWorld({ gravity = 14, iterations = 10, onHit = null, calm 
       }
     }
     let calmNow = true;
-    for (const B of L) { if (!B.im) { if (B.vx || B.vy) { B.x += B.vx * dt; B.y += B.vy * dt; calmNow = false; } continue; } B.x += B.vx * dt; B.y += B.vy * dt; const w = B.va * dt, c = B.c - B.s * w, s = B.s + B.c * w, l = 1 / sqrt(c * c + s * s); B.c = c * l; B.s = s * l; const e = B.va * B.reach; if (B.vx * B.vx + B.vy * B.vy + e * e > 0.012) calmNow = false; }
+    for (const B of L) { if (!B.im) { if (!B.mover && (B.vx || B.vy)) { B.x += B.vx * dt; B.y += B.vy * dt; calmNow = false; } continue; } B.x += B.vx * dt; B.y += B.vy * dt; const w = B.va * dt, c = B.c - B.s * w, s = B.s + B.c * w, l = 1 / sqrt(c * c + s * s); B.c = c * l; B.s = s * l; const e = B.va * B.reach; if (B.vx * B.vx + B.vy * B.vy + e * e > 0.012) calmNow = false; }
     if (calmNow) { still += dt; if (still > calm) { W.awake = false; for (const B of L) if (B.im) { B.vx = B.vy = B.va = 0; } } } else still = 0;
     if (onHit) for (const A of arbs) { if (A.ghost) { onHit(A.a, A.b, 0, 0, 0); continue; } let p = 0, x = 0, y = 0, v = 0; for (const k of A.k) { if (k.pn > p) { p = k.pn; x = k.x; y = k.y; } if (-k.v > v) v = -k.v; } if (v > 0.8) { A.a.hit = max(A.a.hit, p); A.b.hit = max(A.b.hit, p); onHit(A.a, A.b, p, x, y, v); } }
   };
