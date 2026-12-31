@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 const { chromium } = createRequire(import.meta.url)('playwright'), [,, what = 'look', OUT = '/tmp/clips', ...only] = process.argv, BASE = process.env.BASE || 'http://localhost:8091', ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../assets/clips');
 /** [first second, last second, second of the still picture, which day] of the show. */
 const CUT = {
-  deco: [0.2, 11.7, 7.3, 5550031], potier: [2.4, 13.9, 6.3, 5550006], paluche: [12, 20.8, 18.2, 5550002], route: [2, 12.9, 11.9, 5550001],   tunnel: [26, 34, 31.4], tour: [2.6, 10.6, 4.5], comete: [26.6, 34.8, 33.8], fil: [20, 28, 25.5], serpent: [32.8, 40, 36.4], gravite: [15.7, 22.2, 19.4], chateau: [31.4, 37, 33.2], boulet: [0.4, 7, 1.5], coupe: [6.9, 15.3, 8.9], domino: [19.4, 27.8, 26.9],
+  ping: [0.1, 11.9, 2.2, 5550214], deco: [0.2, 11.7, 7.3, 5550031], potier: [2.4, 13.9, 6.3, 5550006], paluche: [12, 20.8, 18.2, 5550002], route: [2, 12.9, 11.9, 5550001],   tunnel: [26, 34, 31.4], tour: [2.6, 10.6, 4.5], comete: [26.6, 34.8, 33.8], fil: [20, 28, 25.5], serpent: [32.8, 40, 36.4], gravite: [15.7, 22.2, 19.4], chateau: [31.4, 37, 33.2], boulet: [0.4, 7, 1.5], coupe: [6.9, 15.3, 8.9], domino: [19.4, 27.8, 26.9],
 }, FINE = ['coupe']; // these need the sixty steps a second of a real screen
 const HIDE = 'html{scrollbar-gutter:auto!important;overflow:hidden}.screen,.bar,.tools,.cam,.hud,.g-pop,.g-hint,.g-flash,.ask{display:none!important}.game{min-height:0!important}';
 const HEAVY = new Set(['tunnel', 'comete']); // many moving lights: compressed harder, each film stays under a megabyte

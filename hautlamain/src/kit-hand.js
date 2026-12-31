@@ -65,3 +65,14 @@ export function createGrip({ gain = 1.5, low = 0.56 } = {}) {
   };
   return g;
 }
+
+/** A hand that is a bat: x, y (-1…1) follow the row of knuckles, whatever the fingers do. The camera is always a little late: the place is carried on by as much as the hand's speed says (ahead, in seconds). */
+export function createBat({ gain = 1.7, low = 0.55, ahead = 0.07 } = {}) {
+  const g = { x: 0, y: 0, vx: 0, vy: 0, seen: false }; let rx = 0, ry = 0, px = 0, py = 0, still = 0;
+  g.step = (h, dt, aspect = 1.6) => {
+    if (!h) { g.seen = false; g.vx = g.vy = 0; return g; } const L = h.landmarks, mx = (L[5].x + L[9].x + L[13].x + L[17].x) / 4, my = (L[5].y + L[9].y + L[13].y + L[17].y) / 4, tx = (mx - 0.5) * 2 * gain, ty = (low - my) * 2 * gain; if (!g.seen) { g.seen = true; g.x = rx = px = tx; g.y = ry = py = ty; g.vx = g.vy = 0; still = 0; }
+    still += dt; if (tx !== px || ty !== py) { const e = Math.max(0.016, still), k = 1 - Math.exp(-e * 22); g.vx += ((tx - px) / e - g.vx) * k; g.vy += ((ty - py) / e - g.vy) * k; px = tx; py = ty; still = 0; } else if (still > 0.12) { g.vx *= 0.8; g.vy *= 0.8; }
+    const far = Math.hypot((tx - rx) * aspect, ty - ry), k = 1 - Math.exp(-dt * (12 + 150 * far)); rx += (tx - rx) * k; ry += (ty - ry) * k; const q = clamp((Math.hypot(g.vx * aspect, g.vy) - 0.5) / 1.5, 0, 1), lx = clamp(g.vx * ahead * q, -0.28, 0.28), ly = clamp(g.vy * ahead * q, -0.28, 0.28), j = 1 - Math.exp(-dt * 34); g.x += (rx + lx - g.x) * j; g.y += (ry + ly - g.y) * j; g.x = clamp(g.x, -1.2, 1.2); g.y = clamp(g.y, -1.2, 1.2); return g;
+  };
+  return g;
+}

@@ -15,12 +15,13 @@ import * as route from '../src/route-run.js';
 import * as paluche from '../src/paluche-run.js';
 import * as potier from '../src/potier-run.js';
 import * as deco from '../src/deco-run.js';
+import * as ping from '../src/ping-run.js';
 import { nameKey, checkName } from './names.js';
 
 export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
 const refuse = (why) => new Fail('run_refused', 400, why);
 const DAY = 864e5, KEEP_SCORES = 40, KEEP_PLAYER = 365, TICKET_LIFE = 6 * 36e5, MAX_MOVES = 1.2e6, BIG = 99999999;
-const GAMES = { tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil }, serpent: { dir: 'serpent', rules: serpent }, gravite: { dir: 'gravite', rules: gravite }, chateau: { dir: 'chateau', rules: chateau }, boulet: { dir: 'boulet', rules: boulet }, coupe: { dir: 'coupe', rules: coupe }, domino: { dir: 'domino', rules: domino }, route: { dir: 'route', rules: route }, paluche: { dir: 'paluche', rules: paluche }, potier: { dir: 'potier', rules: potier }, deco: { dir: 'deco', rules: deco } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
+const GAMES = { ping: { dir: 'ping', rules: ping }, tunnel: { dir: 'board', rules: tunnel }, tour: { dir: 'tour', rules: tour }, comete: { dir: 'comete', rules: comete }, fil: { dir: 'fil', rules: fil }, serpent: { dir: 'serpent', rules: serpent }, gravite: { dir: 'gravite', rules: gravite }, chateau: { dir: 'chateau', rules: chateau }, boulet: { dir: 'boulet', rules: boulet }, coupe: { dir: 'coupe', rules: coupe }, domino: { dir: 'domino', rules: domino }, route: { dir: 'route', rules: route }, paluche: { dir: 'paluche', rules: paluche }, potier: { dir: 'potier', rules: potier }, deco: { dir: 'deco', rules: deco } }; // rules: replay, looksHuman, and how moves are written: SAMPLE bytes for two steps of TICK seconds
 const gameOf = (g) => { const k = g ?? 'tunnel'; if (typeof k !== 'string' || !Object.hasOwn(GAMES, k)) throw new Fail('bad_request'); return GAMES[k]; };
 const ABC = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // no 0/O, 1/I/L, U: easy to copy by hand
 
