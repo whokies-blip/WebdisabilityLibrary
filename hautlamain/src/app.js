@@ -174,6 +174,7 @@ $('share').onclick = async () => {
   try { await navigator.clipboard.writeText(url); b.textContent = t('Lien copié', 'Link copied'); back(); } catch { prompt(t('Copiez ce lien :', 'Copy this link:'), url); }
 };
 $('play').onclick = () => go(); if (G.extra) { const b = Object.assign(document.createElement('button'), { type: 'button', id: 'extra', className: 'soft' }); $('play').after(b); b.onclick = () => go('extra'); label(); }
+if (G.pick && game?.pick) { const b = Object.assign(document.createElement('button'), { type: 'button', id: 'pick', className: 'soft', title: t('Changer de personnage', 'Change character') }), show = () => { b.textContent = `🏂 ${game.picked()}`; }; $('play').after(b); b.onclick = () => { game.pick(); show(); }; show(); }
 addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !$('join').open && scrollY < innerHeight / 2 && !e.target.closest?.('button, a, input')) { e.preventDefault(); go(); } });
 addEventListener('resize', render);
 chip(); menu(); getBoard(); getTicket().then(newDay); window.hlm = game; window.hlmSite = { get board() { return board; }, get last() { return last; }, getBoard };

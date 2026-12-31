@@ -76,3 +76,18 @@ export function createBat({ gain = 1.7, low = 0.55, ahead = 0.07 } = {}) {
   };
   return g;
 }
+
+/** A hand that is a board: x (-1…1) is how far it leans, closed when it is a fist. The lean is read from the row of knuckles and from the axis of the hand together, so it works with the fingers up or towards the screen.
+ *  An open hand held straight is never quite level, and a fist leans the other way: those few degrees, measured on 300 photos, are taken off. level() learns the rest, before the start;
+ *  what a fist adds for this person is learnt each time the hand closes, by comparing the lean just before and just after. */
+export function createTilt({ full = 31, dead = 4 } = {}) {
+  const g = { x: 0, angle: 0, closed: false, seen: false }, deg = 180 / Math.PI, half = (a) => (a > 90 ? a - 180 : a <= -90 ? a + 180 : a); let mid = 0, next = false, t = 0, last = 0, own = 0, before = 0, shut = -1;
+  g.step = (h, dt) => {
+    if (!h) { g.seen = false; return g; } const L = h.landmarks, k = h.aspect || 1, rx = (L[17].x - L[5].x) * k, ry = L[17].y - L[5].y, ax = ((L[5].x + L[17].x) / 2 - L[0].x) * k, ay = (L[5].y + L[17].y) / 2 - L[0].y, lr = 2 * (rx * rx + ry * ry), la = ax * ax + ay * ay;
+    const e = h.extended, out = e.index + e.middle + e.ring + e.pinky, fist = h.gesture === 'fist' || shapeOf(h) === 2, open = out >= 3, s = fist ? true : open ? false : g.closed; if (s !== next) { next = s; t = 0; } else t += dt; if (!g.closed && !s) before = g.angle; if (s !== g.closed && t >= 0.05) { g.closed = s; shut = s ? 0 : -1; }
+    let row = half(Math.atan2(ry, rx) * deg), axis = half(Math.atan2(ax, -ay) * deg); if (Math.abs(row - axis) > 90) { if (Math.abs(row) > Math.abs(axis)) row -= Math.sign(row) * 180; else axis -= Math.sign(axis) * 180; } const raw = (row * lr + axis * la) / (lr + la || 1) - Math.sign(rx) * (g.closed ? -5.5 : 6.5) - (g.closed ? own : 0); if (shut >= 0) { shut += dt; if (shut > 0.13) { shut = -1; own = clamp(own + (raw - before) * 0.6, -24, 24); return g; } }
+    if (!g.seen) { g.seen = true; g.angle = raw; } const far = Math.abs(raw - last) > 70 ? 0 : Math.abs(raw - g.angle); last = raw; g.angle += (raw - g.angle) * (1 - Math.exp(-dt * (7 + far * 1.1))); const d = g.angle - mid; if (Math.abs(d) < 9) mid = clamp(mid + d * dt * 0.1, -16, 16); const v = clamp((Math.abs(d) - dead) / (full - dead), 0, 1); g.x = Math.sign(d) * v; return g;
+  };
+  /** While waiting for the start: this is how the hand is held when it is level. */
+  g.level = (dt) => { if (g.seen) mid = clamp(mid + (g.angle - mid) * Math.min(1, dt * 2.5), -16, 16); }; g.reset = () => { mid = own = 0; shut = -1; g.closed = next = false; g.x = 0; }; return g;
+}
