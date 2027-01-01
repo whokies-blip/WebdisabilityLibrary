@@ -1,6 +1,6 @@
 // /api/… → the service. The address of a visitor only counts requests in memory for a minute; it is never written down.
 import crypto from 'node:crypto';
-import { createService, Fail } from './service.js';
+import { createService, Fail } from './service.js'; import { shortLink } from './short.js';
 const json = (data, status = 200, cache = 'no-store') => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache } });
 const LIMITS = { signup: 20, login: 12, score: 30, remove: 6, ticket: 60, board: 240, pub: 40, bilan: 20 }; // per minute and per address
 
@@ -14,6 +14,7 @@ export function createHandler(getStore) {
   const ROUTES = { 'GET ticket': 'ticket', 'GET board': 'board', 'POST player': 'signup', 'POST login': 'login', 'POST score': 'score', 'POST remove': 'remove', 'POST pub': 'pub', 'POST bilan': 'bilan' };
   return async (req) => {
     try {
+      const go = shortLink(req); if (go) return go;
       const u = new URL(req.url, 'http://x'), what = ROUTES[`${req.method} ${(u.searchParams.get('path') || u.pathname.replace(/^\/api\/?/, '')).replace(/\/$/, '')}`];
       if (!what) return json({ error: 'not_found' }, 404); limit(req, what);
       service ??= Promise.resolve(getStore()).then((store) => createService({ store })); service.catch(() => { service = null; });

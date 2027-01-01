@@ -1,6 +1,7 @@
 // The site around a game: menu, leaderboard, optional account, stars. The page says which game: <html data-game>.
 import { readChallenge, writeChallenge } from '/game/haut-la-main-run.js';
 import { mount, played } from '/sponsor.js';
+import { watchDistance } from '/distance.js';
 import { openMissions } from '/game/haut-la-main-missions.js';
 
 const lang = document.documentElement.lang === 'en' ? 'en' : 'fr', t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
@@ -170,7 +171,8 @@ function stars() {
 }
 $('random').onclick = () => { if (game?.state === 'play') return; seed = isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : +day; menu(); scrollTo({ top: 0 }); };
 if (keyboard) { $('keys').textContent = t('Revenir à la caméra', 'Back to the camera'); $('keys').href = location.pathname; }
-$('keys-t').textContent = keyboard ? W.noCam : W.noCamAd;
+$('keys-t').textContent = keyboard ? W.noCam : W.noCamAd; $('rules').hidden = keyboard;
+if (game && !keyboard) watchDistance(ga, $('game'), t('Reculez un peu : votre main est trop près de la webcam.', 'Move back a little: your hand is too close to the webcam.'));
 $('share').onclick = async () => {
   const b = $('share'), top = best(); if (!top) return; const url = `${location.origin}${location.pathname}?defi=${writeChallenge({ seed: top.q || seed, score: top.s, dist: top.d, name: save.me?.name || '' })}`, back = () => setTimeout(() => { b.textContent = t('Défier un ami', 'Challenge a friend'); }, 2200);
   if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ url, text: W.share(num(top.s)) }); } catch { /* closed */ } return; }

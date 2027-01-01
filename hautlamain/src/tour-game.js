@@ -38,7 +38,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
   const why = (o) => WHY[o?.why] || '', set = (el, v) => { if (el.textContent !== v) el.textContent = v; }, E = Object.fromEntries(['g-score', 'g-mult', 'g-goal', 'g-hint', 'g-floors', 'g-zone', 'level'].map((k) => [k, $(k)])), hearts = [...$('g-lives').children], bags = [...$('cement').children], bubble = $('level').querySelector('b');
   function order(now) {
     const b = S.block; if (state !== 'play' || !b) return '';
-    if (!input.hand) return mouse ? t('Approchez la souris du bloc', 'Move the mouse to the block') : t('✋ Montrez votre main à la caméra', '✋ Show your hand to the camera');
+    if (!input.hand) return mouse ? t('Approchez la souris du bloc', 'Move the mouse to the block') : t('✋ Montrez une seule main à la caméra', '✋ Show one hand to the camera');
     if (b.state === 'hang') return Math.abs(S.x - b.x) > 1.3 ? (S.floors < 4 ? t('Allez chercher le bloc', 'Go and get the block') : '') : S.closed && S.reactions.length === 0 ? t('Ouvrez les doigts, puis pincez le crochet', 'Open your fingers, then pinch the hook') : mouse ? t('Appuyez pour attraper', 'Press to grab') : t('Pincez le crochet', 'Pinch the hook');
     if (b.state === 'drop') return ''; if (S.left < 0.3) return t('Lâchez vite !', 'Drop it now!');
     if (b.kind === 'steel') return t('Acier : trois fois plus lourd', 'Steel: three times heavier'); if (b.kind === 'gold') return t('Or : points doublés', 'Gold: double points'); if (b.wind) return b.wind > 0 ? t('Vent vers la droite →', 'Wind to the right →') : t('← Vent vers la gauche', '← Wind to the left');

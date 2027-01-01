@@ -12,7 +12,7 @@
     {"source": "/en", "has": [{"type": "query", "key": "defi"}], "destination": "/en/the-tunnel", "permanent": false},
     {"source": "/en", "has": [{"type": "query", "key": "clavier"}], "destination": "/en/the-tunnel", "permanent": false}
   ],
-  "rewrites": [{ "source": "/api/:path*", "destination": "/api?path=:path*" }],
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api?path=:path*" }, { "source": "/q/:game", "destination": "/api?path=q/:game" }],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },

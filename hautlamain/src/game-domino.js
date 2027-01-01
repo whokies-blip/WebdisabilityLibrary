@@ -17,7 +17,7 @@ export default ({ t }) => ({
   titleFor: (_, n) => [[12, t('Maître des dominos', 'Domino master')], [8, t('Ingénieur', 'Engineer')], [5, t('Inventeur', 'Inventor')], [2, t('Bricoleur', 'Tinkerer')], [0, t('Apprenti', 'Apprentice')]].find(([k]) => n >= k)[1],
   reached: (run, k) => (!run ? 0 : k === 'score' ? run.score : run.stats[k]),
   words: {
-    idle: t('Webcam nécessaire. On joue assis, le coude posé.', 'Webcam needed. Play seated, elbow on the table.'), ready: t('Montrez votre main ouverte à la caméra.', 'Show your open hand to the camera.'),
+    idle: t('Webcam nécessaire. On joue assis, le coude posé.', 'Webcam needed. Play seated, elbow on the table.'), ready: t('Montrez une seule main, ouverte, à la caméra.', 'Show one open hand to the camera.'),
     keys: t('Glissez les pièces avec la souris ou le doigt, puis touchez le domino qui brille.', 'Drag the pieces with the mouse or your finger, then press the glowing domino.'),
     same: t('sur les mêmes étagères', 'on the same shelves'), practice: t('Étagères d\'entraînement', 'Practice shelves'), onlyDaily: t('Seules les étagères du jour comptent pour le classement.', 'Only the shelves of the day count on the leaderboard.'), playDaily: t('Jouer les étagères du jour', 'Play the shelves of the day'),
     random: t('Des étagères au hasard', 'Random shelves'), daily: t('Les étagères du jour', 'Shelves of the day'), rule: t('Votre meilleur score du jour compte. Tout le monde a les mêmes étagères.', 'Your best score of the day counts. Everyone gets the same shelves.'),

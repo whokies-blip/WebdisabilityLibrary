@@ -22,7 +22,7 @@ export function createGame(o) {
     draw(c, h, box) { const L = h.landmarks, [ax, ay] = box.px(L[5]), [bx, by] = box.px(L[17]); c.strokeStyle = '#4ade80'; c.lineWidth = Math.max(4, box.W / 60); c.beginPath(); c.arc((ax + bx) / 2, (ay + by) / 2, box.W / 8, 0, 7); c.stroke(); },
     onStart() { told.star = told.fire = 0; told.tricks.clear(); hint = ''; hintT = 0; },
     order(S, K) {
-      if (K.live && K.waiting) return t('✋ Montrez votre main', '✋ Show your hand'); if (S.phase === 'intro' || S.phase === 'beaten') return ''; if (!K.live) return ''; if (S.energy >= RULES.energy) return t('🔥 Raquette en feu : donnez un grand coup !', '🔥 Your bat is on fire: hit hard!'); if (performance.now() < hintT) return hint;
+      if (K.live && K.waiting) return t('✋ Montrez une seule main', '✋ Show one hand'); if (S.phase === 'intro' || S.phase === 'beaten') return ''; if (!K.live) return ''; if (S.energy >= RULES.energy) return t('🔥 Raquette en feu : donnez un grand coup !', '🔥 Your bat is on fire: hit hard!'); if (performance.now() < hintT) return hint;
       if (S.stats.hits < 3) return t('🏓 Votre main est la raquette : mettez-la dans le cercle', '🏓 Your hand is the bat: put it in the circle'); if (S.star && S.stats.stars < 1) return t('⭐ Balayez vers la gauche ou la droite pour viser l\'étoile', '⭐ Swipe left or right to aim at the star'); if (S.n === 0 && S.stats.points < 2) return t('Placez la balle là où l\'adversaire n\'est pas', 'Put the ball where your opponent is not'); return '';
     },
     hud(S, K) {

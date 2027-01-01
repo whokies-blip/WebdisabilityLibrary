@@ -51,7 +51,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
   const why = (o) => { if (!o) return ''; const cm = Math.max(1, Math.round((o.left || 0) * 10)); return `${WHY[o.why] || ''} ${cm <= 60 ? t(`Il restait ${cm} cm avant la cloche !`, `Only ${cm} cm left to the bell!`) : ''}`.trim(); };
   const set = (el, v) => { if (el.textContent !== v) el.textContent = v; }, E = Object.fromEntries(['g-score', 'g-mult', 'g-goal', 'g-hint', 'g-floors', 'g-zone', 'heat'].map((k) => [k, $(k)])), hearts = [...$('g-lives').children], dots = [...$('cement').children];
   function order(here) {
-    if (state !== 'play') return ''; if (!here && !mouse) return t('✋ Montrez votre main à la caméra', '✋ Show your hand to the camera');
+    if (state !== 'play') return ''; if (!here && !mouse) return t('✋ Montrez une seule main à la caméra', '✋ Show one hand to the camera');
     if (!input.held) return mouse ? t('Appuyez et glissez pour prendre l\'anneau', 'Press and drag to take the ring') : S.t > 0 ? t('Pincez pour reprendre l\'anneau', 'Pinch to take the ring again') : t('Pincez le pouce et l\'index pour prendre l\'anneau', 'Pinch your thumb and index finger to take the ring');
     if (S.link > 0) return ''; if (S.fire === 0 && S.gap < 1.6) return t('La flamme arrive !', 'The flame is coming!'); const h = S.w.hot.find((x) => x.b > S.s && x.a - S.s < 2.2); if (h && S.stats.sparks < 2) return t('Attendez que l\'étincelle s\'éteigne', 'Wait for the spark to go out');
     return S.n === 0 ? t('Suivez le fil jusqu\'à la cloche, sans le toucher', 'Follow the wire to the bell, without touching it') : S.n === 1 && S.fire > 0 ? (S.w.dir < 0 ? t('← On repart dans l\'autre sens', '← Now the other way') : '') : '';

@@ -36,7 +36,7 @@ export function createGame(o) {
     zones: ZONES, title: (S) => t(`${S.dist} juste${S.dist > 1 ? 's' : ''}`, `${S.dist} right`),
     order(S, K) {
       if (S.phase === 'wrong') return right(S.last); if (S.phase === 'ready') return t('Levez 1, 2 ou 3 doigts pour choisir votre porte', 'Hold up 1, 2 or 3 fingers to choose your door'); if (S.phase !== 'ask') return '';
-      if (!K.here) return t('✋ Montrez votre main à la caméra', '✋ Show your hand to the camera'); if (K.mouse) return S.n < 3 ? t('Touchez une réponse, ou les touches 1, 2, 3', 'Tap an answer, or press 1, 2, 3') : ''; if (S.lane && S.lane === S.held) return S.asked > 1.6 ? t('✊ Fermez la main, puis montrez votre réponse', '✊ Close your hand, then show your answer') : '';
+      if (!K.here) return t('✋ Montrez une seule main à la caméra', '✋ Show one hand to the camera'); if (K.mouse) return S.n < 3 ? t('Touchez une réponse, ou les touches 1, 2, 3', 'Tap an answer, or press 1, 2, 3') : ''; if (S.lane && S.lane === S.held) return S.asked > 1.6 ? t('✊ Fermez la main, puis montrez votre réponse', '✊ Close your hand, then show your answer') : '';
       return S.n > 3 ? '' : !S.lane ? t('Levez 1, 2 ou 3 doigts', 'Hold up 1, 2 or 3 fingers') : t('Gardez les doigts levés : on fonce !', 'Keep your fingers up: off you go!');
     },
     hud(S, K) { board(S, K); if (K.live && S.phase === 'ask' && !S.lane) { const n = Math.floor(((S.gate - S.d) / S.v) * 2); if (n < 5 && n !== tick) { tick = n; K.sound.tick(5 - n); } } },

@@ -17,7 +17,7 @@ export function createGame(o) {
     title: (S) => t(`Étagère ${S.n + 1}`, `Shelf ${S.n + 1}`), // the last moment before the bell, slowed down
     tempo: (S) => (S.phase === 'run' && S.T.bodies.some((b, i) => b.im && S.T.moved.has(i) && Math.abs(b.x - S.level.bell[0]) < 1.5 && Math.abs(b.y - S.level.bell[1] - 0.5) < 0.6) ? 0.5 : 1),
     order(S, K) {
-      if (S.phase !== 'place') return ''; if (K.live && K.waiting) return t('✋ Montrez votre main', '✋ Show your hand'); if (S.held) return S.n < 2 ? (S.held.spot ? t('Ouvrez les doigts pour la poser', 'Open your fingers to put it down') : t('Amenez-la au-dessus d\'une étagère', 'Bring it above a shelf')) : '';
+      if (S.phase !== 'place') return ''; if (K.live && K.waiting) return t('✋ Montrez une seule main', '✋ Show one hand'); if (S.held) return S.n < 2 ? (S.held.spot ? t('Ouvrez les doigts pour la poser', 'Open your fingers to put it down') : t('Amenez-la au-dessus d\'une étagère', 'Bring it above a shelf')) : '';
       if (S.ready()) return S.n < 4 || S.tries ? t('👉 Poussez d\'un coup sec le domino qui brille', '👉 Flick the glowing domino') : ''; if (S.tries >= 2) return t('Les places claires sont une aide', 'The pale shapes show you where'); const k = S.level.miss.map((i, j) => (S.put[j] ? '' : S.level.pieces[i][0])).find((q) => q && !known.has(q)); return k ? NEWS[k] : '';
     },
     hud(S, K) { K.set('d-count', S.phase === 'place' ? '' : `${S.count?.() || 0} / ${S.level.pieces.filter((p) => p[0] === 'd' || p[0] === 'b').length}`); },
