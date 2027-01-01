@@ -1,5 +1,5 @@
 // The report of a brand. Its key is after the # of the address: it is never written in a log.
-const fr = document.documentElement.lang !== 'en', t = (a, b) => (fr ? a : b), $ = (i) => document.getElementById(i), loc = fr ? 'fr-FR' : 'en-GB', num = (n) => n.toLocaleString(loc), date = (d, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', ...o });
+const fr = document.documentElement.lang === 'fr', t = (a, b) => (fr ? a : b), $ = (i) => document.getElementById(i), loc = fr ? 'fr-FR' : 'en-GB', num = (n) => n.toLocaleString(loc), date = (d, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', ...o });
 const row = (l) => { const r = document.createElement('tr'); l.forEach((v, i) => { const c = document.createElement(i ? 'td' : 'th'); if (!i) c.scope = 'row'; c.textContent = v; r.append(c); }); return r; }, [c, key] = location.hash.slice(1).split('.');
 try {
   const r = await fetch('/api/bilan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c, key }) }), d = await r.json(); if (!r.ok) throw new Error(d.error); const names = JSON.parse($('report').dataset.names);

@@ -61,7 +61,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
 
   // ---- Words on the screen
   const again = (el) => { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }, pop = (text, color = '#fff', strong = true) => { const now = performance.now(); if (!strong && now - popT < 700) return; const p = $('g-pop'); p.textContent = text; p.style.color = color; popT = strong ? now : popT; again(p); }, flash = (color) => { const f = $('g-flash'); f.style.background = `radial-gradient(circle, transparent 35%, ${color})`; again(f); };
-  const why = (o) => { if (!o) return ''; const secs = (o.left / Math.max(40, S.cruise())), n = lang === 'fr' ? secs.toFixed(1).replace('.', ',') : secs.toFixed(1); return secs < 6 ? t(`Temps écoulé, à ${n} seconde${secs >= 2 ? 's' : ''} de la porte !`, `Out of time, ${n} second${n === '1.0' ? '' : 's'} from the gate!`) : t('Temps écoulé avant la porte suivante.', 'Out of time before the next gate.'); };
+  const why = (o) => { if (!o) return ''; const secs = (o.left / Math.max(40, S.cruise())), n = lang !== 'en' ? secs.toFixed(1).replace('.', ',') : secs.toFixed(1); return secs < 6 ? t(`Temps écoulé, à ${n} seconde${secs >= 2 ? 's' : ''} de la porte !`, `Out of time, ${n} second${n === '1.0' ? '' : 's'} from the gate!`) : t('Temps écoulé avant la porte suivante.', 'Out of time before the next gate.'); };
   const set = (el, v) => { if (el.textContent !== v) el.textContent = v; }, E = Object.fromEntries(['g-score', 'g-mult', 'g-goal', 'g-hint', 'g-place', 'g-zone', 'g-time'].map((k) => [k, $(k)])), way = $('way').firstElementChild;
   function order() {
     if (state !== 'play') return '';
@@ -70,7 +70,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
     if (S.target && shots < 4) return mouse ? (ptr.touch ? '' : t('Appuyez pour tirer', 'Press to fire')) : t('👍 Levez le pouce pour tirer', '👍 Raise your thumb to fire'); return '';
   }
   function hud(now) {
-    set(E['g-hint'], order()); set(E['g-score'], num(S.score)); set(E['g-mult'], S.mult > 1 ? `×${S.mult}` : ''); set(E['g-place'], nth(S.place)); set(E['g-zone'], ZONE[S.gates % SECTORS]); const T = Math.max(0, S.time); set(E['g-time'], T < 10 ? (Math.ceil(T * 10) / 10).toFixed(1).replace('.', lang === 'fr' ? ',' : '.') : String(Math.ceil(T))); E['g-time'].classList.toggle('low', T < 6 && state === 'play'); way.style.width = `${100 * clamp(1 - S.toGate / RULES.gate, 0, 1)}%`;
+    set(E['g-hint'], order()); set(E['g-score'], num(S.score)); set(E['g-mult'], S.mult > 1 ? `×${S.mult}` : ''); set(E['g-place'], nth(S.place)); set(E['g-zone'], ZONE[S.gates % SECTORS]); const T = Math.max(0, S.time); set(E['g-time'], T < 10 ? (Math.ceil(T * 10) / 10).toFixed(1).replace('.', lang !== 'en' ? ',' : '.') : String(Math.ceil(T))); E['g-time'].classList.toggle('low', T < 6 && state === 'play'); way.style.width = `${100 * clamp(1 - S.toGate / RULES.gate, 0, 1)}%`;
     if (state !== 'play') return set(E['g-goal'], '');
     const r = aims.rivals.filter((x) => x.s >= S.score).sort((a, b) => a.s - b.s)[0], b = aims.record, over = aims.rivals.filter((x) => x.s < S.score && !passed.has(x));
     if (over.length && now - popT > 900) { over.forEach((x) => passed.add(x)); const top = over.sort((a, c) => c.s - a.s)[0]; if (top.s > 800) { pop(t(`Vous dépassez ${top.name} !`, `You passed ${top.name}!`), '#f472b6'); sound.first(); } }
@@ -87,7 +87,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
     if (kind === 'ring') { scene.ring(d.it); if (live) { sound.ring(S.chain); pop(t(`TURBO +${num(d.pts)}`, `TURBO +${num(d.pts)}`), scene.GOLD, false); } }
     if (kind === 'pass' && live) { sound.pass(); if (d.place === 1) { pop(t('VOUS ÊTES EN TÊTE !', 'YOU ARE IN THE LEAD!'), scene.GOLD); sound.first(); } else if (d.place % 10 === 0) pop(t(`${nth(d.place)} place !`, `${nth(d.place)} place!`), '#9fe8ff'); }
     if (kind === 'hit') { scene.crash(); if (live) { sound.hit(); flash('rgba(255,30,80,.7)'); const s = String(RULES.cost); pop({ ball: t(`TOUCHÉ ! −${s} s`, `HIT! −${s} s`) }[d.why] || t(`CHOC ! −${s} s`, `CRASH! −${s} s`), scene.RED); } }
-    if (kind === 'gate') { scene.gate(); if (live) { sound.gate(); flash('rgba(125,255,214,.45)'); const s = lang === 'fr' ? String(d.s).replace('.', ',') : d.s; pop(t(`PORTE ${d.i} : +${s} s`, `GATE ${d.i}: +${s} s`), '#7dffd6'); setTimeout(() => { if (state === 'play' && performance.now() - popT > 900) pop(ZONE[S.gates % SECTORS], '#9fe8ff', false); }, 1300); } }
+    if (kind === 'gate') { scene.gate(); if (live) { sound.gate(); flash('rgba(125,255,214,.45)'); const s = lang !== 'en' ? String(d.s).replace('.', ',') : d.s; pop(t(`PORTE ${d.i} : +${s} s`, `GATE ${d.i}: +${s} s`), '#7dffd6'); setTimeout(() => { if (state === 'play' && performance.now() - popT > 900) pop(ZONE[S.gates % SECTORS], '#9fe8ff', false); }, 1300); } }
     if (kind === 'hot' && live) sound.hot();
     if (kind === 'over') { if (live) { state = 'over'; thumb.armed = false; sound.over(); sound.hum(0, false); onOver(S, d); } else setTimeout(() => { if (state === 'menu') show(seed); }, 1200); }
   }

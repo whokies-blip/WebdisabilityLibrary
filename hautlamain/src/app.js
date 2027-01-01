@@ -5,7 +5,7 @@ import { watchDistance } from '/distance.js';
 import { watchRuns } from '/count.js';
 import { openMissions } from '/game/haut-la-main-missions.js';
 
-const lang = document.documentElement.lang === 'en' ? 'en' : 'fr', t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
+const lang = document.documentElement.lang || 'fr', t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
 const place = (n) => (lang === 'fr' ? `${num(n)}${n === 1 ? 're' : 'e'}` : `${num(n)}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`);
 const params = new URLSearchParams(location.search), keyboard = params.has('clavier'), KEY = 'haut-la-main';

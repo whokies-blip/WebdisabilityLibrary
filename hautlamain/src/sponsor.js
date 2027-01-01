@@ -1,7 +1,7 @@
 // A brand in a game: boards in the scenery, and a line in the menu and at the end of a run. Always marked as advertising, always served by this site:
 // no script, no picture and no tracker from anywhere else. The brand never receives anything about a player, and nothing is ever shown in the middle of a move.
 import { CAMPAIGNS, active } from './sponsors-list.js';
-const TRY = 'haut-la-main-essai', fr = document.documentElement.lang !== 'en', t = (a, b) => (fr ? a : b), game = document.documentElement.dataset.game, params = new URLSearchParams(location.search);
+const TRY = 'haut-la-main-essai', fr = document.documentElement.lang === 'fr', t = (a, b) => (fr ? a : b), game = document.documentElement.dataset.game, params = new URLSearchParams(location.search);
 /** A brand trying its own logo: kept in its browser only, for a day. */
 const trial = () => { if (!params.has('essai')) return null; try { const v = JSON.parse(localStorage.getItem(TRY)); return v && Date.now() - v.at < 864e5 && typeof v.name === 'string' && (!v.logo || /^data:image\/(png|webp);base64,/.test(v.logo)) ? { id: '', name: v.name.slice(0, 40), color: /^#[\da-f]{6}$/i.test(v.color) ? v.color : '#e5383b', logo: v.logo || '', link: '', line: ['', ''], trial: true } : null; } catch { return null; } };
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');

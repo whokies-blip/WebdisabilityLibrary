@@ -1,6 +1,6 @@
 // The page for brands: their board, painted here and kept in this browser only; and a message ready to paste.
 import { paint } from '/sponsor.js';
-const KEY = 'haut-la-main-essai', fr = document.documentElement.lang !== 'en', t = (a, b) => (fr ? a : b), $ = (i) => document.getElementById(i), art = $('f-art'), NAME = t('Votre marque', 'Your brand'); let logo = '', img = null;
+const KEY = 'haut-la-main-essai', fr = document.documentElement.lang === 'fr', t = (a, b) => (fr ? a : b), $ = (i) => document.getElementById(i), art = $('f-art'), NAME = t('Votre marque', 'Your brand'); let logo = '', img = null;
 const state = () => ({ name: $('f-name').value.trim() || NAME, color: $('f-color').value, logo }), draw = () => { paint(art.getContext('2d'), art.width, art.height, state(), img); message(); }, keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...state(), at: Date.now() })); return true; } catch { return false; } };
 const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Date.now() - v.at < 864e5) { if (v.name !== NAME) $('f-name').value = v.name; $('f-color').value = v.color; if (v.logo) { logo = v.logo; load(logo).then((i) => { img = i; draw(); }).catch(() => { logo = ''; }); } } } catch { /* nothing kept */ }

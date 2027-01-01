@@ -1,7 +1,7 @@
 // The cookie banner, and the visits. Nothing is counted before "Accept"; refusing is as easy as accepting, and the choice can be changed at the bottom of every page.
 // The address is sent without what follows the "?" (challenge and invitation links can hold a nickname), except campaign tags (utm_).
 (() => {
-  const KEY = 'haut-la-main-choix', MONTHS = 183 * 864e5, fr = document.documentElement.lang !== 'en', t = (a, b) => (fr ? a : b);
+  const KEY = 'haut-la-main-choix', MONTHS = 183 * 864e5, fr = document.documentElement.lang === 'fr', t = (a, b) => (fr ? a : b);
   const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && Date.now() - v.at < MONTHS ? v.stats === true : null; } catch { return null; } };
   let choice = read(), loaded = false, box = null, from = null;
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

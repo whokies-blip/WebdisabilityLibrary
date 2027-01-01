@@ -32,7 +32,7 @@ const cap = (x) => x[0].toUpperCase() + x.slice(1), de = (x) => (/^[aeiouyéèê
 /** A wish in words, and its little picture. */
 export function wishText([k, a, b], L) {
   const one = (t) => TAGS[t][L], many = (t) => TAGS[t][2 + L], hue = (c) => HUES[c][L];
-  if (k === 'has') return cap(one(a)); if (k === 'many') return `${b} ${many(a)}`; if (k === 'hue') return L ? `${b} ${a === 'bois' ? 'wooden' : hue(a)} things` : `${b} objets ${a === 'bois' ? 'en bois' : `en ${hue(a)}`}`; if (k === 'style') return L ? `${b} ${STYLES[a][1]} things` : `${b} objets ${a === 'enfant' ? STYLES[a][0] : `au style ${STYLES[a][0]}`}`;
+  if (k === 'has') return cap(one(a)); if (k === 'many') return `${b} ${many(a)}`; if (k === 'hue') return L ? `${b} ${a === 'bois' ? 'wooden' : hue(a)} things` : `${b} objets ${a === 'bois' ? 'en bois' : `en ${hue(a)}`}`; if (k === 'style') return L ? (a === 'enfant' ? `${b} things for kids` : `${b} ${STYLES[a][1]} objects`) : `${b} objets ${a === 'enfant' ? STYLES[a][0] : `au style ${STYLES[a][0]}`}`;
   if (k === 'near') return L ? `${cap(one(a))} with ${one(b)} next to it` : `${cap(one(a))}, avec ${one(b)} juste à côté`; if (k === 'face') return L ? `${cap(one(a))} facing ${one(b)}` : `${cap(one(a))}, avec ${one(b)} en face`; if (k === 'nohue') return L ? `Nothing ${hue(a)}, please` : `Surtout pas ${de(hue(a))}`; if (k === 'notag') return L ? `No ${many(a)}, please` : `Surtout pas ${de(many(a))}`;
   if (k === 'space') return L ? 'Free space in the room' : 'De la place pour bouger'; if (k === 'walls') return L ? `${cap(hue(a))} walls` : `Des murs en ${hue(a)}`; return L ? `${a} things on the walls` : `${a} choses aux murs`;
 }
