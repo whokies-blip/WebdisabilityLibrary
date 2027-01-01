@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+{{>head}}
+<meta name="robots" content="noindex">
+<title>[[Bilan de campagne||Campaign report]] · [[Haut la main||Hands up]]</title>
+</head>
+<body class="text">
+<header class="bar plain"><a class="logo" href="{{home}}"><img src="/icon.svg" alt="" width="42" height="42"><span>[[Haut la main||Hands up]]</span></a></header>
+<main class="sec prose" id="report" data-names='{{names}}'>
+  <h1 id="r-name">[[Bilan de campagne||Campaign report]]</h1>
+  <p id="r-when" role="status">[[Chargement…||Loading…]]</p>
+  <div id="r-body" hidden>
+    <dl class="sums"><div><dt>[[Parties jouées||Runs played]]</dt><dd id="r-runs"></dd></div><div><dt>[[Clics||Clicks]]</dt><dd id="r-clicks"></dd></div></dl>
+    <h2>[[Par jeu||By game]]</h2><table><thead><tr><th scope="col">[[Jeu||Game]]</th><th scope="col">[[Parties||Runs]]</th><th scope="col">[[Clics||Clicks]]</th></tr></thead><tbody id="r-games"></tbody></table>
+    <h2>[[Par jour||By day]]</h2><table><thead><tr><th scope="col">[[Jour||Day]]</th><th scope="col">[[Parties||Runs]]</th><th scope="col">[[Clics||Clicks]]</th></tr></thead><tbody id="r-days"></tbody></table>
+    <p class="dim">[[Une partie compte quand elle se termine après plus de cinq secondes de jeu, avec votre marque à l'écran. Nous ne savons pas qui a joué, et une même personne peut avoir joué plusieurs fois.||A run counts when it ends after more than five seconds of play, with your brand on screen. We do not know who played, and the same person may have played several times.]]</p>
+  </div>
+</main>
+{{>foot}}
+<script type="module" src="/bilan.js"></script>
+</body>
+</html>

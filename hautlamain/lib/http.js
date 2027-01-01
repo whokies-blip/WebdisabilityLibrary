@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { createService, Fail } from './service.js';
 const json = (data, status = 200, cache = 'no-store') => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache } });
-const LIMITS = { signup: 20, login: 12, score: 30, remove: 6, ticket: 60, board: 240 }; // per minute and per address
+const LIMITS = { signup: 20, login: 12, score: 30, remove: 6, ticket: 60, board: 240, pub: 40, bilan: 20 }; // per minute and per address
 
 export function createHandler(getStore) {
   let service = null; const salt = crypto.randomBytes(16), hits = new Map();
@@ -11,7 +11,7 @@ export function createHandler(getStore) {
     if (hits.size > 5000) for (const x of hits.keys()) if (+x.split(' ')[0] < minute) hits.delete(x);
     const n = (hits.get(k) || 0) + 1; hits.set(k, n); if (n > LIMITS[what]) throw new Fail('too_many', 429);
   }
-  const ROUTES = { 'GET ticket': 'ticket', 'GET board': 'board', 'POST player': 'signup', 'POST login': 'login', 'POST score': 'score', 'POST remove': 'remove' };
+  const ROUTES = { 'GET ticket': 'ticket', 'GET board': 'board', 'POST player': 'signup', 'POST login': 'login', 'POST score': 'score', 'POST remove': 'remove', 'POST pub': 'pub', 'POST bilan': 'bilan' };
   return async (req) => {
     try {
       const u = new URL(req.url, 'http://x'), what = ROUTES[`${req.method} ${(u.searchParams.get('path') || u.pathname.replace(/^\/api\/?/, '')).replace(/\/$/, '')}`];

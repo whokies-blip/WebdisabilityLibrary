@@ -1,5 +1,6 @@
 // "Triple Scoop" in pictures: a glove that holds a cone, a tower of scoops, the customer who waits, and five places to sell ice cream.
 import { createStage, clamp, pic, THREE } from './kit-scene.js';
+import { board } from './sponsor.js';
 import { createPerson } from './deco-figures.js';
 import { createGlove } from './glove3d.js';
 import { PEOPLE } from './deco-people.js';
@@ -17,6 +18,7 @@ export function createScene(canvas) {
 
   // ---- The place: a painted backdrop, a floor, a striped awning the scoops come out of
   const back = new THREE.Mesh(new THREE.PlaneGeometry(76, 52), new THREE.MeshBasicMaterial({ fog: false })), floorM = new THREE.MeshStandardMaterial({ roughness: 1 }), edgeM = new THREE.MeshStandardMaterial({ roughness: 1 }), floor = mesh(new THREE.BoxGeometry(80, 0.5, 14), floorM), under = mesh(new THREE.BoxGeometry(80, 30, 13), edgeM, false); back.position.set(0, 12, -16); floor.position.set(0, -0.25, -1); under.position.set(0, -15.5, -1.4); scene.add(back, floor, under); const views = new Map();
+  { const b = board(THREE, 6, 1.9, { foot: 0.3 }); if (b) { b.position.set(0, 0, -6.5); scene.add(b); } }
   const awning = new THREE.Group(), awnM = new THREE.MeshStandardMaterial({ map: pic(512, 64, (g) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fff' : '#ff5c7a'; g.fillRect(i * 32, 0, 32, 64); } }), roughness: 0.8 }), awn = mesh(block(19, 1.5, 2.6, 0.2), new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.7 })), skirt = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.3), awnM); skirt.position.set(0, -0.1, 1.32); awning.add(awn, skirt); awning.position.set(0, TOP + 1.5, -0.4); scene.add(awning);
   const emoji = (g, e, x, y, s, flip = false) => { g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.font = `${s}px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 0, 0); g.restore(); };
   function view(i) {

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+{{>head}}
+<link rel="stylesheet" href="/home.css">
+<title>[[Partenaires : votre marque entre dans le jeu||Partners: your brand joins the game]]</title>
+<meta name="description" content="[[Un panneau au bord du terrain, un défi à votre nom, un jeu sur mesure. Essayez tout de suite avec votre logo, dans sept jeux qui se jouent à la main devant la webcam.||A board beside the court, a challenge in your name, a game made for you. Try it now with your logo, in seven games played by hand in front of the webcam.]]">
+<meta property="og:type" content="website"><meta property="og:url" content="{{url}}"><meta property="og:title" content="[[Votre marque entre dans le jeu||Your brand joins the game]]">
+<meta property="og:description" content="[[Essayez votre logo dans sept jeux, tout de suite.||Try your logo in seven games, right now.]]">
+<meta property="og:image" content="{{site}}/partenaires[[||-en]].jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="home partners">
+<header class="bar"><a class="logo" href="{{home}}"><img src="/icon.svg" alt="" width="40" height="40">[[Haut la main||Hands up]]</a>
+  <nav><a href="#essai">[[Essayer||Try it]]</a><a href="#formats">[[Les formats||Formats]]</a><a href="#regles">[[Nos règles||Our rules]]</a><a href="{{other}}" hreflang="[[en||fr]]" class="tongue" lang="[[en||fr]]">[[English||Français]]</a></nav></header>
+
+<main>
+  <section class="hero" style="--tint:#7fe3c4">
+    <div class="pitch">
+      <h1>[[Votre marque entre dans le jeu.||Your brand joins the game.]]</h1>
+      <p>[[{{count}} jeux gratuits qui se jouent avec les mains. Votre logo au bord du terrain, pas par-dessus la partie.||{{count}} free games played with bare hands. Your logo beside the court, not on top of the game.]]</p>
+      <div class="start"><a class="power" href="#essai">[[Essayer mon logo||Try my logo]]</a><p><a href="#contact"><b>[[Nous écrire||Write to us]]</b></a></p></div>
+    </div>
+    <div class="pc"><div class="lid"><i class="cam"><i></i></i><div class="tv"><img src="/partenaires-panier[[||-en]].jpg" alt="[[Le jeu de basket, avec deux panneaux « Votre marque » derrière le panier||The basketball game, with two boards behind the hoop that say Your brand]]" width="1200" height="750"></div></div><div class="deck"></div></div>
+  </section>
+
+  <section class="wide" id="essai">
+    <h2>[[Essayez avec votre logo||Try it with your logo]]</h2>
+    <div class="try">
+      <form id="f">
+        <label for="f-name">[[Votre marque||Your brand]]</label><input id="f-name" maxlength="40" autocomplete="organization" placeholder="[[Votre marque||Your brand]]">
+        <label for="f-color">[[Sa couleur||Its colour]]</label><input id="f-color" type="color" value="#1f6fff">
+        <label for="f-logo">[[Votre logo (facultatif)||Your logo (optional)]]</label><input id="f-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+        <p class="err" id="f-err" role="alert"></p>
+        <p class="hush">[[Il reste dans votre navigateur. Rien ne nous est envoyé, et vous seul voyez l'aperçu.||It stays in your browser. Nothing is sent to us, and only you can see the preview.]]</p>
+      </form>
+      <div class="look"><canvas id="f-art" width="960" height="400" role="img" aria-label="[[Votre panneau||Your board]]"></canvas><p>[[Voir ce panneau dans :||See this board in:]]</p><div class="pick" id="f-games">{{spots}}</div></div>
+    </div>
+  </section>
+
+  <section class="wide" id="formats">
+    <h2>[[Cinq façons d'entrer||Five ways in]]</h2>
+    <p class="after">[[Le décor et l'écran de repos sont prêts. Les trois autres se construisent avec vous.||The scenery and the rest screen are ready. The other three are built with you.]]</p>
+    <dl class="spec ways">
+      <div><dt>[[Le décor||The scenery]]</dt><dd>[[Un panneau au bord du terrain, une affiche au mur, un drapeau sur la piste. Il existe dans sept jeux, et ne gêne jamais la partie.||A board beside the court, a poster on the wall, a flag on the slope. It exists in seven games, and never gets in the way.]]</dd></div>
+      <div><dt>[[L'écran de repos||The rest screen]]</dt><dd>[[« Présenté par », avec un lien, avant de jouer et quand la partie est finie. Dans les {{count_l}} jeux.||"Presented by", with a link, before playing and when the run is over. In all {{count_l}} games.]]</dd></div>
+      <div><dt>[[Le défi de la marque||The brand challenge]]</dt><dd>[[Un jeu, une semaine, un classement à votre nom. Le lot et le règlement se décident ensemble.||One game, one week, a leaderboard in your name. We settle the prize and the rules together.]]</dd></div>
+      <div><dt>[[Le jeu sur mesure||The game made for you]]</dt><dd>[[Un jeu entier autour de votre produit, sur la console ou sur votre site.||A whole game around your product, on the console or on your own site.]]</dd></div>
+      <div><dt>[[L'événement||The event]]</dt><dd>[[Un écran, une webcam, et vos visiteurs jouent sans rien toucher : salon, boutique, vitrine.||A screen, a webcam, and your visitors play without touching anything: trade fair, shop, window.]]</dd></div>
+    </dl>
+  </section>
+
+  <section class="wide gallery"><figure><img src="/partenaires-tictac[[||-en]].jpg" alt="[[Une affiche au mur dans Tic-tac||A poster on the wall in Tick-Tock]]" width="1200" height="750" loading="lazy"><figcaption>[[Une affiche au mur, dans Tic-tac||A poster on the wall, in Tick-Tock]]</figcaption></figure><figure><img src="/partenaires-poudreuse[[||-en]].jpg" alt="[[Deux drapeaux sur la piste dans Poudreuse||Two flags on the slope in Powder]]" width="1200" height="750" loading="lazy"><figcaption>[[Des drapeaux sur la piste, dans Poudreuse||Flags on the slope, in Powder]]</figcaption></figure></section>
+
+  <section class="vault" id="regles">
+    <div class="wide">
+      <h2>[[Le joueur d'abord||The player comes first]]</h2>
+      <p class="big">[[Les jeux allument une webcam. On ne nous la confie que si tout est clair, alors voici ce qui ne se négocie pas.||These games turn on a webcam. People only trust us with it if everything is clear, so here is what is not up for discussion.]]</p>
+      <ul class="never">
+        <li>[[Aucune image de la webcam ne sort de l'appareil du joueur. Ni vers nous, ni vers vous.||No webcam picture leaves the player's device. Not to us, not to you.]]</li>
+        <li>[[Le mot « Publicité » est toujours écrit.||The word "Advertisement" is always there.]]</li>
+        <li>[[Rien ne s'affiche par-dessus une partie en cours, et votre marque ne déclenche aucun son.||Nothing appears on top of a run, and your brand never sets off a sound.]]</li>
+        <li>[[Aucun traceur, aucun cookie publicitaire, aucun code venu d'ailleurs.||No tracker, no advertising cookie, no code from elsewhere.]]</li>
+        <li>[[Ces jeux sont pour tous les âges : ni alcool, ni tabac, ni jeux d'argent, ni rien qui ne convienne à un enfant.||These games are for all ages: no alcohol, no tobacco, no gambling, nothing unsuitable for a child.]]</li>
+      </ul>
+      <p class="big">[[Vous recevez un bilan privé, à jour à tout moment : les parties jouées devant votre marque et les clics, par jour et par jeu. Jamais qui a joué.||You get a private report, always up to date: runs played with your brand in sight and clicks, by day and by game. Never who played.]]</p>
+    </div>
+  </section>
+
+  <section class="wide" id="contact">
+    <h2>[[Parlons-en||Let's talk]]</h2>
+    <div class="try">
+      <form id="c">
+        <label for="c-what">[[Ce qui vous tente||What tempts you]]</label><select id="c-what"><option>[[Le décor d'un jeu||The scenery of a game]]</option><option>[[L'écran de repos||The rest screen]]</option><option>[[Le défi de la marque||The brand challenge]]</option><option>[[Un jeu sur mesure||A game made for us]]</option><option>[[Un événement||An event]]</option><option>[[Je ne sais pas encore||Not sure yet]]</option></select>
+        <label for="c-when">[[Quand ?||When?]]</label><input id="c-when" maxlength="80" placeholder="[[Par exemple : en mars, deux semaines||For example: in March, two weeks]]">
+        <label for="c-more">[[Votre idée||Your idea]]</label><textarea id="c-more" rows="4" maxlength="900"></textarea>
+        <button type="button" class="power plain" id="c-go">[[Copier et ouvrir LinkedIn||Copy and open LinkedIn]]</button>
+        <p id="c-said" role="status"></p>
+      </form>
+      <div class="look note"><p>[[Le message est prêt à coller dans une conversation avec||The message is ready to paste into a conversation with]] <a href="https://www.linkedin.com/in/georges-antypas-b1129418/" target="_blank" rel="noopener">Georges Antypas</a>[[, qui a créé la console.||, who made the console.]]</p><pre id="c-text"></pre><!--if contact--><p>[[Ou par e-mail :||Or by email:]] {{contact}}</p><!--else--><!--end--><p class="hush">[[Ce formulaire n'enregistre rien et n'envoie rien tout seul.||This form stores nothing and sends nothing by itself.]]</p></div>
+    </div>
+  </section>
+</main>
+{{>foot}}
+<script type="module" src="/partner.js"></script>
+</body>
+</html>

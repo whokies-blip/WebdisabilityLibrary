@@ -1,5 +1,6 @@
 // "Ping!" in 3D: the table seen from the player's side, the opponent on the other, four halls, and a crowd made of the people already beaten.
 import { createStage, clamp, pic, GREEN, GOLD, RED } from './kit-scene.js';
+import { board } from './sponsor.js';
 import { THREE } from './kit-scene.js';
 import { createPerson } from './deco-figures.js';
 import { PEOPLE } from './deco-people.js';
@@ -14,6 +15,7 @@ export function createScene(canvas) {
   G.hand(null);
   // ---- Floor, table, net
   const floorM = M('#e3a45c'), floor = add(new THREE.Mesh(new THREE.PlaneGeometry(120, 70), floorM)); floor.rotation.x = -PI / 2; floor.position.set(0, FLOOR, -8); floor.receiveShadow = true;
+  for (const s of [-1, 1]) { const b = board(THREE, 3.5, 1.15, { foot: 1.15 }); if (b) { b.position.set(s * 2.35, FLOOR, -8.4); b.rotation.y = -s * 0.1; add(b); } }
   const tableM = M('#1f6fd6'), table = add(new THREE.Group()), slab = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 0.1, 0.16, LONG * 2 + 0.1), tableM); slab.position.y = -0.08; slab.castShadow = slab.receiveShadow = true; table.add(slab); const white = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.25 }); for (const [x, z, w, d] of [[-HALF, 0, 0.09, LONG * 2], [HALF, 0, 0.09, LONG * 2], [0, 0, 0.045, LONG * 2], [0, -LONG, HALF * 2 + 0.09, 0.09], [0, LONG, HALF * 2 + 0.09, 0.09]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), white); l.position.set(x, 0.006, z); l.receiveShadow = true; table.add(l); }
   table.add(part((t) => { for (const x of [-1, 1]) for (const z of [-1, 1]) t.rod(x * 1.75, -0.16, z * 2.7, x * 1.75, FLOOR, z * 2.9, 0.09, '#33313d'); for (const z of [-2.7, 2.7]) t.rod(-1.75, -0.5, z, 1.75, -0.5, z, 0.06, '#33313d'); for (const s of [-1, 1]) t.c(s * (HALF + 0.22), -0.12, 0, 0.055, 0.62, '#33313d'); }));
   const net = add(new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 0.44, 0.42), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, map: pic(512, 48, (c, w, h) => { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; for (let x = 0; x <= w; x += 10) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } c.fillStyle = '#fff'; c.fillRect(0, 0, w, 7); }) }))); net.position.set(0, 0.24, 0);

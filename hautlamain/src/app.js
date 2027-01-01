@@ -1,5 +1,6 @@
 // The site around a game: menu, leaderboard, optional account, stars. The page says which game: <html data-game>.
 import { readChallenge, writeChallenge } from '/game/haut-la-main-run.js';
+import { mount, played } from '/sponsor.js';
 import { openMissions } from '/game/haut-la-main-missions.js';
 
 const lang = document.documentElement.lang === 'en' ? 'en' : 'fr', t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
@@ -62,7 +63,9 @@ async function go(kind = '') {
   if (document.hidden) return; game.setMode?.(kind); if (kind) { last = null; playing(true); return game.start(1); } save.runs++; keep(); last = null; playing(true); drawnBy = G.seedOf && isDaily() ? ticket : null; game.start(drawnBy ? G.seedOf(drawnBy.ticket) : G.seedOf && isDaily() ? 1e8 + Math.floor(Math.random() * 8e8) : seed); if (drawnBy) ticket = null; // a new ticket, and so new questions, for the next run
 }
 
+mount(document.querySelector('.panel'));
 function finish(S, o) {
+  if (S.t > 5 || !('t' in S)) played();
   const b = best(), r = rival(), s = S.score, d = Math.floor(S.dist), won = openMissions(MISSIONS, save.stars).filter((m) => G.reached(S, m.k) >= m.goal).map((m) => { save.stars.push(m.i); return m.text; });
   last = { S, day: String(seed), s, moves: S.moves(), ticket: G.seedOf ? (drawnBy && +drawnBy.day === seed && !keyboard ? drawnBy.ticket : null) : ticket && +ticket.day === seed && !keyboard ? ticket.ticket : null, state: 'idle' };
   if (!b || s > b.s) { save.best[seed] = { s, d, ...(G.seedOf && { q: S.seed }) }; for (const k of Object.keys(save.best).slice(0, -12)) if (+k !== seed) delete save.best[k]; } keep();

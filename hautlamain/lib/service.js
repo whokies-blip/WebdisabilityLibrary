@@ -18,6 +18,7 @@ import * as deco from '../src/deco-run.js';
 import * as ping from '../src/ping-run.js';
 import * as poudreuse from '../src/poudreuse-run.js';
 import * as panier from '../src/panier-run.js';
+import { CAMPAIGNS, active } from '../src/sponsors-list.js';
 import * as caisse from '../src/caisse-run.js';
 import * as boule from '../src/boule-run.js';
 import * as bombe from '../src/bombe-run.js';
@@ -38,7 +39,7 @@ export const weekOf = (day) => { const n = (new Date(utc(day)).getUTCDay() + 6) 
 /** The moment the next tunnel opens: midnight in Paris, whatever the clocks do that night. */
 export function nextDay(ms) { const d = parisDay(ms); let a = ms, b = ms + 26 * 36e5; while (b - a > 500) { const m = (a + b) / 2; if (parisDay(m) === d) a = m; else b = m; } return Math.round(b / 1000) * 1000; }
 
-export function createService({ store, now = Date.now, random = crypto.randomBytes }) {
+export function createService({ store, now = Date.now, random = crypto.randomBytes, campaigns = CAMPAIGNS }) {
   let keyP = null; const memo = new Map();
   /** A secret made by the server itself on first use, kept in the private store. */
   const key = () => (keyP ??= (async () => {
@@ -115,6 +116,17 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
       }
       after = only(after); memo.set(`${dir}/${day}`, { at: now(), list: after });
       return { day, score: s, best: Math.max(s, best), before: best, rank: 1 + after.findIndex((e) => e.id === p.id), today: pack(day, after) };
+    },
+
+    /** One run played with a brand in sight, or one click on it. Nothing says who: a day, a game, and a word drawn at random. */
+    async pub({ c, game, kind }) {
+      gameOf(game); if (kind !== 'partie' && kind !== 'clic') throw new Fail('bad_request'); const day = parisDay(now()), on = active(campaigns, game, day); if (!on || on.id !== c) throw new Fail('not_found', 404);
+      await store.put(`pub/${on.id}/${day}~${game}~${kind}~${letters(10)}.json`, {}, { days: 400 }); return { ok: true };
+    },
+    /** What a brand may read with its key: how many runs and clicks, by day and by game. */
+    async bilan({ c, key: k }) {
+      const on = campaigns.find((x) => x.id === c), h = crypto.createHash('sha256').update(String(k || '')).digest('hex'); if (!on || !same(h, on.key)) throw new Fail('not_found', 404); const m = memo.get(`pub/${c}`); if (m && now() - m.at < 6e4) return m.list;
+      const days = {}, games = {}, sum = { partie: 0, clic: 0 }; for (const p of await store.list(`pub/${on.id}/`)) { const [day, game, kind] = p.split('/')[2].split('~'); if (!(kind in sum)) continue; sum[kind]++; (days[day] ||= { partie: 0, clic: 0 })[kind]++; (games[game] ||= { partie: 0, clic: 0 })[kind]++; } const list = { name: on.name, from: on.from, to: on.to, sum, days, games }; memo.set(`pub/${c}`, { at: now(), list }); return list;
     },
 
     async remove({ code }) {
