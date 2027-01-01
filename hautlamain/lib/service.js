@@ -23,6 +23,7 @@ import * as caisse from '../src/caisse-run.js';
 import * as boule from '../src/boule-run.js';
 import * as bombe from '../src/bombe-run.js';
 import { nameKey, checkName } from './names.js';
+import { ADMIN } from './admin-key.js'; import { LANGS } from '../langs.mjs';
 
 export class Fail extends Error { constructor(code, status = 400, why = '') { super(code); this.code = code; this.status = status; this.why = why; } }
 const refuse = (why) => new Fail('run_refused', 400, why);
@@ -39,8 +40,8 @@ export const weekOf = (day) => { const n = (new Date(utc(day)).getUTCDay() + 6) 
 /** The moment the next tunnel opens: midnight in Paris, whatever the clocks do that night. */
 export function nextDay(ms) { const d = parisDay(ms); let a = ms, b = ms + 26 * 36e5; while (b - a > 500) { const m = (a + b) / 2; if (parisDay(m) === d) a = m; else b = m; } return Math.round(b / 1000) * 1000; }
 
-export function createService({ store, now = Date.now, random = crypto.randomBytes, campaigns = CAMPAIGNS }) {
-  let keyP = null; const memo = new Map();
+export function createService({ store, now = Date.now, random = crypto.randomBytes, campaigns = CAMPAIGNS, admin = ADMIN }) {
+  let keyP = null; const memo = new Map(), sums = new Map();
   /** A secret made by the server itself on first use, kept in the private store. */
   const key = () => (keyP ??= (async () => {
     const k = await store.get('config/key.json'); if (k) return k.k;
@@ -122,6 +123,20 @@ export function createService({ store, now = Date.now, random = crypto.randomByt
     async pub({ c, game, kind }) {
       gameOf(game); if (kind !== 'partie' && kind !== 'clic') throw new Fail('bad_request'); const day = parisDay(now()), on = active(campaigns, game, day); if (!on || on.id !== c) throw new Fail('not_found', 404);
       await store.put(`pub/${on.id}/${day}~${game}~${kind}~${letters(10)}.json`, {}, { days: 400 }); return { ok: true };
+    },
+    /** A run has been played. `country` is given by the host, never by the page. Nothing says who played. */
+    async run({ game, lang, mode, country }) {
+      if (game === undefined) throw new Fail('bad_request'); gameOf(game); if (!LANGS.includes(lang) || !['main', 'souris'].includes(mode)) throw new Fail('bad_request');
+      await store.put(`parties/${parisDay(now())}/${game}~${/^[A-Z]{2}$/.test(country || '') ? country : 'ZZ'}~${lang}~${mode}~${letters(10)}.json`, {}, { days: 400 }); return { ok: true };
+    },
+    /** For the owner: the runs of each day, by game, country, language, hand or mouse. A day that is over is added up once into a single file, and its small files go. */
+    async admin({ key: k }) {
+      if (!same(crypto.createHash('sha256').update(String(k || '')).digest('hex'), admin)) throw new Fail('not_found', 404); const m = memo.get('admin'); if (m && now() - m.at < 15e3) return m.list;
+      const today = parisDay(now()), yesterday = shift(today, -1), raw = {}, done = (await store.list('parties-jour/')).map((p) => p.slice(13, 21)), days = {}; for (const p of await store.list('parties/')) (raw[p.split('/')[1]] ||= []).push(p);
+      const add = (ps) => { const o = {}; for (const p of ps) { const q = p.split('/')[2].split('~').slice(0, 4).join('~'); o[q] = (o[q] || 0) + 1; } return o; }, past = Object.keys(raw).filter((d) => d < yesterday).sort(), some = past.slice(0, 20);
+      for (const d of some) { if (!done.includes(d)) { await store.put(`parties-jour/${d}.json`, add(raw[d])); done.push(d); } await store.del(raw[d]); delete raw[d]; } // already added up: an earlier try stopped before tidying
+      for (const d of Object.keys(raw)) if (!done.includes(d)) days[d] = add(raw[d]); const old = done.filter((d) => d > shift(today, -730)); for (let i = 0; i < old.length; i += 40) await Promise.all(old.slice(i, i + 40).map(async (d) => { sums.has(d) || sums.set(d, (await store.get(`parties-jour/${d}.json`)) || {}); days[d] = sums.get(d); }));
+      const list = { today, days, more: past.length > some.length }; memo.set('admin', { at: now(), list }); return list;
     },
     /** What a brand may read with its key: how many runs and clicks, by day and by game. */
     async bilan({ c, key: k }) {

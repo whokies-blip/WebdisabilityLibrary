@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+{{>head}}
+<meta name="robots" content="noindex, nofollow">
+<title>Parties jouées · Kamcade</title>
+</head>
+<body class="text admin">
+<header class="bar plain"><a class="logo" href="/"><img src="/icon.svg" alt="" width="42" height="42"><span>Kamcade</span></a><button type="button" class="soft" id="a-out" hidden>Se déconnecter</button></header>
+<main class="sec" id="admin" data-names='{{names}}'>
+  <h1>Parties jouées</h1>
+  <form id="a-door" hidden><label for="a-key">Votre clé d'administration</label><div class="row"><input id="a-key" type="password" autocomplete="current-password" required><button class="go">Ouvrir</button></div><p class="dim" id="a-err" role="alert"></p></form>
+  <div id="a-body" hidden>
+    <div class="a-filters">
+      <div class="seg" role="group" aria-label="Période" id="a-span"><button type="button" data-d="7">7 jours</button><button type="button" data-d="30">30 jours</button><button type="button" data-d="90">90 jours</button><button type="button" data-d="0">Tout</button></div>
+      <label>Jeu <select id="f-game"><option value="">Tous</option></select></label><label>Pays <select id="f-country"><option value="">Tous</option></select></label><label>Langue <select id="f-lang"><option value="">Toutes</option></select></label>
+      <button type="button" class="soft" id="a-clear" hidden>Effacer les filtres</button>
+    </div>
+    <p class="a-sum"><b id="a-n">0</b><span id="a-what"></span></p>
+    <p class="dim" id="a-more"></p>
+    <figure class="a-chart"><svg id="a-svg" role="img" aria-label="Parties par jour"></svg><div class="a-tip" id="a-tip" hidden></div></figure>
+    <div class="a-three"><section><h2>Pays</h2><ol id="l-country"></ol></section><section><h2>Langues</h2><ol id="l-lang"></ol></section><section><h2>Jeux</h2><ol id="l-game"></ol></section></div>
+    <h2>Jour par jour</h2>
+    <div class="a-scroll"><table><thead><tr><th scope="col">Jour</th><th scope="col">Parties</th><th scope="col">Pays</th><th scope="col">Langues</th><th scope="col">Jeu le plus joué</th></tr></thead><tbody id="a-days"></tbody></table></div>
+    <p class="row"><button type="button" class="soft" id="a-csv">Télécharger en tableau (CSV)</button></p>
+    <p class="dim">Une partie compte après cinq secondes de jeu. Le jour est celui de Paris. Le pays vient de l'adresse de connexion, qui n'est pas gardée ; un joueur avec un VPN peut apparaître ailleurs. Une même personne peut jouer plusieurs parties.</p>
+  </div>
+</main>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

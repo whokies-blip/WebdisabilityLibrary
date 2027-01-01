@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { createService, Fail } from './service.js'; import { shortLink } from './short.js';
 const json = (data, status = 200, cache = 'no-store') => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache } });
-const LIMITS = { signup: 20, login: 12, score: 30, remove: 6, ticket: 60, board: 240, pub: 40, bilan: 20 }; // per minute and per address
+const LIMITS = { signup: 20, login: 12, score: 30, remove: 6, ticket: 60, board: 240, pub: 40, bilan: 20, run: 30, admin: 30 }; // per minute and per address
 
 export function createHandler(getStore) {
   let service = null; const salt = crypto.randomBytes(16), hits = new Map();
@@ -11,7 +11,7 @@ export function createHandler(getStore) {
     if (hits.size > 5000) for (const x of hits.keys()) if (+x.split(' ')[0] < minute) hits.delete(x);
     const n = (hits.get(k) || 0) + 1; hits.set(k, n); if (n > LIMITS[what]) throw new Fail('too_many', 429);
   }
-  const ROUTES = { 'GET ticket': 'ticket', 'GET board': 'board', 'POST player': 'signup', 'POST login': 'login', 'POST score': 'score', 'POST remove': 'remove', 'POST pub': 'pub', 'POST bilan': 'bilan' };
+  const ROUTES = { 'GET ticket': 'ticket', 'GET board': 'board', 'POST player': 'signup', 'POST login': 'login', 'POST score': 'score', 'POST remove': 'remove', 'POST pub': 'pub', 'POST bilan': 'bilan', 'POST run': 'run', 'POST admin': 'admin' };
   return async (req) => {
     try {
       const go = shortLink(req); if (go) return go;
@@ -19,6 +19,7 @@ export function createHandler(getStore) {
       if (!what) return json({ error: 'not_found' }, 404); limit(req, what);
       service ??= Promise.resolve(getStore()).then((store) => createService({ store })); service.catch(() => { service = null; });
       let body = { game: u.searchParams.get('game') ?? undefined }; if (req.method === 'POST') { try { body = await req.json(); } catch { throw new Fail('bad_request'); } if (!body || typeof body !== 'object') throw new Fail('bad_request'); }
+      if (what === 'run') { const from = req.headers.get('sec-fetch-site'); if (from && from !== 'same-origin') throw new Fail('bad_request'); body.country = req.headers.get('x-vercel-ip-country'); }
       return json(await (await service)[what](body), 200, what === 'board' ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' : undefined);
     } catch (e) {
       if (e.why) console.warn('run refused:', e.why); // no name, no address

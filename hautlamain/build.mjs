@@ -29,7 +29,7 @@ for (const [name, [dir, sha]] of Object.entries(MODELS)) {
 
 // ---- Pages: [[français||English]]
 const BOARDS = ['panier', 'ping', 'poudreuse', 'caisse', 'boule', 'bombe', 'route'].map((id) => GAMES.find((g) => g.id === id)); // the games whose scenery has room for a brand
-const PAGES = [{ page: 'home', fr: '', en: 'en' }, ...GAMES, { page: 'partenaires', fr: 'partenaires', en: 'en/partners' }, { page: 'bilan', fr: 'bilan', en: 'en/report', hidden: true }, { page: 'vie-privee', fr: 'vie-privee', en: 'en/privacy' }, { page: '404', fr: '404', en: null }], file = (p) => (p === '' ? 'index.html' : p === 'en' ? 'en/index.html' : `${p}.html`), part = (n) => fs.readFileSync(at('src', `${n}.html`), 'utf8');
+const PAGES = [{ page: 'home', fr: '', en: 'en' }, ...GAMES, { page: 'partenaires', fr: 'partenaires', en: 'en/partners' }, { page: 'bilan', fr: 'bilan', en: 'en/report', hidden: true }, { page: 'admin', fr: 'admin', en: null }, { page: 'vie-privee', fr: 'vie-privee', en: 'en/privacy' }, { page: '404', fr: '404', en: null }], file = (p) => (p === '' ? 'index.html' : p === 'en' ? 'en/index.html' : `${p}.html`), part = (n) => fs.readFileSync(at('src', `${n}.html`), 'utf8');
 for (const g of PAGES) for (const lang of ['fr', 'en']) {
   if (g[lang] === null) continue; const other = lang === 'fr' ? 'en' : 'fr', k = lang === 'fr' ? 0 : 1, say = (p) => p[k], link = (x) => `/${x[lang]}`, v = g.view, here = GAMES.find((x) => x.id === g.id);
   const clip = (x) => (x.words && k ? `${x.id}-en` : x.id), vars = {
