@@ -1,4 +1,5 @@
 // "Comet" as a block to put in a page: the hand as a flight stick, pictures, sound and words during the run. Same face to the page as tour-game.js.
+import { ordinal } from './lang.js';
 import { createRun, createRecordedRun, createPilot, RULES, SECTORS } from './comete-run.js';
 import { createScene } from './comete-scene.js';
 import { createSound } from './comete-sound.js';
@@ -39,7 +40,7 @@ export function createStick() {
 export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = () => {}, targets = () => ({ record: null, rivals: [] }), onOver = () => {}, onPause = () => {}, onThumb = () => {}, onRing = () => {} }) {
   root.insertAdjacentHTML('afterbegin', HTML); root.classList.add('comete');
   const $ = (c) => root.querySelector('.' + c), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'), scene = createScene($('g-gl')), sound = createSound(); sound.mute(muted);
-  const ZONE = [t('L\'orbite des anneaux', 'The Ring Orbit'), t('La ceinture bleue', 'The Blue Belt'), t('La nébuleuse rose', 'The Pink Nebula'), t('Les géantes de glace', 'The Ice Giants'), t('Le soleil rouge', 'The Red Sun')], nth = (n) => (lang === 'fr' ? `${n}${n === 1 ? 're' : 'e'}` : `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`);
+  const ZONE = [t('L\'orbite des anneaux', 'The Ring Orbit'), t('La ceinture bleue', 'The Blue Belt'), t('La nébuleuse rose', 'The Pink Nebula'), t('Les géantes de glace', 'The Ice Giants'), t('Le soleil rouge', 'The Red Sun')], nth = (n) => `${n}${ordinal(n, lang)}`;
   let S = null, seed = 1, state = 'menu', menu = true, beaten = false, passed = new Set(), popT = 0, clock = 0, aims = { record: null, rivals: [] }, auto = createPilot({ skill: 0.95, noise: () => Math.random() * 2 - 1 }), side = 0, tickAt = 0, shots = 0, showT = 0;
 
   // ---- Hand → stick
@@ -92,7 +93,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
     if (kind === 'over') { if (live) { state = 'over'; thumb.armed = false; sound.over(); sound.hum(0, false); onOver(S, d); } else setTimeout(() => { if (state === 'menu') show(seed); }, 1200); }
   }
   function marks() {
-    aims = targets(); const list = [], b = aims.record; if (b && b.d > 200) list.push({ dist: b.d, text: `RECORD ${num(b.s)}`, color: scene.GOLD });
+    aims = targets(); const list = [], b = aims.record; if (b && b.d > 200) list.push({ dist: b.d, text: `${t('RECORD', 'RECORD')} ${num(b.s)}`, color: scene.GOLD });
     for (const r of aims.rivals.slice(0, 10)) if (r.d > 200) list.push({ dist: r.d, text: `${r.name} ${num(r.s)}`, color: '#ff9fd0' }); scene.setMarks(list);
   }
   /** The show behind the menus: the ship flies by itself, already on its way. */

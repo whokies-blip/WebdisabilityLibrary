@@ -1,2 +1,16 @@
-// The languages of the site, the first one being the one the pages are written in.
-export const LANGS = ['fr', 'en'];
+// The languages of the site. The pages and the games are written in French and English; the others come from texts/ (see i18n.mjs).
+export const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'nl'], MORE = LANGS.slice(2);
+/** What each language calls itself, in the menu. */
+export const NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', it: 'Italiano', pt: 'Português', nl: 'Nederlands' };
+/** For <html lang>: the Portuguese is that of Brazil. */
+export const TAGS = { pt: 'pt-BR' };
+/** The address of each game and page, after /es/, /de/… An address that has been published must not change. */
+const SLUGS = {
+  es: { bombe: 'tic-tac', boule: 'tres-bolas', caisse: 'oido-cocina', panier: 'canasta', poudreuse: 'nieve-polvo', ping: 'ping', deco: 'deco', potier: 'el-alfarero', paluche: 'paluche', route: 'el-camino', tunnel: 'el-tunel', tour: 'la-torre', comete: 'cometa', fil: 'el-alambre', serpent: 'la-serpiente', gravite: 'gravedad', chateau: 'el-castillo', boulet: 'bola-de-derribo', coupe: 'corta', domino: 'reaccion-en-cadena', partenaires: 'socios', 'vie-privee': 'privacidad' },
+  de: { bombe: 'tick-tack', boule: 'drei-kugeln', caisse: 'bestellung', panier: 'korb', poudreuse: 'pulverschnee', ping: 'ping', deco: 'deko', potier: 'der-toepfer', paluche: 'paluche', route: 'der-weg', tunnel: 'der-tunnel', tour: 'der-turm', comete: 'komet', fil: 'der-heisse-draht', serpent: 'die-schlange', gravite: 'schwerkraft', chateau: 'die-burg', boulet: 'abrissbirne', coupe: 'schnipp', domino: 'kettenreaktion', partenaires: 'partner', 'vie-privee': 'datenschutz' },
+  it: { bombe: 'tic-tac', boule: 'tre-palline', caisse: 'comanda', panier: 'canestro', poudreuse: 'neve-fresca', ping: 'ping', deco: 'deco', potier: 'il-vasaio', paluche: 'paluche', route: 'la-strada', tunnel: 'il-tunnel', tour: 'la-torre', comete: 'cometa', fil: 'il-filo', serpent: 'il-serpente', gravite: 'gravita', chateau: 'il-castello', boulet: 'palla-demolitrice', coupe: 'taglia', domino: 'reazione-a-catena', partenaires: 'partner', 'vie-privee': 'privacy' },
+  pt: { bombe: 'tique-taque', boule: 'tres-bolas', caisse: 'saiu-o-pedido', panier: 'cesta', poudreuse: 'neve-fofa', ping: 'ping', deco: 'deco', potier: 'o-oleiro', paluche: 'paluche', route: 'a-estrada', tunnel: 'o-tunel', tour: 'a-torre', comete: 'cometa', fil: 'o-fio', serpent: 'a-cobra', gravite: 'gravidade', chateau: 'o-castelo', boulet: 'bola-de-demolicao', coupe: 'corta', domino: 'reacao-em-cadeia', partenaires: 'parceiros', 'vie-privee': 'privacidade' },
+  nl: { bombe: 'tiktak', boule: 'drie-bollen', caisse: 'bestelling', panier: 'basket', poudreuse: 'poedersneeuw', ping: 'ping', deco: 'deco', potier: 'de-pottenbakker', paluche: 'paluche', route: 'de-weg', tunnel: 'de-tunnel', tour: 'de-toren', comete: 'komeet', fil: 'de-draad', serpent: 'de-slang', gravite: 'zwaartekracht', chateau: 'het-kasteel', boulet: 'sloopkogel', coupe: 'knip', domino: 'kettingreactie', partenaires: 'partners', 'vie-privee': 'privacy' },
+};
+/** The address of a game or a page in a language, without the first "/". Nothing when the page does not exist in it. */
+export const address = (page, lang) => (page[lang] !== undefined ? page[lang] : page.page === 'home' ? lang : SLUGS[lang]?.[page.id || page.page] ? `${lang}/${SLUGS[lang][page.id || page.page]}` : null);

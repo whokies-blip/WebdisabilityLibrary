@@ -82,4 +82,4 @@ export function createQuiz(seed) {
 }
 /** What a browser may see before the doors open. */
 export const hide = ({ good, ...q }) => q;
-export const say = (p, lang) => (lang === 'en' ? p[1] : p[0].replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) %/g, '$1\u00a0%'));
+export { say } from './route-say.js';

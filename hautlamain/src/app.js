@@ -3,11 +3,12 @@ import { readChallenge, writeChallenge } from '/game/haut-la-main-run.js';
 import { mount, played } from '/sponsor.js';
 import { watchDistance } from '/distance.js';
 import { watchRuns } from '/count.js';
+import { ordinal } from '/lang.js';
 import { openMissions } from '/game/haut-la-main-missions.js';
 
-const lang = document.documentElement.lang || 'fr', t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
+const lang = (document.documentElement.lang || 'fr').slice(0, 2), t = (fr, en) => (lang === 'fr' ? fr : en), $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), num = (n) => Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
-const place = (n) => (lang === 'fr' ? `${num(n)}${n === 1 ? 're' : 'e'}` : `${num(n)}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`);
+const place = (n) => `${num(n)}${ordinal(n, lang)}`;
 const params = new URLSearchParams(location.search), keyboard = params.has('clavier'), KEY = 'haut-la-main';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: nothing is remembered */ } } };
 const G = (await import(`/game-${document.documentElement.dataset.game}.js`)).default({ t }), W = G.words;

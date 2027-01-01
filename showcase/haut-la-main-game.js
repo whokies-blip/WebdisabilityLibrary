@@ -100,7 +100,7 @@ export function createGame({ root, ga, t, lang, mouse, keyboard = true, muted = 
   }
   function marks() {
     aims = targets(); const list = [], b = aims.record;
-    if (b && b.d > 60) list.push({ dist: b.d, text: `RECORD ${num(b.s)}`, color: '#ffd24a' });
+    if (b && b.d > 60) list.push({ dist: b.d, text: `${t('RECORD', 'RECORD')} ${num(b.s)}`, color: '#ffd24a' });
     for (const r of aims.rivals.slice(0, 10)) if (r.d > 60) list.push({ dist: r.d, text: `${r.name} ${num(r.s)}`, color: '#f472b6' });
     scene.setMarks(list);
   }

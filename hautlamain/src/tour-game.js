@@ -66,7 +66,7 @@ export function createGame({ root, ga, t, lang, mouse, muted = false, onMute = (
     if (kind === 'over') { if (live) { state = 'over'; overT = 0; thumb.armed = false; sound.over(); onOver(S, d); } else setTimeout(() => { if (state === 'menu') show(seed); }, 2600); }
   }
   function marks() {
-    aims = targets(); const list = [], b = aims.record; if (b && b.d > 2) list.push({ dist: b.d, text: `RECORD ${num(b.s)}`, color: scene.GOLD });
+    aims = targets(); const list = [], b = aims.record; if (b && b.d > 2) list.push({ dist: b.d, text: `${t('RECORD', 'RECORD')} ${num(b.s)}`, color: scene.GOLD });
     for (const r of aims.rivals.slice(0, 10)) if (r.d > 2) list.push({ dist: r.d, text: `${r.name} ${num(r.s)}`, color: '#ff9fd0' }); scene.setMarks(list);
   }
   /** The show behind the menus: the game plays by itself, from a tower already started. */

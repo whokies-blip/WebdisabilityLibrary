@@ -1,5 +1,5 @@
 // How the customers of "Order up!" speak, in French and in English: hello, thank you, too late. And how an order is said.
-import { DISHES, PLACES } from './caisse-menu.js';
+import { DISHES, PLACES } from './caisse-menu.js'; import { LANG } from './lang.js';
 const V = (h, h2, t, t2, a, a2) => ({ hello: [h, h2], thanks: [t, t2], angry: [a, a2] });
 export const VOICES = {
   odette: V('Bonjour, mon petit.', 'Hello, dear.', 'Vous êtes un amour.', 'You are a sweetheart.', 'À mon âge, on n\'attend plus.', 'At my age, one does not wait.'),
@@ -22,15 +22,27 @@ export const VOICES = {
   rita: V('Mon chou, je meurs de faim !', 'Sweetie, I am famished!', 'Vous dansez, vous servez, tout !', 'You dance, you serve, all of it!', 'Je vais danser ailleurs.', 'I will dance elsewhere.'),
 };
 const NUM = [['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'], ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']], cap = (s) => s[0].toUpperCase() + s.slice(1);
+/** The grammar of the other languages: numbers, "no …", and the word for "with", said once. An option is written once, or singular/plural, and then follows a feminine dish too. */
+const GRAMMAR = {
+  es: { num: 'uno dos tres cuatro cinco seis siete ocho nueve', one: [/^una/, 'una'], no: (d, s) => `nada de ${s}`, and: ' y ', with: 'con' }, it: { num: 'uno due tre quattro cinque sei sette otto nove', one: [/^un[a']/, 'una'], no: (d, s) => `niente ${s}`, and: ' e ', with: 'con' },
+  pt: { num: 'um dois três quatro cinco seis sete oito nove', one: [/^uma/, 'uma'], two: 'duas', no: (d, s) => `nada de ${s}`, and: ' e ', with: 'com' }, nl: { num: 'één twee drie vier vijf zes zeven acht negen', no: (d, s) => `geen ${s}`, and: ' en ', with: 'met' },
+  de: { num: 'eins zwei drei vier fünf sechs sieben acht neun', no: (d) => (/^ein/.test(d.one[1]) ? `k${d.one[1]}` : `keine ${d.many[1]}`), and: ' und ', with: 'mit' },
+};
+export function grammar(lang) {
+  const g = GRAMMAR[lang], words = g.num.split(' '), number = (q, d) => { const f = g.one?.[0].test(d.one[1]); return f && q === 1 ? g.one[1] : f && q === 2 && g.two ? g.two : words[q - 1]; };
+  return { number, no: (d) => g.no(d, /^\d/.test(d.key[1]) ? d.key[1] : d.key[1][0].toLowerCase() + d.key[1].slice(1)),
+    say(d, q, opts) { const l = opts.map((o) => { const [a, b] = o.split('/'), t = b && q > 1 ? b : a; return b && g.one?.[0].test(d.one[1]) ? t.replace(/(o|os|i|u|us)$/, (x) => ({ o: 'a', os: 'as', i: 'e', u: 'ua', us: 'uas' })[x]) : t; }); return [q === 1 ? d.one[1] : `${number(q, d)} ${d.many[1]}`, l.map((o, i) => (i ? g.and + (l[0].startsWith(`${g.with} `) && o.startsWith(`${g.with} `) ? o.slice(g.with.length + 1) : o) : o)).join('')].filter(Boolean).join(' '); } };
+}
+const MORE = LANG ? grammar(LANG) : null;
 /** "deux steaks saignants", "a cappuccino with oat milk" */
 export function say(place, { id, q = 1, opts = [] }, L) {
-  const D = DISHES[id], O = PLACES[place].options, base = q === 1 ? D.one[L] : `${NUM[L][q]} ${D.many[L]}`; if (!opts.length) return base; const l = opts.map((i) => O.list[i].say[L]);
+  const D = DISHES[id], O = PLACES[place].options; if (MORE) return MORE.say(D, q, opts.map((i) => O.list[i].say[1])); const base = q === 1 ? D.one[L] : `${NUM[L][q]} ${D.many[L]}`; if (!opts.length) return base; const l = opts.map((i) => O.list[i].say[L]);
   if (O.one) return L ? (q === 1 ? `${/^[aeiou]/.test(l[0]) ? 'an' : 'a'} ${l[0]} ${D.one[1].replace(/^an? /, '')}` : `${NUM[1][q]} ${l[0]} ${D.many[1]}`) : `${base} ${l[0]}${q > 1 && !l[0].startsWith('à') ? 's' : ''}`; return `${base} ${l.join(L ? ' and ' : ' et ').replace(/^(avec .*) et avec /, '$1 et ').replace(/^(with (?!no ).*) and with (?!no )/, '$1 and ')}`;
 }
-const no = (id, L) => { const w = DISHES[id].key[L], s = /^\d/.test(w) ? w : w[0].toLowerCase() + w.slice(1); return L ? `no ${s}` : /^[aeiouyéèêœ]|^hawa/i.test(s) ? `pas d'${s}` : `pas de ${s}`; };
+const no = (id, L) => { if (MORE) return MORE.no(DISHES[id]); const w = DISHES[id].key[L], s = /^\d/.test(w) ? w : w[0].toLowerCase() + w.slice(1); return L ? `no ${s}` : /^[aeiouyéèêœ]|^hawa/i.test(s) ? `pas d'${s}` : `pas de ${s}`; };
 /** What each person at the table says: [{ who, hello, parts: [text or [text in bold]] }]. */
 export function speech(o, L, { changed = false } = {}) {
-  const line = (l) => { if (o.fix && o.fix.id === l.id) return [say(o.place, { ...l, q: o.fix.from }, L) + (L ? '… no wait, ' : '… non, ') + (l.q === 1 ? NUM[L][1] : NUM[L][l.q]) + (L ? '!' : ' !')]; return [say(o.place, l, L)]; };
+  const line = (l) => { if (o.fix && o.fix.id === l.id) return [say(o.place, { ...l, q: o.fix.from }, L) + (L ? '… no wait, ' : '… non, ') + (MORE ? MORE.number(l.q, DISHES[l.id]) : NUM[L][l.q]) + (L ? '!' : ' !')]; return [say(o.place, l, L)]; };
   const list = (a, l = o.fix ? [...a.filter((x) => x.id !== o.fix.id), ...a.filter((x) => x.id === o.fix.id)] : a) => l.flatMap((x, i) => (i ? [i === l.length - 1 ? (L ? ' and ' : ' et ') : ', ', line(x)] : [line(x)]));
   return o.guests.map((g, i) => { const parts = g.same ? [[L ? 'The same for me' : 'La même chose pour moi'], ...(g.lines.length ? [L ? ', plus ' : ', et en plus ', ...list(g.lines)] : [])] : list(g.lines); parts[0] = [cap(parts[0][0])]; if (!/!$/.test(parts.at(-1)[0])) parts.push('.');
     if (i === o.guests.length - 1 && o.no) parts.push(' ', [L ? `But ${no(o.no, L)}!` : `Mais ${no(o.no, L)} !`]);

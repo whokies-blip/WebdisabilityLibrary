@@ -1,18 +1,19 @@
 // What the bombs of "Tick-Tock" say, in French and in English. An instruction is a list of pieces: [text, colour of the ink or nothing].
+import { LANG, ordinal } from './lang.js';
 export const INK = { rouge: '#ef233c', bleu: '#2f7bff', vert: '#17b352', jaune: '#ffcf1a', blanc: '#f6f6fb', violet: '#a24bf0' };
 const NAME = { rouge: ['rouge', 'red'], bleu: ['bleu', 'blue'], vert: ['vert', 'green'], jaune: ['jaune', 'yellow'], blanc: ['blanc', 'white'], violet: ['violet', 'purple'] };
-const TH = [['', '1er', '2e', '3e', '4e', '5e', '6e'], ['', '1st', '2nd', '3rd', '4th', '5th', '6th']], TAUNT = [['Le gros bouton rouge. N\'appuyez pas.', 'The big red button. Do not press it.'], ['Il brille, hein ? On ne touche pas.', 'Shiny, isn\'t it? Hands off.'], ['Main ouverte. On respire. On attend.', 'Open hand. Breathe. Wait.'], ['Personne n\'a jamais su résister.', 'Nobody has ever resisted.'], ['Ne pensez surtout pas au bouton.', 'Do not think about the button.'], ['Ça passera tout seul. Peut-être.', 'It will go away by itself. Maybe.']];
+const th = (n, lang) => `${n}${ordinal(n, lang, true)}`, TAUNT = [['Le gros bouton rouge. N\'appuyez pas.', 'The big red button. Do not press it.'], ['Il brille, hein ? On ne touche pas.', 'Shiny, isn\'t it? Hands off.'], ['Main ouverte. On respire. On attend.', 'Open hand. Breathe. Wait.'], ['Personne n\'a jamais su résister.', 'Nobody has ever resisted.'], ['Ne pensez surtout pas au bouton.', 'Do not think about the button.'], ['Ça passera tout seul. Peut-être.', 'It will go away by itself. Maybe.']];
 /** What to do, in large letters above the puzzle. */
 export function order(m, L) {
   const c = (k, ink) => [L ? NAME[k][1] : NAME[k][0], ink || k], T = (fr, en) => (L ? en : fr);
   if (m.kind === 'fils') {
     if (m.rule === 'colour') return [[T('Coupez le fil ', 'Cut the ')], c(m.a), ...(L ? [[' wire']] : [])]; if (m.rule === 'stroop') return [[T('Coupez le fil ', 'Cut the ')], [NAME[m.a][L].toUpperCase(), m.k], ...(L ? [[' wire']] : [])];
-    if (m.rule === 'rank') return m.k === -1 ? [[T('Coupez le dernier fil', 'Cut the last wire')]] : m.k === -2 ? [[T('Coupez l\'avant-dernier fil', 'Cut the last but one')]] : [[T(`Coupez le ${TH[0][m.k]} fil en partant du haut`, `Cut the ${TH[1][m.k]} wire from the top`)]];
+    if (m.rule === 'rank') return m.k === -1 ? [[T('Coupez le dernier fil', 'Cut the last wire')]] : m.k === -2 ? [[T('Coupez l\'avant-dernier fil', 'Cut the last but one')]] : [[T(`Coupez le ${th(m.k, 'fr')} fil en partant du haut`, `Cut the ${th(m.k, LANG || 'en')} wire from the top`)]];
     if (m.rule === 'second') return [[T('Coupez le 2e fil ', 'Cut the 2nd ')], c(m.a), ...(L ? [[' wire']] : [])]; if (m.rule === 'under') return [[T('Coupez le fil juste sous le ', 'Cut the wire right under the ')], c(m.a), ...(L ? [[' one']] : [])]; return [[T('Ne coupez ni ', 'Do not cut ')], ...m.a.flatMap((k, i) => [...(i ? [[i === m.a.length - 1 ? T(', ni ', ' or ') : T(', ni ', ', ')]] : []), ...(L ? [] : [['le ']]), c(k)])];
   }
   if (m.kind === 'touches') { const way = m.down ? T('du plus grand au plus petit', 'from the largest to the smallest') : T('du plus petit au plus grand', 'from the smallest to the largest'); return [[m.even ? T(`Les nombres pairs, ${way}`, `Even numbers only, ${way}`) : T(`Appuyez ${way}`, `Press ${way}`)]]; }
   if (m.kind === 'doigts') return [[m.count ? T(`Combien de ${m.count} ? Montrez-le avec les doigts`, `How many ${m.count}? Show it with your fingers`) : T('Montrez la réponse avec les doigts', 'Show the answer with your fingers')]];
-  if (m.kind === 'molette') return [[m.codes.length === 1 ? T(`Inclinez la main jusqu'au ${m.codes[0]}, et restez`, `Tilt your hand to ${m.codes[0]}, and hold`) : T(`Le code : ${m.codes.join(', puis ')}`, `The code: ${m.codes.join(', then ')}`)]];
+  if (m.kind === 'molette') return [[m.codes.length === 1 ? T(`Inclinez la main jusqu'au ${m.codes[0]}, et restez`, `Tilt your hand to ${m.codes[0]}, and hold`) : T(`Le code : ${m.codes.join(T(', puis ', ', then '))}`, `The code: ${m.codes.join(T(', puis ', ', then '))}`)]];
   if (m.kind === 'mime') return [[m.hidden ? T('Retenez les gestes, puis refaites-les', 'Remember the moves, then do them') : T('Faites les mêmes gestes, dans l\'ordre', 'Make the same moves, in order')]]; if (m.kind === 'rouge') return [[TAUNT[m.taunt][L]]]; return [[T('Pincez une prise, portez-la sur sa couleur', 'Pinch a plug, take it to its colour')]];
 }
 /** Said once, the first time a kind of puzzle comes. */
